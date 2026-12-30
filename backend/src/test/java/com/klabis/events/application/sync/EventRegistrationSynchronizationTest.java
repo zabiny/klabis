@@ -87,6 +87,7 @@ class EventRegistrationSynchronizationTest {
                 .withDate(LocalDate.now().plusDays(30))
                 .withCategories(List.of(EventCategory.createFromOris("101", "M21"),
                         EventCategory.createFromOris("102", "W21")))
+                .withTransportMode(com.klabis.events.domain.TransportMode.CLUB_BUS)
                 .buildPublished();
     }
 

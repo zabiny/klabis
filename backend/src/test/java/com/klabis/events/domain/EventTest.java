@@ -1443,6 +1443,65 @@ class EventTest {
     }
 
     @Nested
+    @DisplayName("Registration for a shared service the event does not offer")
+    class RegistrationOfNotOfferedService {
+
+        private final MemberId memberId = new MemberId(UUID.randomUUID());
+
+        private Event activeEventWithoutSharedServices() {
+            Event event = Event.create(EventCreateEventBuilder.builder()
+                    .name("Race").eventDate(LocalDate.now().plusDays(30)).location("Forest").organizer("Club")
+                    .build());
+            event.publish();
+            return event;
+        }
+
+        private void registerAskingForBoth(Event event) {
+            event.registerMember(memberId, EventRegisterCommandBuilder.builder()
+                    .siCardNumber("123456").wantsSharedTransport(true).wantsSharedAccommodation(true).build());
+        }
+
+        private void offerBoth(Event event) {
+            event.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
+                    .transportOffer(TransportOffer.of(TransportMode.CLUB_BUS))
+                    .sharedAccommodationEnabled(true)
+                    .build());
+        }
+
+        @Test
+        @DisplayName("records no accommodation request while the accommodation offer is off")
+        void recordsNoAccommodationRequestWhileOfferIsOff() {
+            Event event = activeEventWithoutSharedServices();
+
+            registerAskingForBoth(event);
+
+            assertThat(event.findRegistration(memberId).orElseThrow().accommodationRequest()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("records no transport request while the event offers no transport")
+        void recordsNoTransportRequestWhileNoTransportIsOffered() {
+            Event event = activeEventWithoutSharedServices();
+
+            registerAskingForBoth(event);
+
+            assertThat(event.findRegistration(memberId).orElseThrow().transportRequest()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("shows the member among no requesters once the services are offered")
+        void showsNoEarlyRequesterOnceServicesAreOffered() {
+            Event event = activeEventWithoutSharedServices();
+            registerAskingForBoth(event);
+
+            offerBoth(event);
+
+            assertThat(event.accommodationAllocation().order()).isEmpty();
+            assertThat(event.transportSeating().registrationIds()).isEmpty();
+        }
+    }
+
+    @Nested
     @DisplayName("Shared transport / accommodation count queries")
     class SharedServiceCountQueries {
 

@@ -11,6 +11,9 @@ import com.klabis.events.EventCategory;
 import com.klabis.events.EventId;
 import com.klabis.events.application.EventRegistrationPort;
 import com.klabis.events.application.OrisEventRegistrationDiscoveryPort;
+import com.klabis.events.domain.TransportOffer;
+import com.klabis.events.domain.TransportMode;
+import com.klabis.events.domain.EventUpdateEventBuilder;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventCreateEventFromOrisBuilder;
 import com.klabis.events.domain.EventRegistration;
@@ -186,6 +189,9 @@ class OrisEventRegistrationSyncScenarioIntegrationTest {
     @DisplayName("a member registered in Klabis and entered in ORIS ends with one registration showing the ORIS category")
     void klabisRegistrationIsAdopted() {
         Event event = eventRepository.findById(eventId).orElseThrow();
+        event.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
+                .transportOffer(TransportOffer.of(TransportMode.CLUB_BUS))
+                .build());
         event.registerMember(memberId, EventRegisterCommandBuilder.builder()
                 .siCardNumber("654321")
                 .categoryId(categoryIdOf(event, "M21"))

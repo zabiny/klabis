@@ -932,8 +932,9 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
         EventRegistration registration = EventRegistration.create(
                 new EventRegistration.CreateEventRegistration(memberId, siCardNumber,
                         resolveCategoryId(command.categoryId()),
-                        command.wantsSharedTransport() && command.offeredCarSeats() == null && ownCar.isEmpty(),
-                        command.wantsSharedAccommodation(),
+                        transport.offer().offersTransport() && command.wantsSharedTransport()
+                                && command.offeredCarSeats() == null && ownCar.isEmpty(),
+                        accommodation.enabled() && command.wantsSharedAccommodation(),
                         command.internalNote(), command.orisNote(), wantsToRentSi));
         registrations.add(registration);
         if (command.offeredCarSeats() != null) {
