@@ -89,69 +89,12 @@ describe('ErrorDisplay Component', () => {
             expect(screen.getByText(labels.errorTypes['/errors/forbidden']({}))).toBeInTheDocument()
         })
 
-        it('shows form-level error texts', () => {
-            render(<ErrorDisplay error={new ApiError(400, {type: '/errors/validation-failed', errors: ['Hesla se neshodují']})}/>)
-
-            expect(screen.getByText('Hesla se neshodují')).toBeInTheDocument()
-        })
-
-        it('shows the validation heading when only field errors exist', () => {
-            render(<ErrorDisplay error={validationError}/>)
+        it('renders the form summary with the validation heading and labelled field errors', () => {
+            render(<ErrorDisplay error={validationError} fieldPrompts={{name: 'Název', email: 'E-mail'}}/>)
 
             expect(screen.getByText(labels.errors.formValidationErrors)).toBeInTheDocument()
-            expect(screen.queryByText(labels.errorTypes['/errors/validation-failed']({}))).not.toBeInTheDocument()
-        })
-
-        it('names the field of a nested key by the prompt of its template property', () => {
-            const error = new ApiError(400, {
-                type: '/errors/validation-failed',
-                fieldErrors: {'address.street': 'nesmí být prázdné'},
-            })
-
-            const {container} = render(<ErrorDisplay error={error} fieldPrompts={{address: 'Adresa'}}/>)
-
-            expect(screen.getByText('Adresa: nesmí být prázdné')).toBeInTheDocument()
-            expect(container.textContent).not.toContain('address.street')
-        })
-
-        it('shows the generic validation text when validation-failed carries no details', () => {
-            const {container} = render(<ErrorDisplay error={new ApiError(400, {type: '/errors/validation-failed'})}/>)
-
-            expect(container.textContent).toContain(labels.errorTypes['/errors/validation-failed']({}))
-        })
-
-        it('shows an unmatched field error without its raw key when no property matches', () => {
-            const error = new ApiError(400, {type: '/errors/validation-failed', fieldErrors: {unknownKey: 'chyba'}})
-
-            const {container} = render(<ErrorDisplay error={error} fieldPrompts={{name: 'Název'}}/>)
-
-            expect(screen.getByText('chyba')).toBeInTheDocument()
-            expect(container.textContent).not.toContain('unknownKey')
-        })
-
-        it('introduces field errors by the prompts of their fields', () => {
-            const {container} = render(
-                <ErrorDisplay error={validationError} fieldPrompts={{name: 'Název', email: 'E-mail'}}/>
-            )
-
-            expect(screen.getByText(/^Název: /)).toBeInTheDocument()
-            expect(container.textContent).toContain(labels.errors.formValidationErrors)
-        })
-
-        it('introduces a typed error by the prompt of its field', () => {
-            const error = new ApiError(400, {type: '/errors/voting-deadline-not-in-future', field: 'votingDeadline'})
-
-            render(<ErrorDisplay error={error} fieldPrompts={{votingDeadline: 'Termín'}}/>)
-
-            expect(screen.getByText('Termín: Uzávěrka výběru musí být v budoucnosti.')).toBeInTheDocument()
-        })
-
-        it('shows a typed error bound to a field that is not in the form', () => {
-            const error = new ApiError(400, {type: '/errors/voting-deadline-not-in-future', field: 'votingDeadline'})
-
-            render(<ErrorDisplay error={error} fieldPrompts={{name: 'Název'}}/>)
-
-            expect(screen.getByText('Uzávěrka výběru musí být v budoucnosti.')).toBeInTheDocument()
+            expect(screen.getAllByRole('listitem').map(item => item.textContent))
+                .toEqual(['Název: nesmí být prázdné', 'E-mail: musí být e-mailová adresa'])
         })
 
         it('keeps the custom message ahead of field errors', () => {

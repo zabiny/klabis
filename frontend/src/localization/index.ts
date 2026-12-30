@@ -14,6 +14,8 @@ export {
     getPermissionInfo,
 } from './labels';
 export {describeError} from './describeError';
+export {describeFormError, describeFormErrorInline, fieldMessages, fieldOfPath} from './formErrors';
+export type {FormErrorSummary} from './formErrors';
 export type { ErrorParams } from './labels';
 export type { ErrorType } from '../api/apiError';
 export type { Labels, LabelCategory } from './labels';

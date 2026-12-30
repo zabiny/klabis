@@ -2,7 +2,7 @@ import {type FormikErrors, getIn, setIn, useFormikContext} from "formik";
 import {type RefObject, useEffect} from "react";
 import type {HalFormsTemplate} from "../../../api";
 import type {ApiError} from "../../../api/apiError.ts";
-import {rootFieldName} from "./rootFieldName.ts";
+import {fieldOfPath} from "../../../localization";
 import {serverFieldErrors} from "./serverFieldErrors.ts";
 
 export interface RejectedValue {
@@ -25,7 +25,7 @@ export function useApplyServerError(
         rejectedValues.current = [];
         if (!serverError) return;
         const fieldErrors = Object.entries(serverFieldErrors(serverError))
-            .filter(([path]) => template.properties.some(p => p.name === rootFieldName(path)));
+            .filter(([path]) => template.properties.some(p => p.name === fieldOfPath(path)));
         if (fieldErrors.length === 0) return;
         rejectedValues.current = fieldErrors.map(([path, message]) => ({path, value: getIn(values, path), message}));
         setErrors(toFormErrors(rejectedValues.current));
