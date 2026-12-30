@@ -34,10 +34,10 @@ const TRANSPORT_CHECKBOX = 'Chci využít společnou dopravu';
 const rowUrl = (memberId: string) => `/api/events/1/registrations/${memberId}`;
 
 const writeProperties = (extra: Array<Record<string, unknown>> = []) => [
-    {name: 'siCardNumber', prompt: 'SI čip', type: 'text'},
-    {name: 'categoryId', prompt: 'Kategorie', type: 'text', options: CATEGORY_OPTIONS},
-    {name: 'internalNote', prompt: 'Interní poznámka', type: 'text'},
-    {name: 'orisNote', prompt: 'Poznámka do ORIS', type: 'text'},
+    {name: 'siCardNumber', type: 'text'},
+    {name: 'categoryId', type: 'text', options: CATEGORY_OPTIONS},
+    {name: 'internalNote', type: 'text'},
+    {name: 'orisNote', type: 'text'},
     ...extra,
 ];
 
@@ -56,7 +56,7 @@ const editTemplate = (memberId: string, extra: Array<Record<string, unknown>> = 
 const unregisterTemplate = (memberId: string, reasonRequired: boolean) => ({
     method: 'DELETE',
     target: rowUrl(memberId),
-    properties: [{name: 'reason', prompt: 'Důvod odhlášení', type: 'text', required: reasonRequired}],
+    properties: [{name: 'reason', type: 'text', required: reasonRequired}],
 });
 
 const unregisteredRow = (memberId: string, lastName: string, overrides: Record<string, unknown> = {}, extra: Array<Record<string, unknown>> = []) => ({
@@ -343,7 +343,7 @@ describe('RegistrationManagementPage', () => {
         });
 
         it('shows only offered service columns', async () => {
-            const transport = [{name: 'transportChoice', prompt: 'Doprava', type: 'checkbox'}];
+            const transport = [{name: 'transportChoice', type: 'checkbox'}];
             renderPage(buildPage([unregisteredRow('m-1', 'Novák', {}, transport)]));
 
             expect(screen.getByRole('columnheader', {name: 'Doprava'})).toBeInTheDocument();
@@ -360,9 +360,9 @@ describe('RegistrationManagementPage', () => {
         });
 
         const allServices = [
-            {name: 'transportChoice', prompt: 'Doprava', type: 'checkbox'},
-            {name: 'accommodationChoice', prompt: 'Ubytování', type: 'checkbox'},
-            {name: 'wantsToRentSi', prompt: 'Půjčit čip', type: 'checkbox'},
+            {name: 'transportChoice', type: 'checkbox'},
+            {name: 'accommodationChoice', type: 'checkbox'},
+            {name: 'wantsToRentSi', type: 'checkbox'},
         ];
 
         it.each([
@@ -381,7 +381,7 @@ describe('RegistrationManagementPage', () => {
             renderPage(buildPage(
                 [unregisteredRow('m-1', 'Novák', {}, [
                     ...allServices,
-                    {name: 'offeredCarSeats', prompt: 'Místa', type: 'number'},
+                    {name: 'offeredCarSeats', type: 'number'},
                 ])],
                 {transportMode: 'COMBINED'},
             ));
@@ -394,7 +394,7 @@ describe('RegistrationManagementPage', () => {
     });
 
     describe('transport seat status', () => {
-        const transport = [{name: 'transportChoice', prompt: 'Doprava', type: 'checkbox'}];
+        const transport = [{name: 'transportChoice', type: 'checkbox'}];
 
         it.each([
             ['PLACE', 'má místo'],
@@ -418,7 +418,7 @@ describe('RegistrationManagementPage', () => {
     });
 
     describe('accommodation bed status', () => {
-        const accommodation = [{name: 'accommodationChoice', prompt: 'Ubytování', type: 'checkbox'}];
+        const accommodation = [{name: 'accommodationChoice', type: 'checkbox'}];
 
         it.each([
             ['PLACE', 'má místo'],
@@ -442,7 +442,7 @@ describe('RegistrationManagementPage', () => {
     });
 
     describe('transport in a mode with cars', () => {
-        const transport = [{name: 'transportChoice', prompt: 'Doprava', type: 'checkbox'}];
+        const transport = [{name: 'transportChoice', type: 'checkbox'}];
 
         it('shows a driver as "nabízí auto" that cannot be changed and does not send the choice back', async () => {
             renderPage(buildPage([registeredRow('m-1', 'Novák', {
@@ -463,7 +463,7 @@ describe('RegistrationManagementPage', () => {
         it('keeps the car of a driver editing their own row by sending the choice and seats', async () => {
             renderPage(buildPage([registeredRow('m-1', 'Novák', {
                 registration: {siCardNumber: '1', transportChoice: 'OFFERS_CAR', offeredCarSeats: 3},
-            }, [...transport, {name: 'offeredCarSeats', prompt: 'Místa', type: 'number'}])]));
+            }, [...transport, {name: 'offeredCarSeats', type: 'number'}])]));
 
             fireEvent.change(within(rowOf('Novák')).getByLabelText('Interní poznámka'), {target: {value: 'změna'}});
             fireEvent.click(screen.getByRole('button', {name: 'Uložit'}));
