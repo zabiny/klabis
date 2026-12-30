@@ -162,6 +162,10 @@ Each phase compiles, passes `npm run lint`, tests and `npm run build`, and is co
 - [File overlap with review-ar02] Both edit `RegistrationForm.tsx`, `registrationFieldsFactory.tsx`, `useRegistrationDrafts.ts`. → Different lines (error props vs payload logic); land one first and rebase (Q5).
 - [Password setup semantics] `fieldMessages` returns `fieldErrors` *plus* the typed field message, where today a typed field error discards `fieldErrors`. The backend never sends both for this endpoint as far as the tests show; if it did, the user would now see more messages, not fewer.
 
+### Decisions taken with the user (2026-12-30)
+
+- **Replace `useApplyServerError`** with `halforms/serverFieldErrors.ts`, as D1 proposes. The interface becomes simpler: the mutable `rejectedValues` ref no longer crosses the seam (`HalFormsForm` neither creates, filters nor clears it), and custom fields read a server message through one hook (`useServerFieldError(path)`) instead of receiving it as a prop. `HalFormsForm` keeps two hookups (`validate` into Formik, `forget()` on submit capture), because Formik's own validation would otherwise wipe the server errors.
+
 ### Open questions for the user
 
 - **Q1** Is the hook-based seam (`useServerFieldError` for custom fields, Formik storage kept) the right depth, or do you prefer Alternative B (server errors entirely outside Formik, all fields read one context) and accept the ~3× wider change?
