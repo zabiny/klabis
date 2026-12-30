@@ -101,7 +101,9 @@ class CarpoolRegistrationChangesIntegrationTest {
 
     private void register(Member member, boolean wantsTransport) {
         eventRegistration.registerMember(event.getId(), member.getId(),
-                EventRegisterCommandBuilder.builder().siCardNumber("111111").wantsSharedTransport(wantsTransport)
+                EventRegisterCommandBuilder.builder().siCardNumber("111111").transport(wantsTransport
+                        ? new com.klabis.events.domain.TransportChoice.WantsTransport()
+                        : new com.klabis.events.domain.TransportChoice.NoTransport())
                         .build(), member.getId().toUserId());
     }
 
@@ -181,6 +183,32 @@ class CarpoolRegistrationChangesIntegrationTest {
 
         transport().andExpect(jsonPath("$.cars[0].passengers.length()").value(1))
                 .andExpect(jsonPath("$.cars[0].freeSeats").value(1));
+    }
+
+    private void resendCarOffer(RequestPostProcessor user) throws Exception {
+        mockMvc.perform(put(REGISTRATION_URL, event.getId().value(), driver.getId().uuid()).with(user)
+                        .contentType("application/json")
+                        .content("{\"siCardNumber\":\"111111\",\"transportChoice\":\"OFFERS_CAR\",\"offeredCarSeats\":2}"))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    @DisplayName("a driver saving their own row of the registrations table keeps the car and its passengers")
+    void driverSavesOwnTableRow() throws Exception {
+        resendCarOffer(fixture.tokenFor(driver));
+
+        transport().andExpect(jsonPath("$.cars.length()").value(1))
+                .andExpect(jsonPath("$.cars[0].passengers.length()").value(2))
+                .andExpect(jsonPath("$.cars[0].freeSeats").value(0));
+    }
+
+    @Test
+    @DisplayName("somebody else saving a driver's row with the read-only car offer keeps the car")
+    void managerSavesDriverRow() throws Exception {
+        resendCarOffer(managerToken());
+
+        transport().andExpect(jsonPath("$.cars.length()").value(1))
+                .andExpect(jsonPath("$.cars[0].passengers.length()").value(2));
     }
 
     @Test

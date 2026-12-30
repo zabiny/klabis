@@ -34,6 +34,16 @@ Given('member {name} is a trainee of training group {name}', async ({apiAs, trai
     await addTrainee(admin, trainingGroupPath(trainingGroups, groupName), await registerUnplacedMember(admin, lastName));
 });
 
+Given('member {name} belongs to no training group', async ({apiAs}, lastName: string) => {
+    await registerUnplacedMember(apiAs('admin'), lastName);
+});
+
+When('{persona} starts adding a trainee to training group {name}', async ({page, actAs}, persona: Persona, groupName: string) => {
+    await actAs(persona);
+    await openGroupFromMenu(page, groupName);
+    await action(page, 'Přidat člena').click();
+});
+
 When('{persona} moves member {name} from training group {name} to training group {name}', async ({page, actAs}, persona: Persona, lastName: string, from: string, to: string) => {
     await actAs(persona);
     await openGroupFromMenu(page, from);
@@ -73,6 +83,16 @@ Then('{persona} is notified about member {name} joining the group they train', a
 
 Then('member {name} is marked as outside the age range of the group', async ({page}, lastName: string) => {
     await expect(traineeRow(page, lastName).getByText('Mimo věk', {exact: true})).toBeVisible();
+});
+
+const offeredTrainee = (page: Page, lastName: string) => page.getByRole('dialog').getByRole('option', {name: lastName});
+
+Then('member {name} is offered as the new trainee', async ({page}, lastName: string) => {
+    await expect(offeredTrainee(page, lastName)).toHaveCount(1);
+});
+
+Then('member {name} is not offered as the new trainee', async ({page}, lastName: string) => {
+    await expect(offeredTrainee(page, lastName)).toHaveCount(0);
 });
 
 Then('the training groups page lists training group {name}', async ({page}, groupName: string) => {

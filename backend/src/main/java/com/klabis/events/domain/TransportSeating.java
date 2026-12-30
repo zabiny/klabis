@@ -4,10 +4,14 @@ import com.klabis.common.users.UserId;
 import org.jmolecules.ddd.annotation.ValueObject;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Derived transport order of an event: the seat status of every registered, not excused member who asked for
@@ -15,54 +19,53 @@ import java.util.UUID;
  * such member is not seated.
  */
 @ValueObject
-public final class TransportSeating {
+public final class TransportSeating implements SharedServiceView<TransportHint> {
 
-    private static final TransportSeating EMPTY = new TransportSeating(CapacityAllocation.empty(), false);
-
+    private final TransportOffer offer;
     private final CapacityAllocation bus;
-    private final boolean hasBus;
     private final List<Car> cars;
     private final Map<UUID, CarId> seated;
-    private final List<UUID> allOrder;
-    private final boolean allowsCars;
+    private final List<EventRegistration> requesting;
 
-    TransportSeating(CapacityAllocation bus) {
-        this(bus, true);
-    }
-
-    /**
-     * @param bus    allocation of all members who want transport; without a bus against no places at all
-     * @param hasBus whether the allocation is made against the capacity of a club bus
-     */
-    TransportSeating(CapacityAllocation bus, boolean hasBus) {
-        this(bus, hasBus, List.of(), Map.of(), bus.order());
-    }
-
-    /**
-     * @param cars    cars shown in the current transport mode
-     * @param seated  car of every registration seated in one of them
-     * @param allOrder every member who wants transport, in the order of requests
-     */
-    TransportSeating(CapacityAllocation bus, boolean hasBus, List<Car> cars, Map<UUID, CarId> seated,
-                     List<UUID> allOrder) {
-        this(bus, hasBus, cars, seated, allOrder, !cars.isEmpty());
-    }
-
-    /**
-     * @param allowsCars whether the transport mode of the event allows cars
-     */
-    TransportSeating(CapacityAllocation bus, boolean hasBus, List<Car> cars, Map<UUID, CarId> seated,
-                     List<UUID> allOrder, boolean allowsCars) {
-        this.allowsCars = allowsCars;
+    private TransportSeating(TransportOffer offer, CapacityAllocation bus, List<Car> cars, Map<UUID, CarId> seated,
+                             List<EventRegistration> requesting) {
+        this.offer = offer;
         this.bus = bus;
-        this.hasBus = hasBus;
         this.cars = cars;
         this.seated = seated;
-        this.allOrder = allOrder;
+        this.requesting = requesting;
     }
 
-    static TransportSeating empty() {
-        return EMPTY;
+    /**
+     * @param cars          cars of the event; those the transport mode does not allow are left out
+     * @param registrations registrations of the event
+     */
+    static TransportSeating of(TransportOffer offer, List<Car> cars, List<EventRegistration> registrations) {
+        if (!offer.offersTransport()) {
+            return new TransportSeating(offer, CapacityAllocation.empty(), List.of(), Map.of(), List.of());
+        }
+        List<Car> visibleCars = offer.allowsCars() ? List.copyOf(cars) : List.of();
+        Set<CarId> carIds = visibleCars.stream().map(Car::id).collect(Collectors.toSet());
+        List<CapacityAllocation.Entry> entries =
+                ServiceRequests.of(registrations, EventRegistration::transportRequest);
+
+        Map<UUID, CarId> seated = new HashMap<>();
+        List<CapacityAllocation.Entry> busEntries = new ArrayList<>();
+        for (CapacityAllocation.Entry entry : entries) {
+            CarId carId = ((TransportRequest) entry.request()).carId();
+            if (carId != null && carIds.contains(carId)) {
+                seated.put(entry.registrationId(), carId);
+            } else {
+                busEntries.add(entry);
+            }
+        }
+
+        CapacityAllocation bus = offer.hasBus()
+                ? CapacityAllocation.of(offer.busCapacity(), busEntries)
+                : CapacityAllocation.withoutPlaces(busEntries);
+        List<EventRegistration> requesting = ServiceRequests.inOrder(
+                CapacityAllocation.withoutPlaces(entries).order(), registrations);
+        return new TransportSeating(offer, bus, visibleCars, seated, requesting);
     }
 
     /**
@@ -93,10 +96,22 @@ public final class TransportSeating {
     }
 
     /**
-     * Registration ids seated in the car, in the order of requests.
+     * Registrations seated in the car, in the order of requests.
      */
-    public List<UUID> passengersOf(CarId carId) {
-        return allOrder.stream().filter(id -> carId.equals(seated.get(id))).toList();
+    public List<EventRegistration> passengersOf(CarId carId) {
+        return requesting.stream().filter(registration -> carId.equals(seated.get(registration.id()))).toList();
+    }
+
+    @Override
+    public boolean offered() {
+        return offer.offersTransport();
+    }
+
+    @Override
+    public List<Requester> requesters() {
+        return requesting.stream()
+                .map(registration -> new Requester(registration, statusOf(registration.id()).orElseThrow()))
+                .toList();
     }
 
     public int freeSeatsOf(CarId carId) {
@@ -105,8 +120,22 @@ public final class TransportSeating {
         return Math.max(0, seats - passengersOf(carId).size());
     }
 
-    public boolean allowsCars() {
-        return allowsCars;
+    boolean allowsCars() {
+        return offer.allowsCars();
+    }
+
+    /**
+     * The choice as it currently stands; empty while the event offers no transport. A car the mode does not allow
+     * is not part of it.
+     */
+    public Optional<TransportChoice> choiceOf(EventRegistration registration) {
+        if (!offered()) {
+            return Optional.empty();
+        }
+        return Optional.of(carDrivenBy(registration.memberId().toUserId())
+                .<TransportChoice>map(car -> new TransportChoice.OffersCar(car.seats()))
+                .orElseGet(() -> registration.wantsSharedTransport()
+                        ? new TransportChoice.WantsTransport() : new TransportChoice.NoTransport()));
     }
 
     public Optional<Car> carDrivenBy(UserId driver) {
@@ -121,67 +150,56 @@ public final class TransportSeating {
     }
 
     /**
-     * Status as shown to the viewers: it is meaningful only against a limited bus capacity or when cars can
-     * seat the members.
+     * Meaningful only against a limited bus capacity or when cars can seat the members.
      */
-    public Optional<AllocationStatus> reportedStatusOf(UUID registrationId) {
-        return capacity().isLimited() || allowsCars ? statusOf(registrationId) : Optional.empty();
+    @Override
+    public Optional<AllocationStatus> shownStatusOf(EventRegistration registration) {
+        return capacity().isLimited() || allowsCars() ? statusOf(registration.id()) : Optional.empty();
     }
 
     /**
-     * Hint for the given registration, or for a not yet existing one when {@code null}: given only to a not excused
-     * registration that is not in the order yet.
+     * The bus part goes only to a registration that has not asked yet; the free car seats also to one that did,
+     * as it may still be waiting for a seat.
      */
-    public Optional<ServiceHint> hintFor(@Nullable EventRegistration registration) {
-        if (registration != null && (registration.isExcused() || registration.transportRequest().isPresent())) {
+    @Override
+    public Optional<TransportHint> hintFor(@Nullable EventRegistration registration) {
+        if (registration != null && registration.isExcused()) {
             return Optional.empty();
         }
-        return prospectiveHint();
+        ServiceHint busHint = registration != null && registration.transportRequest().isPresent()
+                ? null : prospectiveBusHint().orElse(null);
+        Integer freeCarSeats = allowsCars() ? carFreeSeats() : null;
+        return busHint == null && freeCarSeats == null
+                ? Optional.empty() : Optional.of(new TransportHint(busHint, freeCarSeats));
+    }
+
+    public int placesTaken() {
+        return offer.hasBus() ? bus.placesTaken() : 0;
+    }
+
+    public int substitutesWaiting() {
+        return offer.hasBus() ? bus.substitutesWaiting() : 0;
     }
 
     /**
      * Limit of the places; unlimited while the event has no bus.
      */
-    public Capacity capacity() {
-        return hasBus ? bus.capacity() : Capacity.unlimited();
+    private Capacity capacity() {
+        return offer.hasBus() ? bus.capacity() : Capacity.unlimited();
     }
 
-    /**
-     * What a member without a transport request would get by asking now. Empty without a bus or without a
-     * limited capacity.
-     */
-    public Optional<ServiceHint> prospectiveHint() {
-        return hasBus ? bus.prospectiveHint() : Optional.empty();
+    private Optional<ServiceHint> prospectiveBusHint() {
+        return offer.hasBus() ? bus.prospectiveHint() : Optional.empty();
     }
 
-    /**
-     * Registration ids in the order of requests; empty while the event has no bus.
-     */
-    public List<UUID> order() {
-        return hasBus ? bus.order() : List.of();
-    }
-
-    /**
-     * Registration ids of every member who wants transport, in the order of requests, whatever their status.
-     */
-    public List<UUID> registrationIds() {
-        return allOrder;
-    }
-
-    public int placesTaken() {
-        return hasBus ? bus.placesTaken() : 0;
-    }
-
-    public int substitutesWaiting() {
-        return hasBus ? bus.substitutesWaiting() : 0;
-    }
-
-    public SeatTotals totals() {
-        boolean unlimited = hasBus && !capacity().isLimited();
-        int busSeats = hasBus && capacity().placesOrNull() != null ? capacity().placesOrNull() : 0;
+    @Override
+    public ServiceTotals totals() {
+        boolean unlimited = !offered() || (offer.hasBus() && !capacity().isLimited());
+        int busSeats = offer.hasBus() && capacity().placesOrNull() != null ? capacity().placesOrNull() : 0;
         int seats = busSeats + cars.stream().mapToInt(car -> car.seats().value()).sum();
         int taken = placesTaken() + seated.size();
-        int missing = unlimited ? 0 : Math.max(0, allOrder.size() - seats);
-        return new SeatTotals(seats, taken, Math.max(0, seats - taken), missing, substitutesWaiting(), unlimited);
+        int interested = requesting.size();
+        return new ServiceTotals(taken, unlimited ? null : seats, substitutesWaiting(), interested,
+                unlimited ? null : Math.max(0, seats - taken), unlimited ? 0 : Math.max(0, interested - seats));
     }
 }

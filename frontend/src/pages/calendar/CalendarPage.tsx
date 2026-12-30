@@ -125,7 +125,7 @@ const CalendarPageContent = ({resourceData}: {resourceData: HalResponse}) => {
                             {labels.calendarFeed.button}
                         </Button>
                     )}
-                    <HalFormButton name="createCalendarItem" modal={true} label={labels.templates.createCalendarItem}/>
+                    <HalFormButton name="createCalendarItem" label={labels.templates.createCalendarItem}/>
                 </div>
             </div>
 

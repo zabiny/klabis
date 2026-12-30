@@ -10,11 +10,6 @@ import {ClearSelectionButton} from './ClearSelectionButton.tsx'
 import {fieldLabel} from './fieldLabel.ts'
 import {matchesNameSearch} from '../../../../utils/nameSearch.ts'
 
-interface HalFormsMemberIdProps extends HalFormsInputProps {
-    /** Member IDs to exclude from the picker options */
-    excludeIds?: string[];
-}
-
 /**
  * HalFormsMemberId component - dropdown selection for member ID with clear button
  *
@@ -24,16 +19,10 @@ interface HalFormsMemberIdProps extends HalFormsInputProps {
  * options list (loaded via useHalFormOptions) and shows plain text instead of a
  * disabled dropdown.
  */
-export const HalFormsMemberId = ({prop, errorText, renderMode = 'field', excludeIds}: HalFormsMemberIdProps): ReactElement => {
-    const {options: rawOptions, isLoading} = useHalFormOptions(prop.options)
+export const HalFormsMemberId = ({prop, errorText, renderMode = 'field'}: HalFormsInputProps): ReactElement => {
+    const {options, isLoading} = useHalFormOptions(prop.options)
     const [field] = useField<unknown>(prop.name)
     const [search, setSearch] = useState('')
-
-    const options = rawOptions.filter(opt => {
-        const id = String(opt.value);
-        if (excludeIds !== undefined) return !excludeIds.includes(id);
-        return true;
-    });
 
     if (prop.readOnly) {
         const fieldValue = field.value as string | number | undefined;

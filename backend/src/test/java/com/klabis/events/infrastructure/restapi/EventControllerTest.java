@@ -2731,23 +2731,20 @@ class EventControllerTest {
         }
 
         @Test
-        @DisplayName("registerForEvent template should have no category options when event has no categories")
-        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, username = ADMIN_USERNAME, memberId = "00000000-0000-0000-0000-000000000099", authorities = {Authority.EVENTS_READ})
-        void shouldHaveNoCategoryOptionsWhenEventHasNoCategories() throws Exception {
-            UUID eventId = UUID.randomUUID();
-            Event activeEvent = EventTestDataBuilder.anEvent()
+        @DisplayName("the detail's registerForEvent template is tailored to the member themself")
+        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = "00000000-0000-0000-0000-000000000099", authorities = {Authority.EVENTS_READ})
+        void detailRegisterTemplateIsTailored() throws Exception {
+            Event carpoolEvent = EventTestDataBuilder.anEvent()
                     .withDate(LocalDate.now().plusDays(30))
+                    .withTransportMode(com.klabis.events.domain.TransportMode.CARPOOL)
                     .buildPublished();
-
-            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(activeEvent);
+            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(carpoolEvent);
             when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
 
-            mockMvc.perform(
-                            get("/api/events/{id}", eventId)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
+            mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._templates.registerForEvent.properties[?(@.name=='categoryId')].options.inline[0]").doesNotExist());
+                    .andExpect(jsonPath("$._templates.registerForEvent.properties[?(@.name=='transportChoice')].options.inline")
+                            .value(org.hamcrest.Matchers.contains(org.hamcrest.Matchers.hasItem("OFFERS_CAR"))));
         }
 
         @Test
@@ -2853,6 +2850,23 @@ class EventControllerTest {
                     .andExpect(jsonPath("$._templates.updateEvent.properties[?(@.name=='deadlines')].type").value("date"))
                     .andExpect(jsonPath("$._templates.updateEvent.properties[?(@.name=='deadlines')].multi").value(true))
                     .andExpect(jsonPath("$._templates.updateEvent.properties[?(@.name=='deadlines')].max").value(3));
+        }
+
+        @Test
+        @DisplayName("updateEvent template marks exactly the form-required fields required")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ, Authority.EVENTS_MANAGE})
+        void updateEventTemplateShouldMarkFormRequiredFields() throws Exception {
+            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(EventTestDataBuilder.anEvent().build());
+            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
+
+            mockMvc.perform(
+                            get("/api/events/{id}", UUID.randomUUID())
+                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                    )
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._templates.updateEvent.method").value("PATCH"))
+                    .andExpect(jsonPath("$._templates.updateEvent.properties[?(@.required == true)].name",
+                            containsInAnyOrder("name", "eventDate", "organizer", "siUsage")));
         }
 
         @Test
@@ -2973,7 +2987,7 @@ class EventControllerTest {
         @DisplayName("summary of the view is rendered with a count for each enabled offer")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
         void rendersBothCounts() throws Exception {
-            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(2, null, 0, 2, null, 0), new EventDetail.ServiceSummary(0, null, 0, 0, null, 0)));
+            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new ServiceTotals(2, null, 0, 2, null, 0), new ServiceTotals(0, null, 0, 0, null, 0)));
 
             mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
                     .andExpect(status().isOk())
@@ -2985,7 +2999,7 @@ class EventControllerTest {
         @DisplayName("accommodation line renders beds taken, capacity and substitutes waiting")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
         void rendersAccommodationCapacityAndSubstitutes() throws Exception {
-            stubDetailWithSummary(new EventDetail.SharedServicesSummary(null, new EventDetail.ServiceSummary(20, 20, 3, 23, 0, 3)));
+            stubDetailWithSummary(new EventDetail.SharedServicesSummary(null, new ServiceTotals(20, 20, 3, 23, 0, 3)));
 
             mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
                     .andExpect(jsonPath("$.sharedServicesSummary.sharedAccommodation.count").value(20))
@@ -2998,7 +3012,7 @@ class EventControllerTest {
         @DisplayName("an offer without a count has no sub-object")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
         void omitsOfferWithoutCount() throws Exception {
-            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(2, null, 0, 2, null, 0), null));
+            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new ServiceTotals(2, null, 0, 2, null, 0), null));
 
             mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
                     .andExpect(status().isOk())
@@ -3010,7 +3024,7 @@ class EventControllerTest {
         @DisplayName("limited capacity renders count, capacity and substitutes waiting")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
         void rendersCapacityAndSubstitutes() throws Exception {
-            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(15, 15, 2, 17, 0, 2), null));
+            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new ServiceTotals(15, 15, 2, 17, 0, 2), null));
 
             mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
                     .andExpect(status().isOk())
@@ -3023,7 +3037,7 @@ class EventControllerTest {
         @DisplayName("places left render count below capacity without substitutes")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
         void rendersPlacesLeft() throws Exception {
-            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(12, 15, 0, 14, 3, 0), null));
+            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new ServiceTotals(12, 15, 0, 14, 3, 0), null));
 
             mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
                     .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.count").value(12))
@@ -3037,7 +3051,7 @@ class EventControllerTest {
         @DisplayName("unlimited capacity renders no capacity")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
         void omitsCapacityWhenUnlimited() throws Exception {
-            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(4, null, 0, 4, null, 0), null));
+            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new ServiceTotals(4, null, 0, 4, null, 0), null));
 
             mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
                     .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.count").value(4))
@@ -3051,7 +3065,7 @@ class EventControllerTest {
         @DisplayName("zero count is rendered")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
         void rendersZero() throws Exception {
-            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(0, null, 0, 0, null, 0), null));
+            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new ServiceTotals(0, null, 0, 0, null, 0), null));
 
             mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
                     .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.count").value(0));
@@ -3061,7 +3075,7 @@ class EventControllerTest {
         @DisplayName("zero seats offered render capacity 0 (carpool before any car)")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
         void rendersZeroCapacity() throws Exception {
-            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(0, 0, 0, 0, 0, 0), null));
+            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new ServiceTotals(0, 0, 0, 0, 0, 0), null));
 
             mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
                     .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.count").value(0))
@@ -3490,6 +3504,26 @@ class EventControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._embedded.eventSummaryDtoList[0]._templates.registerForEvent.method")
                             .value("POST"));
+        }
+
+        @Test
+        @DisplayName("the list item's registerForEvent template is tailored to the member themself")
+        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = "00000000-0000-0000-0000-000000000099",
+                authorities = {Authority.EVENTS_READ})
+        void listItemRegisterTemplateIsTailored() throws Exception {
+            Event event = EventTestDataBuilder.anEvent()
+                    .withDate(LocalDate.now().plusDays(30))
+                    .withTransportMode(com.klabis.events.domain.TransportMode.CARPOOL)
+                    .buildPublished();
+
+            when(eventManagementService.listEvents(any(EventFilter.class), anyBoolean(), anyBoolean(), any(), any()))
+                    .thenReturn(new PageImpl<>(List.of(event), PageRequest.of(0, 10), 1));
+
+            mockMvc.perform(get("/api/events").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._embedded.eventSummaryDtoList[0]._templates.registerForEvent"
+                            + ".properties[?(@.name=='transportChoice')].options.inline")
+                            .value(org.hamcrest.Matchers.contains(org.hamcrest.Matchers.hasItem("OFFERS_CAR"))));
         }
 
         @Test

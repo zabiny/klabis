@@ -17,6 +17,7 @@ import com.klabis.groups.freegroup.domain.Invitation;
 import com.klabis.groups.freegroup.domain.InvitationId;
 import com.klabis.groups.freegroup.domain.InvitationStatus;
 import com.klabis.members.MemberId;
+import com.klabis.members.Members;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -51,11 +52,14 @@ class FreeGroupViewServiceTest {
     @Mock
     private FreeGroupRepository repository;
 
+    @Mock
+    private Members members;
+
     private FreeGroupViewService service;
 
     @BeforeEach
     void setUp() {
-        service = new FreeGroupViewService(repository, SecurityContextAuthorizationEvaluator.create());
+        service = new FreeGroupViewService(repository, SecurityContextAuthorizationEvaluator.create(), members);
     }
 
     @AfterEach
@@ -249,5 +253,33 @@ class FreeGroupViewServiceTest {
         group(Set.of(), Set.of());
 
         assertThat(service.getGroupDetail(GROUP_ID, OWNER).pendingInvitations()).isEqualTo(List.of());
+    }
+
+    @Nested
+    @DisplayName("invitation candidates")
+    class InvitationCandidates {
+
+        @Test
+        @DisplayName("leaves out members, owners and everyone with a pending invitation, whoever invited them")
+        void leavesOutNonInvitable() {
+            MemberId invitedByOwner = new MemberId(UUID.randomUUID());
+            MemberId invitedByMember = new MemberId(UUID.randomUUID());
+            group(Set.of(pending(invitedByOwner, OWNER), pending(invitedByMember, MEMBER)),
+                    Set.of(Authority.GROUPS_INVITATIONS));
+            List<Members.MemberOption> options = List.of(new Members.MemberOption(OUTSIDER, "Jan Novák (ZBM0001)"));
+            when(members.activeMemberOptionsExcluding(Set.of(OWNER, MEMBER, invitedByOwner, invitedByMember)))
+                    .thenReturn(options);
+
+            assertThat(service.listInvitationCandidates(GROUP_ID)).isEqualTo(options);
+        }
+
+        @Test
+        @DisplayName("fails for a group that does not exist")
+        void unknownGroup() {
+            when(repository.findById(GROUP_ID)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> service.listInvitationCandidates(GROUP_ID))
+                    .isInstanceOf(GroupNotFoundException.class);
+        }
     }
 }

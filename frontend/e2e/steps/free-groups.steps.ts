@@ -83,7 +83,7 @@ When('{persona} leaves the free group {name} with the reason {string}', async ({
     await expect(heading(page, name)).toBeVisible();
     await action(page, 'Opustit skupinu').click();
     await expect(page.getByRole('dialog')).toBeVisible();
-    await fill(page, 'Důvod odchodu (volitelné)', reason);
+    await fill(page, 'Důvod (volitelné)', reason);
     await confirmDialog(page, 'Opustit skupinu');
 });
 

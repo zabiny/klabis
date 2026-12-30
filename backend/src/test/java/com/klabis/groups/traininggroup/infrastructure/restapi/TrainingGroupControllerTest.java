@@ -8,7 +8,7 @@ import com.klabis.common.users.Authority;
 import com.klabis.common.users.UserId;
 import com.klabis.groups.traininggroup.TrainingGroupWebMvcTest;
 import com.klabis.groups.traininggroup.TrainingGroupId;
-import com.klabis.groups.traininggroup.application.MemberAlreadyInTrainingGroupException;
+import com.klabis.groups.traininggroup.domain.MemberAlreadyInTrainingGroupException;
 import com.klabis.groups.traininggroup.application.TrainingGroupManagementPort;
 import com.klabis.groups.traininggroup.domain.AgeRange;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;
@@ -16,10 +16,13 @@ import com.klabis.groups.traininggroup.application.TrainingGroupDetail;
 import com.klabis.groups.traininggroup.application.TrainingGroupViewPort;
 import com.klabis.common.exceptions.InsufficientAuthorityException;
 import com.klabis.members.MemberId;
+import com.klabis.members.Members;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.test.web.servlet.MockMvc;
@@ -429,7 +432,7 @@ class TrainingGroupControllerTest {
         }
 
         @Test
-        @DisplayName("updateTrainingGroup, addTrainingGroupMember and addTrainer templates should expose member fields with an options.link pointing at the member options endpoint")
+        @DisplayName("updateTrainingGroup, addTrainingGroupMember and addTrainer templates should expose member fields with an options.link pointing at their options endpoints")
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.MEMBERS_READ, Authority.GROUPS_TRAINING})
         void shouldExposeMemberOptionsLinkOnTemplates() throws Exception {
             stubDetail(fullDetail(buildTrainingGroup(GROUP_UUID, "Juniors", new AgeRange(10, 18), TRAINER_ID), true));
@@ -444,11 +447,11 @@ class TrainingGroupControllerTest {
                     .andExpect(jsonPath("$._templates.updateTrainingGroup.properties[?(@.name=='trainers')].type")
                             .value("MemberId"))
                     .andExpect(jsonPath("$._templates.addTrainingGroupMember.properties[?(@.name=='memberId')].options.link.href")
-                            .value("http://localhost/api/members/options"))
+                            .value("http://localhost/api/training-groups/" + GROUP_UUID + "/trainee-candidates"))
                     .andExpect(jsonPath("$._templates.addTrainingGroupMember.properties[?(@.name=='memberId')].type")
                             .value("MemberId"))
                     .andExpect(jsonPath("$._templates.addTrainer.properties[?(@.name=='memberId')].options.link.href")
-                            .value("http://localhost/api/members/options"))
+                            .value("http://localhost/api/training-groups/" + GROUP_UUID + "/trainer-candidates"))
                     .andExpect(jsonPath("$._templates.addTrainer.properties[?(@.name=='memberId')].type")
                             .value("MemberId"));
         }
@@ -1028,6 +1031,63 @@ class TrainingGroupControllerTest {
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                     )
                     .andExpect(status().isForbidden());
+        }
+    }
+
+    @Nested
+    @DisplayName("GET /api/training-groups/{id}/trainee-candidates and trainer-candidates")
+    class CandidatesTests {
+
+        private static final String TRAINEE_PATH = "/api/training-groups/{id}/trainee-candidates";
+        private static final String TRAINER_PATH = "/api/training-groups/{id}/trainer-candidates";
+
+        private final List<Members.MemberOption> options = List.of(
+                new Members.MemberOption(new MemberId(UUID.fromString(OTHER_MEMBER_ID)), "Jan Novák (ZBM0001)"));
+
+        private void expectOptions(String path) throws Exception {
+            mockMvc.perform(get(path, GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.length()").value(1))
+                    .andExpect(jsonPath("$[0].value").value(OTHER_MEMBER_ID))
+                    .andExpect(jsonPath("$[0].prompt").value("Jan Novák (ZBM0001)"));
+        }
+
+        @Test
+        @DisplayName("returns the trainee candidates with GROUPS:TRAINING")
+        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.GROUPS_TRAINING})
+        void returnsTraineeCandidates() throws Exception {
+            when(trainingGroupViewService.listTraineeCandidates(new TrainingGroupId(GROUP_UUID))).thenReturn(options);
+
+            expectOptions(TRAINEE_PATH);
+        }
+
+        @Test
+        @DisplayName("returns the trainer candidates with GROUPS:TRAINING")
+        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.GROUPS_TRAINING})
+        void returnsTrainerCandidates() throws Exception {
+            when(trainingGroupViewService.listTrainerCandidates(new TrainingGroupId(GROUP_UUID))).thenReturn(options);
+
+            expectOptions(TRAINER_PATH);
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {TRAINEE_PATH, TRAINER_PATH})
+        @DisplayName("returns 403 for both without GROUPS:TRAINING")
+        @WithKlabisMockUser(memberId = MEMBER_ID)
+        void forbiddenWithoutTraining(String path) throws Exception {
+            mockMvc.perform(get(path, GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isForbidden());
+        }
+
+        @Test
+        @DisplayName("returns 404 for an unknown group")
+        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.GROUPS_TRAINING})
+        void notFoundForUnknownGroup() throws Exception {
+            when(trainingGroupViewService.listTraineeCandidates(new TrainingGroupId(GROUP_UUID)))
+                    .thenThrow(new GroupNotFoundException("Training", new TrainingGroupId(GROUP_UUID)));
+
+            mockMvc.perform(get(TRAINEE_PATH, GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isNotFound());
         }
     }
 }

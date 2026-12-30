@@ -110,6 +110,20 @@ class TrainingGroupViewService implements TrainingGroupViewPort {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    @Override
+    public List<Members.MemberOption> listTraineeCandidates(TrainingGroupId id) {
+        return members.activeMemberOptionsExcluding(trainingGroupRepository.loadAll().nonTraineeCandidates(id));
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public List<Members.MemberOption> listTrainerCandidates(TrainingGroupId id) {
+        TrainingGroup group = trainingGroupRepository.findById(id)
+                .orElseThrow(() -> new GroupNotFoundException("Training", id));
+        return members.activeMemberOptionsExcluding(group.getTrainers());
+    }
+
     private boolean isGuardianOfTrainee(TrainingGroup group, UserId viewer) {
         Set<MemberId> wards = legalGuardians.wardsOf(viewer);
         return group.getMembers().stream()

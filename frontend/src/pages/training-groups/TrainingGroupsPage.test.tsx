@@ -6,7 +6,6 @@ import {vi} from 'vitest';
 import {useHalPageData} from '../../hooks/useHalPageData';
 import {useAuthorizedQuery} from '../../hooks/useAuthorizedFetch';
 import {makePageData} from '../../__mocks__/pageData';
-import {HalFormProvider} from '../../contexts/HalFormContext.tsx';
 import {TrainingGroupsPage} from './TrainingGroupsPage';
 import type {HalResponse} from '../../api';
 
@@ -27,9 +26,7 @@ const renderPage = (resourceData: HalResponse) => {
     return render(
         <QueryClientProvider client={queryClient}>
             <MemoryRouter initialEntries={['/training-groups']}>
-                <HalFormProvider>
-                    <TrainingGroupsPage/>
-                </HalFormProvider>
+                <TrainingGroupsPage/>
             </MemoryRouter>
         </QueryClientProvider>
     );

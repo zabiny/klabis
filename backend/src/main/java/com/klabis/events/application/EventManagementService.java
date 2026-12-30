@@ -1,7 +1,6 @@
 package com.klabis.events.application;
 
 import com.klabis.common.authorization.AuthorizationEvaluator;
-import com.klabis.common.authorization.TargetRef;
 import com.klabis.common.authorization.TargetType;
 import com.klabis.common.tagging.TagId;
 import com.klabis.common.tagging.TaggableRef;
@@ -9,12 +8,11 @@ import com.klabis.common.tagging.TaggableType;
 import com.klabis.common.tagging.application.TaggingPort;
 import com.klabis.common.users.Authority;
 import com.klabis.events.EventId;
-import com.klabis.events.domain.CapacityAllocation;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventFilter;
 import com.klabis.events.domain.EventRepository;
 import com.klabis.events.domain.EventStatus;
-import com.klabis.events.domain.SeatTotals;
+import com.klabis.events.domain.SharedServices;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
 import org.jmolecules.ddd.annotation.Service;
@@ -42,14 +40,17 @@ public class EventManagementService implements EventManagementPort {
     private final TaggingPort taggingPort;
     private final AuthorizationEvaluator authorizationEvaluator;
     private final Clock clock;
+    private final EventActingCapacity actingCapacity;
 
     EventManagementService(EventRepository eventRepository, Members members, TaggingPort taggingPort,
-                           AuthorizationEvaluator authorizationEvaluator, Clock clock) {
+                           AuthorizationEvaluator authorizationEvaluator, Clock clock,
+                           EventActingCapacity actingCapacity) {
         this.eventRepository = eventRepository;
         this.members = members;
         this.taggingPort = taggingPort;
         this.authorizationEvaluator = authorizationEvaluator;
         this.clock = clock;
+        this.actingCapacity = actingCapacity;
     }
 
     @Transactional
@@ -163,29 +164,13 @@ public class EventManagementService implements EventManagementPort {
         boolean anyOfferEnabled = event.getTransportOffer().offersTransport() || event.isSharedAccommodationEnabled();
         if (event.getStatus() != EventStatus.ACTIVE
                 || !anyOfferEnabled
-                || !authorizationEvaluator.isAllowed(
-                        RegistrationEligibility.REGISTRATION_ACCESS_AUTHORITIES,
-                        TargetRef.event(event.getId().value()))) {
+                || !actingCapacity.actsForEveryoneAt(event.getId())) {
             return null;
         }
+        SharedServices services = event.sharedServices();
         return new EventDetail.SharedServicesSummary(
-                event.getTransportOffer().offersTransport() ? transportSummary(event) : null,
-                event.isSharedAccommodationEnabled() ? accommodationSummary(event) : null);
-    }
-
-    private static EventDetail.ServiceSummary accommodationSummary(Event event) {
-        CapacityAllocation allocation = event.accommodationAllocation();
-        Integer beds = allocation.capacity().placesOrNull();
-        int taken = allocation.placesTaken();
-        return new EventDetail.ServiceSummary(taken, beds, allocation.substitutesWaiting(),
-                allocation.interested(), beds == null ? null : allocation.free(), allocation.missing());
-    }
-
-    private static EventDetail.ServiceSummary transportSummary(Event event) {
-        SeatTotals totals = event.transportSeating().totals();
-        return new EventDetail.ServiceSummary(totals.taken(), totals.unlimited() ? null : totals.seats(),
-                totals.substitutesWaiting(), event.transportSeating().registrationIds().size(),
-                totals.unlimited() ? null : totals.free(), totals.missing());
+                services.transport().offered() ? services.transport().totals() : null,
+                services.accommodation().offered() ? services.accommodation().totals() : null);
     }
 
     @Override

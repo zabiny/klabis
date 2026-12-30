@@ -74,20 +74,6 @@ vi.mock('../../components/HalNavigator2/HalLinksSection.tsx', () => ({
         ) : null,
 }));
 
-vi.mock('../../components/HalNavigator2/HalFormsSection.tsx', () => ({
-    HalFormsSection: ({templates}: {templates: Record<string, {title?: string}> | undefined}) =>
-        templates ? (
-            <div data-testid="hal-forms">
-                {templates &&
-                    Object.entries(templates).map(([key, template]) => (
-                        <button key={key} data-testid={`form-button-${key}`}>
-                            {template.title || key}
-                        </button>
-                    ))}
-            </div>
-        ) : null,
-}));
-
 vi.mock('../../components/HalNavigator2/HalFormButton.tsx', () => ({
     HalFormButton: ({name, label}: {name: string; label?: string}) => (
         <button data-testid={`hal-form-button-${name}`}>{label || name}</button>

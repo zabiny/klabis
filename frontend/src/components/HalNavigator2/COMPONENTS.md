@@ -10,11 +10,12 @@ implementují **customizované stránky bez GenericHalPage**.
 3. [useHalPageData hook](#usehalpageddata-hook)
 4. [Komponenty pro formuláře](#komponenty-pro-formuláře)
     - [HalFormButton](#1-halformbutton)
-    - [HalFormsSection](#2-halformssection)
-    - [HalFormsPageLayout](#3-halformspageLayout)
-    - [HalFormContext + useHalForm](#4-halformcontext--usehalform-hook)
-    - [HalFormDisplay](#5-halformdisplay)
-    - [HalFormTemplateButton](#6-halformtemplatebutton)
+    - [useTemplateDialog](#2-usetemplatedialog)
+    - [useInlineEditing](#3-useinlineediting)
+    - [useInlineCreate](#4-useinlinecreate)
+    - [HalFormsSection](#5-halformssection)
+    - [HalFormDisplay](#6-halformdisplay)
+    - [HalFormTemplateButton](#7-halformtemplatebutton)
 5. [Komponenty pro navigaci](#komponenty-pro-navigaci)
 6. [Komponenty pro tabulky](#komponenty-pro-tabulky)
 7. [Praktické příklady](#praktické-příklady)
@@ -24,68 +25,34 @@ implementují **customizované stránky bez GenericHalPage**.
 
 ## Architektura
 
-HalNavigator2 používá **Context API + URL hybrid** přístup pro správu formulářů:
+Formulář HAL-FORMS šablony se zobrazuje buď v **modálním okně**, nebo **na místě obsahu stránky**. Neexistuje žádný
+globální kontext ani wrapper kolem routes - každá stránka si formulář vyrenderuje sama.
 
-### Diagram - Tok formulářů
+| Kde se formulář zobrazí                                        | Mechanismus                                                |
+|----------------------------------------------------------------|------------------------------------------------------------|
+| Modal, šablona aktuálního resource                             | `<HalFormButton name="…"/>`                                |
+| Modal, šablona jiného resource (řádek tabulky, embedded item)  | `useTemplateDialog()` + `halResource(item).template(name)` |
+| Na místě read view detailu (úprava záznamu)                    | `useInlineEditing(resource, templateName, options?)`       |
+| Na místě obsahu seznamu (vytvoření záznamu)                    | `useInlineCreate(resource, templateName, {layout, …})`     |
 
 ```mermaid
 graph TB
-    subgraph "User Interaction"
-        Button["👆 HalFormButton\n(klik na tlačítko)"]
-    end
-
-    subgraph "Modal Flow (Ephemeral)"
-        Context["🔄 HalFormContext\n(requestForm)"]
-        ContextProvider["📦 HalFormProvider\n(manages state)"]
-    end
-
-    subgraph "Inline Flow (Persistent)"
-        Router["🔗 React Router\n(?form=name URL param)"]
-    end
-
-    subgraph "Rendering"
-        PageLayout["📄 HalFormsPageLayout\n(listens to both)"]
-        Modal["🪟 ModalOverlay\n+ HalFormDisplay"]
-        Inline["📋 HalFormDisplay\n(inline)"]
-    end
-
-    Button -->|modal: true| Context
-    Button -->|modal: false| Router
-    Context -->|dispatch| ContextProvider
-    ContextProvider -->|provide state| PageLayout
-    Router -->|URL change| PageLayout
-    PageLayout -->|if modal request| Modal
-    PageLayout -->|if URL param| Inline
-    Modal -->|onClose| ContextProvider
-    Inline -->|onClose| Router
-    style Button fill: #e1f5ff
-    style Context fill: #fff3e0
-    style Router fill: #f3e5f5
-    style PageLayout fill: #e8f5e9
-    style Modal fill: #fce4ec
-    style Inline fill: #fce4ec
+    Resource["HAL resource"] --> HalResource["halResource(resource).template(name)\n→ HalTemplateAction | undefined"]
+    HalResource --> Button["HalFormButton"]
+    HalResource --> Dialog["useTemplateDialog"]
+    HalResource --> Edit["useInlineEditing"]
+    HalResource --> Create["useInlineCreate"]
+    Button --> Dialog
+    Dialog --> Modal["Modal + HalFormDisplay"]
+    Edit --> Inline["InlineForm (hooks/inlineForm.tsx)\n→ HalFormDisplay"]
+    Create --> Inline
 ```
 
-### Jak funguje
-
-**1. Modal formuláře** (ephemeral, bez URL):
-
-- `HalFormButton` s `modal={true}` volá `requestForm()` přes `HalFormContext`
-- `HalFormProvider` udržuje stav `currentFormRequest`
-- `HalFormsPageLayout` naslouchá kontextu a renderuje `ModalOverlay`
-- Po zavření → stav se vymaže → žádný trace v URL
-
-**2. Inline formuláře** (persistent, s URL):
-
-- `HalFormButton` s `modal={false}` naviguje na `?form=templateName` (React Router)
-- `HalFormsPageLayout` detekuje URL parametr
-- Zobrazí `HalFormDisplay` inline místo `children`
-- Po zavření → URL parametr se smaže → vrátí se k `children`
-
-**3. Priorita** (když existují obě):
-
-- Modal formulář se renderuje na top (má vyšší prioritu)
-- Inline formulář je skrytý dokud se modal nezavře
+**Pravidlo:** každé čtení šablony a každé odeslání formuláře jde přes `halResource()`, včetně kontrol existence.
+`halResource(x).template(name)` vrací `undefined`, když server akci nenabízí (tlačítko se nevykreslí), a `href`,
+kam se odesílá (`template.target`, jinak self link resource). `halResource(x).templates()` vrací všechny šablony.
+Kód mimo `src/api/` nikdy nečte `_templates` (ani `!!resource._templates?.x`) a nikdy neodesílá přímo na
+`template.target`. Hlídá to ESLint pravidlo `no-restricted-syntax` (mimo `src/api/`, testy a `__mocks__`).
 
 ---
 
@@ -112,7 +79,8 @@ HalFormButton, HalFormsSection, HalLinksSection - komponenty
 ## useHalPageData hook
 
 Tenký hook nad `useHalRoute`: vrací jen aktuální HAL resource, stav načítání a navigační pomocníky. Admin stav získej
-přes `useIsAdmin()`, odkazy a šablony čti přímo z typovaného `resourceData._links` / `resourceData._templates`.
+přes `useIsAdmin()`, odkazy čti z typovaného `resourceData._links` (nebo přes `halResource().link(rel)`), šablony jen
+přes `halResource()`.
 
 ### Signatura
 
@@ -163,575 +131,192 @@ neprovádí přes `useAuthorizedMutation`.
 
 ### 1. HalFormButton
 
-Tlačítko, které **deleguje zobrazení formuláře** na `HalFormsPageLayout`. Komponenta sama formulář nerendruje - jen
-komunikuje s `HalFormsPageLayout` přes URL nebo Context API.
+Tlačítko pro šablonu **aktuálního** resource, které otevře formulář v modálním okně (přes `useTemplateDialog`).
+Pokud `halResource(resourceData).template(name)` vrátí `undefined`, komponenta nevykreslí nic. Inline režim nemá -
+props `modal`, `children` a `submitButtonLabel` neexistují; pro formulář na stránce použij `useInlineEditing` nebo
+`useInlineCreate`.
 
 #### Props
 
 ```typescript
 interface HalFormButtonProps {
-    /** Název HAL Forms šablony (musí existovat v resourceData._templates) */
-    name: string;
-
-    /** Pokud true, otevře formulář v modálním okně. Pokud false, zobrazí formulář inline */
-    modal?: boolean;
-
-    /** Volitelné vlastní rozložení formuláře - ReactNode nebo callback (pouze v modal režimu) */
-    customLayout?: ReactNode | RenderFormCallback;
+    name: string;                       // název šablony
+    label?: string;                     // přepíše template.title / lokalizovaný label
+    dialogTitle?: string;               // titulek dialogu
+    fieldsFactory?: HalFormFieldFactory;
+    navigateOnSuccess?: boolean;        // false = po POST + Location nenaviguje
+    variant?: ButtonVariant;            // default 'primary'
+    icon?: ReactNode;
+    hideLabel?: boolean;                // jen ikona
+    className?: string;
 }
-
-type RenderFormCallback = (renderField: (fieldName: string) => ReactElement) => ReactElement;
 ```
-
-#### Chování
-
-- Automaticky zkontroluje, zda šablona existuje v `resourceData._templates[name]`
-- Pokud neexistuje, komponenta vrátí `null` (tlačítko se nezobrazí)
-- **Modal mode** (`modal={true}`):
-    - Volá `requestForm()` z `HalFormContext`
-    - Formulář se renderuje v `ModalOverlay` v `HalFormsPageLayout`
-    - URL zůstává nezměněna (ephemeral state)
-    - Při zavření → stav se vymaže
-- **Non-modal mode** (`modal={false}`):
-    - Naviguje na `?form=name` (React Router)
-    - Formulář se renderuje inline v `HalFormsPageLayout`
-    - URL je změněna pro persistenci (shareable, browser history compatible)
-    - Při zavření → URL parametr se smaže
-
-#### Architektura - Jak funguje
-
-```
-User clicks HalFormButton
-    ↓
-modal=true?
-├─ YES → requestForm() via HalFormContext
-│        ↓
-│        HalFormProvider updates currentFormRequest
-│        ↓
-│        HalFormsPageLayout listens to context
-│        ↓
-│        Renders ModalOverlay + HalFormDisplay
-│
-└─ NO → navigate(`${pathname}?form=${name}`) via React Router
-         ↓
-         URL changes to include ?form parameter
-         ↓
-         HalFormsPageLayout detects URL change
-         ↓
-         Renders HalFormDisplay inline instead of children
-```
-
-**Důležité:** HalFormButton **sám nerendruje** Modal ani formulář. Jen komunikuje s `HalFormsPageLayout`!
 
 #### Příklad
 
+```tsx
+<HalFormButton name="createGroup" fieldsFactory={groupFormFieldsFactory}/>
+```
+
+Podrobnosti v [HalFormButton.md](./HalFormButton.md).
+
+---
+
+### 2. useTemplateDialog
+
+Hook pro otevření libovolné akce (`HalTemplateAction`) v modálním okně - akce řádků tabulky, embedded položky,
+výběr členů. Akci získáš přes `halResource(resource).template(name)`.
+
+```tsx
+const actionDialog = useTemplateDialog({size: 'md'});
+
+const editAction = halResource(item).template('updateDiscipline');
+{editAction && <RowActionButton icon={Pencil} label={editAction.label} onClick={() => actionDialog.open(editAction)}/>}
+
+{actionDialog.dialog}   // vykresli jednou kdekoli na stránce
+```
+
+`open(action, overrides?)` s `undefined` akcí nic neudělá. `overrides` (`title`, `note`, `onSubmitSuccess`,
+`successMessage`, `navigateOnSuccess`, `initialData`, `fieldsFactory`) platí jen pro jedno otevření.
+
+---
+
+### 3. useInlineEditing
+
+`hooks/useInlineEditing.tsx` - úprava záznamu **na místě** na jeho detailní stránce. Hook vyřeší akci přes
+`halResource()`, drží stav editace, nastaví tlačítko "Uložit změny", toast po uložení, ořízne payload na editovatelná
+pole šablony a po uložení nikdy nenaviguje.
+
 ```typescript
-import {HalFormButton} from '../components/HalNavigator2/HalFormButton';
-
-export const MemberDetailsPage = () => {
-    const {resourceData} = useHalPageData();
-
-    return (
-        <div>
-            <h1>Detail
-    člena < /h1>
-
-    {/* Tlačítko se zobrazí POUZE pokud v _templates existuje "editMember" */
-    }
-    <HalFormButton name = "editMember"
-    modal = {true}
-    />
-
-    {/* Formulář se zobrazí inline s query param ?form=updateAddress */
-    }
-    <HalFormButton name = "updateAddress"
-    modal = {false}
-    />
-    < /div>
-)
-    ;
-};
+const edit = useInlineEditing(resource, templateName, {
+    formData,            // z čeho se formulář předvyplní (default resource; ponech `_links`)
+    postprocessPayload,  // běží po oříznutí payloadu na editovatelná pole
+    fieldsFactory,
+    submitIcon,
+    initialEditing,      // otevřít rovnou v editaci (např. "Upravit" z řádku seznamu)
+    onClose,             // nahradí "zpět na read view" po zrušení i po uložení
+});
+// edit: {action, isEditing, start, cancel, isEditable(name), form(layout?)}
 ```
 
-#### Jak funguje inline režim?
-
-Když je `modal={false}` a uživatel klikne na tlačítko:
-
-1. Komponenta přidá query parameter: `/members/123?form=editMember`
-2. URL se změní, ale stránka se nezavírá
-3. Formulář se musí zpracovat v `HalFormsPageLayout` nebo manuální logikou
-
-Viz [HalFormsPageLayout](#halformspageLayout) pro automatické zpracování.
-
-#### Vlastní rozložení formuláře (Custom Layout)
-
-> ⚠️ Vlastní rozložení (`customLayout`) funguje **POUZE v modal režimu** (`modal={true}`).
-
-Pokud chceš přizpůsobit rozložení formuláře, můžeš předat `customLayout` prop.
-Existují dva způsoby:
-
-##### 1. Children Pattern - struktura s `<HalFormsFormField>`
+- `action === undefined` → server úpravu nenabízí, tlačítko "Upravit" nevykresluj.
+- `form()` vrací formulář jen během editace, jinak `null`.
+- `form(layout)` přijme vlastní rozložení (`InlineFormLayout`); šablona se pak obohatí o ostatní skalární pole
+  resource jako read-only, takže layout může zobrazit i pole, která uživatel vidí, ale nemění. `hasField` předaný
+  layoutu pak odpovídá i pro ně.
+- `isEditable(name)` - pole je v šabloně serveru a není `readOnly`.
 
 ```tsx
-import {HalFormButton} from '../components/HalNavigator2/HalFormButton';
-import {HalFormsFormField} from '../components/HalFormsForm/HalFormsForm';
+const edit = useInlineEditing(resourceData, 'editFeeType', {submitIcon: <Save className="w-4 h-4"/>});
 
-export const MemberDetailsPage = () => {
-    return (
-        <div>
-            {/* Vlastní rozložení s strukturou */}
-            <HalFormButton
-                name="editMember"
-                modal={true}
-                customLayout={
-                    <div className="grid grid-cols-2 gap-4">
-                        <div>
-                            <h3>Osobní údaje</h3>
-                            <HalFormsFormField fieldName="firstName"/>
-                            <HalFormsFormField fieldName="lastName"/>
-                        </div>
-                        <div>
-                            <h3>Kontakt</h3>
-                            <HalFormsFormField fieldName="email"/>
-                            <HalFormsFormField fieldName="phone"/>
-                        </div>
-                        <div className="col-span-2 flex gap-2 mt-4">
-                            <HalFormsFormField fieldName="submit"/>
-                            <HalFormsFormField fieldName="cancel"/>
-                        </div>
-                    </div>
-                }
-            />
-        </div>
-    );
-};
+{edit.action && !edit.isEditing && <Button onClick={edit.start}>{labels.buttons.edit}</Button>}
+<SectionCard title={labels.sections.basicInfo}>
+    {edit.isEditing ? edit.form() : <ReadView/>}
+</SectionCard>
 ```
 
-##### 2. Callback Pattern - s `renderField` funkcí
+Vzor: `pages/membership-fees/MembershipFeeTypeDetailPage.tsx`; s vlastním layoutem `pages/events/EventDetailPage.tsx`
+(`EventDetailEditForm.tsx`) a `pages/members/MemberDetailPage.tsx`.
 
-```tsx
-<HalFormButton
-    name="editMember"
-    modal={true}
-    customLayout={(renderField) => (
-        <div className="space-y-4">
-            <section>
-                <h3 className="font-semibold mb-2">Osobní údaje</h3>
-                {renderField('firstName')}
-                {renderField('lastName')}
-            </section>
-            <section>
-                <h3 className="font-semibold mb-2">Kontakt</h3>
-                {renderField('email')}
-                {renderField('phone')}
-            </section>
-            <div className="flex gap-2 mt-6">
-                {renderField('submit')}
-                {renderField('cancel')}
-            </div>
-        </div>
-    )}
-/>
+---
+
+### 4. useInlineCreate
+
+`hooks/useInlineCreate.tsx` - vytvoření záznamu **na místě** obsahu stránky seznamu. Nad formulářem vykreslí
+`PageHeader` s titulkem dialogu akce; po úspěchu se naviguje na nový resource jako obvykle.
+
+```typescript
+const create = useInlineCreate(resource, templateName, {layout, fieldsFactory?, submitButtonLabel?});
+// create: {action, isOpen, open(request?), form()}
 ```
 
-**Poznámka:** Vlastní rozložení na `HalFormButton` fungují pouze v modal režimu (`modal={true}`). Pro inline formuláře (
-`modal={false}`) použij místo toho `HalFormsPageLayout` s `customLayouts` prop (viz
-sekce [HalFormsPageLayout](#halformspageLayout)).
-
-**Performance tip:** Pokud předáváš `customLayout` jako inline funkci nebo JSX, může to způsobit zbytečné re-rendery
-kvůli
-změně reference. Pro optimální výkon definuj layout mimo render funkci:
+- `open({layout, onCancel})` - `layout` nahradí výchozí rozložení pro toto otevření, `onCancel` se zavolá jen po
+  zrušení uživatelem, ne po úspěšném odeslání (převzetí registrace zákonným zástupcem,
+  `pages/members/useTakeOverRegistration.ts`).
+- Bez akce je `open()` no-op.
 
 ```tsx
-// ❌ Může způsobit zbytečné re-rendery
-<HalFormButton
-    name="edit"
-    customLayout={(renderField) => <div>{renderField('name')}</div>}
-/>
+const create = useInlineCreate(resourceData, 'createEvent', {
+    layout: renderEventForm,
+    fieldsFactory: eventFormFieldsFactory,
+    submitButtonLabel: labels.eventForm.createSubmit,
+});
 
-// ✅ Lepší - stabilní reference
-const customLayout = (renderField) => <div>{renderField('name')}</div>;
-<HalFormButton name="edit" customLayout={customLayout}/>
+if (create.isOpen) {
+    return create.form();
+}
+// …v zobrazení seznamu:
+{create.action && <Button onClick={() => create.open()}>{create.action.label}</Button>}
+```
 
-// ✅ Nebo použij useMemo pro složitější layouty
-const customLayout = useMemo(
-    () => (renderField) => <div>{renderField('name')}</div>,
-    []
+Vzor: `pages/events/EventsPage.tsx`, `pages/members/MembersPage.tsx`.
+
+#### InlineFormLayout
+
+Oba hooky stojí na privátním jádru `hooks/inlineForm.tsx`. Stránky z něj používají jen typ
+`InlineFormLayout = (helpers: InlineFormHelpers) => ReactElement`; helpers obsahují `renderField`, `renderInput`,
+`renderLabel` a navíc `hasField(name)` / `hasType(typeName)` nad šablonou, kterou formulář vykresluje. Speciální
+názvy polí `'submit'` a `'cancel'` vykreslí tlačítka.
+
+```tsx
+const renderForm: InlineFormLayout = ({renderField, hasField}) => (
+    <div className="space-y-4">
+        {renderField('name')}
+        {hasField('categoryId') && renderField('categoryId')}
+        <div className="flex gap-2">{renderField('submit')}{renderField('cancel')}</div>
+    </div>
 );
-<HalFormButton name="edit" customLayout={customLayout}/>
 ```
 
 ---
 
-### 2. HalFormsSection
+### 5. HalFormsSection
 
-Komponenta, která zobrazuje **všechny dostupné formuláře** jako tlačítka.
-Automaticky čte z `resourceData._templates` když se `templates` neposkytnou.
-
-#### Props
+Zobrazí **všechny dostupné šablony** resource jako tlačítka (`HalFormButton`), každé otevře formulář v modálním
+okně. Šablony čte přes `halResource(resource).templates()`. Vrátí `null`, pokud resource žádnou šablonu nemá.
+Prop `modal` ani `templates` nemá. Používá ji hlavně `GenericHalPage`.
 
 ```typescript
 interface HalFormsSectionProps {
-    /** Objekt šablon z HAL resource data. Pokud se neposkytne, použije se resourceData._templates */
-    templates?: Record<string, HalFormsTemplate>;
-
-    /** Zda otevřít formuláře v modálním okně (default: true) nebo inline */
-    modal?: boolean;
-
-    /** Volitelná vlastní rozložení pro jednotlivé šablony */
-    customLayouts?: Record<string, ReactNode | RenderFormCallback>;
+    /** HAL resource, jehož šablony se nabídnou. Default: resource aktuální stránky */
+    resource?: object;
 }
 ```
 
-#### Chování
-
-- Automaticky používá `resourceData._templates` pokud se `templates` neposkytnou
-- Filtruje `_templates` objekt a pro každou šablonu vytvoří `HalFormButton`
-- Vrátí `null`, pokud nejsou žádné šablony k dispozici
-- Ideální pro stránky, kde chceš zobrazit "všechny dostupné akce"
-
-#### Příklady
-
-**Příklad 1: Automatické - bez props (doporučeno)**
-
-```typescript
-import {HalFormsSection} from '../components/HalNavigator2/HalFormsSection';
-
-export const CalendarPage = () => {
-    return (
-        <div>
-            <h1>Kalendář < /h1>
-    {/* Automaticky čte z resourceData._templates a otevře v modálech */
-    }
-    <HalFormsSection / >
-    </div>
-)
-    ;
-};
+```tsx
+<HalFormsSection/>                  // šablony aktuálního resource stránky
+<HalFormsSection resource={item}/>  // šablony konkrétního resource
 ```
 
-**Příklad 2: Manuální - s custom šablonami a inline režimem**
+---
 
-```typescript
-import {HalFormsSection} from '../components/HalNavigator2/HalFormsSection';
+### 6. HalFormDisplay
 
-export const CustomPage = () => {
-    const customTemplates = {
-        create: { /* HAL Forms template */},
-        edit: { /* HAL Forms template */},
-    };
+Komponenta, která **skutečně vykresluje HAL Forms formulář**: načte předvyplněná data, odešle formulář a zobrazí
+chyby. Modal kolem ní není.
 
-    return (
-        <div>
-            <h1>Custom
-    formuláře < /h1>
-    {/* Zobrazí inline - bez modálů */
-    }
-    <HalFormsSection templates = {customTemplates}
-    modal = {false}
+Povinné props: `template`, `templateName`, `resourceData`, `onClose`. Volitelné: `href`, `resourceUrl`,
+`onSubmitSuccess`, `onSubmitError`, `customLayout`, `fieldsFactory`, `postprocessPayload`, `successMessage`,
+`submitButtonLabel`, `submitIcon`, `navigateOnSuccess`, `refineValidationSchema`, `reportSuccessAfterClose`.
+
+Přímo ji **nepoužívej** - modální formuláře jdou přes `HalFormButton` / `useTemplateDialog`, formuláře na stránce
+přes `useInlineEditing` / `useInlineCreate`. Výjimkou jsou dialogy s vlastním obsahem (registrační dialog).
+
+---
+
+### 7. HalFormTemplateButton
+
+Čistě prezentační komponenta - **tlačítko pro šablonu** (label z `template.title` / lokalizace). Používají ji
+`HalFormButton`, `HalFormsSection` a stránky, které otevírají akci vlastním handlerem:
+
+```tsx
+{create.action && (
+    <HalFormTemplateButton
+        template={create.action.template}
+        templateName={create.action.name}
+        onClick={() => create.open()}
     />
-    < /div>
-)
-    ;
-};
-```
-
----
-
-### 3. HalFormsPageLayout
-
-Centrální wrapper komponenta pro stránky, která **orchestruje zobrazení formulářů** z obou zdrojů:
-
-- **Modal formuláře** z `HalFormContext` (ephemeral)
-- **Inline formuláře** z URL query parametrů (persistent)
-
-#### Props
-
-```typescript
-interface HalFormsPageLayoutProps {
-    children: ReactNode;
-
-    /** Volitelná vlastní rozložení pro inline formuláře */
-    customLayouts?: Record<string, ReactNode | RenderFormCallback>;
-}
-```
-
-#### Chování
-
-**Monitoruje tři věci:**
-
-1. **URL query parametr** `?form=templateName`:
-    - Pokud existuje a šablona je dostupná → zobrazí `HalFormDisplay` inline
-    - Pokud neexistuje → zobrazí `children`
-
-2. **HalFormContext** (modal request):
-    - Pokud je `currentFormRequest` v kontextu → zobrazí `ModalOverlay` + `HalFormDisplay`
-    - Renderuje se na top (vyšší priorita než inline formulář)
-
-3. **Priorita** (když existují obě):
-    - Modal formulář se renderuje v `ModalOverlay`
-    - Inline formulář je skrytý
-    - Když se modal zavře → inline formulář se opět zobrazí
-
-**Post-submission:**
-
-- Inline formuláře: Query parametr se automaticky smaže
-- Modal formuláře: `closeForm()` se volá automaticky
-- Zobrazí se `children` zpět
-
-#### Příklad
-
-```typescript
-import {HalFormsPageLayout} from '../components/HalNavigator2/HalFormsPageLayout';
-import {HalFormButton} from '../components/HalNavigator2/HalFormButton';
-
-export const EventDetailsPage = () => {
-    const {resourceData} = useHalPageData();
-
-    return (
-        <HalFormsPageLayout>
-            <div>
-                <h1>Detail
-    akce < /h1>
-    < p > Název
-:
-    {
-        resourceData?.name
-    }
-    </p>
-
-    {/* Tlačítko v non-modal režimu */
-    }
-    <HalFormButton name = "editEvent"
-    modal = {false}
-    />
-    < /div>
-    < /HalFormsPageLayout>
-)
-    ;
-};
-```
-
-#### Co se stane?
-
-1. Uživatel vidi detail event s tlačítkem "Upravit"
-2. Klikne na `HalFormButton` s `modal={false}`
-3. URL se změní na `/events/123?form=editEvent`
-4. `HalFormsPageLayout` zjistí query parametr
-5. Místo `children` se zobrazí `HalFormDisplay` s formulářem
-6. Po odeslání → query parametr se smaže → zobrazí se `children` znovu
-
----
-
-### 4. HalFormContext (+ useHalForm hook)
-
-Context pro komunikaci mezi `HalFormButton` a `HalFormsPageLayout`. Spravuje stav **modal** formulářových požadavků.
-
-#### Setup
-
-Musíš zabalit tvou aplikaci do `HalFormProvider` (obvykle v `Layout.tsx` nebo `App.tsx`):
-
-```typescript
-import {HalFormProvider} from '../contexts/HalFormContext';
-
-export const App = () => {
-    return (
-        <HalRouteProvider>
-            <HalFormProvider>
-                <HalFormsPageLayout>
-                    <Routes>
-                        {/* tvoje routes */}
-        < /Routes>
-        < /HalFormsPageLayout>
-        < /HalFormProvider>
-        < /HalRouteProvider>
-    );
-};
-```
-
-#### Hook - useHalForm()
-
-```typescript
-interface HalFormRequest {
-    templateName: string;
-    modal: boolean;
-    customLayout?: ReactNode | RenderFormCallback;
-}
-
-interface HalFormContextValue {
-    currentFormRequest: HalFormRequest | null;
-    requestForm: (request: HalFormRequest) => void;
-    closeForm: () => void;
-}
-
-const {currentFormRequest, requestForm, closeForm} = useHalForm();
-```
-
-#### Chování
-
-- `currentFormRequest`: Aktuální požadavek na zobrazení modal formuláře (nebo `null`)
-- `requestForm(request)`: Nastaví nový formulář k zobrazení
-- `closeForm()`: Vymaže aktuální požadavek (zavře modal)
-
-#### Příklad - Custom integration
-
-Pokud chceš integrovat vlastní komponenty s modal formuláři:
-
-```typescript
-import {useHalForm} from '../contexts/HalFormContext';
-
-export const MyCustomButton = ({templateName}) => {
-    const {requestForm} = useHalForm();
-
-    const handleClick = () => {
-        requestForm({
-            templateName,
-            modal: true,
-            customLayout: <MyCustomLayout / >
-        });
-    };
-
-    return <button onClick = {handleClick} > Open
-    Form < /button>;
-};
-```
-
-> **Poznámka:** Normálně nebudeš potřebovat volat `useHalForm()` přímo - `HalFormButton` to dělá za tebe.
-
----
-
-### 5. HalFormDisplay
-
-Komponenta, která **skutečně vykresluje HAL Forms formulář**.
-
-#### Props
-
-```typescript
-interface HalFormDisplayProps {
-    /** HAL Forms šablona k zobrazení */
-    template: HalFormsTemplate;
-
-    /** Název šablony (fallback pro title) */
-    templateName: string;
-
-    /** Aktuální resource data */
-    resourceData: Record<string, unknown>;
-
-    /** URL aktuálního resource; určuje URL odeslání, když šablona nemá `target`. Výchozí: self link `resourceData`, jinak aktuální route */
-    resourceUrl?: string;
-
-    /** Callback když se má formulář zavřít */
-    onClose: () => void;
-
-    /** Optional callback po úspěšném odeslání */
-    onSubmitSuccess?: () => void;
-
-    /** Zobrazit tlačítko zavření (default: true) */
-    showCloseButton?: boolean;
-}
-```
-
-#### Chování
-
-- Načítá form data z `template.target` URL (pokud existuje)
-- Zobrazuje loading state během načítání
-- Zobrazuje chyby, pokud se nepodaří načíst data
-- Po odeslání automaticky volá `refetch()` aby se aktualizovala `resourceData`
-- Volá `onClose()` po úspěšném odeslání
-
-#### Kdy ji používat
-
-Obvykle ji **nemusíš používat přímo** - je používaná v `HalFormButton` a `HalFormsPageLayout`.
-
-Ale můžeš ji použít, pokud potřebuješ **zcela customizovaný formulářový workflow**:
-
-```typescript
-import {HalFormDisplay} from '../components/HalNavigator2/HalFormDisplay';
-
-export const CustomFormWorkflow = () => {
-    const {resourceData} = useHalPageData();
-    const [showForm, setShowForm] = useState(false);
-
-    if (!resourceData || !resourceData._templates?.customForm) {
-        return null;
-    }
-
-    return (
-        <>
-            <button onClick = {()
-=>
-    setShowForm(true)
-}>
-    Zobrazit
-    custom
-    formulář
-    < /button>
-
-    {
-        showForm && (
-            <HalFormDisplay
-                template = {resourceData._templates.customForm}
-        templateName = "customForm"
-        resourceData = {resourceData}
-        onClose = {()
-    =>
-        setShowForm(false)
-    }
-        onSubmitSuccess = {()
-    =>
-        {
-            setShowForm(false);
-            // Další custom logika
-        }
-    }
-        showCloseButton = {true}
-        />
-    )
-    }
-    </>
-)
-    ;
-};
-```
-
----
-
-### 6. HalFormTemplateButton
-
-Čistě presentační komponenta - **tlačítko pro šablonu**.
-
-#### Kdy ji používat
-
-Téměř nikdy přímo. Je používaná interně v `HalFormButton` a `HalFormsSection`.
-
-Tuto komponentu používej, pokud máš vlastní workflow a chceš:
-
-```typescript
-import {HalFormTemplateButton} from '../components/HalNavigator2/HalFormTemplateButton';
-
-export const CustomFormsUI = () => {
-    const {resourceData} = useHalPageData();
-
-    return (
-        <div className = "custom-layout" >
-            {resourceData?._templates &&
-            Object.entries(resourceData._templates).map(([name, template]) => (
-                <HalFormTemplateButton
-                    key = {name}
-    template = {template}
-    templateName = {name}
-    onClick = {()
-=>
-    handleFormClick(name)
-}
-    className = "my-custom-class"
-        / >
-))
-}
-    </div>
-)
-    ;
-};
+)}
 ```
 
 ---
@@ -998,157 +583,66 @@ handlePageChange(newPage)
 
 ## Praktické příklady
 
-### Příklad 1: Customizovaná stránka s detail view + formuláře
+### Příklad 1: Detail s úpravou na místě a modálními akcemi
 
-```typescript
-import {useHalPageData} from '../hooks/useHalPageData';
-import {HalFormsSection} from '../components/HalNavigator2/HalFormsSection';
-import {HalLinksSection} from '../components/HalNavigator2/HalLinksSection';
-import {useNavigate} from 'react-router-dom';
-import {toRoutePath} from '../api/apiPath';
-
-export const CalendarEventPage = () => {
-    const {resourceData, isLoading, error} = useHalPageData();
-    const navigate = useNavigate();
-
-    if (isLoading) return <Spinner / >;
-    if (error) return <Alert severity = "error" > {error.message} < /Alert>;
-    if (!resourceData) return <Alert severity = "warning" > Žádná
-    data < /Alert>;
-
-    const event = resourceData as any;
+```tsx
+const FeeTypeDetailContent = ({resourceData}: {resourceData: FeeTypeDetail}) => {
+    const edit = useInlineEditing(resourceData, 'editFeeType');
+    const deleteDialog = useTemplateDialog();
+    const deleteAction = halResource(resourceData).template('deleteFeeType');
 
     return (
-        <div className = "space-y-6" >
-            {/* Hlavní obsah */}
-            < div >
-            <h1>{event.title} < /h1>
-            < p > Datum
-:
-    {
-        event.startDate
-    }
-    </p>
-    < p > Popis
-:
-    {
-        event.description
-    }
-    </p>
-    < /div>
-
-    {/* Formuláře */
-    }
-    <HalFormsSection templates = {resourceData._templates}
-    modal = {true}
-    />
-
-    {/* Navigační linky */
-    }
-    <HalLinksSection
-        links = {resourceData._links}
-    onNavigate = {(href)
-=>
-    navigate(toRoutePath(href))
-}
-    />
-    < /div>
-)
-    ;
+        <>
+            <PageHeader
+                title={resourceData.name}
+                actions={!edit.isEditing && (
+                    <>
+                        {edit.action && <Button onClick={edit.start}>{labels.buttons.edit}</Button>}
+                        {deleteAction && <Button onClick={() => deleteDialog.open(deleteAction)}>{deleteAction.label}</Button>}
+                    </>
+                )}
+            />
+            <SectionCard title={labels.sections.basicInfo}>
+                {edit.isEditing ? edit.form() : <ReadView fee={resourceData}/>}
+            </SectionCard>
+            {deleteDialog.dialog}
+        </>
+    );
 };
+
+export const FeeTypeDetailPage = () => (
+    <HalPageGate<FeeTypeDetail>>
+        {(resourceData) => <FeeTypeDetailContent resourceData={resourceData}/>}
+    </HalPageGate>
+);
 ```
 
 ---
 
-### Příklad 2: Inline formulář v customize stránce
+### Příklad 2: Vytvoření na místě na stránce seznamu
 
-```typescript
-import {HalFormsPageLayout} from '../components/HalNavigator2/HalFormsPageLayout';
-import {HalFormButton} from '../components/HalNavigator2/HalFormButton';
-import {useHalPageData} from '../hooks/useHalPageData';
+```tsx
+const EventsPageContent = ({resourceData}: {resourceData: ListEventsResource}) => {
+    const create = useInlineCreate(resourceData, 'createEvent', {layout: renderEventForm});
 
-export const EventEditablePage = () => {
-    const {resourceData} = useHalPageData();
-    const event = resourceData as any;
+    if (create.isOpen) {
+        return create.form();
+    }
 
     return (
-        <HalFormsPageLayout>
-            <div className = "space-y-4" >
-            <div>
-                <h1>{event.title} < /h1>
-            < p > {event.description} < /p>
-            < /div>
-
-    {/* Inline formulář - Query param se přidá sem */
-    }
-    <HalFormButton name = "updateEvent"
-    modal = {false}
-    />
-    < /div>
-    < /HalFormsPageLayout>
-)
-    ;
+        <>
+            {create.action && <Button onClick={() => create.open()}>{create.action.label}</Button>}
+            <HalEmbeddedTable tableId="events" onRowClick={navigateToResource}>…</HalEmbeddedTable>
+        </>
+    );
 };
 ```
 
 Co se stane:
 
-1. Uživatel vidí detail + tlačítko "Upravit"
-2. Klikne na tlačítko
-3. URL se změní na `?form=updateEvent`
-4. `HalFormsPageLayout` zobrazí formulář místo `children`
-5. Po odeslání → formulář zmizí → vrátí se k detail view
-
----
-
-### Příklad 3: Kombinace - Inline + Modal formuláře
-
-```typescript
-import {HalFormsPageLayout} from '../components/HalNavigator2/HalFormsPageLayout';
-import {HalFormButton} from '../components/HalNavigator2/HalFormButton';
-import {HalFormsSection} from '../components/HalNavigator2/HalFormsSection';
-import {useHalPageData} from '../hooks/useHalPageData';
-
-export const MemberDetailPage = () => {
-    const {resourceData} = useHalPageData();
-
-    return (
-        <HalFormsPageLayout>
-            <div className = "space-y-6" >
-            <div>
-                <h1>{resourceData?.firstName
-}
-    {
-        resourceData?.lastName
-    }
-    </h1>
-    < p > ID
-:
-    {
-        resourceData?.id
-    }
-    </p>
-    < /div>
-
-    {/* Jen "Edit" v inline režimu */
-    }
-    <HalFormButton name = "editProfile"
-    modal = {false}
-    />
-
-    {/* Ostatní formuláře v modálech */
-    }
-    <HalFormsSection
-        templates = {resourceData?._templates
-}
-    modal = {true}
-    />
-    < /div>
-    < /HalFormsPageLayout>
-)
-    ;
-};
-```
+1. Uživatel vidí seznam a tlačítko (jen pokud server šablonu `createEvent` poslal)
+2. Klikne → místo seznamu se zobrazí nadpis a formulář
+3. Zrušení → zpět na seznam; úspěch → navigace na nově vytvořený resource
 
 ---
 
@@ -1156,77 +650,40 @@ export const MemberDetailPage = () => {
 
 ### ✅ DO - Dělej takhle
 
-1. **Vždy zkontroluj `isLoading` a `error`**
-   ```typescript
-   const { resourceData, isLoading, error } = useHalPageData();
-
-   if (isLoading) return <Spinner />;
-   if (error) return <Alert severity="error">{error.message}</Alert>;
-   ```
-
-2. **Používej `HalFormsPageLayout` pro inline formuláře**
-    - Automaticky zpracovává query parametry
-    - Clean UI transitions
-
-3. **Kombinuj `HalFormsSection` + `HalLinksSection` pro komplexní stránky**
-   ```typescript
-   <HalFormsSection templates={_templates} modal={true} />
-   <HalLinksSection links={_links} onNavigate={handleNav} />
-   ```
-
-4. **`refetch()` volej jen mimo formuláře a mutace** (po formuláři se data obnoví sama)
-
-5. **Používej `useNavigate` + `toRoutePath` pro HAL linky**
-   ```typescript
-   const navigate = useNavigate();
-   const handleLink = (href: string) => {
-     navigate(toRoutePath(href));
-   };
-   ```
+1. **Obal obsah stránky do `HalPageGate`** - řeší loading a error za tebe
+2. **Akce zjišťuj přes `halResource()`** - `halResource(x).template(name)` / `.link(rel)`; `undefined` = akce není
+   dostupná, tlačítko nevykresluj
+3. **Modal:** `HalFormButton` (aktuální resource) nebo `useTemplateDialog` (jiný resource)
+4. **Na místě:** `useInlineEditing` pro úpravu, `useInlineCreate` pro vytvoření
+5. **`refetch()` volej jen mimo formuláře a mutace** (po formuláři se data obnoví sama)
+6. **Používej `navigateToResource` nebo `useNavigate` + `toRoutePath` pro HAL linky**
 
 ---
 
 ### ❌ DON'T - Nedělej takhle
 
-1. **Nepoužívaj `HalFormDisplay` přímo** - pokud to není nutné
-    - Použij `HalFormButton` nebo `HalFormsPageLayout`
-
-2. **Nezapomeň na `HalRouteProvider` v App.tsx**
-    - Bez něj `useHalPageData()` vrátí error!
-
-3. **Neobjevuj query parametry ručně**
-    - Nech `HalFormsPageLayout` aby je řídil
-
-4. **Nepreskakuj error handling**
-   ```typescript
-   // ❌ BAD
-   const { resourceData } = useHalPageData();
-   return <div>{resourceData.field}</div>; // Crash!
-
-   // ✅ GOOD
-   const { resourceData, isLoading, error } = useHalPageData();
-   if (isLoading) return <Spinner />;
-   if (error) return <Alert />;
-   return <div>{resourceData?.field}</div>;
-   ```
-
-5. **Nepoužívaj hardcoded HAL linky**
-    - Vždy jdi přes `resourceData._links`
+1. **Nečti `_templates` mimo `src/api/`** - ani pro kontrolu existence; ESLint to odmítne
+2. **Neodesílej přímo na `template.target`** - použij `action.href` (má fallback na self link)
+3. **Neskládej si `useState` + `HalFormDisplay` pro formulář na stránce** ani `Modal` + `HalFormDisplay` pro modal
+4. **Neodvozuj z dat resource, zda akce smí být** - rozhoduje přítomnost šablony/linku
+5. **Nepoužívej hardcoded HAL linky** - vždy jdi přes `_links`
 
 ---
 
 ## Shrnutí komponent
 
-| Komponenta           | Účel                                      | Použití                      |
-|----------------------|-------------------------------------------|------------------------------|
-| `useHalRoute`        | Přístup k HAL datům a metadata            | Vždy v komponentách          |
-| `useHalForm`         | Komunikace s modal formuláři (context)    | V HalFormButton + PageLayout |
-| `HalFormButton`      | Tlačítko - deleguje do HalFormsPageLayout | Modal nebo inline            |
-| `HalFormsSection`    | Všechny dostupné formuláře jako tlačítka  | Modal (všechny najednou)     |
-| `HalFormsPageLayout` | Orchestrace modal + inline formulářů      | Wrapper kolem children       |
-| `HalFormDisplay`     | Renderování formuláře                     | Custom workflow (vzácně)     |
-| `HalLinksSection`    | Zobrazení dostupných akcí (HAL linky)     | Navigační akce               |
-| `HalEmbeddedTable`   | Tabulka z `_embedded` kolekce             | Páginace + řazení            |
+| Komponenta / hook       | Účel                                              | Použití                         |
+|-------------------------|---------------------------------------------------|---------------------------------|
+| `useHalPageData`        | Aktuální HAL resource, navigace, refetch          | Vždy v komponentách stránky     |
+| `halResource`           | Akce (šablony, linky) libovolného resource        | Kontrola dostupnosti, odeslání  |
+| `HalFormButton`         | Tlačítko + modal pro šablonu aktuálního resource  | Modal                           |
+| `useTemplateDialog`     | Modal pro akci libovolného resource               | Akce řádků, embedded položky    |
+| `useInlineEditing`      | Úprava záznamu na místě                           | Detailní stránky                |
+| `useInlineCreate`       | Vytvoření záznamu na místě                        | Stránky seznamů                 |
+| `HalFormsSection`       | Všechny dostupné šablony jako tlačítka            | Modal (`GenericHalPage`)        |
+| `HalFormDisplay`        | Renderování formuláře                             | Interně; dialogy s vlastním obsahem |
+| `HalLinksSection`       | Zobrazení dostupných akcí (HAL linky)             | Navigační akce                  |
+| `HalEmbeddedTable`      | Tabulka z `_embedded` kolekce                     | Páginace + řazení               |
 
 ---
 
@@ -1235,10 +692,10 @@ export const MemberDetailPage = () => {
 **Projekty:**
 
 - `/frontend/src/contexts/HalRouteContext.tsx` - HalRoute context pro HAL data
-- `/frontend/src/contexts/HalFormContext.tsx` - HalForm context pro modal formuláře
+- `/frontend/src/api/halResource.ts` - `halResource()`
+- `/frontend/src/hooks/useInlineEditing.tsx`, `/frontend/src/hooks/useInlineCreate.tsx` - formuláře na stránce
 - `/frontend/src/components/HalNavigator2/` - Všechny komponenty
-- `/frontend/src/pages/MemberDetailsPage.tsx` - Real-world example
-- `/frontend/src/pages/CalendarPage.tsx` - Real-world example
+- `.claude/skills/hal-navigator-patterns/` - vzory a kanonické stránky
 
 **Specifikace:**
 

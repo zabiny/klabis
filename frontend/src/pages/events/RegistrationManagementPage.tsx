@@ -8,7 +8,6 @@ import type {GetRegistrationManagementResource} from '../../api';
 import {Alert, Button, FilterCheckbox, FilterSelect, PageHeader} from '../../components/UI';
 import {TextField} from '../../components/UI/forms';
 import {labels} from '../../localization';
-import {transportModeOffersTransport} from '../../utils/transportMode';
 import {type RegistrationColumns, RegistrationRow} from './RegistrationRow.tsx';
 import {hasProperty, type Row, useRegistrationDrafts, writeAction} from './useRegistrationDrafts.ts';
 import {usePageTitle} from '../../hooks/usePageTitle.ts';
@@ -51,12 +50,12 @@ const RegistrationManagementContent = ({resource}: {resource: GetRegistrationMan
         .flatMap(action => action.template.properties)
         .find(property => property.name === 'categoryId');
     const {options: categoryOptions} = useHalFormOptions(categoryProperty?.options);
-    // The write templates always contain the service fields, so the event settings decide whether the service is offered.
     const columns: RegistrationColumns = {
+        showSiCardNumber: offers('siCardNumber'),
         showCategory: categoryProperty !== undefined,
-        showRent: resource.siRentalAllowed && offers('wantsToRentSi'),
-        showTransport: transportModeOffersTransport(resource.transportMode) && offers('transportChoice'),
-        showAccommodation: resource.sharedAccommodationEnabled && offers('accommodationChoice'),
+        showRent: offers('wantsToRentSi'),
+        showTransport: offers('transportChoice'),
+        showAccommodation: offers('accommodationChoice'),
         showInternalNote: offers('internalNote'),
         showOrisNote: offers('orisNote'),
     };
@@ -65,7 +64,7 @@ const RegistrationManagementContent = ({resource}: {resource: GetRegistrationMan
         {key: 'select', label: <span className="sr-only">{t.selectRow('')}</span>},
         {key: 'firstName', label: labels.fields.firstName},
         {key: 'lastName', label: labels.fields.lastName},
-        {key: 'siCardNumber', label: t.siCardNumber},
+        ...(columns.showSiCardNumber ? [{key: 'siCardNumber', label: t.siCardNumber}] : []),
         ...(columns.showRent ? [{key: 'rentSi', label: t.rentSi}] : []),
         ...(columns.showCategory ? [{key: 'category', label: t.category}] : []),
         ...(columns.showTransport ? [{key: 'sharedTransport', label: t.sharedTransport}] : []),

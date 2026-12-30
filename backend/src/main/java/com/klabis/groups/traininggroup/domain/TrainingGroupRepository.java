@@ -20,4 +20,8 @@ public interface TrainingGroupRepository {
     boolean exists(TrainingGroupFilter filter);
 
     void delete(TrainingGroupId id);
+
+    default TrainingGroups loadAll() {
+        return TrainingGroups.of(findAll(TrainingGroupFilter.all()));
+    }
 }

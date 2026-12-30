@@ -3,6 +3,7 @@ package com.klabis.groups.freegroup.domain;
 import com.klabis.common.exceptions.BusinessRuleViolationException;
 import com.klabis.common.groups.domain.CannotRemoveLastOwnerException;
 import com.klabis.common.groups.domain.DirectMemberAdditionNotAllowedException;
+import com.klabis.common.groups.domain.GroupMembership;
 import com.klabis.common.groups.domain.MemberNotInGroupException;
 import com.klabis.common.exceptions.InsufficientAuthorityException;
 import com.klabis.common.users.Authority;
@@ -27,6 +28,7 @@ import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 @DisplayName("FreeGroup domain unit tests")
 class FreeGroupTest {
@@ -519,6 +521,63 @@ class FreeGroupTest {
             group.addOwner(OTHER_MEMBER, null);
 
             assertThat(group.isLastOwner(CREATOR)).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("nonInvitable()")
+    class NonInvitable {
+
+        private static final MemberId OWNER = new MemberId(UUID.randomUUID());
+        private static final MemberId MEMBER = new MemberId(UUID.randomUUID());
+        private static final MemberId INVITED_BY_OWNER = new MemberId(UUID.randomUUID());
+        private static final MemberId INVITED_BY_MEMBER = new MemberId(UUID.randomUUID());
+        private static final MemberId REJECTED = new MemberId(UUID.randomUUID());
+        private static final MemberId CANCELLED = new MemberId(UUID.randomUUID());
+        private static final MemberId OUTSIDER = new MemberId(UUID.randomUUID());
+
+        private static FreeGroup group() {
+            FreeGroup group = FreeGroup.reconstruct(new FreeGroupId(UUID.randomUUID()), "Test Group", Set.of(OWNER),
+                    Set.of(GroupMembership.of(MEMBER)), Set.of(), Set.of(Authority.GROUPS_INVITATIONS), null);
+            group.invite(OWNER, Set.of(INVITED_BY_OWNER, REJECTED, CANCELLED));
+            group.invite(MEMBER, Set.of(INVITED_BY_MEMBER));
+            group.rejectInvitation(invitationOf(group, REJECTED), REJECTED, null);
+            group.cancelInvitation(invitationOf(group, CANCELLED), OWNER, null);
+            return group;
+        }
+
+        private static InvitationId invitationOf(FreeGroup group, MemberId invitee) {
+            return group.getPendingInvitations().stream()
+                    .filter(invitation -> invitation.isForMember(invitee))
+                    .findFirst().orElseThrow().getId();
+        }
+
+        @Test
+        @DisplayName("contains owners, members and the invitees of pending invitations from any inviter")
+        void containsOwnersMembersAndPendingInvitees() {
+            assertThat(group().nonInvitable())
+                    .containsExactlyInAnyOrder(OWNER, MEMBER, INVITED_BY_OWNER, INVITED_BY_MEMBER);
+        }
+
+        static Stream<MemberId> fixtures() {
+            return Stream.of(OWNER, MEMBER, INVITED_BY_OWNER, INVITED_BY_MEMBER, REJECTED, CANCELLED, OUTSIDER);
+        }
+
+        @ParameterizedTest
+        @MethodSource("fixtures")
+        @DisplayName("contains exactly those an invitation is rejected for")
+        void matchesInviteRule(MemberId candidate) {
+            FreeGroup group = group();
+            boolean listed = group.nonInvitable().contains(candidate);
+
+            Throwable rejection = catchThrowable(() -> group.invite(OWNER, Set.of(candidate)));
+
+            if (listed) {
+                assertThat(rejection).isInstanceOfAny(CannotInviteExistingMemberException.class,
+                        DuplicatePendingInvitationException.class);
+            } else {
+                assertThat(rejection).isNull();
+            }
         }
     }
 

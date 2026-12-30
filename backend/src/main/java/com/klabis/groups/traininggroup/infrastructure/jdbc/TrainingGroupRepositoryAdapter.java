@@ -75,27 +75,13 @@ class TrainingGroupRepositoryAdapter implements TrainingGroupRepository {
      * Builds a {@link Query} using {@link Criteria} for filters that can be expressed as simple
      * column conditions (no JOIN required). Returns empty when the filter requires a JOIN
      * ({@code memberIs} or {@code trainerIs}), in which case callers fall back to named
-     * {@link GroupJdbcRepository} queries. The {@code overlap} predicate can always be expressed
-     * via Criteria — simple numeric column comparisons, no EXISTS subquery needed.
+     * {@link GroupJdbcRepository} queries.
      */
     private Optional<Query> buildSimpleCriteriaQuery(TrainingGroupFilter filter) {
         if (filter.memberIs() != null || filter.trainerIs() != null) {
             return Optional.empty();
         }
-        Criteria criteria = Criteria.where("type").is(TrainingGroup.TYPE_DISCRIMINATOR);
-        if (filter.overlap() != null) {
-            criteria = criteria.and(applyOverlapCriteria(filter.overlap()));
-        }
-        return Optional.of(Query.query(criteria));
-    }
-
-    private Criteria applyOverlapCriteria(AgeRangeOverlap overlap) {
-        Criteria ageCriteria = Criteria.where("age_range_min").lessThanOrEquals(overlap.range().maxAge())
-                .and("age_range_max").greaterThanOrEquals(overlap.range().minAge());
-        if (overlap.excludeId() != null) {
-            return ageCriteria.and(Criteria.where("id").not(overlap.excludeId().value()));
-        }
-        return ageCriteria;
+        return Optional.of(Query.query(Criteria.where("type").is(TrainingGroup.TYPE_DISCRIMINATOR)));
     }
 
     private List<TrainingGroup> findAllByComplexFilter(TrainingGroupFilter filter) {

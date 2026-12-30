@@ -6,9 +6,10 @@ import {MemoryRouter} from 'react-router-dom';
 import {Field, Form, Formik} from 'formik';
 import {vi} from 'vitest';
 import {renderRegistrationForm} from './RegistrationForm.tsx';
-import {HalFormPanel, type HalFormPanelRenderHelpers} from '../../components/HalNavigator2/HalFormPanel.tsx';
+import {type InlineFormHelpers, useInlineCreate} from '../../hooks/useInlineCreate.tsx';
 import {ToastProvider} from '../../contexts/ToastContext.tsx';
 import {mockHalFormsTemplate} from '../../__mocks__/halData.ts';
+import type {HalFormsTemplate} from '../../api';
 import {createMockResponse} from '../../__mocks__/mockFetch';
 
 vi.mock('./RegistrationGuardianSections.tsx', () => ({
@@ -29,7 +30,7 @@ const helpers = {
     renderField: () => null,
     hasField: (name: string) => ['nationality', 'birthNumber'].includes(name),
     hasType: (type: string) => type === 'AddressRequest',
-} as unknown as HalFormPanelRenderHelpers;
+} as unknown as InlineFormHelpers;
 
 const renderForm = (initialValues: Record<string, unknown>) =>
     render(
@@ -67,6 +68,13 @@ describe('renderRegistrationForm address country default', () => {
     });
 });
 
+const RegistrationPage = ({template, onCancel}: { template: HalFormsTemplate; onCancel: () => void }) => {
+    const create = useInlineCreate({_links: {self: {href: '/api/members'}}, _templates: {registerMember: template}}, 'registerMember', {
+        layout: renderRegistrationForm(),
+    });
+    return create.form() ?? <button type="button" onClick={() => create.open({onCancel})}>open</button>;
+};
+
 describe('member registration refused by the server', () => {
     afterEach(() => vi.unstubAllGlobals());
 
@@ -91,13 +99,12 @@ describe('member registration refused by the server', () => {
             <QueryClientProvider client={new QueryClient()}>
                 <MemoryRouter>
                     <ToastProvider>
-                        <HalFormPanel collectionUrl="/api/members" templateName="registerMember" template={template} onCancel={onCancel}>
-                            {renderRegistrationForm()}
-                        </HalFormPanel>
+                        <RegistrationPage template={template} onCancel={onCancel}/>
                     </ToastProvider>
                 </MemoryRouter>
             </QueryClientProvider>
         );
+        await userEvent.click(screen.getByRole('button', {name: 'open'}));
         const input = (label: string) => screen.getByLabelText(label);
         await userEvent.type(input('Jméno'), 'Karel');
         await userEvent.type(input('Příjmení'), 'Malý');

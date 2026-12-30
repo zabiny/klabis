@@ -6,7 +6,6 @@ import {MemoryRouter, useLocation} from 'react-router-dom';
 import {vi} from 'vitest';
 import {HalRouteContext} from '../../contexts/halRouteContext.ts';
 import {ToastProvider} from '../../contexts/ToastContext.tsx';
-import {HalFormProvider} from '../../contexts/HalFormContext';
 import {
     createTestQueryClient,
     halRouteValue,
@@ -61,14 +60,12 @@ const renderPage = (resource: HalResponse) => {
         <QueryClientProvider client={createTestQueryClient()}>
             <MemoryRouter initialEntries={['/calendar-items/7']}>
                 <ToastProvider>
-                    <HalFormProvider>
-                        <HalRouteContext.Provider value={halRouteValue(resource, '/calendar-items/7')}>
-                            <CalendarItemDetailPage/>
-                            <ToastProbe/>
-                            <LocationProbe/>
-                            <SearchProbe/>
-                        </HalRouteContext.Provider>
-                    </HalFormProvider>
+                    <HalRouteContext.Provider value={halRouteValue(resource, '/calendar-items/7')}>
+                        <CalendarItemDetailPage/>
+                        <ToastProbe/>
+                        <LocationProbe/>
+                        <SearchProbe/>
+                    </HalRouteContext.Provider>
                 </ToastProvider>
             </MemoryRouter>
         </QueryClientProvider>

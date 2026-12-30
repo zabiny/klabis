@@ -6,7 +6,6 @@ import com.klabis.members.domain.Member;
 import com.klabis.members.legalguardiangroup.LegalGuardianGroupId;
 import org.jmolecules.architecture.hexagonal.PrimaryPort;
 
-import java.util.List;
 import java.util.Set;
 
 @PrimaryPort
@@ -59,6 +58,4 @@ public interface ManagementPort {
      * @throws MemberNotFoundException if no member with the given id exists
      */
     Member getMember(MemberId memberId);
-
-    List<Member> listActiveMembers();
 }

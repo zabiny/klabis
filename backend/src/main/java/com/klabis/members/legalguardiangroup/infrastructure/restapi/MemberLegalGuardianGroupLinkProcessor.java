@@ -1,6 +1,7 @@
 package com.klabis.members.legalguardiangroup.infrastructure.restapi;
 
 import com.klabis.common.mvc.MvcComponent;
+import com.klabis.common.ui.HalFormsCustomization;
 import com.klabis.common.ui.HalResponseContext;
 import com.klabis.common.ui.ModelWithDomainPostprocessor;
 import com.klabis.members.domain.Member;
@@ -14,7 +15,7 @@ import org.springframework.hateoas.Link;
 
 import java.util.UUID;
 
-import static com.klabis.common.ui.HalFormsSupport.klabisAffordWithOptions;
+import static com.klabis.common.ui.HalFormsSupport.klabisAfford;
 import static com.klabis.common.ui.HalFormsSupport.klabisLinkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
@@ -34,9 +35,9 @@ public class MemberLegalGuardianGroupLinkProcessor extends ModelWithDomainPostpr
         UUID memberId = member.getId().uuid();
 
         if (minor) {
-            dtoModel.mapLink(IanaLinkRelations.SELF, self -> (Link) self.andAffordances(klabisAffordWithOptions(
+            dtoModel.mapLink(IanaLinkRelations.SELF, self -> (Link) self.andAffordances(klabisAfford(
                     methodOn(LegalGuardianGroupsApi.class).setMemberLegalGuardians(memberId, null),
-                    LegalGuardianOptions.forLegalGuardiansField())));
+                    HalFormsCustomization.options(LegalGuardianOptions.forLegalGuardiansField()))));
         }
 
         HalResponseContext.findContext(MemberLegalGuardianGroup.class)

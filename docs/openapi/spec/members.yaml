@@ -192,7 +192,7 @@ paths:
       operationId: listMemberOptions
       tags: [Members]
       summary: List members as select options
-      description: Lightweight value/prompt pairs for member picker components.
+      description: Lightweight value/prompt pairs for member picker components, sorted by prompt in Czech collation.
       security:
         - KlabisAuth: [MEMBERS]
       x-klabis-authority: MEMBERS_READ

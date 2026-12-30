@@ -35,7 +35,7 @@ const TrainingGroupsPageContent = (): ReactElement => {
             <SectionCard
                 flush
                 title={labels.sections.trainingGroupsList}
-                actions={<HalFormButton name="createTrainingGroup" modal={true}/>}
+                actions={<HalFormButton name="createTrainingGroup"/>}
             >
                 <HalEmbeddedTable<TrainingGroupSummaryItem>
                     tableId="groups.training"

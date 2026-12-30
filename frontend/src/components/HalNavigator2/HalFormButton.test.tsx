@@ -4,8 +4,6 @@ import {render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {MemoryRouter} from 'react-router-dom';
 import {HalFormButton} from './HalFormButton.tsx';
-import {HalFormProvider} from '../../contexts/HalFormContext.tsx';
-import {HalFormsPageLayout} from './HalFormsPageLayout.tsx';
 import {mockHalFormsTemplate} from '../../__mocks__/halData.ts';
 import type {HalResponse} from '../../api';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
@@ -13,7 +11,6 @@ import {useHalPageData} from '../../hooks/useHalPageData';
 import {HalRouteContext} from '../../contexts/halRouteContext.ts';
 import {vi} from 'vitest';
 import type {HalFormDisplayProps} from './HalFormDisplay.tsx';
-import type {HalFormPanelProps} from './HalFormPanel.tsx';
 
 vi.mock('../../hooks/useHalPageData', () => ({
     useHalPageData: vi.fn(),
@@ -58,24 +55,6 @@ vi.mock('./HalFormDisplay.tsx', () => ({
     ),
 }));
 
-vi.mock('./HalFormPanel.tsx', () => ({
-    HalFormPanel: ({templateName, children}: HalFormPanelProps) => {
-        const helpers = {
-            renderInput: (name: string) => <input key={name} data-testid={`input-${name}`}/>,
-            renderField: (name: string) => <div key={name} data-testid={`field-${name}`}/>,
-            renderLabel: (name: string) => name,
-            hasField: () => true,
-            hasType: () => false,
-        };
-        return (
-            <div data-testid="hal-forms-display">
-                <h3>{templateName}</h3>
-                {children && children(helpers)}
-            </div>
-        );
-    },
-}));
-
 vi.mock('../UI/Modal.tsx', () => ({
     Modal: ({isOpen, children, onClose, title}: {isOpen: boolean; children: React.ReactNode; onClose: () => void; title?: string}) => (
         isOpen ? (
@@ -115,11 +94,7 @@ describe('HalFormButton Component', () => {
                         resourceData: pageData.resourceData,
                         pathname: pageData.pathname,
                     } as unknown as React.ContextType<typeof HalRouteContext>}>
-                        <HalFormProvider>
-                            <HalFormsPageLayout>
-                                {ui}
-                            </HalFormsPageLayout>
-                        </HalFormProvider>
+                        {ui}
                     </HalRouteContext.Provider>
                 </MemoryRouter>
             </QueryClientProvider>
@@ -129,7 +104,7 @@ describe('HalFormButton Component', () => {
     describe('Template Existence Check', () => {
         it('should render nothing when resourceData is null', () => {
             renderWithPageData(
-                <HalFormButton name="create" modal={true}/>,
+                <HalFormButton name="create"/>,
                 createMockPageData(null)
             );
             // Button should not be rendered when no template exists
@@ -142,7 +117,7 @@ describe('HalFormButton Component', () => {
                 name: 'Test Resource',
             };
             renderWithPageData(
-                <HalFormButton name="create" modal={true}/>,
+                <HalFormButton name="create"/>,
                 createMockPageData(resourceData)
             );
             // Button should not be rendered when _templates is undefined
@@ -158,7 +133,7 @@ describe('HalFormButton Component', () => {
                 },
             };
             renderWithPageData(
-                <HalFormButton name="create" modal={true}/>,
+                <HalFormButton name="create"/>,
                 createMockPageData(resourceData)
             );
             // Button should not be rendered when template doesn't exist
@@ -174,7 +149,7 @@ describe('HalFormButton Component', () => {
                 },
             };
             renderWithPageData(
-                <HalFormButton name="create" modal={true}/>,
+                <HalFormButton name="create"/>,
                 createMockPageData(resourceData)
             );
             expect(screen.getByRole('button', {name: /create new/i})).toBeInTheDocument();
@@ -190,7 +165,7 @@ describe('HalFormButton Component', () => {
                 },
             };
             renderWithPageData(
-                <HalFormButton name="create" modal={true}/>,
+                <HalFormButton name="create"/>,
                 createMockPageData(resourceData)
             );
             expect(screen.getByText('Create Member')).toBeInTheDocument();
@@ -204,7 +179,7 @@ describe('HalFormButton Component', () => {
                 },
             };
             renderWithPageData(
-                <HalFormButton name="create" modal={true}/>,
+                <HalFormButton name="create"/>,
                 createMockPageData(resourceData)
             );
             expect(screen.getByText('create')).toBeInTheDocument();
@@ -218,7 +193,7 @@ describe('HalFormButton Component', () => {
                 },
             };
             renderWithPageData(
-                <HalFormButton name="create" modal={true}/>,
+                <HalFormButton name="create"/>,
                 createMockPageData(resourceData)
             );
             const button = screen.getByRole('button', {name: 'Create Member'});
@@ -233,7 +208,7 @@ describe('HalFormButton Component', () => {
                 },
             };
             renderWithPageData(
-                <HalFormButton name="create" modal={true} hideLabel icon={<svg/>}/>,
+                <HalFormButton name="create" hideLabel icon={<svg/>}/>,
                 createMockPageData(resourceData)
             );
             expect(screen.getByRole('button', {name: 'Create Member'})).toBeInTheDocument();
@@ -247,15 +222,15 @@ describe('HalFormButton Component', () => {
                 },
             };
             renderWithPageData(
-                <HalFormButton name="create" modal={true}/>,
+                <HalFormButton name="create"/>,
                 createMockPageData(resourceData)
             );
             expect(screen.getByTestId('form-template-button-create')).toBeInTheDocument();
         });
     });
 
-    describe('Modal Mode (modal=true)', () => {
-        it('should request form display via context when button is clicked', async () => {
+    describe('Modal', () => {
+        it('should open the form when button is clicked', async () => {
             const user = userEvent.setup();
             const resourceData: HalResponse = {
                 id: 1,
@@ -267,7 +242,7 @@ describe('HalFormButton Component', () => {
             // createMockPageData(resourceData) replaced with createMockPageData call below
 
             renderWithPageData(
-                <HalFormButton name="create" modal={true}/>,
+                <HalFormButton name="create"/>,
                 createMockPageData(resourceData)
             );
 
@@ -291,7 +266,7 @@ describe('HalFormButton Component', () => {
                 },
             };
             renderWithPageData(
-                <HalFormButton name="create" modal={true}/>,
+                <HalFormButton name="create"/>,
                 createMockPageData(resourceData)
             );
 
@@ -316,7 +291,7 @@ describe('HalFormButton Component', () => {
                 },
             };
             renderWithPageData(
-                <HalFormButton name="create" modal={true}/>,
+                <HalFormButton name="create"/>,
                 createMockPageData(resourceData)
             );
 
@@ -334,7 +309,7 @@ describe('HalFormButton Component', () => {
             expect(screen.queryByTestId('modal-overlay')).not.toBeInTheDocument();
         });
 
-        it('should open form when button clicked (modal mode)', async () => {
+        it('should open form when button clicked', async () => {
             const user = userEvent.setup();
             const resourceData: HalResponse = {
                 id: 1,
@@ -344,7 +319,7 @@ describe('HalFormButton Component', () => {
             };
 
             renderWithPageData(
-                <HalFormButton name="create" modal={true}/>,
+                <HalFormButton name="create"/>,
                 createMockPageData(resourceData)
             );
 
@@ -352,101 +327,6 @@ describe('HalFormButton Component', () => {
             await user.click(button);
 
             expect(screen.getByTestId('modal-overlay')).toBeInTheDocument();
-        });
-    });
-
-    describe('Inline Mode (modal=false)', () => {
-        it('should render button in inline mode', () => {
-            const resourceData: HalResponse = {
-                id: 1,
-                _templates: {
-                    edit: mockHalFormsTemplate({title: 'Edit'}),
-                },
-            };
-            renderWithPageData(
-                <HalFormButton name="edit" modal={false}/>,
-                createMockPageData(resourceData)
-            );
-            expect(screen.getByRole('button', {name: /edit/i})).toBeInTheDocument();
-        });
-
-        it('should display form inline (via HalFormPanel) when button is clicked', async () => {
-            const user = userEvent.setup();
-            const resourceData: HalResponse = {
-                id: 1,
-                name: 'Test Member',
-                _templates: {
-                    edit: mockHalFormsTemplate({
-                        title: 'Edit',
-                        target: '/api/members/123',
-                        method: 'PUT',
-                    }),
-                },
-            };
-            renderWithPageData(
-                <HalFormButton name="edit" modal={false}>
-                    {({renderField}) => <div>{renderField('submit')}</div>}
-                </HalFormButton>,
-                createMockPageData(resourceData),
-                ['/members/123']
-            );
-
-            const button = screen.getByRole('button', {name: /edit/i});
-            await user.click(button);
-
-            // Form should be displayed inline (not in a modal)
-            expect(screen.getByTestId('hal-forms-display')).toBeInTheDocument();
-            expect(screen.queryByTestId('modal-overlay')).not.toBeInTheDocument();
-        });
-
-        it('should not open modal when modal=false', async () => {
-            const user = userEvent.setup();
-            const resourceData: HalResponse = {
-                id: 1,
-                _templates: {
-                    create: mockHalFormsTemplate({title: 'Create'}),
-                },
-            };
-            renderWithPageData(
-                <HalFormButton name="create" modal={false}>
-                    {({renderField}) => <div>{renderField('submit')}</div>}
-                </HalFormButton>,
-                createMockPageData(resourceData)
-            );
-
-            const button = screen.getByRole('button', {name: /create/i});
-            await user.click(button);
-
-            // Modal overlay should not be displayed (form is inline)
-            expect(screen.queryByTestId('modal-overlay')).not.toBeInTheDocument();
-        });
-
-        it('should display inline form via context state regardless of template target URL', async () => {
-            const user = userEvent.setup();
-            const resourceData: HalResponse = {
-                id: 1,
-                name: 'Test Member',
-                _templates: {
-                    createEvent: mockHalFormsTemplate({
-                        title: 'Create Event',
-                        target: '/api/events',
-                        method: 'POST',
-                    }),
-                },
-            };
-            renderWithPageData(
-                <HalFormButton name="createEvent" modal={false}>
-                    {({renderField}) => <div>{renderField('submit')}</div>}
-                </HalFormButton>,
-                createMockPageData(resourceData),
-                ['/members/123']
-            );
-
-            const button = screen.getByRole('button', {name: /přidat akci/i});
-            await user.click(button);
-
-            // Form should display inline via HalFormPanel
-            expect(screen.getByTestId('hal-forms-display')).toBeInTheDocument();
         });
     });
 
@@ -459,7 +339,7 @@ describe('HalFormButton Component', () => {
                 },
             };
             renderWithPageData(
-                <HalFormButton name="create" modal={true}/>,
+                <HalFormButton name="create"/>,
                 createMockPageData(resourceData)
             );
             expect(screen.getByRole('button')).toBeInTheDocument();
@@ -473,61 +353,11 @@ describe('HalFormButton Component', () => {
                 },
             };
             renderWithPageData(
-                <HalFormButton name="create" modal={true}/>,
+                <HalFormButton name="create"/>,
                 createMockPageData(resourceData)
             );
             const button = screen.getByRole('button');
             expect(button).toHaveAttribute('title', 'Create New Member');
-        });
-    });
-
-    describe('Modal Display via HalFormsPageLayout', () => {
-        it('should render form in modal overlay when modal form is requested', async () => {
-            const user = userEvent.setup();
-            const resourceData: HalResponse = {
-                id: 1,
-                _templates: {
-                    create: mockHalFormsTemplate({title: 'Create'}),
-                },
-            };
-            renderWithPageData(
-                <HalFormButton name="create" modal={true}/>,
-                createMockPageData(resourceData)
-            );
-
-            // Click button to request form
-            const button = screen.getByRole('button', {name: /create/i});
-            await user.click(button);
-
-            // HalFormsPageLayout should render the modal
-            expect(screen.getByTestId('modal-overlay')).toBeInTheDocument();
-            expect(screen.getByTestId('hal-forms-display')).toBeInTheDocument();
-        });
-
-        it('should render form inline (via HalFormPanel) when button is clicked with modal=false', async () => {
-            const user = userEvent.setup();
-            const resourceData: HalResponse = {
-                id: 1,
-                _templates: {
-                    edit: mockHalFormsTemplate({title: 'Edit'}),
-                },
-            };
-            renderWithPageData(
-                <HalFormButton name="edit" modal={false}>
-                    {({renderField}) => <div>{renderField('submit')}</div>}
-                </HalFormButton>,
-                createMockPageData(resourceData),
-                ['/members/123']
-            );
-
-            const button = screen.getByRole('button', {name: /edit/i});
-            await user.click(button);
-
-            // HalFormsPageLayout should render the inline form via HalFormPanel
-            expect(screen.getByTestId('hal-forms-display')).toBeInTheDocument();
-
-            // Modal should not be rendered
-            expect(screen.queryByTestId('modal-overlay')).not.toBeInTheDocument();
         });
     });
 
@@ -540,7 +370,7 @@ describe('HalFormButton Component', () => {
                 },
             };
             renderWithPageData(
-                <HalFormButton name="create" modal={true} label="Registrovat člena"/>,
+                <HalFormButton name="create" label="Registrovat člena"/>,
                 createMockPageData(resourceData)
             );
             expect(screen.getByText('Registrovat člena')).toBeInTheDocument();
@@ -555,7 +385,7 @@ describe('HalFormButton Component', () => {
                 },
             };
             renderWithPageData(
-                <HalFormButton name="create" modal={true}/>,
+                <HalFormButton name="create"/>,
                 createMockPageData(resourceData)
             );
             expect(screen.getByText('Create Member')).toBeInTheDocument();
@@ -569,7 +399,7 @@ describe('HalFormButton Component', () => {
                 },
             };
             renderWithPageData(
-                <HalFormButton name="create" modal={true}/>,
+                <HalFormButton name="create"/>,
                 createMockPageData(resourceData)
             );
             expect(screen.getByText('create')).toBeInTheDocument();
@@ -586,7 +416,7 @@ describe('HalFormButton Component', () => {
                 },
             };
             renderWithPageData(
-                <HalFormButton name="suspendMember" modal={true} dialogTitle="Ukončení členství"/>,
+                <HalFormButton name="suspendMember" dialogTitle="Ukončení členství"/>,
                 createMockPageData(resourceData)
             );
 
@@ -605,7 +435,7 @@ describe('HalFormButton Component', () => {
                 },
             };
             renderWithPageData(
-                <HalFormButton name="suspendMember" modal={true}/>,
+                <HalFormButton name="suspendMember"/>,
                 createMockPageData(resourceData)
             );
 
@@ -624,7 +454,7 @@ describe('HalFormButton Component', () => {
                 },
             };
             renderWithPageData(
-                <HalFormButton name="updateEvent" modal={true}/>,
+                <HalFormButton name="updateEvent"/>,
                 createMockPageData(resourceData)
             );
 
@@ -643,7 +473,7 @@ describe('HalFormButton Component', () => {
                 },
             };
             renderWithPageData(
-                <HalFormButton name="create" modal={true}/>,
+                <HalFormButton name="create"/>,
                 createMockPageData(resourceData)
             );
 
@@ -657,26 +487,6 @@ describe('HalFormButton Component', () => {
     });
 
     describe('Default Props', () => {
-        it('should use modal=true as default', async () => {
-            const user = userEvent.setup();
-            const resourceData: HalResponse = {
-                id: 1,
-                _templates: {
-                    create: mockHalFormsTemplate({title: 'Create'}),
-                },
-            };
-            renderWithPageData(
-                <HalFormButton name="create"/>, // No modal prop specified
-                createMockPageData(resourceData)
-            );
-
-            const button = screen.getByRole('button', {name: /create/i});
-            await user.click(button);
-
-            // Should open modal by default
-            expect(screen.getByTestId('modal-overlay')).toBeInTheDocument();
-        });
-
         it('should not use custom layout by default', async () => {
             const user = userEvent.setup();
             const resourceData: HalResponse = {
@@ -686,7 +496,7 @@ describe('HalFormButton Component', () => {
                 },
             };
             renderWithPageData(
-                <HalFormButton name="create" modal={true}/>, // No customLayout
+                <HalFormButton name="create"/>,
                 createMockPageData(resourceData)
             );
 

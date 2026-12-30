@@ -64,14 +64,81 @@ klabisLinkTo(methodOn(MemberController.class).getMember(memberId, null))
     <dd>Vrátí seznam <code>Affordance</code> objektů (prázdný, pokud uživatel nemá oprávnění).
         Aplikuje <code>@HalForms</code> anotace z body parametru (record components).</dd>
 
-    <dt>klabisAffordWithOptions(invocation, propertyOptions)</dt>
-    <dd>Stejné jako <code>klabisAfford</code>, ale navíc vloží inline <code>options</code> hodnoty pro
-        zadané property (např. dropdown values).</dd>
+    <dt>klabisAfford(invocation, customization)</dt>
+    <dd>Stejné jako <code>klabisAfford</code>, ale šablonu přizpůsobí aktuálnímu requestu podle
+        <code>HalFormsCustomization</code> (viz níže). <code>klabisAfford(invocation)</code> je totéž
+        s <code>HalFormsCustomization.none()</code>.</dd>
 
     <dt>entityModelWithDomain(dto, domain)</dt>
     <dd>Místo <code>EntityModel.of(dto)</code> — wrapper, který doplní <em>domain</em> info do
         odpovědi (potřebné pro frontend pro identifikaci typu).</dd>
 </dl>
+
+<h2>HalFormsCustomization — šablona na míru requestu</h2>
+
+<p>
+    Immutable record z <code>common.ui</code>, který pro jednu affordance určí, které property
+    se skryjí, budou jen pro čtení nebo povinné, jaké mají <code>options</code> a zda DELETE nese
+    body. Platí jen pro affordance, se kterou byl postaven — options neprosáknou do jiné šablony
+    stejné odpovědi. Pravidla (kdo smí co zapsat) berte z doménových predikátů; customizace je
+    jen mapuje na jména property (ADR-024).
+</p>
+
+<pre class="signature"><code>public record HalFormsCustomization(Set&lt;String&gt; hidden, Set&lt;String&gt; readOnly, Set&lt;String&gt; required,
+                                    Map&lt;String, HalFormsOptionsDef&gt; options, boolean deleteBody) {
+    static HalFormsCustomization none();
+    static HalFormsCustomization options(Map&lt;String, HalFormsOptionsDef&gt; options);
+    HalFormsCustomization hide(String... properties);
+    HalFormsCustomization hideUnless(boolean condition, String... properties);
+    HalFormsCustomization readOnly(String... properties);
+    HalFormsCustomization require(String... properties);
+    HalFormsCustomization requireIf(boolean condition, String... properties);
+    HalFormsCustomization withOptions(String property, HalFormsOptionsDef options);
+    HalFormsCustomization withDeleteBody();
+}</code></pre>
+
+<table class="ref-table">
+    <thead><tr><th>Metoda</th><th>Efekt v šabloně</th></tr></thead>
+    <tbody>
+        <tr><td><code>none()</code></td><td>Bez úprav (výchozí pro <code>klabisAfford(invocation)</code>).</td></tr>
+        <tr><td><code>options(map)</code></td><td>Výchozí bod s options pro více property najednou.</td></tr>
+        <tr><td><code>hide</code> / <code>hideUnless</code></td><td>Property (i její options) se v šabloně neobjeví; <code>hideUnless</code> skryje, pokud podmínka neplatí.</td></tr>
+        <tr><td><code>readOnly</code></td><td>Property je v šabloně s <code>readOnly=true</code> — klient ji zobrazí a pošle zpět beze změny.</td></tr>
+        <tr><td><code>require</code> / <code>requireIf</code></td><td>Property je <code>required=true</code>; <code>requireIf</code> jen při splněné podmínce. Funguje i pro PATCH.</td></tr>
+        <tr><td><code>withOptions</code></td><td>Inline nebo remote <code>options</code> pro jednu property (přebíjí automatické enum options, ADR-007).</td></tr>
+        <tr><td><code>withDeleteBody</code></td><td>DELETE šablona nese property request body (sestaví se jako PUT a zapíše zpět jako DELETE). U jiných metod se ignoruje.</td></tr>
+    </tbody>
+</table>
+
+<pre class="signature"><code>klabisAfford(methodOn(EventRegistrationsApi.class).unregisterFromEvent(eventId, memberId.value(), null, null),
+        HalFormsCustomization.none()
+                .hideUnless(reasonRequired, "reason")
+                .requireIf(reasonRequired, "reason")
+                .withDeleteBody());</code></pre>
+
+<ul>
+    <li><strong>Precedence:</strong> skrytá &gt; read-only &gt; povinná. Property, která je read-only
+        i povinná, se emituje jako read-only bez <code>required</code>.</li>
+    <li>Field security (<code>@HalForms</code>, <code>@HasAuthority</code> na polích) se aplikuje
+        první; customizace může šablonu jen zúžit, nikdy rozšířit.</li>
+    <li><strong>Neznámé jméno property</strong> selže s <code>IllegalStateException</code> už při
+        sestavení affordance — překlep zachytí MockMvc test.</li>
+    <li><strong>DELETE body bez property:</strong> pokud jsou při <code>withDeleteBody()</code> skryté
+        všechny property, šablona je obyčejný DELETE bez property.</li>
+    <li><strong>Povinné property v PATCH šabloně:</strong> Spring HATEOAS u PATCH označí všechny
+        property jako nepovinné, proto se PATCH šablona s <code>require(...)</code> sestaví jako PUT
+        a zapíše zpět jako PATCH (<code>HalFormsSupport.PutDisguise</code>, stejně jako u
+        <code>withDeleteBody()</code>). <code>required</code> dostanou jen jmenované property; popisuje
+        to jen formulář, PATCH handler dál přijímá částečné body (např. <code>updateEvent</code>
+        v <code>EventController</code>).</li>
+</ul>
+
+<aside class="note">
+    Request handler musí přijmout body i bez skryté property — ignoruje ji, nebo ponechá
+    uloženou hodnotu. OpenAPI <code>x-hal-templates</code> popisuje maximální variantu šablony.
+    Klientská strana kontraktu („property, která v šabloně chybí, se nevykreslí ani neodešle“)
+    je popsána v <a href="11-frontend.html">11 · Frontend</a>.
+</aside>
 
 <h2>Anotace @HalForms</h2>
 

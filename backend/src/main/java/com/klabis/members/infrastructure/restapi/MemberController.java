@@ -3,12 +3,14 @@ package com.klabis.members.infrastructure.restapi;
 import com.klabis.common.authorization.AuthorizationEvaluator;
 import com.klabis.common.authorization.TargetRef;
 import com.klabis.common.mvc.MvcComponent;
+import com.klabis.common.ui.HalFormsCustomization;
 import com.klabis.common.ui.HalResponseContext;
 import com.klabis.common.ui.ModelWithDomainPostprocessor;
 import com.klabis.common.ui.RootModel;
 import com.klabis.common.users.Authority;
 import com.klabis.common.users.UserId;
 import com.klabis.common.users.ActingUser;
+import com.klabis.members.Members;
 import com.klabis.members.CurrentUserData;
 import com.klabis.members.MemberId;
 import com.klabis.members.application.MemberAccountActivationPort;
@@ -16,7 +18,6 @@ import com.klabis.members.application.ManagementPort;
 import com.klabis.members.application.MemberDetail;
 import com.klabis.members.application.MemberListItem;
 import com.klabis.members.application.MemberListQuery;
-import com.klabis.members.application.MemberOptionPrompt;
 import com.klabis.members.application.MemberDiscoveryPort;
 import com.klabis.members.application.MemberViewAccess;
 import com.klabis.members.application.MemberViewPort;
@@ -53,7 +54,6 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import static com.klabis.common.ui.HalFormsSupport.klabisAfford;
-import static com.klabis.common.ui.HalFormsSupport.klabisAffordWithOptions;
 import static com.klabis.common.ui.HalFormsSupport.klabisLinkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
@@ -69,18 +69,21 @@ public class MemberController implements MembersApi {
     private final Optional<MemberDiscoveryPort> memberDiscoveryPort;
     private final AuthorizationEvaluator authorizationEvaluator;
     private final MemberViewPort memberViewPort;
+    private final Members members;
 
     public MemberController(
             ManagementPort managementService,
             ConversionService conversionService,
             Optional<MemberDiscoveryPort> memberDiscoveryPort,
             AuthorizationEvaluator authorizationEvaluator,
-            MemberViewPort memberViewPort) {
-        this.memberViewPort = memberViewPort;
-        this.authorizationEvaluator = authorizationEvaluator;
+            MemberViewPort memberViewPort,
+            Members members) {
         this.managementService = managementService;
         this.conversionService = conversionService;
         this.memberDiscoveryPort = memberDiscoveryPort;
+        this.authorizationEvaluator = authorizationEvaluator;
+        this.memberViewPort = memberViewPort;
+        this.members = members;
     }
 
     /**
@@ -158,10 +161,10 @@ public class MemberController implements MembersApi {
 
     @Override
     public ResponseEntity<List<MemberOptionResponse>> listMemberOptions() {
-        List<MemberOptionResponse> options = managementService.listActiveMembers().stream()
-                .map(member -> MemberOptionResponseBuilder.builder()
-                        .prompt(MemberOptionPrompt.of(member.getFirstName(), member.getLastName(), member.getRegistrationNumber().getValue()))
-                        .value(member.getId().uuid().toString())
+        List<MemberOptionResponse> options = members.activeMemberOptionsExcluding(Set.of()).stream()
+                .map(option -> MemberOptionResponseBuilder.builder()
+                        .prompt(option.prompt())
+                        .value(option.memberId().uuid().toString())
                         .build())
                 .toList();
         return ResponseEntity.ok(options);
@@ -336,9 +339,9 @@ class MemberListPostprocessor implements RepresentationModelProcessor<PagedModel
     public PagedModel<EntityModel<MemberSummaryResponse>> process(PagedModel<EntityModel<MemberSummaryResponse>> pagedModel) {
         pagedModel.mapLink(IanaLinkRelations.SELF, selfLink -> (Link) selfLink
                 .andAffordances(klabisAfford(methodOn(MembersApi.class).updateMember(null, null, null)))
-                .andAffordances(klabisAffordWithOptions(
+                .andAffordances(klabisAfford(
                         methodOn(RegistrationApi.class).registerMember(null, null),
-                        LegalGuardianOptions.forRegistration())));
+                        HalFormsCustomization.options(LegalGuardianOptions.forRegistration()))));
         return pagedModel;
     }
 }

@@ -4,7 +4,6 @@ import com.klabis.common.SecurityContextAuthorizationEvaluator;
 import com.klabis.common.authorization.TargetRef;
 import com.klabis.common.authorization.TestSnapshots;
 import com.klabis.common.security.JwtParams;
-import com.klabis.common.security.KlabisAuthenticationFactory;
 import com.klabis.common.users.Authority;
 import com.klabis.common.users.UserId;
 import com.klabis.finance.application.ViewableAccountsPort.ViewableAccount;
@@ -12,10 +11,8 @@ import com.klabis.members.MemberDto;
 import com.klabis.members.MemberDtoBuilder;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -42,16 +39,10 @@ class ViewableAccountsServiceTest {
     private final ViewableAccountsService service =
             new ViewableAccountsService(SecurityContextAuthorizationEvaluator.create(), members);
 
-    @AfterEach
-    void clearSecurityContext() {
-        SecurityContextHolder.clearContext();
-    }
-
     private void authenticate(JwtParams params, Set<Authority> overAll, Set<UUID> viewable) {
         Set<TargetRef> targets = new HashSet<>();
         viewable.forEach(id -> targets.add(TargetRef.member(id)));
-        SecurityContextHolder.getContext().setAuthentication(KlabisAuthenticationFactory.createAuthenticationToken(
-                params, TestSnapshots.of(overAll, Map.of(Authority.FINANCE_VIEW, targets))));
+        TestSnapshots.authenticate(params, overAll, Map.of(Authority.FINANCE_VIEW, targets));
     }
 
     private void authenticateMember(UUID self, Set<UUID> viewable) {

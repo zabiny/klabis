@@ -4,6 +4,7 @@ import com.klabis.common.users.UserId;
 import com.klabis.groups.traininggroup.TrainingGroupId;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;
 import com.klabis.members.MemberId;
+import com.klabis.members.Members;
 import org.jmolecules.architecture.hexagonal.PrimaryPort;
 import org.jspecify.annotations.Nullable;
 
@@ -42,4 +43,20 @@ public interface TrainingGroupViewPort {
      * Groups a trainee of {@code from} can be moved to: every other group the trainee does not train.
      */
     List<TrainingGroup> moveTargets(TrainingGroupId from, MemberId trainee);
+
+    /**
+     * Members who can be added as a trainee of the group, as select options. Authorization of the caller is left to
+     * the caller.
+     *
+     * @throws com.klabis.common.groups.domain.GroupNotFoundException when the group does not exist
+     */
+    List<Members.MemberOption> listTraineeCandidates(TrainingGroupId id);
+
+    /**
+     * Members who can be added as a trainer of the group, as select options; trainees of the group are included.
+     * Authorization of the caller is left to the caller.
+     *
+     * @throws com.klabis.common.groups.domain.GroupNotFoundException when the group does not exist
+     */
+    List<Members.MemberOption> listTrainerCandidates(TrainingGroupId id);
 }

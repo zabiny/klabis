@@ -107,7 +107,7 @@ function ExampleAutoHalForm(): ReactElement {
         <div className="grid grid-cols-12 gap-2">
             <div className="col-span-6 p-2">
                 <HalFormsForm
-                    key={`exampleForm`} data={resource} template={resource?._templates.default}
+                    key={`exampleForm`} data={resource} template={demoTemplate}
                     onSubmit={async (data) => setSubmitted(data)}/>
                 {submitted && <JsonPreview data={submitted} label={"Submitted"}/>}
             </div>
@@ -127,7 +127,7 @@ function ExampleCustomHalForm(): ReactElement {
         <div className="grid grid-cols-12 gap-2">
             <div className="col-span-6 p-2">
                 <HalFormsForm
-                    key={`exampleForm`} data={resource} template={resource?._templates.default}
+                    key={`exampleForm`} data={resource} template={demoTemplate}
                     onSubmit={async (data) => setSubmitted(data)}>
                     <div>
                         <h2 className="text-lg font-semibold mb-4">Vyplnte udaje noveho uzivatele:</h2>

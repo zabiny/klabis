@@ -22,6 +22,32 @@ _Avoid_: category update DTO, category patch
 Which actions a member may take on their registration to an event right now — register, edit, unregister — and why the others are refused. It combines the event's registration window, the member's registration sanction and whether the member is already registered. Separate from authorization, which decides who may act for which member.
 _Avoid_: registration permission, can-register check
 
+**Registrations manager** (správce přihlášek):
+A user who holds the right to manage the registrations of every member, on every event; may also register, edit and unregister after the deadline until the event date, sees event-wide registration data, may change or cancel any car and sees every member on "Správa přihlášek".
+_Avoid_: admin, registration admin, global REGISTER_MEMBER
+
+**Acting for a member** (správa přihlášek člena):
+Managing a member's registrations — registering, editing, unregistering, seating them in a car and unseating them from it. Held by the member themself, their legal guardians, the trainers of their training group, leaders of a free group that delegates it, and the registrations manager; on one event also by its coordinators.
+_Avoid_: on behalf of, managed member check, can-register-other
+
+**Shared service** (společná služba):
+Transport or accommodation that an event offers to its registered members, with an optional capacity (bus places, beds); transport may also offer seats in members' cars when the transport mode allows cars. Registered members who are not excused ask for it in their registration and get a place (for transport a bus place or a car seat), a substitute position or nothing, in the order of their requests.
+_Avoid_: offer (that is the event's setting), extra service
+
+**Transport choice** (volba dopravy):
+What a member says about transport in their registration: no transport, wants transport, or offers a car with a number of seats. A car is offered, changed or cancelled only by the member themself and only while the transport mode allows cars; an edit by someone else keeps the member's car.
+_Avoid_: transport flag, wants-shared-transport, transport request (that is the recorded request)
+
+### Groups
+
+**Trainee** (svěřenec):
+A member of a training group who is trained there; a member is a trainee of at most one training group. The group's trainers are never its trainees.
+_Avoid_: member of a training group (ambiguous with club member), student
+
+**Placement** (zařazení):
+Making a member a trainee of a training group — by age when the member registers or a group is created, by hand, or by moving them from another group. Placement never takes a member out of another group except by a move. All placement goes through `TrainingGroups`.
+_Avoid_: assignment, auto-assign, enrolment
+
 ### Members
 
 **Membership suspension** (ukončení členství):

@@ -4,6 +4,7 @@ import org.jmolecules.architecture.hexagonal.PrimaryPort;
 
 import java.time.LocalDate;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -49,4 +50,12 @@ public interface Members {
     Map<MemberId, String> findEffectiveTelephonesByIds(Collection<MemberId> memberIds);
 
     Optional<MemberDto> findByRegistrationNumber(String registrationNumber);
+
+    /**
+     * Active members as select options, sorted by prompt in Czech order, without the excluded ones.
+     */
+    List<MemberOption> activeMemberOptionsExcluding(Collection<MemberId> excluded);
+
+    record MemberOption(MemberId memberId, String prompt) {
+    }
 }

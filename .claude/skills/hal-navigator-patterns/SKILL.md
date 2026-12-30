@@ -1,7 +1,7 @@
 ---
 name: hal-navigator-patterns
 description: This skill should be used when implementing or changing a frontend page or component in Klabis that reads or acts on HAL+FORMS data — e.g. "implement frontend page", "create HAL page component", "display HAL table", "add form modal", "add a row action", "open a HAL-FORMS template in a dialog", "show a button only when the action is allowed", "work with HalRouteContext", "use HalPageGate", "fetch a linked collection", "render HAL+FORMS data" or "navigate HAL resources".
-version: 0.3.0
+version: 0.4.0
 ---
 
 # Klabis Frontend Patterns for HAL+FORMS API
@@ -9,6 +9,14 @@ version: 0.3.0
 Patterns for building React pages in Klabis that display and act on HAL+FORMS API data. The server
 decides what is allowed: a missing `_links` relation or `_templates` entry means "not available", so
 the UI gates on presence instead of on roles or its own rules.
+
+**Every template read and every submission goes through `halResource()`, presence checks included.**
+`halResource(x).template(name)` answers whether the action exists (`undefined` = not offered) and
+gives the `href` it submits to (`template.target`, falling back to the resource's self link);
+`halResource(x).templates()` lists all of them. Code outside `frontend/src/api/` never reads
+`_templates` — not even `!!resource._templates?.x` — and never submits to `template.target` itself.
+An ESLint `no-restricted-syntax` rule rejects any `._templates` member access outside `src/api/`,
+tests and `__mocks__` (object literals with a `_templates` key, e.g. fixtures, stay allowed).
 
 ## Building blocks
 
@@ -21,6 +29,8 @@ Page
               ├── HalFormButton            — button for a template of the current resource
               ├── halResource(x)           — resolve a template/link action on any resource (rows, embedded items)
               │     └── useTemplateDialog  — open such an action in a modal
+              ├── useInlineEditing         — edit the record in place (detail pages)
+              ├── useInlineCreate          — create in place on a list page
               ├── useHalCollection(href)   — rows of another (linked) collection
               └── HalSubresourceProvider   — a linked resource as a nested HAL route context
 ```
@@ -56,16 +66,16 @@ const { resourceData, navigateToResource, getResourceLink, refetch } = useHalPag
 **Type the response with the generated `*Resource` type.** `npm run openapi` emits one per HAL
 operation into `frontend/src/api/halTypes.ts`, re-exported from `@/api` (`GetMemberResource`,
 `ListEventsResource`, …). Each is `<payload schema> & <typed _links/_templates>`, so
-`resourceData.<field>`, `resourceData._embedded?.<list>` and `resourceData._templates?.<rel>` are typed.
+`resourceData.<field>`, `resourceData._embedded?.<list>` and the links are typed.
 
 - Do **not** write `useHalPageData<GetMemberResource & HalResponse>()` — `& HalResponse` collapses
   every payload field to `unknown`. Pass the bare `*Resource`.
 - Legacy pages still use hand-written `EntityModel<{...}>` shapes and `resourceData as any`; new code
   uses `*Resource` / `components['schemas'][...]`.
 - Generated payload fields are all optional (field-level authority) — expect `?.` / `?? ''`.
-- There are no `hasLink` / `hasTemplate` helpers: read `resourceData._links?.<rel>` and
-  `resourceData._templates?.<name>` directly, or go through `halResource()`. Admin state comes from
-  `useIsAdmin()`.
+- There are no `hasLink` / `hasTemplate` helpers. Links may be read as `resourceData._links?.<rel>`
+  or through `halResource().link(rel)`; templates only through `halResource()` (see the rule above).
+  Admin state comes from `useIsAdmin()`.
 - `refetch()` is needed only outside mutations; form submits refresh data on their own.
 
 ## Collections
@@ -98,18 +108,26 @@ const {items: invitations} = useHalCollection<GetPendingInvitationsItemResource>
 
 ## Actions
 
-**Template of the current resource** — `HalFormButton` renders nothing when the template is absent;
-the label comes from the template/localization:
+Pick the mechanism by where the form appears:
+
+| Form appears | Use | Returns / renders |
+|---|---|---|
+| In a modal, template of the current resource | `<HalFormButton name="…"/>` | the trigger button and its dialog; nothing when the template is absent |
+| In a modal, template of any other resource (rows, embedded items) | `useTemplateDialog()` + `halResource(item).template(name)` | `{open(action, overrides?), dialog}` |
+| In place of the record's read view (edit) | `useInlineEditing(resource, templateName, options?)` | `{action, isEditing, start, cancel, isEditable, form(layout?)}` |
+| In place of the list page content (create) | `useInlineCreate(resource, templateName, {layout, …})` | `{action, isOpen, open(request?), close, form()}` |
+
+In every row an `undefined` action means the server did not offer it: render the trigger only when
+it is defined. All four resolve the action through `halResource()`, so they submit to its `href`.
+
+**Modal, current resource** — `HalFormButton` takes the label from the template/localization; it has
+no inline mode (no `modal`, `children` or `submitButtonLabel` props):
 
 ```tsx
-<HalFormButton name="createGroup" modal fieldsFactory={groupFormFieldsFactory}/>
-<HalFormButton name="createEvent" modal={false}>{({renderInput, renderField}) => …}</HalFormButton>
+<HalFormButton name="createGroup" fieldsFactory={groupFormFieldsFactory}/>
 ```
 
-**Template or link of any other resource** (table rows, embedded items) — resolve it with
-`halResource(resource)` and open templates with `useTemplateDialog`. An `undefined` action means the
-server did not offer it; render the trigger only when it is defined. `halResource` is a pure factory,
-safe inside a row renderer.
+**Modal, any other resource** — `halResource` is a pure factory, safe inside a row renderer:
 
 ```tsx
 const actionDialog = useTemplateDialog({size: 'md'});
@@ -126,11 +144,73 @@ const renderActionsCell = ({item}: TableCellRenderProps<Row>) => {
 ```
 
 `RowActionButton` (`components/UI`) is the icon button of a row action; it stops click propagation itself.
-Do not hand-roll `Modal` + `HalFormDisplay` for modals; `HalFormDisplay` is rendered directly only for
-inline editing and inside dialogs with their own content (registration dialog).
+
+**Edit in place** — `useInlineEditing` (`hooks/useInlineEditing.tsx`) owns the editing state, the
+"Uložit změny" submit label, the success toast, cutting the payload down to the template's editable
+fields and the rule that an edit never navigates. The page renders the trigger and swaps the read view
+for `edit.form()`:
+
+```tsx
+const edit = useInlineEditing(resourceData, 'editFeeType', {submitIcon: <Save className="w-4 h-4"/>});
+
+{edit.action && !edit.isEditing && <Button onClick={edit.start}>{labels.buttons.edit}</Button>}
+<SectionCard title={labels.sections.basicInfo}>
+    {edit.isEditing ? edit.form() : <ReadView/>}
+</SectionCard>
+```
+
+Options: `formData` (what the form prefills from when it differs from the resource; keep its `_links`),
+`postprocessPayload` (runs after the payload is cut down to editable fields), `fieldsFactory`,
+`submitIcon`, `initialEditing` (open in edit mode, e.g. from a list row "Upravit"), `onClose`
+(replaces "back to read view" after cancel and save). `form(layout)` takes a custom layout; with one
+the template is enriched with the resource's other scalar fields as read-only properties (a layout
+can show fields the user may see but not edit), and the layout's `hasField` also answers for them.
+`isEditable(name)` tells whether a field is an input in the server's template.
+
+**Create in place** — `useInlineCreate` (`hooks/useInlineCreate.tsx`) renders the template's dialog
+title as the page heading above the form and navigates to the created resource as usual:
+
+```tsx
+const create = useInlineCreate(resourceData, 'createEvent', {
+    layout: renderEventForm,
+    fieldsFactory: eventFormFieldsFactory,
+    submitButtonLabel: labels.eventForm.createSubmit,
+});
+
+if (create.isOpen) {
+    return create.form();
+}
+// …in the list view:
+{create.action && <Button onClick={() => create.open()}>{create.action.label}</Button>}
+```
+
+`open({layout, onCancel})` replaces the layout for one opening and runs `onCancel` only when the user
+cancels, not after success (the guardian takeover in `pages/members/useTakeOverRegistration.ts`).
+
+Both hooks share the private core `hooks/inlineForm.tsx`; its layout type `InlineFormLayout` receives
+the form helpers plus `hasField(name)` / `hasType(type)`. Do not hand-roll `useState` +
+`HalFormDisplay` for an inline form, nor `Modal` + `HalFormDisplay` for a modal. `HalFormDisplay` is
+rendered directly only inside dialogs with their own content (registration dialog).
 
 A custom dialog has no `isOpen` prop: render it only while open (`{target && <Dialog key={target.href} …/>}`),
 initialise its state in `useState`, and start requests in the click handler, not in an effect.
+
+## Template properties: render and send only what is present
+
+The backend tailors each template to the instance and the acting user (`HalFormsCustomization`, ADR-024):
+a property the user may not or need not write is absent, one they may see but not change is `readOnly`.
+A property missing from a template is neither rendered nor sent.
+
+- `HalFormsForm` submits only the keys of `template.properties`; a read-only property is shown and sent
+  back unchanged.
+- Custom layouts check presence with `helpers.hasField(name)` — `{hasField('categoryId') && renderField('categoryId')}`.
+  `renderField` on a missing name renders an error `Alert` (it catches typos), so never call it unguarded
+  for an optional property.
+- Hand-rolled tables and payload builders show a column iff some row's template has the property and put
+  into the body only the properties that row's template has.
+- Never re-derive the backend's rule from resource data (event settings, actor, mode) to decide whether to
+  show or send a field. Only a rule that depends on another value typed in the same form (e.g. "SI card
+  required unless renting") stays on the client.
 
 ## Linked resources and navigation
 
@@ -181,13 +261,16 @@ Read the real page for the pattern being implemented instead of reconstructing i
 | Gate + list table + create button + linked collection | `frontend/src/pages/groups/GroupsPage.tsx` |
 | Row actions via `halResource` + `useTemplateDialog` | `frontend/src/pages/event-settings/DisciplinesPage.tsx` |
 | Detail page with sections and embedded actions | `frontend/src/pages/groups/GroupDetailPage.tsx`, `frontend/src/pages/events/EventDetailPage.tsx` |
+| Edit in place via `useInlineEditing` (default layout) | `frontend/src/pages/membership-fees/MembershipFeeTypeDetailPage.tsx` |
+| Edit in place with a custom layout, `formData`, `initialEditing` | `frontend/src/pages/events/EventDetailPage.tsx` (layout in `EventDetailEditForm.tsx`), `frontend/src/pages/members/MemberDetailPage.tsx` |
+| Create in place via `useInlineCreate` | `frontend/src/pages/events/EventsPage.tsx`, `frontend/src/pages/members/MembersPage.tsx` (+ `useTakeOverRegistration.ts`) |
 | Linked resource via `HalSubresourceProvider` | `frontend/src/pages/finances/AccountOwnerHeader.tsx` |
 | Custom (non-table) view over HAL navigation | `frontend/src/pages/calendar/CalendarPage.tsx` |
 
 ## Additional Resources
 
 - **`references/component-api.md`** — props and behaviour of `KlabisTable`, `KlabisTableWithQuery`,
-  `HalEmbeddedTable`, `HalFormButton`, `useTemplateDialog`, `HalFormsForm`, `HalSubresourceProvider`,
+  `HalEmbeddedTable`, `HalFormButton`, `useTemplateDialog`, `useInlineEditing`, `useInlineCreate`, `HalFormsForm`, `HalSubresourceProvider`,
   the field factory, and HATEOAS utility functions
 - Generated types: `frontend/src/api/halTypes.ts` (do not edit; `npm run openapi`),
   `frontend/src/api/klabisApi.d.ts`; hand-written media-type types: `frontend/src/api/types.ts`

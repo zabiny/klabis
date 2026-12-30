@@ -5,7 +5,7 @@ import {GroupDetailPage} from './GroupDetailPage';
 import {vi} from 'vitest';
 import type {HalResponse} from '../../api';
 import {stubFetch} from '../../__mocks__/halDialogTest';
-import {confirmTemplate, renderDetailPage} from '../../__mocks__/halGroupPageTest';
+import {reasonConfirmTemplate, renderDetailPage} from '../../__mocks__/halGroupPageTest';
 
 vi.mock('../../api/klabisUserManager', () => ({
     klabisAuthUserManager: {
@@ -58,8 +58,7 @@ const buildPendingInvitationWithAffordance = (overrides?: Record<string, unknown
         invitedMember: {href: '/api/members/member-2'},
     },
     _templates: {
-        // Spring HATEOAS does not emit properties for DELETE affordances — empty array reflects the actual backend response
-        cancelInvitation: confirmTemplate({
+        cancelInvitation: reasonConfirmTemplate({
             title: 'Zrušit pozvánku',
             target: '/api/groups/group-1/invitations/inv-1',
         }),
@@ -123,12 +122,12 @@ describe('GroupDetailPage — cancel invitation (task 7)', () => {
             expect(await screen.findByTestId('modal-title')).toHaveTextContent('Zrušit pozvánku');
         });
 
-        it('dialog renders "reason" textarea even when backend DELETE affordance has empty properties', async () => {
+        it('renders the reason property of the template', async () => {
             const user = userEvent.setup();
             renderPage(buildGroupDetail({pendingInvitations: [buildPendingInvitationWithAffordance()]}));
             await user.click(screen.getByRole('button', {name: /zrušit pozvánku/i}));
 
-            expect(await screen.findByRole('textbox', {name: /důvod/i})).toBeInTheDocument();
+            expect(await screen.findByRole('textbox', {name: 'Důvod (volitelné)'})).toBeInTheDocument();
         });
     });
 

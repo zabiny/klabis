@@ -258,6 +258,8 @@ Enum-typed request properties (gender, driving licence group, deactivation reaso
 - Option order follows enum declaration order in the API spec, so the spec orders enum values for display.
 - The record scan runs once per application context. `@MvcComponent` makes it part of every `@WebMvcTest` slice without an `@Import`.
 
+**Superseded in part by ADR-024:** per-request explicit options are now passed as `HalFormsCustomization` to `klabisAfford` and are bound to the one affordance built with them; `klabisAffordWithOptions` no longer exists.
+
 ## ADR-008: Legal guardians are modelled by guardian groups; non-member guardians log in with `EXTnnnn`
 
 **Status:** Accepted
@@ -780,3 +782,32 @@ Notification types are wired in two shapes. Four listeners (`NegativeBalanceList
 - Dropping the port shape for `capacity-reached` by adding the event name to `EventCapacityReached`: small leverage (two classes), rejected together with the review proposal `review-ar09-notification-type-wiring`.
 
 **References:** ADR-014, ADR-017, `backend-patterns` skill (`references/notification-types.md`).
+
+## ADR-024: HAL-FORMS templates are tailored per request; a property missing from a template is neither rendered nor sent
+
+**Status:** Accepted
+
+**Context:**
+
+The frontend repeated backend rules to decide which template properties to show and send (event offers, who may change a car offer, SI requirement, unregister reason). `HalFormsSupport` had one entry point per kind of tailoring (`klabisAffordWithOptions`, `klabisAffordWithDeleteBody`) and none to drop a property for one instance or actor.
+
+**Decision:**
+
+1. `HalFormsSupport.klabisAfford(invocation, HalFormsCustomization)` is the single entry point for per-request tailoring: hidden, read-only and required properties, options per property, delete body. The customisation is bound to the one affordance built with it. Hidden wins over read-only, read-only over required. Unknown property names fail fast. A delete-body template whose properties are all hidden is a plain DELETE.
+2. The backend tailors a template to the instance and the acting user, from domain predicates: a property the actor may not or need not write is absent; one they may see but not change is read-only.
+3. The frontend renders exactly the properties a template carries and sends exactly those: a missing property is neither rendered nor sent, and a read-only one is shown and sent back unchanged. The form engine enforces this on submit. Custom layouts and hand-rolled tables check presence and do not re-derive the backend's rules.
+4. OpenAPI `x-hal-templates` and the request schemas describe the maximal variant. Descriptions state when a property is absent.
+
+**Consequences:**
+
+- Rules live once, in the backend, and are tested there.
+- Request handlers must still accept a body without a hidden property: they ignore it or keep the recorded value.
+- A client rule that depends on another value typed in the same form (for example "required unless renting") stays on the client.
+- Deriving the delete body from the HTTP method is deferred, because it would change the groups templates (review-ar10).
+
+**Alternatives considered:**
+
+- Keep one helper per kind of tailoring: rejected, the helpers cannot be combined, and one more is needed.
+- Let the frontend filter with event settings: rejected, it duplicates rules and diverged in the table.
+
+**References:** OpenSpec change `review-ar02-registration-write-and-transport-mode`; ADR-007, ADR-017; `backend-patterns` skill (`references/hateoas.md`), `hal-navigator-patterns` skill.

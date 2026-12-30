@@ -47,8 +47,8 @@ Tyto věci nejsou byznys o členech, jsou to infrastructural extension points:
 Vše frameworkové v `frontend/src/`:
 
 - `src/api/` — setup, hateoas utils, klabisUserManager (OIDC), authorizedFetch, generated types
-- `src/contexts/` — HalRouteContext, HalFormContext, AuthContext2, AdminModeContext
-- `src/hooks/` — useHalPageData, useHalActions, useHalFormData, useAuthorizedFetch a další
+- `src/contexts/` — HalRouteContext, AuthContext2, AdminModeContext
+- `src/hooks/` — useHalPageData, useInlineEditing, useInlineCreate, useHalActions, useHalFormData, useAuthorizedFetch a další
 - `src/components/HalNavigator2/` — všechny HAL+FORMS komponenty
 - `src/components/KlabisTable/` — tabulková komponenta
 - `src/components/UI/` — generic UI knihovna (Button, Modal, Alert, Spinner, Toast)

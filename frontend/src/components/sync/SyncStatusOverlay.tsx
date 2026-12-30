@@ -146,10 +146,10 @@ export const SyncStatusOverlay = ({isOpen, onClose}: SyncStatusOverlayProps): Re
                 <div className="flex flex-col gap-2">
                     <p className="text-[13px] font-semibold uppercase tracking-wide text-text-muted">{labels.sync.actionsHeading}</p>
                     <div className="flex flex-wrap gap-2">
-                        <HalFormButton name="synchronizeNow" modal={true} variant="primary"/>
-                        <HalFormButton name="acknowledgeSyncConflict" modal={true} variant="secondary"/>
-                        <HalFormButton name="resolveSyncConflict" modal={true} variant="secondary"/>
-                        <HalFormButton name="resetSyncRecord" modal={true} variant="danger-ghost"/>
+                        <HalFormButton name="synchronizeNow" variant="primary"/>
+                        <HalFormButton name="acknowledgeSyncConflict" variant="secondary"/>
+                        <HalFormButton name="resolveSyncConflict" variant="secondary"/>
+                        <HalFormButton name="resetSyncRecord" variant="danger-ghost"/>
                     </div>
                 </div>
             </div>

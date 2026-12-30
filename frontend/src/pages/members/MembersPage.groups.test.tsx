@@ -24,14 +24,6 @@ import {labels} from '../../localization';
 
 vi.mock('../../hooks/useHalPageData', () => ({useHalPageData: vi.fn()}));
 
-vi.mock('../../contexts/HalFormContext.tsx', () => ({
-    HalFormProvider: ({children}: {children: React.ReactNode}) => children,
-}));
-
-vi.mock('../../contexts/halFormContext.ts', () => ({
-    useHalForm: vi.fn().mockReturnValue({displayHalForm: vi.fn(), currentFormRequest: null, closeForm: vi.fn()}),
-}));
-
 vi.mock('../../hooks/useHalFormData', () => ({
     useHalFormData: (_t: unknown, resourceData: Record<string, unknown>) => ({
         formData: resourceData ?? {},

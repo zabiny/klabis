@@ -34,7 +34,6 @@ public class EventRegistration {
             MemberId memberId,
             SiCardNumber siCardNumber,
             EventCategoryId categoryId,
-            boolean wantsSharedTransport,
             boolean wantsSharedAccommodation,
             RegistrationNote internalNote,
             RegistrationNote orisNote,
@@ -115,7 +114,7 @@ public class EventRegistration {
                 command.siCardNumber(),
                 command.categoryId(),
                 registrationTime,
-                command.wantsSharedTransport() ? new TransportRequest(registrationTime) : null,
+                null,
                 command.wantsSharedAccommodation() ? new AccommodationRequest(registrationTime) : null,
                 command.internalNote(),
                 command.orisNote(),
@@ -167,18 +166,13 @@ public class EventRegistration {
     /**
      * A shared-service request keeps its time while the saved choice does not change; choosing the service starts a
      * new request now, so re-requesting goes to the end of the order.
+     * <p>
+     * The transport request is left as it is: only {@code EventTransport.choose} sets it.
      */
     public EventRegistration withChanges(Event.EditRegistrationCommand changes) {
-        return copy(changes.siCardNumber(), changes.categoryId(), transportRequestAfter(changes.wantsSharedTransport()),
+        return copy(changes.siCardNumber(), changes.categoryId(), transportRequest,
                 accommodationRequestAfter(changes.wantsSharedAccommodation()), changes.internalNote(), changes.orisNote(),
                 changes.wantsToRentSi(), this.missingInOris);
-    }
-
-    private @Nullable TransportRequest transportRequestAfter(boolean wantsSharedTransport) {
-        if (!wantsSharedTransport) {
-            return null;
-        }
-        return transportRequest != null ? transportRequest : TransportRequest.now();
     }
 
     private @Nullable AccommodationRequest accommodationRequestAfter(boolean wantsSharedAccommodation) {

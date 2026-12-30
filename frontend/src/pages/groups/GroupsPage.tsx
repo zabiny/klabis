@@ -112,7 +112,7 @@ const GroupsPageContent = (): ReactElement => {
             <SectionCard
                 flush
                 title={labels.sections.groupsList}
-                actions={<HalFormButton name="createGroup" modal={true} fieldsFactory={groupFormFieldsFactory}/>}
+                actions={<HalFormButton name="createGroup" fieldsFactory={groupFormFieldsFactory}/>}
             >
                 <HalEmbeddedTable<GroupSummary>
                     tableId="groups.free"

@@ -48,6 +48,14 @@ Given('event {name} is open for registration', async ({apiAs}, name: string) => 
     await createOpenEvent(apiAs('admin'), name);
 });
 
+Given('event {name} is open for registration without categories', async ({apiAs}, name: string) => {
+    await createOpenEvent(apiAs('admin'), name, {categories: []});
+});
+
+Given('event {name} is open for registration without SI cards', async ({apiAs}, name: string) => {
+    await createOpenEvent(apiAs('admin'), name, {siUsage: 'NOT_USED'});
+});
+
 Given('event {name} is open for registration in categories {string}', async ({apiAs}, name: string, categories: string) => {
     await createOpenEvent(apiAs('admin'), name, {categories: categories.split(',').map((category) => category.trim())});
 });

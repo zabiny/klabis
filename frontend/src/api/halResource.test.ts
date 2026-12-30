@@ -1,4 +1,4 @@
-import {getLinkLabel, halResource} from './halResource';
+import {getLinkLabel, halResource, withoutHalEnvelope} from './halResource';
 
 describe('halResource', () => {
     describe('presence', () => {
@@ -96,6 +96,33 @@ describe('halResource', () => {
         });
     });
 
+    describe('templates', () => {
+        it('lists every template as template() resolves it, in server order', () => {
+            const resource = {
+                _links: {self: {href: '/api/things/1'}},
+                _templates: {
+                    updateEvent: {properties: []},
+                    cancelEvent: {target: '/api/things/1/cancel', properties: []},
+                },
+            };
+
+            const actions = halResource(resource).templates();
+
+            expect(actions.map(action => action.name)).toEqual(['updateEvent', 'cancelEvent']);
+            expect(actions).toEqual([
+                halResource(resource).template('updateEvent'),
+                halResource(resource).template('cancelEvent'),
+            ]);
+        });
+
+        it('is empty for a resource without templates', () => {
+            expect(halResource(undefined).templates()).toEqual([]);
+            expect(halResource(null).templates()).toEqual([]);
+            expect(halResource({}).templates()).toEqual([]);
+            expect(halResource({_templates: {}}).templates()).toEqual([]);
+        });
+    });
+
     describe('link', () => {
         it('resolves a single link to its href', () => {
             const link = {href: '/api/things/1'};
@@ -158,5 +185,14 @@ describe('getLinkLabel', () => {
 
     it('answers undefined for an unknown relation', () => {
         expect(getLinkLabel('someRel')).toBeUndefined();
+    });
+});
+
+describe('withoutHalEnvelope', () => {
+    it('drops links, templates and embedded resources and keeps the rest', () => {
+        const resource = {name: 'x', _links: {}, _templates: {}, _embedded: {}};
+
+        expect(withoutHalEnvelope(resource)).toEqual({name: 'x'});
+        expect(resource).toHaveProperty('_links');
     });
 });

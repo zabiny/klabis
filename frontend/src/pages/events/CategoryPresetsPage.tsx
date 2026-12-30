@@ -79,7 +79,7 @@ const CategoryPresetsContent = (): ReactElement => {
             <SectionCard
                 title={labels.sections.presetsListHeading}
                 flush
-                actions={<HalFormButton name="createCategoryPreset" modal={true} label={labels.templates.createCategoryPreset} navigateOnSuccess={false}/>}
+                actions={<HalFormButton name="createCategoryPreset" label={labels.templates.createCategoryPreset} navigateOnSuccess={false}/>}
             >
                 <HalEmbeddedTable<CategoryPresetListItem>
                     tableId="category-presets"

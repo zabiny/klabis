@@ -52,13 +52,17 @@ class EventTransportTest {
 
     private void register(Event event, boolean wantsTransport) {
         event.registerMember(memberId, EventRegisterCommandBuilder.builder()
-                .siCardNumber("123456").wantsSharedTransport(wantsTransport).build());
+                .siCardNumber("123456").transport(wantsTransport
+                        ? new com.klabis.events.domain.TransportChoice.WantsTransport()
+                        : new com.klabis.events.domain.TransportChoice.NoTransport()).build());
     }
 
     private void edit(Event event, boolean wantsTransport, String orisNote) {
         event.editRegistration(memberId, EventEditRegistrationCommandBuilder.builder()
                 .siCardNumber(SiCardNumber.of("123456"))
-                .wantsSharedTransport(wantsTransport)
+                .transport(wantsTransport
+                        ? new com.klabis.events.domain.TransportChoice.WantsTransport()
+                        : new com.klabis.events.domain.TransportChoice.NoTransport())
                 .orisNote(RegistrationNote.ofNullable(orisNote))
                 .build());
     }
@@ -250,10 +254,10 @@ class EventTransportTest {
             register(event, true);
             setNow(LATER);
             event.registerMember(second, EventRegisterCommandBuilder.builder()
-                    .siCardNumber("123456").wantsSharedTransport(true).build());
+                    .siCardNumber("123456").transport(new com.klabis.events.domain.TransportChoice.WantsTransport()).build());
             setNow(EVEN_LATER);
             event.registerMember(third, EventRegisterCommandBuilder.builder()
-                    .siCardNumber("123456").wantsSharedTransport(true).build());
+                    .siCardNumber("123456").transport(new com.klabis.events.domain.TransportChoice.WantsTransport()).build());
 
             TransportSeating seating = event.transportSeating();
 
@@ -270,7 +274,9 @@ class EventTransportTest {
             Event event = eventIn(TransportMode.CARPOOL, capacity15);
             register(event, true);
 
-            assertThat(event.transportSeating().order()).isEmpty();
+            assertThat(event.transportSeating().requesters())
+                    .extracting(SharedServiceView.Requester::status)
+                    .containsExactly(AllocationStatus.NONE);
         }
 
         @Test
@@ -557,7 +563,7 @@ class EventTransportTest {
                     .buildPublished();
             event.registerMember(memberId, EventRegisterCommandBuilder.builder()
                     .siCardNumber("123456").categoryId(event.getCategories().get(0).id())
-                    .wantsSharedTransport(true).build());
+                    .transport(new com.klabis.events.domain.TransportChoice.WantsTransport()).build());
 
             setNow(LATER);
             event.syncRegistrationFromOris(memberId, EventSyncRegistrationFromOrisBuilder.builder()
@@ -601,7 +607,9 @@ class EventTransportTest {
         private void registerAt(Event event, MemberId member, Instant at, boolean wantsTransport) {
             setNow(at);
             event.registerMember(member, EventRegisterCommandBuilder.builder()
-                    .siCardNumber("123456").wantsSharedTransport(wantsTransport).build());
+                    .siCardNumber("123456").transport(wantsTransport
+                        ? new com.klabis.events.domain.TransportChoice.WantsTransport()
+                        : new com.klabis.events.domain.TransportChoice.NoTransport()).build());
         }
 
         private void registerInOrder(Event event, MemberId... members) {
@@ -653,10 +661,12 @@ class EventTransportTest {
             registerAt(event, a, Instant.parse(REGISTERED).plusSeconds(60), false);
             registerAt(event, b, Instant.parse(REGISTERED).plusSeconds(120), true);
 
-            assertThat(event.transportSeating().order()).containsExactly(
-                    event.findRegistration(d).orElseThrow().id(),
-                    event.findRegistration(b).orElseThrow().id());
-            assertThat(Event.create(createCommand(TransportOffer.none())).transportSeating().order()).isEmpty();
+            assertThat(event.transportSeating().requesters())
+                    .extracting(SharedServiceView.Requester::registration)
+                    .containsExactly(
+                            event.findRegistration(d).orElseThrow(),
+                            event.findRegistration(b).orElseThrow());
+            assertThat(Event.create(createCommand(TransportOffer.none())).transportSeating().requesters()).isEmpty();
         }
 
         @Test
@@ -690,7 +700,7 @@ class EventTransportTest {
 
             setNow(LATER);
             event.editRegistration(a, EventEditRegistrationCommandBuilder.builder()
-                    .siCardNumber(SiCardNumber.of("123456")).wantsSharedTransport(false).build());
+                    .siCardNumber(SiCardNumber.of("123456")).transport(new com.klabis.events.domain.TransportChoice.NoTransport()).build());
 
             assertThat(status(event, a)).isEmpty();
             assertThat(status(event, c)).contains(AllocationStatus.PLACE);
@@ -770,9 +780,9 @@ class EventTransportTest {
                     .siCardNumber(SiCardNumber.of("123456"));
 
             setNow(LATER);
-            event.editRegistration(a, editA.wantsSharedTransport(false).build());
+            event.editRegistration(a, editA.transport(new com.klabis.events.domain.TransportChoice.NoTransport()).build());
             setNow(EVEN_LATER);
-            event.editRegistration(a, editA.wantsSharedTransport(true).build());
+            event.editRegistration(a, editA.transport(new com.klabis.events.domain.TransportChoice.WantsTransport()).build());
 
             assertThat(status(event, b)).contains(AllocationStatus.PLACE);
             assertThat(status(event, c)).contains(AllocationStatus.PLACE);

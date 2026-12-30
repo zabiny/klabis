@@ -35,6 +35,9 @@ export interface HalLinkAction {
 export interface HalResource {
     template(name: string): HalTemplateAction | undefined;
 
+    /** Every template of the resource, in the order the server sent them. */
+    templates(): HalTemplateAction[];
+
     link(rel: string): HalLinkAction | undefined;
 }
 
@@ -48,22 +51,28 @@ export interface HalResource {
 export function halResource(resource: object | null | undefined): HalResource {
     const envelope = (resource ?? undefined) as HalResponse | undefined;
 
+    const templateAction = (name: string): HalTemplateAction | undefined => {
+        const template = envelope?._templates?.[name];
+        if (!template || !envelope) {
+            return undefined;
+        }
+        const label = templateLabel(name, template);
+        return {
+            name,
+            template,
+            resource: envelope,
+            href: template.target || selfHref(envelope),
+            label,
+            dialogTitle: templateDialogTitle(name, template),
+            successMessage: savedMessage(template),
+        };
+    };
+
     return {
-        template(name) {
-            const template = envelope?._templates?.[name];
-            if (!template || !envelope) {
-                return undefined;
-            }
-            const label = templateLabel(name, template);
-            return {
-                name,
-                template,
-                resource: envelope,
-                href: template.target || selfHref(envelope),
-                label,
-                dialogTitle: templateDialogTitle(name, template),
-                successMessage: savedMessage(template),
-            };
+        template: templateAction,
+
+        templates() {
+            return Object.keys(envelope?._templates ?? {}).flatMap(name => templateAction(name) ?? []);
         },
 
         link(rel) {
@@ -80,3 +89,12 @@ export function halResource(resource: object | null | undefined): HalResource {
         },
     };
 }
+
+/** The resource's own attributes, without the HAL links, templates and embedded resources. */
+export const withoutHalEnvelope = (resource: object): Record<string, unknown> => {
+    const attributes: Record<string, unknown> = {...resource};
+    delete attributes._links;
+    delete attributes._templates;
+    delete attributes._embedded;
+    return attributes;
+};

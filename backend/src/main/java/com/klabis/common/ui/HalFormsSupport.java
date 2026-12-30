@@ -91,22 +91,17 @@ public class HalFormsSupport {
     }
 
     public static List<Affordance> klabisAfford(Object invocation) {
-        return klabisAfford(invocation, Set.of(), false);
+        return klabisAfford(invocation, HalFormsCustomization.none());
     }
 
     /**
-     * Like {@link #klabisAfford(Object)}, for a {@code DELETE} whose body properties belong in the template.
-     * Spring HATEOAS emits no properties for DELETE, so the template is built as a PUT and
-     * {@link #DELETE_BODY_MARKER} makes the serializer write the method back as DELETE. The named properties
-     * are marked required, for rules that depend on who asks and about whom, which a static {@code required}
-     * in the spec cannot express.
+     * Like {@link #klabisAfford(Object)}, tailoring the template to this request: see
+     * {@link HalFormsCustomization}. Options are stored as request attributes and are automatically scoped to the
+     * current HTTP request.
+     *
+     * @throws IllegalStateException if the customisation names a property the request body does not have
      */
-    public static List<Affordance> klabisAffordWithDeleteBody(Object invocation, Set<String> requiredProperties) {
-        return klabisAfford(invocation, requiredProperties, true);
-    }
-
-    private static List<Affordance> klabisAfford(Object invocation, Set<String> requiredProperties,
-                                                  boolean deleteBody) {
+    public static List<Affordance> klabisAfford(Object invocation, HalFormsCustomization customization) {
         LastInvocationAware lastInvocationAware = getLastInvocationAware(invocation);
 
         if (!instance().isMethodAuthorized(lastInvocationAware)) {
@@ -116,8 +111,7 @@ public class HalFormsSupport {
         Affordance result = afford(lastInvocationAware);
 
         // update affordance model: if request body is record, change `readOnly` attribute based on @HalForms annotation (if not present, leave original value)
-        Affordance modifiedResult = modifyAffordanceForHalForms(result, lastInvocationAware, Map.of(), requiredProperties,
-                deleteBody);
+        Affordance modifiedResult = modifyAffordanceForHalForms(result, lastInvocationAware, customization);
 
         return List.of(modifiedResult);
     }
@@ -137,14 +131,44 @@ public class HalFormsSupport {
     static final char OPTIONS_TOKEN_SEPARATOR = '\u001F';
 
     /**
-     * Rides on the {@code type} of every property of a template that was built as a PUT to get its properties
-     * past Spring HATEOAS, which emits none for DELETE; {@code HalFormsMultiPropertyModule} writes the method
-     * back as DELETE and removes the marker.
+     * Spring HATEOAS emits no properties for DELETE and no {@code required} for PATCH, so such a template is
+     * built as a PUT. The marker rides on the {@code type} of each of its properties;
+     * {@code HalFormsMultiPropertyModule} writes the real method back and removes the marker.
      */
-    static final char DELETE_BODY_MARKER = '\u001E';
+    enum PutDisguise {
+        DELETE(HttpMethod.DELETE, '\u001E'),
+        PATCH(HttpMethod.PATCH, '\u001D');
 
-    static String stripDeleteBodyMarker(String type) {
-        return type == null ? null : type.replace(String.valueOf(DELETE_BODY_MARKER), "");
+        private final HttpMethod method;
+        private final char marker;
+
+        PutDisguise(HttpMethod method, char marker) {
+            this.method = method;
+            this.marker = marker;
+        }
+
+        String methodName() {
+            return method.name();
+        }
+
+        static Optional<PutDisguise> neededBy(HttpMethod method, HalFormsCustomization customization) {
+            if (DELETE.method.equals(method) && customization.deleteBody()) {
+                return Optional.of(DELETE);
+            }
+            return PATCH.method.equals(method) && !customization.required().isEmpty()
+                    ? Optional.of(PATCH) : Optional.empty();
+        }
+
+        static Optional<PutDisguise> markedIn(String type) {
+            return Stream.of(values()).filter(disguise -> type.indexOf(disguise.marker) >= 0).findFirst();
+        }
+
+        static String stripMarkers(String type) {
+            for (PutDisguise disguise : values()) {
+                type = type.replace(String.valueOf(disguise.marker), "");
+            }
+            return type;
+        }
     }
 
     /**
@@ -189,24 +213,6 @@ public class HalFormsSupport {
         return attributes != null ? attributes.getRequest() : null;
     }
 
-    /**
-     * Like {@link #klabisAfford}, but injects HAL-FORMS options for the given properties — a plain
-     * value list, inline value+prompt pairs, or a link the client follows to fetch options separately
-     * (see {@link HalFormsOptionsDef}). A single affordance can mix all three kinds across its fields.
-     * Options are stored as request attributes and are automatically scoped to the current HTTP request.
-     */
-    public static List<Affordance> klabisAffordWithOptions(Object invocation, Map<String, HalFormsOptionsDef> optionsDef) {
-        LastInvocationAware lastInvocationAware = getLastInvocationAware(invocation);
-
-        if (!instance().isMethodAuthorized(lastInvocationAware)) {
-            return Collections.emptyList();
-        }
-
-        Affordance result = afford(lastInvocationAware);
-        Affordance modifiedResult = modifyAffordanceForHalForms(result, lastInvocationAware, optionsDef, Set.of(), false);
-        return List.of(modifiedResult);
-    }
-
     private boolean isMethodAuthorized(LastInvocationAware invocation) {
         MethodInvocation methodInvocation = invocation.getLastInvocation();
         Method method = methodInvocation.getMethod();
@@ -248,8 +254,7 @@ public class HalFormsSupport {
      * Modifies affordance to apply @HalForms annotations from record components
      */
     private static Affordance modifyAffordanceForHalForms(Affordance affordance, LastInvocationAware invocation,
-                                                           Map<String, HalFormsOptionsDef> optionsDef,
-                                                           Set<String> requiredProperties, boolean deleteBody) {
+                                                           HalFormsCustomization customization) {
         // Get method metadata
         MethodInvocation methodInvocation = invocation.getLastInvocation();
         Method method = methodInvocation.getMethod();
@@ -262,12 +267,15 @@ public class HalFormsSupport {
 
                 // Check if it's a record
                 if (requestBodyType.isRecord()) {
-                    return createModifiedAffordance(affordance, optionsDef, requiredProperties, deleteBody,
+                    return createModifiedAffordance(affordance, customization,
                             FieldAuthorization.of(methodInvocation));
                 }
             }
         }
 
+        Assert.state(customization.propertyNames().isEmpty(),
+                () -> "Cannot customise properties %s: %s has no record request body"
+                        .formatted(customization.propertyNames(), method));
         return affordance;
     }
 
@@ -275,8 +283,7 @@ public class HalFormsSupport {
      * Creates new affordance using AffordanceModelFactory with modified InputPayloadMetadata
      */
     private static Affordance createModifiedAffordance(Affordance original,
-                                                        Map<String, HalFormsOptionsDef> optionsDef,
-                                                        Set<String> requiredProperties, boolean deleteBody,
+                                                        HalFormsCustomization customization,
                                                         FieldAuthorization fieldAuthorization) {
         Optional<AffordanceModelFactory> halFormsFactoryOpt = getHalFormsModelFactory();
 
@@ -297,7 +304,7 @@ public class HalFormsSupport {
 
             // For HAL-FORMS models, use our modified version
             if (model.getClass().getSimpleName().contains("HalForms")) {
-                ConfiguredAffordance configured = new HalFormsConfiguredAffordance(model, optionsDef, requiredProperties, deleteBody,
+                ConfiguredAffordance configured = new HalFormsConfiguredAffordance(model, customization,
                         fieldAuthorization);
                 AffordanceModel newModel = halFormsFactory.getAffordanceModel(configured);
                 newModels.put(mediaType, newModel);
@@ -334,16 +341,25 @@ public class HalFormsSupport {
 
         private final AffordanceModel delegate;
         private final HalFormsInputPayloadMetadata modifiedInput;
-        private final boolean deleteBody;
+        private final @Nullable PutDisguise disguise;
 
-        private HalFormsConfiguredAffordance(AffordanceModel delegate,
-                                             Map<String, HalFormsOptionsDef> optionsDef,
-                                             Set<String> requiredProperties, boolean deleteBody,
+        private HalFormsConfiguredAffordance(AffordanceModel delegate, HalFormsCustomization customization,
                                              FieldAuthorization fieldAuthorization) {
+            assertPropertiesExist(delegate.getInput(), customization);
             this.delegate = delegate;
-            this.deleteBody = deleteBody && HttpMethod.DELETE.equals(delegate.getHttpMethod());
-            this.modifiedInput = new HalFormsInputPayloadMetadata(delegate.getInput(), optionsDef, requiredProperties,
-                    this.deleteBody, fieldAuthorization);
+            PutDisguise needed = PutDisguise.neededBy(delegate.getHttpMethod(), customization).orElse(null);
+            this.modifiedInput = new HalFormsInputPayloadMetadata(delegate.getInput(), customization, needed,
+                    fieldAuthorization);
+            // Without a property to carry the marker a template built as PUT would stay a PUT
+            this.disguise = modifiedInput.hasDisplayedProperty() ? needed : null;
+        }
+
+        private static void assertPropertiesExist(AffordanceModel.InputPayloadMetadata input,
+                                                  HalFormsCustomization customization) {
+            Set<String> unknown = new HashSet<>(customization.propertyNames());
+            input.stream().map(AffordanceModel.PropertyMetadata::getName).forEach(unknown::remove);
+            Assert.state(unknown.isEmpty(),
+                    () -> "Cannot customise properties %s: not in request body %s".formatted(unknown, input.getType()));
         }
 
         @Override
@@ -358,7 +374,7 @@ public class HalFormsSupport {
 
         @Override
         public HttpMethod getMethod() {
-            return deleteBody ? HttpMethod.PUT : delegate.getHttpMethod();
+            return disguise != null ? HttpMethod.PUT : delegate.getHttpMethod();
         }
 
         @Override
@@ -386,32 +402,26 @@ public class HalFormsSupport {
         private static final Logger LOG = LoggerFactory.getLogger(KlabisHalFormsPropertyMetadataWrapper.class);
 
         private final AffordanceModel.InputPayloadMetadata inputPayloadMetadata;
-        private final Map<String, HalFormsOptionsDef> optionsDef;
-        private final Set<String> requiredProperties;
-        private final boolean deleteBody;
+        private final HalFormsCustomization customization;
+        private final @Nullable PutDisguise disguise;
         private final FieldAuthorization fieldAuthorization;
 
         HalFormsInputPayloadMetadata(AffordanceModel.InputPayloadMetadata inputPayloadMetadata,
-                                     Map<String, HalFormsOptionsDef> optionsDef,
-                                     Set<String> requiredProperties, boolean deleteBody,
+                                     HalFormsCustomization customization, @Nullable PutDisguise disguise,
                                      FieldAuthorization fieldAuthorization) {
             this.inputPayloadMetadata = inputPayloadMetadata;
-            this.optionsDef = Map.copyOf(optionsDef);
-            this.requiredProperties = Set.copyOf(requiredProperties);
-            this.deleteBody = deleteBody;
+            this.customization = customization;
+            this.disguise = disguise;
             this.fieldAuthorization = fieldAuthorization;
         }
 
         @Override
         public Stream<AffordanceModel.PropertyMetadata> stream() {
             HttpServletRequest request = currentRequest();
-            Stream<AffordanceModel.PropertyMetadata> properties = inputPayloadMetadata.stream()
-                    .map(this::wrapPropertyMetadata)
-                    .filter(this::isPropertyDisplayed)
-                    .map(property -> requiredProperties.contains(property.getName())
-                            ? new RequiredPropertyMetadata(property)
-                            : property)
-                    .map(property -> deleteBody ? new DeleteBodyMarkerPropertyMetadata(property) : property);
+            Stream<AffordanceModel.PropertyMetadata> properties = displayedProperties()
+                    .map(this::applyFlags)
+                    .map(property -> disguise != null ? new DisguisedPropertyMetadata(property, disguise) : property);
+            Map<String, HalFormsOptionsDef> optionsDef = customization.options();
             if (request == null || optionsDef.isEmpty()) {
                 return properties;
             }
@@ -419,6 +429,29 @@ public class HalFormsSupport {
                     ? new OptionsTokenPropertyMetadata(property,
                     registerOptionsDef(request, optionsDef.get(property.getName())))
                     : property);
+        }
+
+        boolean hasDisplayedProperty() {
+            return displayedProperties().findAny().isPresent();
+        }
+
+        private Stream<AffordanceModel.PropertyMetadata> displayedProperties() {
+            return inputPayloadMetadata.stream()
+                    .map(this::wrapPropertyMetadata)
+                    .filter(this::isPropertyDisplayed)
+                    .filter(property -> !customization.hidden().contains(property.getName()));
+        }
+
+        private AffordanceModel.PropertyMetadata applyFlags(AffordanceModel.PropertyMetadata property) {
+            if (customization.readOnly().contains(property.getName())) {
+                return new ReadOnlyPropertyMetadata(property);
+            }
+            boolean required = customization.required().contains(property.getName()) && !property.isReadOnly();
+            // Built as PUT, a PATCH property would otherwise report what its own constraints say
+            if (required || disguise == PutDisguise.PATCH) {
+                return new RequiredPropertyMetadata(property, required);
+            }
+            return property;
         }
 
         private AffordanceModel.PropertyMetadata wrapPropertyMetadata(AffordanceModel.PropertyMetadata metadata) {
@@ -477,8 +510,8 @@ public class HalFormsSupport {
 
         @Override
         public AffordanceModel.InputPayloadMetadata withMediaTypes(List<MediaType> mediaTypes) {
-            return new HalFormsInputPayloadMetadata(inputPayloadMetadata.withMediaTypes(mediaTypes), optionsDef,
-                    requiredProperties, deleteBody, fieldAuthorization);
+            return new HalFormsInputPayloadMetadata(inputPayloadMetadata.withMediaTypes(mediaTypes), customization,
+                    disguise, fieldAuthorization);
         }
 
         @Override
@@ -497,14 +530,11 @@ public class HalFormsSupport {
         }
     }
 
-    /**
-     * Marks the property of a template built as PUT for a DELETE; see {@link #DELETE_BODY_MARKER}.
-     */
-    private static class DeleteBodyMarkerPropertyMetadata implements AffordanceModel.PropertyMetadata {
+    private abstract static class DelegatingPropertyMetadata implements AffordanceModel.PropertyMetadata {
 
-        private final AffordanceModel.PropertyMetadata delegate;
+        protected final AffordanceModel.PropertyMetadata delegate;
 
-        DeleteBodyMarkerPropertyMetadata(AffordanceModel.PropertyMetadata delegate) {
+        DelegatingPropertyMetadata(AffordanceModel.PropertyMetadata delegate) {
             this.delegate = delegate;
         }
 
@@ -516,66 +546,6 @@ public class HalFormsSupport {
         @Override
         public boolean isRequired() {
             return delegate.isRequired();
-        }
-
-        @Override
-        public boolean isReadOnly() {
-            return delegate.isReadOnly();
-        }
-
-        @Override
-        public Optional<String> getPattern() {
-            return delegate.getPattern();
-        }
-
-        @Override
-        public org.springframework.core.ResolvableType getType() {
-            return delegate.getType();
-        }
-
-        @Override
-        public Number getMin() {
-            return delegate.getMin();
-        }
-
-        @Override
-        public Number getMax() {
-            return delegate.getMax();
-        }
-
-        @Override
-        public Long getMinLength() {
-            return delegate.getMinLength();
-        }
-
-        @Override
-        public Long getMaxLength() {
-            return delegate.getMaxLength();
-        }
-
-        @Override
-        public String getInputType() {
-            String type = delegate.getInputType();
-            return (type == null ? "" : type) + DELETE_BODY_MARKER;
-        }
-    }
-
-    private static class RequiredPropertyMetadata implements AffordanceModel.PropertyMetadata {
-
-        private final AffordanceModel.PropertyMetadata delegate;
-
-        RequiredPropertyMetadata(AffordanceModel.PropertyMetadata delegate) {
-            this.delegate = delegate;
-        }
-
-        @Override
-        public String getName() {
-            return delegate.getName();
-        }
-
-        @Override
-        public boolean isRequired() {
-            return true;
         }
 
         @Override
@@ -619,62 +589,64 @@ public class HalFormsSupport {
         }
     }
 
-    /**
-     * Carries the token of the property's options in its input type; see {@link #OPTIONS_TOKEN_SEPARATOR}.
-     */
-    private static class OptionsTokenPropertyMetadata implements AffordanceModel.PropertyMetadata {
+    private static class DisguisedPropertyMetadata extends DelegatingPropertyMetadata {
 
-        private final AffordanceModel.PropertyMetadata delegate;
-        private final String token;
+        private final PutDisguise disguise;
 
-        OptionsTokenPropertyMetadata(AffordanceModel.PropertyMetadata delegate, String token) {
-            this.delegate = delegate;
-            this.token = token;
+        DisguisedPropertyMetadata(AffordanceModel.PropertyMetadata delegate, PutDisguise disguise) {
+            super(delegate);
+            this.disguise = disguise;
         }
 
         @Override
-        public String getName() {
-            return delegate.getName();
+        public String getInputType() {
+            String type = delegate.getInputType();
+            return (type == null ? "" : type) + disguise.marker;
+        }
+    }
+
+    private static class RequiredPropertyMetadata extends DelegatingPropertyMetadata {
+
+        private final boolean required;
+
+        RequiredPropertyMetadata(AffordanceModel.PropertyMetadata delegate, boolean required) {
+            super(delegate);
+            this.required = required;
         }
 
         @Override
         public boolean isRequired() {
-            return delegate.isRequired();
+            return required;
+        }
+    }
+
+    private static class ReadOnlyPropertyMetadata extends DelegatingPropertyMetadata {
+
+        ReadOnlyPropertyMetadata(AffordanceModel.PropertyMetadata delegate) {
+            super(delegate);
         }
 
         @Override
         public boolean isReadOnly() {
-            return delegate.isReadOnly();
+            return true;
         }
 
         @Override
-        public Optional<String> getPattern() {
-            return delegate.getPattern();
+        public boolean isRequired() {
+            return false;
         }
+    }
 
-        @Override
-        public org.springframework.core.ResolvableType getType() {
-            return delegate.getType();
-        }
+    /**
+     * Carries the token of the property's options in its input type; see {@link #OPTIONS_TOKEN_SEPARATOR}.
+     */
+    private static class OptionsTokenPropertyMetadata extends DelegatingPropertyMetadata {
 
-        @Override
-        public Number getMin() {
-            return delegate.getMin();
-        }
+        private final String token;
 
-        @Override
-        public Number getMax() {
-            return delegate.getMax();
-        }
-
-        @Override
-        public Long getMinLength() {
-            return delegate.getMinLength();
-        }
-
-        @Override
-        public Long getMaxLength() {
-            return delegate.getMaxLength();
+        OptionsTokenPropertyMetadata(AffordanceModel.PropertyMetadata delegate, String token) {
+            super(delegate);
+            this.token = token;
         }
 
         @Override

@@ -8,7 +8,8 @@ import {MemberPermissionsDialog} from "../../components/members/MemberPermission
 import {useTemplateDialog} from "../../components/HalNavigator2/useTemplateDialog.tsx";
 import {halResource} from "../../api/halResource";
 import {Badge, Button, PageHeader, RowActionButton} from "../../components/UI";
-import {HalFormButton} from "../../components/HalNavigator2/HalFormButton.tsx";
+import {HalFormTemplateButton} from "../../components/HalNavigator2/HalFormTemplateButton.tsx";
+import {useInlineCreate} from "../../hooks/useInlineCreate.tsx";
 import {OrisSyncDialog} from "../../components/sync/OrisSyncDialog.tsx";
 import {useAuthorizedMutation} from "../../hooks/useAuthorizedFetch.ts";
 import {DisplayContactText} from "./DisplayContactText.tsx";
@@ -37,7 +38,7 @@ interface MemberPermissionsDialogState {
     permissionsUrl: string;
 }
 
-const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactElement => {
+const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactElement | null => {
     usePageTitle(labels.sections.members);
     const {navigateToResource, refetch} = useHalPageData();
     const [permissionsDialog, setPermissionsDialog] = useState<MemberPermissionsDialogState | null>(null);
@@ -45,14 +46,12 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
     const [isSyncDialogOpen, setIsSyncDialogOpen] = useState(false);
     const orisSync = useAuthorizedMutation({method: 'POST'});
 
-    const importFromOrisTemplate = resourceData._templates?.importFromOris;
-    const importFromOrisTarget = importFromOrisTemplate?.target;
-    const hasImportFromOris = !!importFromOrisTemplate;
+    const importFromOris = halResource(resourceData).template('importFromOris');
 
     const startOrisSync = () => {
         setIsSyncDialogOpen(true);
-        if (importFromOrisTarget) {
-            orisSync.mutate({url: importFromOrisTarget}, {onSuccess: () => refetch()});
+        if (importFromOris?.href) {
+            orisSync.mutate({url: importFromOris.href}, {onSuccess: () => refetch()});
         }
     };
 
@@ -63,8 +62,6 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
         title: (template, name) => template.title ?? name,
     });
 
-    const hasManageAuthority = resourceData._templates?.registerMember !== undefined;
-
     const {values, setValues} = useUrlFilters({
         status: {type: 'string', default: DEFAULT_MEMBER_STATUS},
         q: {type: 'string'},
@@ -73,7 +70,9 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
     const filterValue = values as MembersFilterValue;
     const extraParams = useMemo(() => toQuery(filterValue), [filterValue]);
 
-    useTakeOverRegistration(resourceData);
+    const create = useInlineCreate(resourceData, 'registerMember', {layout: renderRegistrationForm()});
+    useTakeOverRegistration(create);
+    const hasManageAuthority = create.action !== undefined;
 
     const renderActionsCell = ({item: member}: TableCellRenderProps<MemberSummaryData>) => {
         const actions = halResource(member);
@@ -157,6 +156,10 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
         </div>
     );
 
+    if (create.isOpen) {
+        return create.form();
+    }
+
     return (
         <div className="flex flex-col gap-4">
             <PageHeader
@@ -164,7 +167,7 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
                 meta={<p className="hidden text-sm text-text-muted sm:block">{labels.sections.membersList}</p>}
                 actions={
                     <>
-                        {hasImportFromOris && (
+                        {importFromOris && (
                             <Button
                                 variant="ghost"
                                 startIcon={<RefreshCw className="w-4 h-4"/>}
@@ -174,9 +177,13 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
                                 {labels.templates.importFromOris}
                             </Button>
                         )}
-                        <HalFormButton name="registerMember" modal={false}>
-                            {renderRegistrationForm()}
-                        </HalFormButton>
+                        {create.action && (
+                            <HalFormTemplateButton
+                                template={create.action.template}
+                                templateName={create.action.name}
+                                onClick={() => create.open()}
+                            />
+                        )}
                     </>
                 }
             />

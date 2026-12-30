@@ -1,6 +1,7 @@
 package com.klabis.common.users.infrastructure.restapi;
 
 import com.klabis.common.mvc.MvcComponent;
+import com.klabis.common.ui.HalFormsCustomization;
 import com.klabis.common.ui.HalFormsOptionsDef;
 import com.klabis.common.ui.HalResponseContext;
 import com.klabis.common.ui.ModelWithDomainPostprocessor;
@@ -106,11 +107,11 @@ class PermissionsDetailsPostprocessor extends ModelWithDomainPostprocessor<Permi
     public void process(EntityModel<PermissionsResponse> dtoModel, UserPermissions permissions) {
         klabisLinkTo(methodOn(PermissionsApi.class).getUserPermissions(permissions.getUserId().uuid()))
                 .map(link -> link.withSelfRel()
-                        .andAffordances(klabisAffordWithOptions(
+                        .andAffordances(klabisAfford(
                                 methodOn(PermissionsApi.class).updatePermissions(permissions.getUserId().uuid(), null),
-                                Map.of("authorities", HalFormsOptionsDef.values(Authority.assignableAuthorities().stream()
+                                HalFormsCustomization.options(Map.of("authorities", HalFormsOptionsDef.values(Authority.assignableAuthorities().stream()
                                         .map(Authority::getValue)
-                                        .toList())))))
+                                        .toList()))))))
                 .ifPresent(dtoModel::add);
     }
 }

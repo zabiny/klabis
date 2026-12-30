@@ -96,10 +96,7 @@ class EventTransportControllerTest {
     }
 
     private static TransportOverview overviewOf(Event event, boolean canOffer, Set<CarId> manageable) {
-        List<EventRegistration> members = event.transportSeating().registrationIds().stream()
-                .map(id -> event.getRegistrations().stream().filter(r -> r.id().equals(id)).findFirst().orElseThrow())
-                .toList();
-        return new TransportOverview(event, event.transportSeating(), members, canOffer, manageable);
+        return new TransportOverview(event, event.transportSeating(), canOffer, manageable);
     }
 
     private ResultActions getTransport() throws Exception {
@@ -378,7 +375,7 @@ class EventTransportControllerTest {
             Event event = eventManagement.getEvent(eventId, false);
             when(transportPort.getTransportOverview(eq(eventId), any())).thenAnswer(inv -> {
                 TransportOverview base = overviewOf(event, false, Set.of());
-                return new TransportOverview(event, base.seating(), base.members(), false, Set.of(),
+                return new TransportOverview(event, base.seating(), false, Set.of(),
                         seatable ? java.util.Map.of(car.id(), List.of(
                                 new TransportOverview.SeatOption(second.uuid(), "Jan Novák"))) : java.util.Map.of(),
                         unseatable ? Set.of(first.uuid()) : Set.of());

@@ -2,10 +2,9 @@ package com.klabis.events.application;
 
 import com.klabis.common.users.UserId;
 import com.klabis.events.EventId;
-import com.klabis.events.domain.AllocationStatus;
 import com.klabis.events.domain.Car;
 import com.klabis.events.domain.Event;
-import com.klabis.events.domain.EventRegistration;
+import com.klabis.events.domain.SharedServiceView;
 import com.klabis.events.domain.TransportSeating;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
@@ -21,7 +20,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -73,28 +71,25 @@ class TransportListService implements TransportListPort {
 
     private List<Entry> entries(Event event) {
         TransportSeating seating = event.transportSeating();
-        Map<UUID, EventRegistration> registrationsById = event.getRegistrations().stream()
-                .collect(Collectors.toMap(EventRegistration::id, Function.identity()));
         boolean withCars = event.getTransportOffer().allowsCars();
 
         List<Entry> result = new ArrayList<>();
         for (Car car : seating.cars()) {
             result.add(new Entry(car.driver(), TransportList.Group.CAR, false, car.driver()));
             seating.passengersOf(car.id()).stream()
-                    .map(id -> registrationsById.get(id).memberId().toUserId())
+                    .map(registration -> registration.memberId().toUserId())
                     .forEach(passenger -> result.add(new Entry(passenger, TransportList.Group.CAR, false, car.driver())));
         }
 
         List<Entry> bus = new ArrayList<>();
         List<Entry> substitutes = new ArrayList<>();
         List<Entry> notSeated = new ArrayList<>();
-        for (UUID id : seating.registrationIds()) {
-            if (seating.carOf(id).isPresent()) {
+        for (SharedServiceView.Requester requester : seating.requesters()) {
+            if (seating.carOf(requester.registration().id()).isPresent()) {
                 continue;
             }
-            UserId user = registrationsById.get(id).memberId().toUserId();
-            AllocationStatus status = seating.statusOf(id).orElse(AllocationStatus.NONE);
-            switch (status) {
+            UserId user = requester.registration().memberId().toUserId();
+            switch (requester.status()) {
                 case PLACE -> bus.add(new Entry(user, TransportList.Group.BUS, false, null));
                 case SUBSTITUTE -> substitutes.add(new Entry(user, TransportList.Group.BUS, true, null));
                 case NONE -> {

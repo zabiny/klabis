@@ -1,9 +1,8 @@
 import {MainAndSideLayout} from '../../components/UI/layout/MainAndSideLayout.tsx';
-import {type ReactElement, useMemo, useState} from 'react';
+import {type ReactElement, useMemo} from 'react';
 import {useNavigate} from 'react-router-dom';
-import {Badge, Button, Tooltip} from '../../components/UI';
+import {Badge, Button, Card, Tooltip} from '../../components/UI';
 import {useTemplateDialog} from '../../components/HalNavigator2/useTemplateDialog.tsx';
-import {createMemberFilteredFactory} from '../../components/KlabisFieldsFactory.tsx';
 import type {
     GetTrainingGroupResource,
 } from '../../api';
@@ -11,21 +10,17 @@ import {labels} from '../../localization';
 import {halResource, type HalTemplateAction} from '../../api/halResource';
 import {Pencil, Trash2, UserPlus} from 'lucide-react';
 import {GroupDetailHeader} from '../../components/groups/GroupDetailHeader.tsx';
-import {GroupEditCard} from '../../components/groups/GroupEditCard.tsx';
 import {GroupLeadersCard} from '../../components/groups/GroupLeadersCard.tsx';
 import {GroupMembersSection} from '../../components/groups/GroupMembersSection.tsx';
 import {memberIdsOf} from '../../components/groups/memberIds.ts';
 import {MemberRowWithRemove} from '../../components/groups/MemberRowWithRemove.tsx';
 import {HalPageGate} from '../HalPageGate.tsx';
 import {usePageTitle} from '../../hooks/usePageTitle.ts';
+import {useInlineEditing} from '../../hooks/useInlineEditing.tsx';
 
 const TrainingGroupDetailContent = ({resourceData}: {resourceData: GetTrainingGroupResource}): ReactElement => {
     usePageTitle(resourceData.name);
     const navigate = useNavigate();
-    const [isEditing, setIsEditing] = useState(false);
-
-    const editTemplate = resourceData._templates?.updateTrainingGroup ?? null;
-
     const trainers = resourceData.trainers ?? [];
     const members = resourceData.members ?? [];
 
@@ -33,6 +28,7 @@ const TrainingGroupDetailContent = ({resourceData}: {resourceData: GetTrainingGr
         () => ({...resourceData, trainers: memberIdsOf(resourceData.trainers)}),
         [resourceData],
     );
+    const edit = useInlineEditing(resourceData, 'updateTrainingGroup', {formData: editResourceData});
 
     const trainingGroup = resourceData;
     const trainingGroupActions = halResource(trainingGroup);
@@ -42,17 +38,8 @@ const TrainingGroupDetailContent = ({resourceData}: {resourceData: GetTrainingGr
 
     const actionDialog = useTemplateDialog();
 
-    const openAddMember = (action: HalTemplateAction) => {
-        // A trainer is never a trainee of the group they train, so the picker must not offer them.
-        const nonTraineeIds = [...memberIdsOf(members), ...memberIdsOf(trainers)];
-        actionDialog.open(action, {fieldsFactory: createMemberFilteredFactory(nonTraineeIds)});
-    };
-
     const openAddTrainer = (action: HalTemplateAction) => {
-        actionDialog.open(action, {
-            successMessage: labels.ui.savedSuccessfully,
-            fieldsFactory: createMemberFilteredFactory(memberIdsOf(trainers)),
-        });
+        actionDialog.open(action, {successMessage: labels.ui.savedSuccessfully});
     };
 
     const openDeleteTrainingGroup = (action: HalTemplateAction) => {
@@ -83,10 +70,10 @@ const TrainingGroupDetailContent = ({resourceData}: {resourceData: GetTrainingGr
                 parent={{path: '/training-groups', title: labels.nav['training-groups']}}
                 actions={(
                     <>
-                        {editTemplate && !isEditing && (
+                        {edit.action && !edit.isEditing && (
                             <Button
                                 variant="secondary"
-                                onClick={() => setIsEditing(true)}
+                                onClick={edit.start}
                                 startIcon={<Pencil className="w-4 h-4"/>}
                             >
                                 {labels.templates.updateTrainingGroup}
@@ -109,14 +96,7 @@ const TrainingGroupDetailContent = ({resourceData}: {resourceData: GetTrainingGr
                 )}
             />
 
-            {isEditing && editTemplate && (
-                <GroupEditCard
-                    template={editTemplate}
-                    templateName="updateTrainingGroup"
-                    resourceData={editResourceData}
-                    onClose={() => setIsEditing(false)}
-                />
-            )}
+            {edit.isEditing && <Card className="p-6">{edit.form()}</Card>}
 
             <MainAndSideLayout
                 main={resourceData.members && (
@@ -127,7 +107,7 @@ const TrainingGroupDetailContent = ({resourceData}: {resourceData: GetTrainingGr
                         actions={addMemberAction && (
                             <Button
                                 variant="primary"
-                                onClick={() => openAddMember(addMemberAction)}
+                                onClick={() => actionDialog.open(addMemberAction)}
                                 startIcon={<UserPlus className="w-4 h-4"/>}
                             >
                                 {labels.templates.addTrainingGroupMember}

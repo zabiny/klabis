@@ -5,9 +5,8 @@ import {labels} from '../../localization';
 import type {HalFormsTemplate} from '../../api';
 import type {RegistrationDialogData} from '../../hooks/useRegistrationDialogData';
 import {useTodayIso} from '../../hooks/useNow';
-import {useHalFormOptions} from '../../hooks/useHalFormOptions';
 import {getRelevantDeadlineIndex} from '../../utils/dateUtils';
-import {OFFERS_CAR, transportModeOffersTransport} from '../../utils/transportMode';
+import {OFFERS_CAR, transportHintText, type TransportMode} from '../../utils/transportMode';
 import {Alert, Button} from '../UI';
 import {SyncStatusIndicator} from '../sync/SyncStatusIndicator.tsx';
 import {HalFormDisplay} from '../HalNavigator2/HalFormDisplay';
@@ -39,26 +38,15 @@ export const RegistrationForm = ({
 }: RegistrationFormProps): ReactElement => {
     const todayIso = useTodayIso();
 
-    const transportProp = template.properties.find(prop => prop.name === 'transportChoice');
-    const accommodationProp = template.properties.find(prop => prop.name === 'accommodationChoice');
-    const hasInternalNote = template.properties.some(prop => prop.name === 'internalNote');
-    const hasOrisNote = template.properties.some(prop => prop.name === 'orisNote');
-    const categoryProp = template.properties.find(prop => prop.name === 'categoryId');
-    const {options: categoryOptions, isLoading: categoryOptionsLoading} = useHalFormOptions(categoryProp?.options);
-    const showCategoryField = categoryProp !== undefined && (categoryOptionsLoading || categoryOptions.length > 0);
     const transportHint = prefillData?.transportHint;
     const accommodationHint = prefillData?.accommodationHint;
-    const {options: transportOptions} = useHalFormOptions(transportProp?.options, transportProp);
-    const showTransportCheckbox = transportProp !== undefined && transportModeOffersTransport(eventContext?.transportMode);
-    const showAccommodationCheckbox = accommodationProp !== undefined && eventContext?.sharedAccommodationEnabled === true;
 
-    const siUsage = eventContext?.siUsage ?? 'OPTIONAL';
-    const showSiField = siUsage !== 'NOT_USED';
-    const hasRentProp = template.properties.some(prop => prop.name === 'wantsToRentSi');
-    const showRentCheckbox = hasRentProp && showSiField && eventContext?.siRentalAllowed === true;
-    const siRequirement: SiRequirement = siUsage !== 'REQUIRED'
-        ? 'none'
-        : showRentCheckbox ? 'unlessRenting' : 'required';
+    // The template says whether the number is required at all times; "unless renting" depends on the tick box in the same form.
+    const siRequirement: SiRequirement = template.properties.some(prop => prop.name === 'siCardNumber' && prop.required)
+        ? 'required'
+        : eventContext?.siUsage === 'REQUIRED' && template.properties.some(prop => prop.name === 'wantsToRentSi')
+            ? 'unlessRenting'
+            : 'none';
 
     const fieldsFactory = useMemo(
         () => createRegistrationFieldsFactory({mode, siRequirement, transportMode: eventContext?.transportMode}),
@@ -88,35 +76,11 @@ export const RegistrationForm = ({
         [siRequirement],
     );
 
-    const filteredTemplate = {
-        ...template,
-        properties: template.properties
-            .filter(prop => !(prop.name === 'siCardNumber' && !showSiField)
-                && !(prop.name === 'categoryId' && !showCategoryField)
-                && !(prop.name === 'wantsToRentSi' && !showRentCheckbox))
-            .map(prop => prop.name === 'siCardNumber'
-                ? {...prop, required: siRequirement === 'required'}
-                : prop),
-    };
-
     const deadlines = eventContext?.deadlines ?? [];
     const deadlinePassed = deadlines.length > 0
         && deadlines[getRelevantDeadlineIndex(deadlines, todayIso)] < todayIso;
 
     const resolvedResource = toRegistrationFormValues(prefillData);
-
-    const stripHiddenSharedServices = (payload: Record<string, unknown>): Record<string, unknown> => {
-        const next = {...payload};
-        const driverChoiceKept = resolvedResource.transportChoice === OFFERS_CAR
-            && !transportOptions.some(option => option.value === OFFERS_CAR);
-        if (!showTransportCheckbox || driverChoiceKept) delete next.transportChoice;
-        if (!showTransportCheckbox || driverChoiceKept || next.transportChoice !== OFFERS_CAR) delete next.offeredCarSeats;
-        if (!showAccommodationCheckbox) delete next.accommodationChoice;
-        if (!showSiField) delete next.siCardNumber;
-        if (!showRentCheckbox) delete next.wantsToRentSi;
-        if (!showCategoryField) delete next.categoryId;
-        return next;
-    };
 
     const renderForm: RenderFormCallback = (helpers: FormRenderHelpers) => (
         <div
@@ -126,18 +90,18 @@ export const RegistrationForm = ({
             {deadlinePassed && <Alert severity="warning">{labels.events.registrationModal.deadlinePassedWarning}</Alert>}
             {resolvedResource.missingInOris === true && <MissingInOrisNotice/>}
             {mode === 'edit' && <SyncStatusIndicator syncLink={prefillData?._links?.sync} mode="icon+date"/>}
-            {showSiField && helpers.renderField('siCardNumber')}
-            {showRentCheckbox && helpers.renderField('wantsToRentSi')}
-            {showCategoryField && helpers.renderField('categoryId')}
-            {(showTransportCheckbox || showAccommodationCheckbox) && (
+            {renderOffered(helpers, 'siCardNumber')}
+            {renderOffered(helpers, 'wantsToRentSi')}
+            {renderOffered(helpers, 'categoryId')}
+            {(helpers.hasField('transportChoice') || helpers.hasField('accommodationChoice')) && (
                 <div className="flex flex-col gap-3">
-                    {showTransportCheckbox && (
+                    {helpers.hasField('transportChoice') && (
                         <div>
                             {helpers.renderField('transportChoice')}
                             {transportHint && <TransportHint hint={transportHint} mode={eventContext?.transportMode}/>}
                         </div>
                     )}
-                    {showAccommodationCheckbox && (
+                    {helpers.hasField('accommodationChoice') && (
                         <div>
                             {helpers.renderField('accommodationChoice')}
                             {accommodationHint && <AccommodationHint hint={accommodationHint}/>}
@@ -145,8 +109,8 @@ export const RegistrationForm = ({
                     )}
                 </div>
             )}
-            {hasInternalNote && helpers.renderField('internalNote')}
-            {hasOrisNote && helpers.renderField('orisNote')}
+            {renderOffered(helpers, 'internalNote')}
+            {renderOffered(helpers, 'orisNote')}
             <div className="mt-2 flex items-center gap-3 border-t border-border pt-4">
                 {excuseButtons}
                 {onUnregister && (
@@ -164,18 +128,17 @@ export const RegistrationForm = ({
 
     return (
         <HalFormDisplay
-            template={filteredTemplate}
+            template={template}
             templateName={mode === 'new' ? 'registerForEvent' : 'editRegistration'}
             resourceData={resolvedResource}
-            resourceUrl={filteredTemplate.target}
+            resourceUrl={template.target}
             onClose={onClose}
             onSubmitSuccess={onSaved}
-            postprocessPayload={stripHiddenSharedServices}
             refineValidationSchema={refineValidationSchema}
             navigateOnSuccess={false}
             reportSuccessAfterClose
-            successMessage={filteredTemplate.title
-                ? labels.events.registrationModal.savedWithTemplate(filteredTemplate.title)
+            successMessage={template.title
+                ? labels.events.registrationModal.savedWithTemplate(template.title)
                 : labels.ui.savedSuccessfully}
             submitButtonLabel={mode === 'new'
                 ? labels.events.registrationModal.confirmNew
@@ -187,20 +150,16 @@ export const RegistrationForm = ({
     );
 };
 
-function TransportHint({hint, mode}: {hint: NonNullable<RegistrationDialogData['prefillData']>['transportHint']; mode?: string}) {
+const renderOffered = (helpers: FormRenderHelpers, fieldName: string): ReactElement | false =>
+    helpers.hasField(fieldName) && helpers.renderField(fieldName);
+
+function TransportHint({hint, mode}: {hint: NonNullable<RegistrationDialogData['prefillData']>['transportHint']; mode?: TransportMode}) {
     if (!hint) return null;
-    const hints = labels.events.registrationModal.transportHint;
-    const busText = (() => {
-        if (hint.status === undefined) return undefined;
-        if (hint.status === 'PLACE') return hint.freePlaces === undefined ? undefined : hints.PLACE(hint.freePlaces);
-        if (hint.status === 'SUBSTITUTE' && mode === 'COMBINED') return hints.SUBSTITUTE_COMBINED;
-        return hints[hint.status];
-    })();
-    const carText = hint.carFreeSeats === undefined ? undefined : hints.carFreeSeats(hint.carFreeSeats);
+    const {bus, cars} = transportHintText(hint, mode);
     return (
         <div data-testid="transport-hint" className="mt-1 flex flex-col text-sm text-text-muted">
-            {busText && <p>{busText}</p>}
-            {carText && <p>{carText}</p>}
+            {bus && <p>{bus}</p>}
+            {cars && <p>{cars}</p>}
         </div>
     );
 }
