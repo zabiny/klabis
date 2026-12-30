@@ -2,6 +2,7 @@ package com.klabis.common.ui;
 
 import com.klabis.CommonSliceTest;
 import com.klabis.common.WithKlabisMockUser;
+import jakarta.validation.constraints.NotNull;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -16,6 +17,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -82,6 +84,18 @@ class HalFormsCustomizationTest {
                 .andExpect(jsonPath(property("edit", "category")).value(empty()))
                 .andExpect(jsonPath(property("edit", "note") + ".readOnly").value(true))
                 .andExpect(jsonPath(property("edit", "note") + ".required").value(empty()));
+    }
+
+    @Test
+    @WithKlabisMockUser
+    @DisplayName("required survives on PATCH, where only the named properties are required")
+    void requiredOnPatch() throws Exception {
+        perform("patch")
+                .andExpect(jsonPath("$._templates.amend.method").value("PATCH"))
+                .andExpect(jsonPath(property("amend", "note") + ".required").value(true))
+                .andExpect(jsonPath(property("amend", "category") + ".required").value(empty()))
+                .andExpect(jsonPath(property("amend", "note") + ".type").value("text"))
+                .andExpect(jsonPath(property("amend", "category") + ".options.inline[0]").value("Elite"));
     }
 
     @Test
@@ -158,6 +172,9 @@ class HalFormsCustomizationTest {
 record CustomizationRequest(String category, String note, String reason) {
 }
 
+record CustomizationPatchRequest(@NotNull String category, String note) {
+}
+
 record CustomizationDeleteRequest(String reason) {
 }
 
@@ -190,6 +207,9 @@ class CustomizationExampleController {
                 case "twoTemplates" -> self
                         .andAffordances(editTemplate(HalFormsCustomization.options(java.util.Map.of("category", CATEGORIES))))
                         .andAffordances(klabisAfford(methodOn(CustomizationExampleController.class).rename(null)));
+                case "patch" -> self.andAffordances(klabisAfford(
+                        methodOn(CustomizationExampleController.class).amend(null),
+                        HalFormsCustomization.options(java.util.Map.of("category", CATEGORIES)).require("note")));
                 case "delete" -> self.andAffordances(removeTemplate(none.require("reason").withDeleteBody()));
                 case "deleteAllHidden" -> self.andAffordances(removeTemplate(none.hide("reason").withDeleteBody()));
                 default -> throw new IllegalArgumentException(scenario);
@@ -213,6 +233,11 @@ class CustomizationExampleController {
 
     @PostMapping("/rename")
     public ResponseEntity<Void> rename(@RequestBody CustomizationRequest request) {
+        return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping("/amend")
+    public ResponseEntity<Void> amend(@RequestBody CustomizationPatchRequest request) {
         return ResponseEntity.noContent().build();
     }
 

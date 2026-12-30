@@ -47,6 +47,10 @@ public record HalFormsCustomization(Set<String> hidden, Set<String> readOnly, Se
         return new HalFormsCustomization(hidden, plus(readOnly, properties), required, options, deleteBody);
     }
 
+    /**
+     * On a {@code PATCH} it describes the form only, the request still accepts a body without the property.
+     * Spring HATEOAS marks nothing required for PATCH, so such a template is built as a PUT and written back.
+     */
     public HalFormsCustomization require(String... properties) {
         return new HalFormsCustomization(hidden, readOnly, plus(required, properties), options, deleteBody);
     }

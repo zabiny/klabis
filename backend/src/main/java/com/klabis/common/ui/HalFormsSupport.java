@@ -131,14 +131,43 @@ public class HalFormsSupport {
     static final char OPTIONS_TOKEN_SEPARATOR = '\u001F';
 
     /**
-     * Rides on the {@code type} of every property of a template that was built as a PUT to get its properties
-     * past Spring HATEOAS, which emits none for DELETE; {@code HalFormsMultiPropertyModule} writes the method
-     * back as DELETE and removes the marker.
+     * Spring HATEOAS emits no properties for DELETE and no {@code required} for PATCH, so such a template is
+     * built as a PUT. The marker rides on the {@code type} of each of its properties;
+     * {@code HalFormsMultiPropertyModule} writes the real method back and removes the marker.
      */
-    static final char DELETE_BODY_MARKER = '\u001E';
+    enum PutDisguise {
+        DELETE(HttpMethod.DELETE, '\u001E'),
+        PATCH(HttpMethod.PATCH, '\u001D');
 
-    static String stripDeleteBodyMarker(String type) {
-        return type == null ? null : type.replace(String.valueOf(DELETE_BODY_MARKER), "");
+        private final HttpMethod method;
+        private final char marker;
+
+        PutDisguise(HttpMethod method, char marker) {
+            this.method = method;
+            this.marker = marker;
+        }
+
+        String methodName() {
+            return method.name();
+        }
+
+        private static @Nullable PutDisguise neededBy(HttpMethod method, HalFormsCustomization customization) {
+            if (DELETE.method.equals(method) && customization.deleteBody()) {
+                return DELETE;
+            }
+            return PATCH.method.equals(method) && !customization.required().isEmpty() ? PATCH : null;
+        }
+
+        static Optional<PutDisguise> markedIn(String type) {
+            return Stream.of(values()).filter(disguise -> type.indexOf(disguise.marker) >= 0).findFirst();
+        }
+
+        static String stripMarkers(String type) {
+            for (PutDisguise disguise : values()) {
+                type = type.replace(String.valueOf(disguise.marker), "");
+            }
+            return type;
+        }
     }
 
     /**
@@ -311,17 +340,17 @@ public class HalFormsSupport {
 
         private final AffordanceModel delegate;
         private final HalFormsInputPayloadMetadata modifiedInput;
-        private final boolean deleteBody;
+        private final @Nullable PutDisguise disguise;
 
         private HalFormsConfiguredAffordance(AffordanceModel delegate, HalFormsCustomization customization,
                                              FieldAuthorization fieldAuthorization) {
             assertPropertiesExist(delegate.getInput(), customization);
             this.delegate = delegate;
-            boolean deleteWithBody = customization.deleteBody() && HttpMethod.DELETE.equals(delegate.getHttpMethod());
-            this.modifiedInput = new HalFormsInputPayloadMetadata(delegate.getInput(), customization, deleteWithBody,
+            PutDisguise needed = PutDisguise.neededBy(delegate.getHttpMethod(), customization);
+            this.modifiedInput = new HalFormsInputPayloadMetadata(delegate.getInput(), customization, needed,
                     fieldAuthorization);
-            // Without a property to carry DELETE_BODY_MARKER a template built as PUT would stay a PUT
-            this.deleteBody = deleteWithBody && modifiedInput.hasDisplayedProperty();
+            // Without a property to carry the marker a template built as PUT would stay a PUT
+            this.disguise = modifiedInput.hasDisplayedProperty() ? needed : null;
         }
 
         private static void assertPropertiesExist(AffordanceModel.InputPayloadMetadata input,
@@ -344,7 +373,7 @@ public class HalFormsSupport {
 
         @Override
         public HttpMethod getMethod() {
-            return deleteBody ? HttpMethod.PUT : delegate.getHttpMethod();
+            return disguise != null ? HttpMethod.PUT : delegate.getHttpMethod();
         }
 
         @Override
@@ -373,15 +402,15 @@ public class HalFormsSupport {
 
         private final AffordanceModel.InputPayloadMetadata inputPayloadMetadata;
         private final HalFormsCustomization customization;
-        private final boolean deleteBody;
+        private final @Nullable PutDisguise disguise;
         private final FieldAuthorization fieldAuthorization;
 
         HalFormsInputPayloadMetadata(AffordanceModel.InputPayloadMetadata inputPayloadMetadata,
-                                     HalFormsCustomization customization, boolean deleteBody,
+                                     HalFormsCustomization customization, @Nullable PutDisguise disguise,
                                      FieldAuthorization fieldAuthorization) {
             this.inputPayloadMetadata = inputPayloadMetadata;
             this.customization = customization;
-            this.deleteBody = deleteBody;
+            this.disguise = disguise;
             this.fieldAuthorization = fieldAuthorization;
         }
 
@@ -390,7 +419,7 @@ public class HalFormsSupport {
             HttpServletRequest request = currentRequest();
             Stream<AffordanceModel.PropertyMetadata> properties = displayedProperties()
                     .map(this::applyFlags)
-                    .map(property -> deleteBody ? new DeleteBodyMarkerPropertyMetadata(property) : property);
+                    .map(property -> disguise != null ? new DisguisedPropertyMetadata(property, disguise) : property);
             Map<String, HalFormsOptionsDef> optionsDef = customization.options();
             if (request == null || optionsDef.isEmpty()) {
                 return properties;
@@ -416,8 +445,10 @@ public class HalFormsSupport {
             if (customization.readOnly().contains(property.getName())) {
                 return new ReadOnlyPropertyMetadata(property);
             }
-            if (customization.required().contains(property.getName()) && !property.isReadOnly()) {
-                return new RequiredPropertyMetadata(property);
+            boolean required = customization.required().contains(property.getName()) && !property.isReadOnly();
+            // Built as PUT, a PATCH property would otherwise report what its own constraints say
+            if (required || disguise == PutDisguise.PATCH) {
+                return new RequiredPropertyMetadata(property, required);
             }
             return property;
         }
@@ -479,7 +510,7 @@ public class HalFormsSupport {
         @Override
         public AffordanceModel.InputPayloadMetadata withMediaTypes(List<MediaType> mediaTypes) {
             return new HalFormsInputPayloadMetadata(inputPayloadMetadata.withMediaTypes(mediaTypes), customization,
-                    deleteBody, fieldAuthorization);
+                    disguise, fieldAuthorization);
         }
 
         @Override
@@ -557,31 +588,34 @@ public class HalFormsSupport {
         }
     }
 
-    /**
-     * Marks the property of a template built as PUT for a DELETE; see {@link #DELETE_BODY_MARKER}.
-     */
-    private static class DeleteBodyMarkerPropertyMetadata extends DelegatingPropertyMetadata {
+    private static class DisguisedPropertyMetadata extends DelegatingPropertyMetadata {
 
-        DeleteBodyMarkerPropertyMetadata(AffordanceModel.PropertyMetadata delegate) {
+        private final PutDisguise disguise;
+
+        DisguisedPropertyMetadata(AffordanceModel.PropertyMetadata delegate, PutDisguise disguise) {
             super(delegate);
+            this.disguise = disguise;
         }
 
         @Override
         public String getInputType() {
             String type = delegate.getInputType();
-            return (type == null ? "" : type) + DELETE_BODY_MARKER;
+            return (type == null ? "" : type) + disguise.marker;
         }
     }
 
     private static class RequiredPropertyMetadata extends DelegatingPropertyMetadata {
 
-        RequiredPropertyMetadata(AffordanceModel.PropertyMetadata delegate) {
+        private final boolean required;
+
+        RequiredPropertyMetadata(AffordanceModel.PropertyMetadata delegate, boolean required) {
             super(delegate);
+            this.required = required;
         }
 
         @Override
         public boolean isRequired() {
-            return true;
+            return required;
         }
     }
 

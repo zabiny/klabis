@@ -2853,6 +2853,23 @@ class EventControllerTest {
         }
 
         @Test
+        @DisplayName("updateEvent template marks exactly the form-required fields required")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ, Authority.EVENTS_MANAGE})
+        void updateEventTemplateShouldMarkFormRequiredFields() throws Exception {
+            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(EventTestDataBuilder.anEvent().build());
+            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
+
+            mockMvc.perform(
+                            get("/api/events/{id}", UUID.randomUUID())
+                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                    )
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._templates.updateEvent.method").value("PATCH"))
+                    .andExpect(jsonPath("$._templates.updateEvent.properties[?(@.required == true)].name",
+                            containsInAnyOrder("name", "eventDate", "organizer", "siUsage")));
+        }
+
+        @Test
         @DisplayName("update affordance present in DRAFT event detail for event coordinator without EVENTS:MANAGE")
         @AsEventCoordinator
         void updateAffordancePresentForCoordinator() throws Exception {
