@@ -1,5 +1,5 @@
 import {DetailRow} from '../../components/UI';
-import type {HalFormPanelRenderHelpers} from '../../components/HalNavigator2/HalFormPanel.tsx';
+import type {InlineFormHelpers} from '../../hooks/inlineForm.tsx';
 import {labels} from '../../localization';
 import {Section} from './MemberSection.tsx';
 import {RegistrationContactSection, RegistrationGuardianSections} from './RegistrationGuardianSections.tsx';
@@ -16,7 +16,7 @@ const TRAINER_LICENSE_TYPE = 'TrainerLicenseDto';
 const DOCUMENT_FIELDS = ['drivingLicenseGroup'];
 const DOCUMENT_TYPES = [IDENTITY_CARD_TYPE, MEDICAL_COURSE_TYPE, TRAINER_LICENSE_TYPE];
 
-export const renderRegistrationForm = (takeOverId?: string) => ({renderInput, renderField, hasField, hasType}: HalFormPanelRenderHelpers) => {
+export const renderRegistrationForm = (takeOverId?: string) => ({renderInput, renderField, hasField, hasType}: InlineFormHelpers) => {
     const hasFields = (fieldNames: string[]) => fieldNames.some(f => hasField(f));
     const hasDocumentFields = hasFields(DOCUMENT_FIELDS) || DOCUMENT_TYPES.some(t => hasType(t));
     return (

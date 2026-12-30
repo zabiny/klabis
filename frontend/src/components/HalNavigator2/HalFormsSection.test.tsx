@@ -12,7 +12,7 @@ vi.mock('../../hooks/useHalPageData', () => ({
 
 // Mock the HalFormButton component since we're testing HalFormsSection in isolation
 vi.mock('./HalFormButton.tsx', () => ({
-    HalFormButton: ({name}: { name: string; modal: boolean }) => (
+    HalFormButton: ({name}: { name: string }) => (
         <button data-testid={`hal-form-button-${name}`}>
             {name}
         </button>

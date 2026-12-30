@@ -7,7 +7,6 @@ import {useAuthorizedQuery} from '../../hooks/useAuthorizedFetch';
 import {mockHalFormsTemplate} from '../../__mocks__/halData';
 import {makePageData} from '../../__mocks__/pageData';
 import {TypeCatalogSection} from './TypeCatalogSection';
-import {HalFormProvider} from '../../contexts/HalFormContext.tsx';
 import {vi} from 'vitest';
 import type {HalResponse} from '../../api';
 
@@ -37,9 +36,7 @@ const renderSection = (pageData: ReturnType<typeof createMockPageData>) => {
     return render(
         <QueryClientProvider client={queryClient}>
             <MemoryRouter initialEntries={['/administration/membership-fees']}>
-                <HalFormProvider>
-                    <TypeCatalogSection/>
-                </HalFormProvider>
+                <TypeCatalogSection/>
             </MemoryRouter>
         </QueryClientProvider>
     );

@@ -299,7 +299,7 @@ describe('HalFormDisplay Component', () => {
             const user = userEvent.setup();
 
             // Bare-submit fallback path: template.target empty, resourceUrl missing.
-            // HalFormsPageLayout forwards an effective pathname that already includes /api
+            // The effective pathname can already include /api
             // (because the sync sub-resource's self-link is what feeds HalRouteProvider).
             // The handler must normalize it, otherwise duplicate /api/api/ breaks submit.
             const template = mockHalFormsTemplate({

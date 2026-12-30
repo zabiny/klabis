@@ -18,9 +18,6 @@ import type {HalResponse} from '../../api';
 
 vi.mock('../../hooks/useHalPageData', () => ({useHalPageData: vi.fn()}));
 vi.mock('../../contexts/authContext', () => ({useAuth: vi.fn()}));
-vi.mock('../../contexts/halFormContext.ts', () => ({
-    useHalForm: vi.fn(() => ({displayHalForm: vi.fn(), currentFormRequest: null, closeForm: vi.fn()})),
-}));
 vi.mock('../../hooks/useAuthorizedFetch', async (importOriginal) => ({
     ...await importOriginal<typeof import('../../hooks/useAuthorizedFetch')>(),
     useAuthorizedQuery: vi.fn(() => ({data: undefined, error: null})),

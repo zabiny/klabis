@@ -65,7 +65,7 @@ export const EventDetailTabs = ({event, onOpenRegistrationDialog, onOpenTransact
                         <h2 className="text-xl font-bold text-text">{labels.sections.registrations}</h2>
                     )}
                     <div className="flex flex-wrap gap-3">
-                        <HalFormButton name="discoverOrisRegistrations" modal={true} variant="secondary" icon={<Download className="w-4 h-4"/>}/>
+                        <HalFormButton name="discoverOrisRegistrations" variant="secondary" icon={<Download className="w-4 h-4"/>}/>
                         <EventActionLink link={registrationManagementLink} label={labels.buttons.registrationManagement} icon={<Users className="w-4 h-4"/>}/>
                         <EventActionLink link={registeredListLink} label={labels.buttons.registeredList} icon={<List className="w-4 h-4"/>}/>
                     </div>

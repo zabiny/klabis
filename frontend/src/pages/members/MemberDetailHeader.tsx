@@ -130,7 +130,7 @@ export const MemberDetailHeader = ({
                             {labels.templates.suspendMember}
                         </Button>
                     )}
-                    {canEdit && <HalFormButton name="resumeMember" modal={true}/>}
+                    {canEdit && <HalFormButton name="resumeMember"/>}
                     {accountActivationAction && (
                         <Button
                             variant="secondary"

@@ -4,8 +4,6 @@ import {fireEvent, render, screen, waitFor, within} from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import {MemoryRouter} from 'react-router-dom';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
-import {HalFormProvider} from '../../contexts/HalFormContext';
-import {HalFormsPageLayout} from '../../components/HalNavigator2/HalFormsPageLayout';
 import {useHalPageData} from '../../hooks/useHalPageData';
 import {mockHalFormsTemplate} from '../../__mocks__/halData';
 import {makePageData} from '../../__mocks__/pageData';
@@ -175,11 +173,7 @@ const renderPage = (pageData: ReturnType<typeof createMockPageData>) => {
     return render(
         <QueryClientProvider client={queryClient}>
             <MemoryRouter initialEntries={['/members/123e4567-e89b-12d3-a456-426614174000']}>
-                <HalFormProvider>
-                    <HalFormsPageLayout>
-                        <MemberDetailPage/>
-                    </HalFormsPageLayout>
-                </HalFormProvider>
+                <MemberDetailPage/>
             </MemoryRouter>
         </QueryClientProvider>
     );
@@ -214,9 +208,7 @@ describe('MemberDetailPage', () => {
                         '/members',
                         {pathname: '/members/123e4567-e89b-12d3-a456-426614174000', state: {editing: true}},
                     ]}>
-                        <HalFormProvider>
-                            <MemberDetailPage/>
-                        </HalFormProvider>
+                        <MemberDetailPage/>
                         <LocationProbe/>
                     </MemoryRouter>
                 </QueryClientProvider>

@@ -63,7 +63,7 @@ export const EventTypesPage = (): ReactElement => {
             <SectionCard
                 title={labels.sections.eventTypesListHeading}
                 flush
-                actions={<HalFormButton name="createEventType" modal={true} label={labels.templates.createEventType} navigateOnSuccess={false}/>}
+                actions={<HalFormButton name="createEventType" label={labels.templates.createEventType} navigateOnSuccess={false}/>}
             >
                 <HalEmbeddedTable<EventTypeListItem>
                     tableId="event-types"

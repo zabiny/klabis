@@ -17,13 +17,11 @@ import {formsSectionStyles} from '../../theme/designTokens';
 interface HalFormsSectionProps {
     /** Templates object from HAL resource. If not provided, uses resourceData._templates */
     templates?: Record<string, HalFormsTemplate>;
-    /** Whether to open forms in modal (default: true). If false, displays inline */
-    modal?: boolean;
 }
 
 /**
  * Component to display available form templates from a HAL resource
- * Shows all available templates as buttons that open forms in modal overlays or inline
+ * Shows all available templates as buttons that open forms in modal overlays
  *
  * If `templates` is not provided, automatically fetches from useHalRoute()._templates
  *
@@ -33,12 +31,9 @@ interface HalFormsSectionProps {
  *
  * @example
  * // Manual - provides explicit templates
- * <HalFormsSection templates={customTemplates} modal={false} />
+ * <HalFormsSection templates={customTemplates} />
  */
-export function HalFormsSection({
-    templates: propsTemplates,
-    modal = true,
-}: HalFormsSectionProps): ReactElement | null {
+export function HalFormsSection({templates: propsTemplates}: HalFormsSectionProps): ReactElement | null {
     const {resourceData} = useHalPageData();
 
     // Use provided templates or fallback to resourceData._templates
@@ -56,7 +51,6 @@ export function HalFormsSection({
                     <HalFormButton
                         key={templateName}
                         name={templateName}
-                        modal={modal}
                         variant="secondary"
                     />
                 ))}

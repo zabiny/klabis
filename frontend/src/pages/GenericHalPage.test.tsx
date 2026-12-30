@@ -71,14 +71,6 @@ vi.mock('../components/HalNavigator2/HalFormsSection.tsx', () => ({
         ) : null,
 }));
 
-vi.mock('../components/HalNavigator2/HalFormsPageLayout.tsx', () => ({
-    HalFormsPageLayout: ({children}: {children: React.ReactNode}) => (
-        <div data-testid="hal-forms-page-layout">
-            {children}
-        </div>
-    ),
-}));
-
 vi.mock('../hooks/useIsAdmin', () => ({
     useIsAdmin: vi.fn(() => ({isAdmin: true})),
 }));

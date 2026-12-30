@@ -20,7 +20,6 @@ import {
 import {MembersPage} from './MembersPage';
 import {vi} from 'vitest';
 import {act} from '@testing-library/react';
-import {useHalForm} from '../../contexts/halFormContext.ts';
 import type {HalResponse} from '../../api';
 import {labels} from '../../localization';
 import userEvent from '@testing-library/user-event';
@@ -28,18 +27,6 @@ import {ApiError} from '../../api/apiError';
 
 vi.mock('../../hooks/useHalPageData', () => ({
     useHalPageData: vi.fn(),
-}));
-
-vi.mock('../../contexts/HalFormContext.tsx', () => ({
-    HalFormProvider: ({children}: {children: React.ReactNode}) => children,
-}));
-
-vi.mock('../../contexts/halFormContext.ts', () => ({
-    useHalForm: vi.fn().mockReturnValue({
-        displayHalForm: vi.fn(),
-        currentFormRequest: null,
-        closeForm: vi.fn(),
-    }),
 }));
 
 vi.mock('../../api/klabisUserManager', () => ({
@@ -636,8 +623,6 @@ describe('MembersPage opened from a legal guardian profile', () => {
         takeOverLegalGuardianId: 'u-1',
         returnTo: '/legal-guardians/u-1',
     }) => {
-        const displayHalForm = vi.fn();
-        vi.mocked(useHalForm).mockReturnValue({displayHalForm, currentFormRequest: null, closeForm: vi.fn()});
         vi.mocked(useHalPageData).mockReturnValue(createMockPageData(resource));
         const queryClient = new QueryClient({defaultOptions: {queries: {retry: false, gcTime: 0}}});
         render(
@@ -650,18 +635,15 @@ describe('MembersPage opened from a legal guardian profile', () => {
                 </MemoryRouter>
             </QueryClientProvider>
         );
-        return displayHalForm;
     };
 
-    it('opens the inline registration form once', () => {
-        const displayHalForm = renderFromGuardian(registerResource());
+    const registrationHeading = () => screen.queryByRole('heading', {level: 1, name: labels.dialogTitles.registerMember});
 
-        expect(displayHalForm).toHaveBeenCalledTimes(1);
-        expect(displayHalForm).toHaveBeenCalledWith(expect.objectContaining({
-            templateName: 'registerMember',
-            children: expect.any(Function),
-            onCancel: expect.any(Function),
-        }));
+    it('opens the inline registration form in place of the list', () => {
+        renderFromGuardian(registerResource());
+
+        expect(registrationHeading()).toBeInTheDocument();
+        expect(screen.queryByTestId('form-template-button-registerMember')).not.toBeInTheDocument();
     });
 
     it('clears the router state after opening the form so Back does not reopen it', () => {
@@ -671,23 +653,23 @@ describe('MembersPage opened from a legal guardian profile', () => {
         expect(screen.getByTestId('location').dataset.state).toBe('null');
     });
 
-    it('returns to the guardian profile when the form is cancelled', () => {
-        const displayHalForm = renderFromGuardian(registerResource());
+    it('returns to the guardian profile when the form is cancelled', async () => {
+        renderFromGuardian(registerResource());
 
-        act(() => displayHalForm.mock.calls[0][0].onCancel());
+        await userEvent.click(await screen.findByRole('button', {name: labels.buttons.cancel}));
 
         expect(screen.getByTestId('location')).toHaveTextContent('/legal-guardians/u-1');
     });
 
     it('does not open the form without the registerMember template', () => {
-        const displayHalForm = renderFromGuardian({_links: {self: {href: '/api/members'}}});
+        renderFromGuardian({_links: {self: {href: '/api/members'}}});
 
-        expect(displayHalForm).not.toHaveBeenCalled();
+        expect(registrationHeading()).not.toBeInTheDocument();
     });
 
     it('does not open the form when the page is opened without guardian state', () => {
-        const displayHalForm = renderFromGuardian(registerResource(), null);
+        renderFromGuardian(registerResource(), null);
 
-        expect(displayHalForm).not.toHaveBeenCalled();
+        expect(registrationHeading()).not.toBeInTheDocument();
     });
 });

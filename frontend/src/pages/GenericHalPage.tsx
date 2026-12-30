@@ -19,8 +19,6 @@ import {HalPageGate} from './HalPageGate.tsx';
  * Automatically detects whether the resource is a collection or item
  * and renders the appropriate display component
  *
- * Supports inline form display via query parameter (e.g., /resource?form=templateName)
- * Inline form display is automatically handled by HalFormsPageLayout wrapper
  * Used as a fallback for routes that don't have specialized pages
  */
 const GenericHalPageContent = ({resourceData}: {resourceData: HalResponse}): ReactElement => {

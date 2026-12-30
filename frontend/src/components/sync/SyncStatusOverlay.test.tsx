@@ -5,8 +5,6 @@ import {MemoryRouter} from 'react-router-dom';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import {SyncStatusIndicator} from './SyncStatusIndicator';
 import {useAuthorizedQuery} from '../../hooks/useAuthorizedFetch';
-import {HalFormProvider} from '../../contexts/HalFormContext.tsx';
-import {HalFormsPageLayout} from '../HalNavigator2/HalFormsPageLayout.tsx';
 import {HalRouteProvider} from '../../contexts/HalRouteContext.tsx';
 import type {GetSyncStateResource, HalFormsTemplate, Link} from '../../api';
 import {vi} from 'vitest';
@@ -108,11 +106,7 @@ const renderIndicator = ({
         <QueryClientProvider client={queryClient}>
             <MemoryRouter initialEntries={['/events/1']}>
                 <HalRouteProvider>
-                    <HalFormProvider>
-                        <HalFormsPageLayout>
-                            <SyncStatusIndicator syncLink={syncLink ?? undefined} mode={mode}/>
-                        </HalFormsPageLayout>
-                    </HalFormProvider>
+                    <SyncStatusIndicator syncLink={syncLink ?? undefined} mode={mode}/>
                 </HalRouteProvider>
             </MemoryRouter>
         </QueryClientProvider>
@@ -510,7 +504,7 @@ describe('SyncStatusOverlay', () => {
         });
     });
 
-    describe('HalFormButton integration via HalFormsPageLayout (I9 regression)', () => {
+    describe('HalFormButton integration (I9 regression)', () => {
         it('opens the inner HalFormDisplay modal when synchronizeNow button is clicked', async () => {
             const user = userEvent.setup();
             renderIndicator({
@@ -530,7 +524,7 @@ describe('SyncStatusOverlay', () => {
             const button = within(overlay).getByTestId('form-template-button-synchronizeNow');
             await user.click(button);
 
-            // Inner modal rendered by HalFormsPageLayout using the captured sync resource context.
+            // Inner modal rendered by the button using the sync resource context.
             await waitFor(() => {
                 const titles = screen.getAllByTestId('modal-title');
                 expect(titles.map(t => t.textContent)).toContain('Synchronizovat');
@@ -558,7 +552,7 @@ describe('SyncStatusOverlay', () => {
             const button = within(overlay).getByTestId('form-template-button-synchronizeNow');
             expect(button).toBeInTheDocument();
 
-            // Click opens the inner form modal — proves HalFormsPageLayout found the template via override.
+            // Click opens the inner form modal — proves the button found the template via override.
             await user.click(button);
             await waitFor(() => {
                 const titles = screen.getAllByTestId('modal-title');

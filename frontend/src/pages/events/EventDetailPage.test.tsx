@@ -3,8 +3,6 @@ import {ApiError} from '../../api/apiError';
 import {fireEvent, render, screen, waitFor, within} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
-import {HalFormProvider} from '../../contexts/HalFormContext';
-import {HalFormsPageLayout} from '../../components/HalNavigator2/HalFormsPageLayout';
 import type {UseHalPageDataReturn} from '../../hooks/useHalPageData';
 import {useHalPageData} from '../../hooks/useHalPageData';
 import {useAuthorizedQuery} from '../../hooks/useAuthorizedFetch';
@@ -277,11 +275,7 @@ const renderPage = (pageData: UseHalPageDataReturn, initialEntry = '/events/1') 
     return render(
         <QueryClientProvider client={queryClient}>
             <MemoryRouter initialEntries={[initialEntry]}>
-                <HalFormProvider>
-                    <HalFormsPageLayout>
-                        <EventDetailPage/>
-                    </HalFormsPageLayout>
-                </HalFormProvider>
+                <EventDetailPage/>
             </MemoryRouter>
         </QueryClientProvider>
     );

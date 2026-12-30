@@ -66,7 +66,7 @@ export const DisciplinesPage = (): ReactElement => {
             <SectionCard
                 title={labels.sections.disciplinesListHeading}
                 flush
-                actions={<HalFormButton name="createDiscipline" modal={true} label={labels.templates.createDiscipline} navigateOnSuccess={false}/>}
+                actions={<HalFormButton name="createDiscipline" label={labels.templates.createDiscipline} navigateOnSuccess={false}/>}
             >
                 <HalEmbeddedTable<DisciplineListItem>
                     tableId="disciplines"

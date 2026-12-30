@@ -54,8 +54,8 @@ export const EventDetailHeader = ({event, eventType, onEdit, onRegister}: EventD
                             {labels.templates.updateEvent}
                         </Button>
                     )}
-                    <HalFormButton name="publishEvent" modal={true} icon={<Globe className="w-4 h-4"/>}/>
-                    <HalFormButton name="cancelEvent" modal={true} variant="danger-ghost" icon={<XCircle className="w-4 h-4"/>}/>
+                    <HalFormButton name="publishEvent" icon={<Globe className="w-4 h-4"/>}/>
+                    <HalFormButton name="cancelEvent" variant="danger-ghost" icon={<XCircle className="w-4 h-4"/>}/>
                     {newRegistrationLink && (
                         <Button
                             variant="primary"
@@ -65,7 +65,7 @@ export const EventDetailHeader = ({event, eventType, onEdit, onRegister}: EventD
                             {labels.templates.registerForEvent}
                         </Button>
                     )}
-                    <HalFormButton name="changeEventTags" modal={true} variant="secondary" icon={<Tags className="w-4 h-4"/>}/>
+                    <HalFormButton name="changeEventTags" variant="secondary" icon={<Tags className="w-4 h-4"/>}/>
                     <EventActionLink link={rollCallLink} label={labels.buttons.rollCall} icon={<ClipboardCheck className="w-4 h-4"/>}/>
                 </>
             }

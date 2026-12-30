@@ -8,7 +8,8 @@ import {MemberPermissionsDialog} from "../../components/members/MemberPermission
 import {useTemplateDialog} from "../../components/HalNavigator2/useTemplateDialog.tsx";
 import {halResource} from "../../api/halResource";
 import {Badge, Button, PageHeader, RowActionButton} from "../../components/UI";
-import {HalFormButton} from "../../components/HalNavigator2/HalFormButton.tsx";
+import {HalFormTemplateButton} from "../../components/HalNavigator2/HalFormTemplateButton.tsx";
+import {useInlineCreate} from "../../hooks/useInlineCreate.tsx";
 import {OrisSyncDialog} from "../../components/sync/OrisSyncDialog.tsx";
 import {useAuthorizedMutation} from "../../hooks/useAuthorizedFetch.ts";
 import {DisplayContactText} from "./DisplayContactText.tsx";
@@ -73,7 +74,8 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
     const filterValue = values as MembersFilterValue;
     const extraParams = useMemo(() => toQuery(filterValue), [filterValue]);
 
-    useTakeOverRegistration(resourceData);
+    const create = useInlineCreate(resourceData, 'registerMember', {layout: renderRegistrationForm()});
+    useTakeOverRegistration(create);
 
     const renderActionsCell = ({item: member}: TableCellRenderProps<MemberSummaryData>) => {
         const actions = halResource(member);
@@ -157,6 +159,10 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
         </div>
     );
 
+    if (create.isOpen) {
+        return <div className="space-y-6">{create.form()}</div>;
+    }
+
     return (
         <div className="flex flex-col gap-4">
             <PageHeader
@@ -174,9 +180,13 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
                                 {labels.templates.importFromOris}
                             </Button>
                         )}
-                        <HalFormButton name="registerMember" modal={false}>
-                            {renderRegistrationForm()}
-                        </HalFormButton>
+                        {create.action && (
+                            <HalFormTemplateButton
+                                template={create.action.template}
+                                templateName={create.action.name}
+                                onClick={() => create.open()}
+                            />
+                        )}
                     </>
                 }
             />

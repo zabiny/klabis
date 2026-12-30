@@ -30,8 +30,8 @@ const CalendarItemDetailContent = ({item}: {item: GetCalendarItemResource}): Rea
                 title={item.name}
                 actions={
                     <>
-                        <HalFormButton name="changeCalendarItemTags" modal={true} variant="secondary" icon={<Tags className="w-4 h-4"/>}/>
-                        <HalFormButton name="updateCalendarItem" modal={true} variant="secondary"/>
+                        <HalFormButton name="changeCalendarItemTags" variant="secondary" icon={<Tags className="w-4 h-4"/>}/>
+                        <HalFormButton name="updateCalendarItem" variant="secondary"/>
                         {deleteAction && (
                             <Button variant="danger-ghost" onClick={() => deleteDialog.open(deleteAction)}>
                                 {labels.templates.deleteCalendarItem}

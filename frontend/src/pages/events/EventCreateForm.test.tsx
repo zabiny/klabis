@@ -7,8 +7,6 @@ import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import {vi} from 'vitest';
 import type {HalResponse} from '../../api';
 import {ApiError} from '../../api/apiError';
-import {HalFormsPageLayout} from '../../components/HalNavigator2/HalFormsPageLayout';
-import {HalFormProvider} from '../../contexts/HalFormContext';
 import {useAuthorizedMutation, useAuthorizedQuery} from '../../hooks/useAuthorizedFetch';
 import {useHalPageData} from '../../hooks/useHalPageData';
 import {eventFormQueries, inline, input, section, sectionTitles, submittedData} from '../../__mocks__/eventForm';
@@ -67,11 +65,7 @@ const openForm = async () => {
     render(
         <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter initialEntries={['/events']}>
-            <HalFormProvider>
-                <HalFormsPageLayout>
-                    <EventsPage/>
-                </HalFormsPageLayout>
-            </HalFormProvider>
+            <EventsPage/>
         </MemoryRouter>
         </QueryClientProvider>,
     );

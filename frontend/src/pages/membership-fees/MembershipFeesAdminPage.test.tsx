@@ -5,7 +5,6 @@ import {QueryClientProvider} from '@tanstack/react-query';
 import {vi} from 'vitest';
 import {MembershipFeesAdminPage} from './MembershipFeesAdminPage';
 import {HalRouteContext} from '../../contexts/halRouteContext.ts';
-import {HalFormProvider} from '../../contexts/HalFormContext.tsx';
 import {halRouteValue, stubFetch, createTestQueryClient} from '../../__mocks__/halDialogTest.tsx';
 import type {HalResponse} from '../../api';
 
@@ -35,14 +34,12 @@ const renderPage = (resourceData: HalResponse) =>
     render(
         <QueryClientProvider client={createTestQueryClient()}>
             <MemoryRouter initialEntries={['/membership-fee-types']}>
-                <HalFormProvider>
-                    <HalRouteContext.Provider value={{
-                        ...halRouteValue(resourceData, '/membership-fee-types'),
-                        getResourceLink: () => selfLink,
-                    }}>
-                        <MembershipFeesAdminPage/>
-                    </HalRouteContext.Provider>
-                </HalFormProvider>
+                <HalRouteContext.Provider value={{
+                    ...halRouteValue(resourceData, '/membership-fee-types'),
+                    getResourceLink: () => selfLink,
+                }}>
+                    <MembershipFeesAdminPage/>
+                </HalRouteContext.Provider>
             </MemoryRouter>
         </QueryClientProvider>
     );

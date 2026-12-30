@@ -10,8 +10,6 @@ import {useRootLinkHref, useRootNavigation} from '../hooks/useRootNavigation'
 import {NotificationBell} from '../components/notifications/NotificationBell'
 import {TimeTravelIndicator} from '../components/time-travel/TimeTravelIndicator'
 import {usePushReregistration} from '../pwa/usePushReregistration'
-import {HalFormsPageLayout} from "../components/HalNavigator2/HalFormsPageLayout.tsx"
-import {HalFormProvider} from '../contexts/HalFormContext.tsx'
 import {ToastProvider} from '../contexts/ToastContext.tsx'
 import {NavigationOriginProvider} from '../contexts/NavigationOriginProvider.tsx'
 import {MENU_NAVIGATION_STATE} from '../contexts/navigationOrigin'
@@ -152,11 +150,9 @@ const Layout = () => {
                     <LayoutToasts />
                     <main className="flex-1 min-h-screen overflow-auto px-4 md:pr-8 md:pl-[calc(var(--sidebar-width)+2rem)] pt-[calc(var(--topbar-height)+1rem)] md:pt-[calc(var(--topbar-height)+2rem)] pb-[calc(var(--bottomnav-height)+1.5rem+env(safe-area-inset-bottom))] md:pb-8">
                         <div className="max-w-[var(--content-max)]">
-                            <HalFormProvider>
-                                <HalFormsPageLayout>
-                                    <Outlet />
-                                </HalFormsPageLayout>
-                            </HalFormProvider>
+                            <div className="space-y-6">
+                                <Outlet />
+                            </div>
                         </div>
                     </main>
                 </ToastProvider>
