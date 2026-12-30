@@ -131,7 +131,7 @@ HalFormsOptionsDef.Remote memberOptionsExcluding(Collection<UUID> excluded);
   ids must not appear in the URL.
 - **C. Keep the client fix-ups but generalise them** (`withProperty(template, prop)` in HalNavigator2, a
   generic "exclude" factory). Rejected: it institutionalises the client repairing server templates, against the
-  HAL+FORMS contract that the server decides what the form holds (and that review-ar02/ADR-023 is writing down).
+  HAL+FORMS contract that the server decides what the form holds (and that review-ar02/ADR-024 is writing down).
 
 ## Testing
 
@@ -210,7 +210,7 @@ method names, not new domain concepts.
 - **review-ar02-registration-write-and-transport-mode** — being reworked to introduce one per-request
   HAL-FORMS customisation value in `common/ui/HalFormsSupport` (hidden / required properties, options),
   replacing `klabisAffordWithOptions` and `klabisAffordWithDeleteBody`. ar10 uses today's methods; if ar02 lands
-  first, the four affordance calls of D1/D2 translate one-to-one (see D1, D2). ar02's ADR-023 ("a field missing
+  first, the four affordance calls of D1/D2 translate one-to-one (see D1, D2). ar02's ADR-024 ("a field missing
   from the template is neither shown nor sent") is the rule this change applies to groups. No conflict on files
   except `HalFormsSupport` callers.
 - **review-ar06-training-group-placement-policy** — touches `TrainingGroup`; `nonTraineeCandidates()` is a

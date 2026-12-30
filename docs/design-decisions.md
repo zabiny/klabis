@@ -496,6 +496,8 @@ Several modules will want to tell users something (a balance drops below zero, l
 
 **Amendment 2026-12-22:** every handler declares a `NotificationCategory` (`notifications.domain`), and the push/e-mail settings, their defaults and the feed filter work per category; the label, display order and `ChannelDefaults` moved from the handler to the category. Categories are a closed enum, so a new category is a change of shared code; types stay open, and a new type only picks one of the existing categories (OpenSpec change `review-dp03-notification-settings`, `design.md` D1).
 
+**Amendment 2026-12-30:** how a listener reaches its handler is fixed by ADR-023.
+
 **References:** OpenSpec change `introduce-notification-feed` (`design.md` D1, D3, D4, D8, D12), ADR-001, `backend-patterns` skill (`references/notification-types.md`).
 
 ## ADR-015: Tags are a generic `common.tagging` component; attaching is authorised by `TAGS:ASSIGN`
@@ -747,3 +749,32 @@ One mechanism per concern:
 - `includes` in the Spring retry policy of `sync`: it also matches nested causes, so more kinds of failures would be retried. A predicate is used.
 
 **References:** OpenSpec change `unify-resilience-mechanisms` (`design.md` D1-D4), ADR-019.
+
+## ADR-023: A notification listener calls its handler directly unless the rule needs another module's data
+
+**Status:** Accepted
+
+**Context:**
+
+Notification types are wired in two shapes. Four listeners (`NegativeBalanceListener`, `GroupInvitationsListener`, `GroupChangesListener`, `TrainingGroupPlacementListener`) call the domain handler and `NotificationPort` themselves. Two (`CapacityReachedListener`, `RegistrationsByOthersListener`) go through a `@PrimaryPort` and an application service. An architecture review took the second shape for a pass-through, but both services look data up through another module's primary port (`EventDataProvider`, `LegalGuardians`), which ADR-017 keeps out of listeners. The two shapes are one rule with two outcomes.
+
+**Decision:**
+
+1. **Direct shape:** when the producer event carries everything the rule needs, the listener (`@PrimaryAdapter`, `notifications.infrastructure.types`) calls `handler.onX(fields…)` and passes the result to `NotificationPort`.
+2. **Port shape:** when the rule needs data from another module (`Members`, `LegalGuardians`, `EventDataProvider`, …), the listener calls a `@PrimaryPort` (one method per producer event, e.g. `CapacityReachedPort`, `RegistrationsByOthersPort`), and an application service does the lookups, calls the handler and `NotificationPort` (ADR-017 decision 1).
+3. **Stays in the listener in both shapes:** reshaping fields of the producer event, mapping a producer enum to the handler's own values, and dispatching over the subtypes of a sealed producer event (e.g. a `switch` over `FreeGroupInvitationEvent`). This is translation, not orchestration.
+
+**Consequences:**
+
+- A new notification type picks its shape by one question: does the rule need another module's data?
+- The port interfaces in the port shape have one implementation and one caller; they are the price of the seam that `ensureHexagonal()` requires, not an accident.
+- Adding a field to a producer event (as the `groups` events carry `groupName`) can turn a port-shape type into a direct one; that is a choice per type, not a convention.
+
+**Alternatives considered:**
+
+- Every type through a port and a service: eight shallow classes whose only body is `handler.onX(…).forEach(notificationPort::notify)`.
+- Lookups inside the domain handler through notifications-owned query ports: two ports and two adapters to remove two services, and I/O in the handler that ADR-014 keeps free of collaborators.
+- Resolving the event name at render time in the mapper: the stored name is a snapshot, so old notifications would show a renamed event's new name.
+- Dropping the port shape for `capacity-reached` by adding the event name to `EventCapacityReached`: small leverage (two classes), rejected together with the review proposal `review-ar09-notification-type-wiring`.
+
+**References:** ADR-014, ADR-017, `backend-patterns` skill (`references/notification-types.md`).

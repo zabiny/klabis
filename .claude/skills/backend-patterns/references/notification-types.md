@@ -50,6 +50,8 @@ void on(TrainingCancelled event) {
 }
 ```
 
+When the rule needs another module's data (`Members`, `LegalGuardians`, `EventDataProvider`), the listener calls a `@PrimaryPort` (one method per producer event, e.g. `CapacityReachedPort`) and an application service does the lookups, then calls the handler and `NotificationPort` (example: `CapacityReachedListener` → `CapacityReachedService`). Reshaping producer fields, mapping producer enums and dispatching over a sealed producer event stay in the listener. Decision: ADR-023.
+
 ## Mapper
 
 `@Component`, package-protected, in `notifications.application`. The registry fails the start when a handler lacks a mapper (or the reverse) or a `type()` repeats.

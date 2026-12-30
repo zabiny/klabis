@@ -252,9 +252,9 @@ Deleted: `statusText`, `carModeStatusLabel`, `seatStatusLabel`, the inline group
 
 The `events.yaml` descriptions at l.3416, 3432, 3490 and 3508 are reworded ("Absent from the template when the event does not offer transport; the recorded choice is then kept"). The README sentence at l.148 adds: "Properties of a template may also be absent per instance and user."
 
-### Proposed ADR-023 (text for `docs/design-decisions.md`, not edited here)
+### Proposed ADR-024 (text for `docs/design-decisions.md`, not edited here)
 
-> ## ADR-023: HAL-FORMS templates are tailored per request; a property missing from a template is neither rendered nor sent
+> ## ADR-024: HAL-FORMS templates are tailored per request; a property missing from a template is neither rendered nor sent
 >
 > **Status:** Proposed
 >
@@ -323,7 +323,7 @@ flowchart LR
 0. **Phase 0, framework.**
    1. Add `HalFormsCustomization`, `HalFormsCustomizationTest` and the readOnly wrapper.
    2. Migrate all call sites and remove the two methods.
-   3. Update the docs and skills listed in D3, and add ADR-023.
+   3. Update the docs and skills listed in D3, and add ADR-024.
 
    The serialized templates do not change.
 1. **Phase A.** The slices are vertical (backend + frontend + tests in one commit each) and can be done in any order after Phase 0. The first slice introduces `RegistrationTemplates`, the engine submit filter and `hasField`.
@@ -359,7 +359,7 @@ None open; see the decisions below.
 
 1. **Framework shape:** one per-request customisation value in `HalFormsSupport` covering hidden properties, required properties and options, with a single `klabisAfford(invocation, customisation)`. `klabisAffordWithOptions` and `klabisAffordWithDeleteBody` are replaced, not kept as delegates, and their call sites migrated mechanically.
 2. **Fields tailored by the backend:** shared services and the car offer (including the driver's kept car offer, since the backend knows the actor), the category when the event has no categories, the optional unregister reason, and the SI number required per event.
-3. **Contract and documentation:** "a property missing from a template is neither rendered nor sent" is recorded in a new ADR-023 (text proposed above), a developer manual note, and the `backend-patterns` and `hal-navigator-patterns` skills.
+3. **Contract and documentation:** "a property missing from a template is neither rendered nor sent" is recorded in a new ADR-024 (text proposed above), a developer manual note, and the `backend-patterns` and `hal-navigator-patterns` skills.
 4. **Groups side findings** (the `GroupDetailPage` client-side DELETE reason and client-side member-picker filtering) go to a separate review-ar10.
 5. **ORIS note on non-ORIS events** is out of scope (it is a new product rule).
 6. **readOnly in `HalFormsCustomization`:** accepted. A driver's car offer is `readOnly` for everyone except the driver, so it is shown and re-sent unchanged without a client rule.
