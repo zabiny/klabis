@@ -19,8 +19,8 @@ Landed together with group 2: re-validation on change dropped a shifted item err
 
 ## 4. Bulk table row wording
 
-- [ ] 4.1 Change `RegistrationManagementPage.test.tsx` expectations of a row field error to the labelled text ("Kategorie: Kategorie je povinná"); verify they fail.
-- [ ] 4.2 `useRegistrationDrafts` builds prompts from the row's write template (`fieldLabel` per property) and calls `describeFormErrorInline`; delete `describeRowError` (the temporary re-export in `halforms/serverFieldErrors.ts` already went with group 2); verify the table tests pass.
+- [x] 4.1 Change `RegistrationManagementPage.test.tsx` expectations of a row field error to the labelled text ("Kategorie: Kategorie je povinná"); verify they fail.
+- [x] 4.2 `useRegistrationDrafts` builds prompts from the submitted template (`fieldLabel` per property, via `withTemplateFieldPrompts` as `HalFormDisplay` does) and calls `describeFormErrorInline`; delete `describeRowError` (the temporary re-export in `halforms/serverFieldErrors.ts` already went with group 2); verify the table tests pass.
 
 ## 5. Integration
 
