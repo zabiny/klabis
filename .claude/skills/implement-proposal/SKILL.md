@@ -4,7 +4,7 @@ description: This skill should be used when the user runs "/implement-proposal <
 argument-hint: "<change-name>"
 hooks:
     PreToolUse:
-        - matcher: "Bash|Monitor|Read|Edit|Write|NotebookEdit|Grep|Glob|mcp__jetbrains__.*"
+        - matcher: "^(Bash|Monitor|Read|Edit|Write|NotebookEdit|Grep|Glob|mcp__jetbrains__.*)$"
           hooks:
               - type: command
                 command: "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/implement-proposal-guard.py"
