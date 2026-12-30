@@ -169,7 +169,7 @@ public class RegistrationManagementQuery {
                     + event.getId().value());
         }
         return switch (actedFor) {
-            case ActedFor.Everyone everyone -> members.findAllActive();
+            case ActedFor.Everyone.INSTANCE -> members.findAllActive();
             case ActedFor.Only only -> members.findActiveByIds(only.members());
         };
     }
