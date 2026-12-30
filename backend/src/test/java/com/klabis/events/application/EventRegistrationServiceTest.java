@@ -48,6 +48,8 @@ import static com.klabis.events.EventTestDataBuilder.register;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 /**
@@ -931,11 +933,10 @@ class EventRegistrationServiceTest {
         }
 
         @Test
-        @DisplayName("returns the registration with the member profile; drafts are hidden from a caller without EVENTS:REGISTER_MEMBER")
-        void returnsRegistrationAndHidesDraftsWithoutAuthority() {
+        @DisplayName("returns the registration with the member profile; reads the event without drafts")
+        void returnsRegistrationWithMemberProfile() {
             Event event = eventRegistering(memberId);
             MemberDto member = new MemberDto(memberId.value(), "John", "Doe", "j@example.com", null, null, null);
-            actingFor(memberId);
             when(eventManagement.getEvent(eventId, false)).thenReturn(event);
             when(members.findById(memberId)).thenReturn(Optional.of(member));
 
@@ -947,21 +948,29 @@ class EventRegistrationServiceTest {
         }
 
         @Test
-        @DisplayName("lets a caller with EVENTS:REGISTER_MEMBER see a draft event")
-        void draftsAreVisibleWithAuthority() {
-            Event event = eventRegistering(memberId);
+        @DisplayName("does not serve a registration of a draft event, also not to the registrations manager")
+        void doesNotServeRegistrationOfDraftEvent() {
+            Event draft = EventTestDataBuilder.anEvent()
+                    .withDate(LocalDate.now().plusDays(30))
+                    .addRegistration(EventTestDataBuilder.aRegistration(memberId, SiCardNumber.of("123456")))
+                    .build();
             actingAsRegistrationsManager();
-            when(eventManagement.getEvent(eventId, true)).thenReturn(event);
-            when(members.findById(memberId)).thenReturn(Optional.of(
+            when(eventManagement.getEvent(eq(eventId), anyBoolean())).thenAnswer(invocation -> {
+                if (invocation.getArgument(1, Boolean.class)) {
+                    return draft;
+                }
+                throw new EventNotFoundException(eventId);
+            });
+            lenient().when(members.findById(memberId)).thenReturn(Optional.of(
                     new MemberDto(memberId.value(), "John", "Doe", "j@example.com", null, null, null)));
 
-            assertThat(service.getRegistration(eventId, memberId).event()).isSameAs(event);
+            assertThatThrownBy(() -> service.getRegistration(eventId, memberId))
+                    .isInstanceOf(EventNotFoundException.class);
         }
 
         @Test
         @DisplayName("throws RegistrationNotFoundException when the member is not registered")
         void notRegistered() {
-            actingFor(memberId);
             when(eventManagement.getEvent(eventId, false)).thenReturn(eventRegistering(new MemberId(UUID.randomUUID())));
 
             assertThatThrownBy(() -> service.getRegistration(eventId, memberId))

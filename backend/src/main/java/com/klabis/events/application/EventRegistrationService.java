@@ -161,7 +161,7 @@ public class EventRegistrationService implements EventRegistrationPort {
     @Override
     @Transactional(readOnly = true)
     public RegistrationDetail getRegistration(@NonNull EventId eventId, @NonNull MemberId memberId) {
-        Event event = eventManagement.getEvent(eventId, authorizationEvaluator.has(Authority.EVENTS_REGISTER_MEMBER));
+        Event event = eventManagement.getEvent(eventId, false);
         EventRegistration registration = event.findRegistration(memberId)
                 .orElseThrow(() -> new RegistrationNotFoundException(memberId, eventId));
         MemberDto member = members.findById(memberId)
