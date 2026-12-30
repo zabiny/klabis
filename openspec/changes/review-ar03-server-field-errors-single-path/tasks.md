@@ -24,8 +24,8 @@ Landed together with group 2: re-validation on change dropped a shifted item err
 
 ## 5. Integration
 
-- [ ] 5.1 Run the full frontend suite, `npm run lint`, `npm run build` and the registration E2E features (`registration-management`, `events`) against a local run; verify all pass and `grep -r "useApplyServerError\|rootFieldName\|errorsWithoutItem" frontend/src` finds nothing.
-- [ ] 5.2 Check in the browser (port 3000) one default HAL form and the registration dialog: a server field error disappears while typing the corrected value, and the summary at the form buttons names the fields.
+- [x] 5.1 Run the full frontend suite, `npm run lint`, `npm run build` and the registration E2E features (`event-registrations`, `events`) against a local run; verify all pass and `grep -r "useApplyServerError\|rootFieldName\|errorsWithoutItem" frontend/src` finds nothing.
+- [x] 5.2 Check in the browser (port 3000) one default HAL form and the registration dialog: a server field error disappears while typing the corrected value, and the summary at the form buttons names the fields. The registration templates send no prompts, so `templateFieldPrompts` got entries for `registerForEvent` / `editRegistration` and the bulk table fixtures dropped their `prompt`.
 - [ ] 5.3 Run code review over the whole branch and put its fixes into a follow-up commit.
 
 ## Workflow follow-up
