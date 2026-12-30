@@ -5,7 +5,6 @@ import com.klabis.events.EventCategory;
 import com.klabis.events.EventCategoryId;
 import com.klabis.events.EventId;
 import com.klabis.events.EventTypeId;
-import com.klabis.events.WebsiteUrl;
 import com.klabis.events.application.EventManagementPort;
 import com.klabis.events.application.EventNotFoundException;
 import com.klabis.events.domain.Event;
@@ -153,29 +152,6 @@ class EventSynchronizationTest {
     }
 
     @Nested
-    @DisplayName("readLocal()")
-    class ReadLocalMethod {
-
-        @Test
-        @DisplayName("maps the Klabis event read through EventManagementPort into the canonical projection")
-        void mapsEventIntoProjection() {
-            Event event = Event.createFromOris(EventCreateEventFromOrisBuilder.builder()
-                    .name("Spring Sprint")
-                    .eventDate(LocalDate.of(2026, 5, 1))
-                    .location("Brno Park")
-                    .organizer("OOB")
-                    .websiteUrl(WebsiteUrl.of("https://oris.ceskyorientak.cz/Zavod?id=4242"))
-                    .build());
-            when(eventManagementPort.getEvent(EVENT_ID, true)).thenReturn(event);
-
-            SyncProjection projection = adapter.readLocal(EVENT_UUID.toString());
-
-            assertThat(projection).isInstanceOf(OrisEventProjection.class);
-            assertThat(((OrisEventProjection) projection).name()).isEqualTo("Spring Sprint");
-        }
-    }
-
-    @Nested
     @DisplayName("applyToLocal()")
     class ApplyToLocalMethod {
 
@@ -291,44 +267,6 @@ class EventSynchronizationTest {
             adapter.applyToLocal(otherEventId.value().toString(), secondIncoming);
 
             assertThat(otherEvent.getEventTypeId()).isEmpty();
-        }
-
-        @Test
-        @DisplayName("fills eventTypeId when event has none and the resolved discipline matched (moved from OrisEventTypeAutoMappingTest.SyncAutoMapping)")
-        void fillsEventTypeIdOnSyncWhenEmpty() {
-            EventTypeId matchedType = EventTypeId.generate();
-            orisReturns(pairedToEventType(data("Klasická závod", LocalDate.of(2026, 5, 1), "Brno Park", "OOB"),
-                    matchedType).build());
-            SyncProjection incoming = adapter.readExternal(String.valueOf(ORIS_ID));
-
-            Event event = com.klabis.events.EventTestDataBuilder.anEvent()
-                    .withName("Old Name")
-                    .build();
-            when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(event));
-            when(eventRepository.save(any(Event.class))).thenAnswer(inv -> inv.getArgument(0));
-
-            adapter.applyToLocal(EVENT_UUID.toString(), incoming);
-
-            assertThat(event.getEventTypeId()).contains(matchedType);
-        }
-
-        @Test
-        @DisplayName("does not overwrite existing eventTypeId when discipline has no catalog match (moved from OrisEventTypeAutoMappingTest.SyncAutoMapping)")
-        void preservesExistingEventTypeWhenNoDisciplineMatch() {
-            EventTypeId existingTypeId = EventTypeId.generate();
-            orisReturns(data("Strange Resync", LocalDate.of(2026, 5, 1), "Brno Park", "OOB").build());
-            SyncProjection incoming = adapter.readExternal(String.valueOf(ORIS_ID));
-
-            Event event = com.klabis.events.EventTestDataBuilder.anEvent()
-                    .withEventTypeId(existingTypeId)
-                    .withName("Old Name")
-                    .build();
-            when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(event));
-            when(eventRepository.save(any(Event.class))).thenAnswer(inv -> inv.getArgument(0));
-
-            adapter.applyToLocal(EVENT_UUID.toString(), incoming);
-
-            assertThat(event.getEventTypeId()).contains(existingTypeId);
         }
 
         @Test

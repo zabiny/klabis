@@ -19,9 +19,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 @DisplayName("SyncRecord JDBC Repository Tests")
 @DataJdbcTest(includeFilters = @ComponentScan.Filter(
@@ -255,6 +257,53 @@ class SyncRecordJdbcRepositoryTest {
                     new ExternalReference(ExternalSystem.ORIS, "9001")));
 
             assertThat(syncRecordRepository.pairingOf(TARGET)).isEqualTo(SyncPairing.ACTIVE);
+        }
+    }
+
+    @Nested
+    @DisplayName("lookups by entity type and by external references")
+    class BatchLookups {
+
+        private SyncRecord save(String entityId, String externalId, java.util.function.Consumer<SyncRecord> state) {
+            SyncRecord record = SyncRecord.enroll(SyncRecordId.newId(), new SyncTarget(SyncEntityType.EVENT, entityId),
+                    new ExternalReference(ExternalSystem.ORIS, externalId));
+            state.accept(record);
+            return syncRecordRepository.save(record);
+        }
+
+        @Test
+        @DisplayName("findNonRetiredByEntityType returns conflicted and failed records, not retired ones")
+        void findNonRetiredReturnsConflictedAndFailed() {
+            SyncSnapshot local = SyncSnapshot.of(new TestSyncProjection("Local", "Brno"), hasher);
+            SyncSnapshot external = SyncSnapshot.of(new TestSyncProjection("External", "Brno"), hasher);
+            SyncRecord conflicted = save("batch-conflicted", "9101", record -> {
+                record.recordSuccess(SyncDirection.INWARD, local, local, Instant.now());
+                record.recordConflict(local, external, null, Instant.now());
+            });
+            SyncRecord failed = save("batch-failed", "9102", record -> {
+                record.recordRetryableFailure(Instant.now());
+                record.recordTerminalFailure(5, "boom", Instant.now());
+            });
+            save("batch-retired", "9103", record -> record.retire(Instant.now()));
+
+            assertThat(syncRecordRepository.findNonRetiredByEntityType(SyncEntityType.EVENT))
+                    .extracting(SyncRecord::getId, SyncRecord::getStatus)
+                    .containsExactlyInAnyOrder(
+                            tuple(conflicted.getId(), SyncStatus.CONFLICT),
+                            tuple(failed.getId(), SyncStatus.FAILED));
+        }
+
+        @Test
+        @DisplayName("findByExternalReferences includes a retired pairing")
+        void findByExternalReferencesIncludesRetired() {
+            save("batch-active", "9111", record -> {
+            });
+            save("batch-retired", "9112", record -> record.retire(Instant.now()));
+
+            assertThat(syncRecordRepository.findByExternalReferences(
+                    SyncEntityType.EVENT, ExternalSystem.ORIS, List.of("9111", "9112", "9113")))
+                    .extracting(reference -> reference.externalReference().externalId())
+                    .containsExactlyInAnyOrder("9111", "9112");
         }
     }
 }

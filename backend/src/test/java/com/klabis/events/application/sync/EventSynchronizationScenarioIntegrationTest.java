@@ -2,21 +2,17 @@ package com.klabis.events.application.sync;
 
 import com.dpolach.api.orisclient.OrisApiClient;
 import com.dpolach.api.orisclient.OrisWebUrls;
-import com.dpolach.api.orisclient.dto.EventClass;
 import com.dpolach.api.orisclient.dto.EventDetails;
 import com.dpolach.api.orisclient.dto.EventDetailsBuilder;
 import com.dpolach.api.orisclient.dto.Organizer;
 import com.klabis.CleanupTestData;
 import com.klabis.TestApplicationConfiguration;
-import com.klabis.events.EventCategory;
-import com.klabis.events.EventCategoryUpdate;
 import com.klabis.events.EventId;
 import com.klabis.events.application.EventManagementPort;
 import com.klabis.events.application.OrisBulkSyncPort;
 import com.klabis.events.application.OrisEventImportPort;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventUpdateEventBuilder;
-import com.klabis.common.domain.Money;
 import com.klabis.sync.application.SynchronizationPort;
 import com.klabis.sync.domain.SyncEntityType;
 import com.klabis.sync.domain.SyncRecord;
@@ -37,10 +33,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.List;
-import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -48,8 +41,7 @@ import static org.mockito.Mockito.when;
 
 /**
  * End-to-end scenarios for events on the synchronisation engine:
- * conflict raise/resolve/accept-divergence, field-ownership blindness to Klabis-owned
- * data, bulk sync skipping non-attemptable records, and retirement on finish.
+ * conflict raise/resolve/accept-divergence and retirement on finish.
  */
 @SpringBootTest
 @ActiveProfiles({"test", "oris"})
@@ -87,7 +79,7 @@ class EventSynchronizationScenarioIntegrationTest {
     void setUp() {
         orisId = ORIS_ID_SEQUENCE.incrementAndGet();
         when(orisWebUrls.eventUrl(orisId)).thenReturn("https://oris.ceskyorientak.cz/Zavod?id=" + orisId);
-        stubOrisEventDetails("Spring Sprint", null);
+        stubOrisEventDetails("Spring Sprint");
 
         Event imported = orisEventImportPort.importEventFromOris(orisId);
         eventId = imported.getId();
@@ -96,17 +88,6 @@ class EventSynchronizationScenarioIntegrationTest {
                 .orElseThrow();
 
         synchronizationPort.synchronizeNow(enrolled.getId(), "test-user");
-    }
-
-    @Test
-    @DisplayName("importing an event from ORIS enrols it for synchronisation")
-    void importEnrolsEventForSynchronisation() {
-        SyncRecord record = synchronizationPort.findByTarget(
-                        new SyncTarget(SyncEntityType.EVENT, eventId.value().toString()))
-                .orElseThrow();
-
-        assertThat(record.getTarget()).isEqualTo(new SyncTarget(SyncEntityType.EVENT, eventId.value().toString()));
-        assertThat(record.getExternalReference().externalId()).isEqualTo(String.valueOf(orisId));
     }
 
     @Nested
@@ -164,7 +145,7 @@ class EventSynchronizationScenarioIntegrationTest {
         void importedEventIsInStepWithoutScheduledRun() {
             int freshOrisId = ORIS_ID_SEQUENCE.incrementAndGet();
             when(orisWebUrls.eventUrl(freshOrisId)).thenReturn("https://oris.ceskyorientak.cz/Zavod?id=" + freshOrisId);
-            stubOrisEventDetails(freshOrisId, "Autumn Classic", null);
+            stubOrisEventDetails(freshOrisId, "Autumn Classic");
 
             // No synchronizeNow call here, unlike setUp() — the import itself must
             // establish the baseline and leave the pairing IN_SYNC,
@@ -187,7 +168,7 @@ class EventSynchronizationScenarioIntegrationTest {
             SyncRecord afterCancel = synchronizationPort.state(enrolled.getId());
             assertThat(afterCancel.getStatus()).isEqualTo(SyncStatus.RETIRED);
 
-            stubOrisEventDetails("Spring Sprint Renamed After Cancellation", null);
+            stubOrisEventDetails("Spring Sprint Renamed After Cancellation");
             Event reimported = orisEventImportPort.importEventFromOris(orisId);
 
             assertThat(reimported.getId()).isEqualTo(eventId);
@@ -202,7 +183,7 @@ class EventSynchronizationScenarioIntegrationTest {
         @DisplayName("a club's own change survives a repeated import — the event ends up awaiting a decision")
         void clubsOwnChangeSurvivesRepeatedImport() {
             editNameLocally("Manager's Correction");
-            stubOrisEventDetails("ORIS Renamed It Too", null);
+            stubOrisEventDetails("ORIS Renamed It Too");
 
             // Calling importEventFromOris a second time — not synchronizeNow — is the
             // exact path the "A club's own change survives a repeated import"
@@ -232,7 +213,7 @@ class EventSynchronizationScenarioIntegrationTest {
         @DisplayName("a manager's edit raises a conflict and the name survives, before any resolution")
         void conflictingEditSurvivesUntilResolved() {
             editNameLocally("Manager's Correction");
-            stubOrisEventDetails("ORIS Renamed It Too", null);
+            stubOrisEventDetails("ORIS Renamed It Too");
 
             SyncRecord afterConflict = synchronizationPort.synchronizeNow(enrolled.getId(), "test-user");
 
@@ -245,7 +226,7 @@ class EventSynchronizationScenarioIntegrationTest {
         @DisplayName("resolving inward restores the ORIS value")
         void resolvingInwardRestoresOrisValue() {
             editNameLocally("Manager's Correction");
-            stubOrisEventDetails("ORIS Renamed It Too", null);
+            stubOrisEventDetails("ORIS Renamed It Too");
 
             SyncRecord afterConflict = synchronizationPort.synchronizeNow(enrolled.getId(), "test-user");
             assertThat(afterConflict.getStatus()).isEqualTo(SyncStatus.CONFLICT);
@@ -262,7 +243,7 @@ class EventSynchronizationScenarioIntegrationTest {
         @DisplayName("accepting divergence keeps the local edit and re-raises on the next ORIS change")
         void acceptingDivergenceKeepsEditAndReAsksLater() {
             editNameLocally("Manager's Correction");
-            stubOrisEventDetails("ORIS Renamed It Too", null);
+            stubOrisEventDetails("ORIS Renamed It Too");
 
             SyncRecord afterConflict = synchronizationPort.synchronizeNow(enrolled.getId(), "test-user");
             assertThat(afterConflict.getStatus()).isEqualTo(SyncStatus.CONFLICT);
@@ -277,7 +258,7 @@ class EventSynchronizationScenarioIntegrationTest {
             // The accepted divergence is a standing baseline, not a one-time pass: an
             // unrelated further ORIS change must surface a conflict again rather than
             // silently overwriting the accepted local edit.
-            stubOrisEventDetails("ORIS Renamed It Yet Again", null);
+            stubOrisEventDetails("ORIS Renamed It Yet Again");
             SyncRecord afterNextChange = synchronizationPort.synchronizeNow(enrolled.getId(), "test-user");
 
             assertThat(afterNextChange.getStatus()).isEqualTo(SyncStatus.CONFLICT);
@@ -291,98 +272,6 @@ class EventSynchronizationScenarioIntegrationTest {
                     .name(name)
                     .build();
             eventManagementPort.updateEvent(eventId, corrected);
-        }
-    }
-
-    @Nested
-    @DisplayName("Field ownership: Klabis-owned data never causes a conflict")
-    class FieldOwnership {
-
-        @Test
-        @DisplayName("a category fee override raises no conflict on the next sync")
-        void feeOverrideRaisesNoConflict() {
-            stubOrisEventDetails("Spring Sprint", Map.of("M21", mockClass("M21", "M21")));
-            synchronizationPort.synchronizeNow(enrolled.getId(), "test-user");
-
-            Event event = eventManagementPort.getEvent(eventId, true);
-            EventCategory m21 = event.getCategories().stream()
-                    .filter(c -> "M21".equals(c.orisId()))
-                    .findFirst().orElseThrow();
-            EventCategoryUpdate withOverride = new EventCategoryUpdate(m21.id(), m21.name(), Money.ofCzk(new BigDecimal("500")));
-            Event.UpdateEvent corrected = EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
-                    .categoryChanges(List.of(withOverride))
-                    .build();
-            eventManagementPort.updateEvent(eventId, corrected);
-
-            // Same ORIS payload as the last pass compared against — the fee override is
-            // the only local change, and it must not be visible to the projection.
-            SyncRecord afterPass = synchronizationPort.synchronizeNow(enrolled.getId(), "test-user");
-
-            assertThat(afterPass.getStatus()).isEqualTo(SyncStatus.IN_SYNC);
-            Event stillOverridden = eventManagementPort.getEvent(eventId, true);
-            EventCategory stillM21 = stillOverridden.getCategories().stream()
-                    .filter(c -> "M21".equals(c.orisId()))
-                    .findFirst().orElseThrow();
-            assertThat(stillM21.feeOverride()).isEqualTo(Money.ofCzk(new BigDecimal("500")));
-        }
-
-        @Test
-        @DisplayName("a manually added category raises no conflict on the next sync")
-        void manuallyAddedCategoryRaisesNoConflict() {
-            Event event = eventManagementPort.getEvent(eventId, true);
-            Event.UpdateEvent withExtraCategory = EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
-                    .categoryChanges(List.of(new EventCategoryUpdate(null, "Doprovodný závod", null)))
-                    .build();
-            eventManagementPort.updateEvent(eventId, withExtraCategory);
-
-            SyncRecord afterPass = synchronizationPort.synchronizeNow(enrolled.getId(), "test-user");
-
-            assertThat(afterPass.getStatus()).isEqualTo(SyncStatus.IN_SYNC);
-            Event stillHasIt = eventManagementPort.getEvent(eventId, true);
-            assertThat(stillHasIt.getCategories())
-                    .extracting(EventCategory::name)
-                    .contains("Doprovodný závod");
-        }
-    }
-
-    @Nested
-    @DisplayName("Bulk sync")
-    class BulkSync {
-
-        @Test
-        @DisplayName("skips and reports a conflicted event without attempting it")
-        void skipsConflictedEvent() {
-            Event event = eventManagementPort.getEvent(eventId, true);
-            Event.UpdateEvent corrected = EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
-                    .name("Manager's Correction")
-                    .build();
-            eventManagementPort.updateEvent(eventId, corrected);
-            stubOrisEventDetails("ORIS Renamed It Too", null);
-            SyncRecord conflicted = synchronizationPort.synchronizeNow(enrolled.getId(), "test-user");
-            assertThat(conflicted.getStatus()).isEqualTo(SyncStatus.CONFLICT);
-
-            var result = orisBulkSyncPort.syncAllUpcoming();
-
-            assertThat(result.awaitingDecision())
-                    .extracting(entry -> entry.eventId().value())
-                    .contains(eventId.value());
-        }
-
-        @Test
-        @DisplayName("skips and reports a terminally failed event without attempting it")
-        void skipsTerminallyFailedEvent() {
-            // Force a terminal failure: the mapper throws on a malformed ORIS payload
-            // (a client/data-shaped error is TERMINAL per SyncFailurePolicy), which the
-            // engine records without the retry ladder ever getting a chance to recover.
-            when(orisApiClient.getEventDetails(orisId)).thenThrow(new IllegalStateException("malformed ORIS payload"));
-            SyncRecord failed = synchronizationPort.synchronizeNow(enrolled.getId(), "test-user");
-            assertThat(failed.getStatus()).isEqualTo(SyncStatus.FAILED);
-
-            var result = orisBulkSyncPort.syncAllUpcoming();
-
-            assertThat(result.stoppedByFailure())
-                    .extracting(entry -> entry.eventId().value())
-                    .contains(eventId.value());
         }
     }
 
@@ -441,7 +330,7 @@ class EventSynchronizationScenarioIntegrationTest {
         @Test
         @DisplayName("EventSynchronization.applyToLocal does not leave the paired SyncRecord dirty")
         void applyToLocalDoesNotLeaveRecordDirty() {
-            stubOrisEventDetails("Spring Sprint Renamed By ORIS", null);
+            stubOrisEventDetails("Spring Sprint Renamed By ORIS");
             var externalProjection = orisEventSyncAdapter.readExternal(String.valueOf(orisId));
 
             orisEventSyncAdapter.applyToLocal(eventId.value().toString(), externalProjection);
@@ -472,29 +361,19 @@ class EventSynchronizationScenarioIntegrationTest {
         }
     }
 
-    private void stubOrisEventDetails(String name, Map<String, EventClass> classes) {
-        stubOrisEventDetails(orisId, name, classes);
+    private void stubOrisEventDetails(String name) {
+        stubOrisEventDetails(orisId, name);
     }
 
-    private void stubOrisEventDetails(int forOrisId, String name, Map<String, EventClass> classes) {
-        EventDetailsBuilder builder = EventDetailsBuilder.builder()
+    private void stubOrisEventDetails(int forOrisId, String name) {
+        EventDetails details = EventDetailsBuilder.builder()
                 .name(name)
                 .date(LocalDate.of(2026, 5, 1))
                 .place("Brno Park")
-                .org1(new Organizer(205, "OOB", "Orel Brno"));
-        if (classes != null) {
-            builder = builder.classes(classes);
-        }
-        EventDetails details = builder.build();
+                .org1(new Organizer(205, "OOB", "Orel Brno"))
+                .build();
 
         when(orisApiClient.getEventDetails(forOrisId)).thenReturn(
                 new OrisApiClient.OrisResponse<>(details, "JSON", "OK", null, "getEvent"));
-    }
-
-    private EventClass mockClass(String orisClassId, String name) {
-        EventClass cls = Mockito.mock(EventClass.class);
-        Mockito.lenient().when(cls.id()).thenReturn(orisClassId);
-        Mockito.when(cls.name()).thenReturn(name);
-        return cls;
     }
 }

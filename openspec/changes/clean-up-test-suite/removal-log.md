@@ -130,3 +130,48 @@ Not counted: Playwright E2E scenarios and the tests of `tools/openapi-bundle`.
 | EventTest#shouldAccumulateMultipleDomainEvents | B01-C12 | EventTest#shouldRegisterEventPublishedEventWhenPublished |
 | EventTest#shouldRegisterSanctionedMember | B01-C13 | EventTest#shouldCreateRegistrationFromOrisValues |
 | EventFilterTest#nullMeansAllStatuses | B01-C14 | EventFilterTest#noneAllowsAllStatuses |
+| EventSynchronizationScenarioIntegrationTest#skipsConflictedEvent | B02-P1 | OrisBulkSyncServiceTest#shouldSeparateConflictRecords; SyncRecordJdbcRepositoryTest#findNonRetiredReturnsConflictedAndFailed (added) |
+| EventSynchronizationScenarioIntegrationTest#skipsTerminallyFailedEvent | B02-P1 | OrisBulkSyncServiceTest#shouldSeparateFailedRecords; SyncRecordJdbcRepositoryTest#findNonRetiredReturnsConflictedAndFailed (added) |
+| EventSynchronizationIntegrationTest#localEditToOrisOwnedFieldRaisesConflict | B02-P2 | EventSynchronizationScenarioIntegrationTest#conflictingEditSurvivesUntilResolved |
+| EventSynchronizationScenarioIntegrationTest#feeOverrideRaisesNoConflict | B02-P3 | EventSynchronizationProjectionTest#categoryFeeOverrideDoesNotAffectProjection (added); EventTest#renamesCategoryMatchedByOrisIdAndKeepsRegistrations (fee override assertion added) |
+| EventSynchronizationScenarioIntegrationTest#manuallyAddedCategoryRaisesNoConflict | B02-P3 | EventSynchronizationProjectionTest#fromEvent_omitsManuallyAddedCategories; EventTest#keepsManuallyAddedCategoryWithNullOrisId |
+| EventSynchronizationIntegrationTest#changedSiPolicySurvivesSynchronisation | B02-P3 | EventSynchronizationProjectionTest#siPolicyDoesNotAffectProjection (added); EventTest#syncFromOrisKeepsPolicy; EventSynchronizationIntegrationTest#inwardWriteOnExternalChange |
+| EventSynchronizationScenarioIntegrationTest#importEnrolsEventForSynchronisation | B02-P4 | OrisEventImportServiceTest#shouldDelegateToPullAndEnroll; EventSynchronizationScenarioIntegrationTest#importedEventIsInStepWithoutScheduledRun |
+| EventRegistrationServiceTest#shouldRejectDuplicateRegistration | B02-P5 | EventTest#shouldPreventDuplicateRegistrationForSameMember |
+| EventRegistrationServiceTest#shouldRejectRegistrationForNonActiveEvent | B02-P5 | EventTest#shouldFailToRegisterMemberWhenEventIsNotActive (DRAFT row) |
+| EventRegistrationServiceTest#shouldRejectRegistrationWhenDeadlinePassed | B02-P5 | EventTest#refusesChange (REGULAR, REGISTER, AFTER_DEADLINE) |
+| EventRegistrationServiceTest#shouldAllowRegistrationWhenDeadlineInFuture | B02-P5 | EventTest#regularAcceptsBeforeDeadline (REGISTER) |
+| EventRegistrationServiceTest#shouldRegisterMemberWithValidCategory | B02-P5 | EventTest#shouldRegisterMemberWithCategoryWhenEventHasCategories |
+| EventRegistrationServiceTest#shouldThrowWhenCategoryRequiredButNotProvided | B02-P5 | EventTest#shouldThrowWhenCategoryMissingForEventWithCategories |
+| EventRegistrationServiceTest#shouldRejectUnregistrationOnEventDate | B02-P5 | EventTest#shouldFailToUnregisterMemberOnEventDate |
+| EventRegistrationServiceTest#shouldRejectUnregistrationAfterEventDate | B02-P5 | EventTest#shouldFailToUnregisterMemberAfterEventDate |
+| EventRegistrationServiceTest#shouldRejectUnregistrationWhenDeadlinePassed | B02-P5 | EventTest#refusesChange (REGULAR, UNREGISTER, AFTER_DEADLINE) |
+| EventRegistrationServiceTest#shouldAllowUnregistrationBeforeDeadline | B02-P5 | EventTest#regularAcceptsBeforeDeadline (UNREGISTER row, added) |
+| EventRegistrationServiceTest#shouldPropagateRegistrationNotFoundExceptionWhenMemberNotRegistered | B02-P5 | EventTest#shouldThrowWhenMemberNotRegistered (editRegistration) |
+| EventManagementServiceTest#shouldRejectUpdateForFinishedEvent | B02-P6 | EventTest#shouldFailToUpdateEventInFinishedStatus |
+| EventManagementServiceTest#shouldRejectUpdateForCancelledEvent | B02-P6 | EventTest#shouldFailToUpdateEventInCancelledStatus |
+| EventManagementServiceTest#shouldUpdateEventInActiveStatus | B02-P6 | EventTest#shouldUpdateEventInActiveStatus |
+| EventManagementServiceTest#shouldCancelActiveEvent | B02-P6 | EventTest#shouldCancelEventFromActive |
+| EventManagementServiceTest#shouldDeduplicateDuplicateCoordinator | B02-P6 | none: JDK Set type of the command component |
+| EventManagementServiceTest#shouldCreateEventWithoutOptionalFields | B02-P7 | EventManagementServiceTest#shouldSkipValidationWhenNoCoordinatorsOnCreate |
+| EventManagementServiceTest#shouldExcludeCancelledEventsForViewerWithoutMemberProfile | B02-P7 | EventManagementServiceTest#shouldExcludeDraftAndCancelledEventsForNonManagerWithoutMemberProfile |
+| EventSynchronizationTest#preservesExistingEventTypeWhenNoDisciplineMatch | B02-P8 | EventSynchronizationTest#preservesExistingEventTypeWhenDisciplineIsNull |
+| EventSynchronizationTest#fillsEventTypeIdOnSyncWhenEmpty | B02-P8 | EventSynchronizationTest#carriesResolvedEventTypeWithoutSecondOrisRead |
+| EventSynchronizationTest#mapsEventIntoProjection | B02-P8 | EventSynchronizationProjectionTest#fromEvent_mapsOrisOwnedFields (now also checks the event id passed to the port) |
+| OrisEventImportServiceTest#shouldReturnExistingEventOnRepeatedImport | B02-P9 | OrisEventImportServiceTest#shouldDelegateToPullAndEnroll |
+| DisciplineDiscoveryTriggerTest#shouldDelegateToPort | B02-C1 | none: one-line delegation |
+| OrisEventRegistrationDiscoveryTriggerTest#shouldDelegateToPort | B02-C1 | none: one-line delegation |
+| EventCompletionSchedulerTest#shouldDelegateToPort | B02-C1 | none: one-line delegation |
+| EventCompletionSchedulerTest#shouldRunOnTimeAdvanced | B02-C1 | none: one-line delegation |
+| CategoryPresetManagementServiceTest#shouldReturnAllPresets | B02-C2 | none: one-line delegation |
+| DisciplineManagementServiceTest#shouldReturnRequestedPage | B02-C2 | none: one-line delegation |
+| MemberRegistrationSanctionServiceTest#shouldDelegateToBlockRepository | B02-C2 | none: one-line delegation |
+| MemberRegistrationSanctionServiceTest#shouldReturnFalseWhenNotBlocked | B02-C2 | none: one-line delegation |
+| ImportedOrisEventsServiceTest#shouldStillExcludeCandidateWithRetiredSyncRecord | B02-C3 | SyncRecordJdbcRepositoryTest#findByExternalReferencesIncludesRetired (added) |
+| EventActingCapacityTest#actingForEveryoneImpliesActingForEveryMember | B02-C7 | EventActingCapacityTest#actsForEveryoneAtTheEvent, #actsForMemberAtTheEvent |
+
+## Findings not carried out
+
+| Test | Finding id | Reason |
+|---|---|---|
+| EventManagementServiceTest#hidesDraft | B02-P7 | the named replacement calls `getEvent`; this is the only test that `getEventDetail` hides a draft from a viewer who may not see drafts |

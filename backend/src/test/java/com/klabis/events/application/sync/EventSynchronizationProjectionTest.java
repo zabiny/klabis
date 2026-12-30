@@ -2,6 +2,8 @@ package com.klabis.events.application.sync;
 
 import com.klabis.common.domain.Money;
 import com.klabis.events.EventCategory;
+import com.klabis.events.EventCategoryUpdate;
+import com.klabis.events.EventId;
 import com.klabis.events.EventTypeId;
 import com.klabis.events.WebsiteUrl;
 import com.klabis.events.application.EventManagementPort;
@@ -17,8 +19,6 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -27,9 +27,10 @@ class EventSynchronizationProjectionTest {
 
     private static OrisEventProjection fromEvent(Event event) {
         EventManagementPort eventManagementPort = mock(EventManagementPort.class);
-        when(eventManagementPort.getEvent(any(), eq(true))).thenReturn(event);
+        EventId eventId = EventId.generate();
+        when(eventManagementPort.getEvent(eventId, true)).thenReturn(event);
         return (OrisEventProjection) new EventSynchronization(eventManagementPort, null, null, null, null)
-                .readLocal(UUID.randomUUID().toString());
+                .readLocal(eventId.value().toString());
     }
 
     @Test
@@ -44,6 +45,43 @@ class EventSynchronizationProjectionTest {
         event.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
                 .memberInfo("Sraz v 8:00").build());
 
+        assertThat(fromEvent(event)).isEqualTo(before);
+    }
+
+    @Test
+    @DisplayName("a category fee override, which is Klabis-owned, does not affect the projection")
+    void categoryFeeOverrideDoesNotAffectProjection() {
+        Event event = Event.createFromOris(EventCreateEventFromOrisBuilder.builder()
+                .name("Spring Sprint")
+                .eventDate(LocalDate.of(2026, 5, 1))
+                .organizer("OOB")
+                .categories(List.of(EventCategory.createFromOris("101", "M21")))
+                .build());
+        OrisEventProjection before = fromEvent(event);
+        EventCategory m21 = event.getCategories().getFirst();
+
+        event.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
+                .categoryChanges(List.of(new EventCategoryUpdate(m21.id(), m21.name(), Money.ofCzk(new BigDecimal("500")))))
+                .build());
+
+        assertThat(event.getCategories().getFirst().feeOverride()).isEqualTo(Money.ofCzk(new BigDecimal("500")));
+        assertThat(fromEvent(event)).isEqualTo(before);
+    }
+
+    @Test
+    @DisplayName("the SI policy, which is Klabis-owned, does not affect the projection")
+    void siPolicyDoesNotAffectProjection() {
+        Event event = Event.createFromOris(EventCreateEventFromOrisBuilder.builder()
+                .name("Spring Sprint")
+                .eventDate(LocalDate.of(2026, 5, 1))
+                .organizer("OOB")
+                .build());
+        OrisEventProjection before = fromEvent(event);
+
+        event.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
+                .siPolicy(SiPolicy.of(SiUsage.OPTIONAL, false)).build());
+
+        assertThat(event.getSiPolicy()).isEqualTo(SiPolicy.of(SiUsage.OPTIONAL, false));
         assertThat(fromEvent(event)).isEqualTo(before);
     }
 

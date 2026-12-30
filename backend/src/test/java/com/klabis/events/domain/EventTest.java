@@ -2715,9 +2715,10 @@ class EventTest {
     class SyncFromOrisCategoryMerge {
 
         @Test
-        @DisplayName("renames a category matched by orisId and keeps its id and registrations")
+        @DisplayName("renames a category matched by orisId and keeps its id, fee override and registrations")
         void renamesCategoryMatchedByOrisIdAndKeepsRegistrations() {
-            EventCategory m21 = new EventCategory(EventCategoryId.generate(), "42", "M21", null);
+            EventCategory m21 = new EventCategory(EventCategoryId.generate(), "42", "M21",
+                    Money.ofCzk(new BigDecimal("500")));
             // registerMember() below refuses to register on or after the event date, so this date
             // has to stay in the future as the suite ages — DEFAULT_DATE is relative for the same
             // reason.
@@ -2746,6 +2747,7 @@ class EventTest {
             EventCategory updated = event.getCategories().get(0);
             assertThat(updated.id()).isEqualTo(m21.id());
             assertThat(updated.name()).isEqualTo("M21 Elite");
+            assertThat(updated.feeOverride()).isEqualTo(Money.ofCzk(new BigDecimal("500")));
             assertThat(event.getRegistrations()).extracting(EventRegistration::categoryId)
                     .containsExactly(m21.id());
         }
@@ -3393,15 +3395,15 @@ class EventTest {
                     .hasMessageContaining(reason);
         }
 
-        @Test
-        @DisplayName("REGULAR still accepts changes before the deadline")
-        void regularAcceptsBeforeDeadline() {
+        @ParameterizedTest(name = "REGULAR still accepts {0} before the deadline")
+        @EnumSource(Action.class)
+        void regularAcceptsBeforeDeadline(Action action) {
             Event event = eventWithRegisteredMember(LocalDate.now().plusDays(10),
                     RegistrationDeadlines.single(LocalDate.now().plusDays(1)), EventStatus.ACTIVE);
 
-            event.registerMember(newcomer, register(), AllowedRegistrationWindow.REGULAR);
+            perform(action, event, AllowedRegistrationWindow.REGULAR);
 
-            assertThat(event.findRegistration(newcomer)).isPresent();
+            assertApplied(action, event);
         }
     }
 

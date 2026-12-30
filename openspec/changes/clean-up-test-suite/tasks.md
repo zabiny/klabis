@@ -29,24 +29,24 @@ Details: `findings/B01-events-domain.md`
 
 Details: `findings/B02-events-application-sync-schedulers.md`
 
-- [ ] 3.1 **B02-P1** `EventSynchronizationScenarioIntegrationTest.java`: write the repository case first, then remove (duplicate of OrisBulkSyncServiceTest#shouldSeparateConflictRecords / #shouldSeparateFailedRecords)
-- [ ] 3.2 **B02-P2** `EventSynchronizationScenarioIntegrationTest.java`, `EventSynchronizationIntegrationTest.java`: remove IT#localEditToOrisOwnedFieldRaisesConflict (duplicate of ScenarioIntegrationTest#conflictingEditSurvivesUntilResolved, same level)
-- [ ] 3.3 **B02-P3** `EventSynchronizationScenarioIntegrationTest.java`, `EventSynchronizationIntegrationTest.java`: move: write the fee override and SI policy projection cases, then remove the three integration tests (manual-category one is already duplicated by the projection test; add a syncFromOris category-merge check reference from EventTest SyncFromOrisCategoryMerge)
-- [ ] 3.4 **B02-P4** `EventSynchronizationScenarioIntegrationTest.java`: remove (duplicate of OrisEventImportServiceTest#shouldDelegateToPullAndEnroll for the reference and importedEventIsInStepWithoutScheduledRun for the record)
-- [ ] 3.5 **B02-P5** `EventRegistrationServiceTest.java`: remove (duplicates of the listed EventTest methods); the service keeps one happy path per operation (shouldRegisterMemberWithValidSiCard, shouldUnregisterMemberBeforeEventDate, shouldLoadEventDelegateAndSave), the not-found, blocked-member, reason-order and …
-- [ ] 3.6 **B02-P6** `EventManagementServiceTest.java`: remove (duplicates of the listed EventTest methods); #shouldDeduplicateDuplicateCoordinator goes without replacement (JDK Set semantics; B01-C5 removes the EventTest case too)
-- [ ] 3.7 **B02-P7** `EventManagementServiceTest.java`: remove (duplicate of #shouldThrowEventNotFoundForDraftEventWhenCannotManage L549; of #shouldSkipValidationWhenNoCoordinatorsOnCreate L1123; of #shouldExcludeDraftAndCancelledEventsForNonManagerWithoutMemberProfile L769)
-- [ ] 3.8 **B02-P8** `EventSynchronizationTest.java`: remove (duplicates of the listed tests)
-- [ ] 3.9 **B02-P9** `OrisEventImportServiceTest.java`: remove (duplicate of #shouldDelegateToPullAndEnroll; real re-import behaviour is in ScenarioIntegrationTest#reimportingCancelledEvent...)
-- [ ] 3.10 **B02-C1** `DisciplineDiscoveryTriggerTest.java`, `OrisEventRegistrationDiscoveryTriggerTest.java`, `EventCompletionSchedulerTest.java`: remove (no replacement: one-line delegation)
-- [ ] 3.11 **B02-C2** `CategoryPresetManagementServiceTest.java`, `DisciplineManagementServiceTest.java`, `MemberRegistrationSanctionServiceTest.java`: remove (no replacement: one-line delegation)
-- [ ] 3.12 **B02-C3** `ImportedOrisEventsServiceTest.java`: rewrite as a repository test, then remove this one
-- [ ] 3.13 **B02-C4** `EventTypeManagementServiceTest.java`: rewrite (capture the saved EventType and assert disciplineIds / name)
-- [ ] 3.14 **B02-C5** `EventManagementServiceTest.java`, `CategoryPresetManagementServiceTest.java`: rewrite (capture the saved argument and assert it, also for multiple coordinators)
-- [ ] 3.15 **B02-C6** `RegistrationManagementQueryTest.java`: rewrite with real RegistrationEligibility (fake/mock MemberRegistrationSanctionPort) and real UnregisterReasonPolicy over the mocked LegalGuardians
-- [ ] 3.16 **B02-C7** `EventActingCapacityTest.java`: remove (duplicate: the EVERYONE rows already assert actsFor = {SELF, CHILD, STRANGER})
-- [ ] 3.17 **B02-C8** `EventManagementServiceTest.java`: rewrite (capture the filter; ensure a repository case for an empty eventIds set exists)
-- [ ] 3.18 Run the affected module tests, check that `removal-log.md` lists every removed method of this section, and commit
+- [x] 3.1 **B02-P1** `EventSynchronizationScenarioIntegrationTest.java`: write the repository case first, then remove (duplicate of OrisBulkSyncServiceTest#shouldSeparateConflictRecords / #shouldSeparateFailedRecords)
+- [x] 3.2 **B02-P2** `EventSynchronizationScenarioIntegrationTest.java`, `EventSynchronizationIntegrationTest.java`: remove IT#localEditToOrisOwnedFieldRaisesConflict (duplicate of ScenarioIntegrationTest#conflictingEditSurvivesUntilResolved, same level)
+- [x] 3.3 **B02-P3** `EventSynchronizationScenarioIntegrationTest.java`, `EventSynchronizationIntegrationTest.java`: move: write the fee override and SI policy projection cases and assert that `syncFromOris` keeps the fee override (EventTest SyncFromOrisCategoryMerge), then remove the three integration tests (the manual-category one is already duplicated by the projection test and EventTest)
+- [x] 3.4 **B02-P4** `EventSynchronizationScenarioIntegrationTest.java`: remove (duplicate of OrisEventImportServiceTest#shouldDelegateToPullAndEnroll for the reference and importedEventIsInStepWithoutScheduledRun for the record)
+- [x] 3.5 **B02-P5** `EventRegistrationServiceTest.java`: remove (duplicates of the listed EventTest methods); the service keeps one happy path per operation (shouldRegisterMemberWithValidSiCard, shouldUnregisterMemberBeforeEventDate, shouldLoadEventDelegateAndSave), the not-found, blocked-member, reason-order and …
+- [x] 3.6 **B02-P6** `EventManagementServiceTest.java`: remove (duplicates of the listed EventTest methods); #shouldDeduplicateDuplicateCoordinator goes without replacement (JDK Set semantics; B01-C5 removes the EventTest case too)
+- [x] 3.7 **B02-P7** `EventManagementServiceTest.java`: remove (duplicate of #shouldSkipValidationWhenNoCoordinatorsOnCreate and #shouldExcludeDraftAndCancelledEventsForNonManagerWithoutMemberProfile); keep #hidesDraft, the only check that `getEventDetail` hides a draft
+- [x] 3.8 **B02-P8** `EventSynchronizationTest.java`: remove (duplicates of the listed tests)
+- [x] 3.9 **B02-P9** `OrisEventImportServiceTest.java`: remove (duplicate of #shouldDelegateToPullAndEnroll; real re-import behaviour is in ScenarioIntegrationTest#reimportingCancelledEvent...)
+- [x] 3.10 **B02-C1** `DisciplineDiscoveryTriggerTest.java`, `OrisEventRegistrationDiscoveryTriggerTest.java`, `EventCompletionSchedulerTest.java`: remove (no replacement: one-line delegation)
+- [x] 3.11 **B02-C2** `CategoryPresetManagementServiceTest.java`, `DisciplineManagementServiceTest.java`, `MemberRegistrationSanctionServiceTest.java`: remove (no replacement: one-line delegation)
+- [x] 3.12 **B02-C3** `ImportedOrisEventsServiceTest.java`: rewrite as a repository test, then remove this one
+- [x] 3.13 **B02-C4** `EventTypeManagementServiceTest.java`: rewrite (capture the saved EventType and assert disciplineIds / name)
+- [x] 3.14 **B02-C5** `EventManagementServiceTest.java`, `CategoryPresetManagementServiceTest.java`: rewrite (capture the saved argument and assert it, also for multiple coordinators)
+- [x] 3.15 **B02-C6** `RegistrationManagementQueryTest.java`: rewrite with real RegistrationEligibility (fake/mock MemberRegistrationSanctionPort) and real UnregisterReasonPolicy over the mocked LegalGuardians
+- [x] 3.16 **B02-C7** `EventActingCapacityTest.java`: remove (duplicate: the EVERYONE rows already assert actsFor = {SELF, CHILD, STRANGER})
+- [x] 3.17 **B02-C8** `EventManagementServiceTest.java`: rewrite (capture the filter; ensure a repository case for an empty eventIds set exists)
+- [x] 3.18 Run the affected module tests, check that `removal-log.md` lists every removed method of this section, and commit
 
 ## 4. Events: event REST API
 

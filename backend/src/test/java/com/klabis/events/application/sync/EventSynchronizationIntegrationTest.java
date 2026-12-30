@@ -18,9 +18,6 @@ import com.klabis.events.EventId;
 import com.klabis.events.application.EventManagementPort;
 import com.klabis.events.application.OrisEventImportPort;
 import com.klabis.events.domain.Event;
-import com.klabis.events.domain.EventUpdateEventBuilder;
-import com.klabis.events.domain.SiPolicy;
-import com.klabis.events.domain.SiUsage;
 import com.klabis.sync.application.SynchronizationPort;
 import com.klabis.sync.domain.SyncRecord;
 import com.klabis.sync.domain.SyncStatus;
@@ -109,48 +106,6 @@ class EventSynchronizationIntegrationTest {
         assertThat(afterPass.getStatus()).isEqualTo(SyncStatus.IN_SYNC);
         Event updated = eventManagementPort.getEvent(eventId, true);
         assertThat(updated.getName()).isEqualTo("Spring Sprint Renamed");
-    }
-
-    @Test
-    @DisplayName("a locally changed SI policy survives synchronisation and raises no conflict")
-    void changedSiPolicySurvivesSynchronisation() {
-        synchronizationPort.synchronizeNow(enrolled.getId(), "test-user");
-        assertThat(eventManagementPort.getEvent(eventId, true).getSiPolicy()).isEqualTo(SiPolicy.defaultPolicy());
-
-        Event event = eventManagementPort.getEvent(eventId, true);
-        eventManagementPort.updateEvent(eventId, EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
-                .siPolicy(SiPolicy.of(SiUsage.OPTIONAL, false))
-                .build());
-
-        stubOrisEventDetails("Spring Sprint Renamed");
-        SyncRecord afterPass = synchronizationPort.synchronizeNow(enrolled.getId(), "test-user");
-
-        assertThat(afterPass.getStatus()).isEqualTo(SyncStatus.IN_SYNC);
-        Event synced = eventManagementPort.getEvent(eventId, true);
-        assertThat(synced.getName()).isEqualTo("Spring Sprint Renamed");
-        assertThat(synced.getSiPolicy()).isEqualTo(SiPolicy.of(SiUsage.OPTIONAL, false));
-    }
-
-    @Test
-    @DisplayName("a local edit to an ORIS-owned field raises a conflict instead of being overwritten")
-    void localEditToOrisOwnedFieldRaisesConflict() {
-        synchronizationPort.synchronizeNow(enrolled.getId(), "test-user");
-
-        // Simulate a manager's local edit to an ORIS-owned field (the name) by
-        // re-syncing with a different local value applied directly, bypassing ORIS —
-        // equivalent to a manual correction that the next pass must not discard.
-        Event event = eventManagementPort.getEvent(eventId, true);
-        Event.UpdateEvent corrected = EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
-                .name("Manager's Correction")
-                .build();
-        eventManagementPort.updateEvent(eventId, corrected);
-
-        stubOrisEventDetails("ORIS Renamed It Too");
-        SyncRecord afterPass = synchronizationPort.synchronizeNow(enrolled.getId(), "test-user");
-
-        assertThat(afterPass.getStatus()).isEqualTo(SyncStatus.CONFLICT);
-        Event stillLocal = eventManagementPort.getEvent(eventId, true);
-        assertThat(stillLocal.getName()).isEqualTo("Manager's Correction");
     }
 
     @Test

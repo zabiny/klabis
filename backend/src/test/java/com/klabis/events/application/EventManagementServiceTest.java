@@ -7,7 +7,6 @@ import com.klabis.common.authorization.AuthorizationEvaluator;
 import com.klabis.common.authorization.TargetRef;
 import com.klabis.common.authorization.TargetType;
 import com.klabis.common.authorization.TestSnapshots;
-import com.klabis.common.exceptions.BusinessRuleViolationException;
 import com.klabis.common.tagging.TagId;
 import com.klabis.common.tagging.TaggableRef;
 import com.klabis.common.tagging.TaggableType;
@@ -32,7 +31,6 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -204,37 +202,21 @@ class EventManagementServiceTest {
                     .build();
 
             when(members.findByIds(any(Collection.class))).thenReturn(Map.of(coordinatorId, aCoordinatorDto(coordinatorId)));
-            Event event = Event.create(command);
-            when(eventRepository.save(any(Event.class))).thenReturn(event);
+            when(eventRepository.save(any(Event.class))).thenAnswer(inv -> inv.getArgument(0));
 
             // When
             Event result = service.createEvent(command);
 
             // Then
-            assertThat(result).isEqualTo(event);
-            verify(eventRepository).save(any(Event.class));
-        }
-
-        @Test
-        @DisplayName("should create event without optional fields")
-        void shouldCreateEventWithoutOptionalFields() {
-            // Given
-            Event.CreateEvent command = EventCreateEventBuilder.builder()
-                    .name("Autumn Race 2026")
-                    .eventDate(LocalDate.of(2026, 10, 12))
-                    .location("City Park")
-                    .organizer("PRG")
-                    .build();
-
-            Event event = Event.create(command);
-            when(eventRepository.save(any(Event.class))).thenReturn(event);
-
-            // When
-            Event result = service.createEvent(command);
-
-            // Then
-            assertThat(result).isEqualTo(event);
-            verify(eventRepository).save(any(Event.class));
+            Event saved = savedEvent();
+            assertThat(result).isSameAs(saved);
+            assertThat(saved.getName()).isEqualTo("Spring Cup 2026");
+            assertThat(saved.getEventDate()).isEqualTo(LocalDate.of(2026, 3, 15));
+            assertThat(saved.getLocation()).isEqualTo("Forest Park");
+            assertThat(saved.getOrganizer()).isEqualTo("OOB");
+            assertThat(saved.getWebsiteUrl().value()).isEqualTo("https://example.com/spring-cup");
+            assertThat(saved.getCoordinators()).containsExactly(coordinatorId);
+            assertThat(saved.getStatus()).isEqualTo(EventStatus.DRAFT);
         }
 
         @Test
@@ -257,43 +239,13 @@ class EventManagementServiceTest {
                     coordinator1, aCoordinatorDto(coordinator1),
                     coordinator2, aCoordinatorDto(coordinator2)
             ));
-            Event event = Event.create(command);
-            when(eventRepository.save(any(Event.class))).thenReturn(event);
+            when(eventRepository.save(any(Event.class))).thenAnswer(inv -> inv.getArgument(0));
 
             // When
-            Event result = service.createEvent(command);
+            service.createEvent(command);
 
             // Then
-            assertThat(result.getCoordinators()).containsExactlyInAnyOrder(coordinator1, coordinator2);
-        }
-
-        @Test
-        @DisplayName("should deduplicate coordinator — same MemberId appears only once on created event")
-        void shouldDeduplicateDuplicateCoordinator() {
-            // Given
-            MemberId coordinator = new MemberId(UUID.randomUUID());
-            // LinkedHashSet deduplicates at command construction time
-            LinkedHashSet<MemberId> coordinators = new LinkedHashSet<>(List.of(coordinator, coordinator));
-
-            Event.CreateEvent command = EventCreateEventBuilder.builder()
-                    .name("Dedup Race 2026")
-                    .eventDate(LocalDate.of(2026, 5, 10))
-                    .location("Town Square")
-                    .organizer("PRG")
-                    .coordinators(coordinators)
-                    .build();
-
-            when(members.findByIds(any(Collection.class))).thenReturn(Map.of(coordinator, aCoordinatorDto(coordinator)));
-            Event event = Event.create(command);
-            when(eventRepository.save(any(Event.class))).thenReturn(event);
-
-            // When
-            Event result = service.createEvent(command);
-
-            // Then
-            assertThat(result.getCoordinators())
-                    .containsExactly(coordinator)
-                    .hasSize(1);
+            assertThat(savedEvent().getCoordinators()).containsExactlyInAnyOrder(coordinator1, coordinator2);
         }
     }
 
@@ -316,82 +268,17 @@ class EventManagementServiceTest {
                     .websiteUrl("https://updated.com").build();
 
             when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
-            when(eventRepository.save(any(Event.class))).thenReturn(event);
 
             // When
             service.updateEvent(eventId, command);
 
             // Then
-            verify(eventRepository).save(any(Event.class));
-        }
-
-        @Test
-        @DisplayName("should update event in ACTIVE status")
-        void shouldUpdateEventInActiveStatus() {
-            // Given
-            EventId eventId = EventId.generate();
-            Event event = Event.create(EventCreateEventBuilder.builder()
-                    .name("Test Event").eventDate(LocalDate.of(2026, 6, 1))
-                    .location("Location").organizer("OOB").build());
-            event.publish();
-
-            Event.UpdateEvent command = EventUpdateEventBuilder.builder()
-                    .name("Updated Event").eventDate(LocalDate.of(2026, 6, 15))
-                    .location("New Location").organizer("PRG").build();
-
-            when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
-            when(eventRepository.save(any(Event.class))).thenReturn(event);
-
-            // When
-            service.updateEvent(eventId, command);
-
-            // Then
-            verify(eventRepository).save(any(Event.class));
-        }
-
-        @Test
-        @DisplayName("should reject update for FINISHED event")
-        void shouldRejectUpdateForFinishedEvent() {
-            // Given
-            EventId eventId = EventId.generate();
-            Event event = Event.create(EventCreateEventBuilder.builder()
-                    .name("Test Event").eventDate(LocalDate.of(2026, 6, 1))
-                    .location("Location").organizer("OOB").build());
-            event.publish();
-            event.finish();
-
-            Event.UpdateEvent command = EventUpdateEventBuilder.builder()
-                    .name("Updated Event").eventDate(LocalDate.of(2026, 6, 15))
-                    .location("New Location").organizer("PRG").build();
-
-            when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
-
-            // When & Then
-            assertThatThrownBy(() -> service.updateEvent(eventId, command))
-                    .isInstanceOf(BusinessRuleViolationException.class)
-                    .hasMessageContaining("FINISHED");
-        }
-
-        @Test
-        @DisplayName("should reject update for CANCELLED event")
-        void shouldRejectUpdateForCancelledEvent() {
-            // Given
-            EventId eventId = EventId.generate();
-            Event event = Event.create(EventCreateEventBuilder.builder()
-                    .name("Test Event").eventDate(LocalDate.of(2026, 6, 1))
-                    .location("Location").organizer("OOB").build());
-            event.cancel();
-
-            Event.UpdateEvent command = EventUpdateEventBuilder.builder()
-                    .name("Updated Event").eventDate(LocalDate.of(2026, 6, 15))
-                    .location("New Location").organizer("PRG").build();
-
-            when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
-
-            // When & Then
-            assertThatThrownBy(() -> service.updateEvent(eventId, command))
-                    .isInstanceOf(BusinessRuleViolationException.class)
-                    .hasMessageContaining("CANCELLED");
+            Event saved = savedEvent();
+            assertThat(saved.getName()).isEqualTo("Updated Name");
+            assertThat(saved.getEventDate()).isEqualTo(LocalDate.of(2026, 5, 15));
+            assertThat(saved.getLocation()).isEqualTo("Updated Location");
+            assertThat(saved.getOrganizer()).isEqualTo("PRG");
+            assertThat(saved.getWebsiteUrl().value()).isEqualTo("https://updated.com");
         }
 
         @Test
@@ -459,26 +346,6 @@ class EventManagementServiceTest {
             Event event = Event.create(EventCreateEventBuilder.builder()
                     .name("Test Event").eventDate(LocalDate.of(2026, 6, 1))
                     .location("Location").organizer("OOB").build());
-
-            when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
-            when(eventRepository.save(any(Event.class))).thenReturn(event);
-
-            // When
-            service.cancelEvent(eventId, Event.CancelEvent.withoutReason());
-
-            // Then
-            verify(eventRepository).save(any(Event.class));
-        }
-
-        @Test
-        @DisplayName("should cancel event in ACTIVE status")
-        void shouldCancelActiveEvent() {
-            // Given
-            EventId eventId = EventId.generate();
-            Event event = Event.create(EventCreateEventBuilder.builder()
-                    .name("Test Event").eventDate(LocalDate.of(2026, 6, 1))
-                    .location("Location").organizer("OOB").build());
-            event.publish();
 
             when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
             when(eventRepository.save(any(Event.class))).thenReturn(event);
@@ -704,22 +571,20 @@ class EventManagementServiceTest {
         }
 
         @Test
-        @DisplayName("unknown tag gives an empty page")
-        void shouldReturnEmptyPageForUnknownTag() {
+        @DisplayName("unknown tag restricts the filter to no events")
+        void shouldRestrictToNoEventsForUnknownTag() {
             TagId unknown = new TagId(UUID.randomUUID());
             Pageable pageable = PageRequest.of(0, 10);
             when(taggingPort.objectsTaggedWithAny(Set.of(unknown), TaggableType.EVENT)).thenReturn(Set.of());
-            when(eventRepository.findAll(any(EventFilter.class), eq(pageable)))
-                    .thenAnswer(invocation -> ((EventFilter) invocation.getArgument(0)).eventIds().isEmpty()
-                            ? Page.empty(pageable)
-                            : new PageImpl<>(List.of(Event.create(EventCreateEventBuilder.builder()
-                            .name("E").eventDate(LocalDate.of(2026, 6, 1)).location("L").organizer("OOB").build()))));
+            when(eventRepository.findAll(any(EventFilter.class), eq(pageable))).thenReturn(Page.empty(pageable));
 
             callerIsManager();
 
-            Page<Event> result = service.listEvents(EventFilter.all().withTag(unknown), false, false, pageable, null);
+            service.listEvents(EventFilter.all().withTag(unknown), false, false, pageable, null);
 
-            assertThat(result).isEmpty();
+            ArgumentCaptor<EventFilter> captor = ArgumentCaptor.forClass(EventFilter.class);
+            verify(eventRepository).findAll(captor.capture(), eq(pageable));
+            assertThat(captor.getValue().eventIds()).isNotNull().isEmpty();
         }
 
         @Test
@@ -868,23 +733,6 @@ class EventManagementServiceTest {
             verify(eventRepository).findAll(expectedFilter, pageable);
             assertThat(result.getContent()).hasSize(1);
             assertThat(result.getContent().get(0).getStatus()).isEqualTo(EventStatus.CANCELLED);
-        }
-
-        @Test
-        @DisplayName("non-manager without a member profile gets CANCELLED events excluded entirely")
-        void shouldExcludeCancelledEventsForViewerWithoutMemberProfile() {
-            // Given
-            Pageable pageable = PageRequest.of(0, 10);
-            EventFilter expectedFilter = EventFilter.byNotHavingStatus(EventStatus.CANCELLED).withDraftsLimitedTo(Set.of());
-            when(eventRepository.findAll(expectedFilter, pageable))
-                    .thenReturn(new PageImpl<>(List.of(), pageable, 0));
-
-            // When
-            Page<Event> result = service.listEvents(EventFilter.all(), false, false, pageable, null);
-
-            // Then
-            verify(eventRepository).findAll(expectedFilter, pageable);
-            assertThat(result.getTotalElements()).isZero();
         }
 
         @Test
@@ -1139,6 +987,12 @@ class EventManagementServiceTest {
             verify(members, never()).findByIds(any());
             verify(eventRepository).save(any(Event.class));
         }
+    }
+
+    private Event savedEvent() {
+        ArgumentCaptor<Event> captor = ArgumentCaptor.forClass(Event.class);
+        verify(eventRepository).save(captor.capture());
+        return captor.getValue();
     }
 
     private MemberDto aCoordinatorDto(MemberId memberId) {

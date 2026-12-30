@@ -7,6 +7,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -38,13 +39,15 @@ class CategoryPresetManagementServiceTest {
         @DisplayName("should create and save preset")
         void shouldCreateAndSavePreset() {
             var command = new CategoryPreset.CreateCategoryPreset("Sprint Cup", List.of("M21", "W35"));
-            CategoryPreset saved = CategoryPreset.create(command);
-            when(categoryPresetRepository.save(any())).thenReturn(saved);
+            when(categoryPresetRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
             CategoryPreset result = service.createPreset(command);
 
-            assertThat(result).isEqualTo(saved);
-            verify(categoryPresetRepository).save(any(CategoryPreset.class));
+            ArgumentCaptor<CategoryPreset> captor = ArgumentCaptor.forClass(CategoryPreset.class);
+            verify(categoryPresetRepository).save(captor.capture());
+            assertThat(result).isSameAs(captor.getValue());
+            assertThat(captor.getValue().getName()).isEqualTo("Sprint Cup");
+            assertThat(captor.getValue().getCategories()).containsExactly("M21", "W35");
         }
     }
 
@@ -128,25 +131,6 @@ class CategoryPresetManagementServiceTest {
 
             assertThatThrownBy(() -> service.getPreset(id))
                     .isInstanceOf(CategoryPresetNotFoundException.class);
-        }
-    }
-
-    @Nested
-    @DisplayName("listAll()")
-    class ListAllTests {
-
-        @Test
-        @DisplayName("should return all presets from repository")
-        void shouldReturnAllPresets() {
-            List<CategoryPreset> presets = List.of(
-                    CategoryPreset.create(new CategoryPreset.CreateCategoryPreset("A", List.of())),
-                    CategoryPreset.create(new CategoryPreset.CreateCategoryPreset("B", List.of()))
-            );
-            when(categoryPresetRepository.findAll()).thenReturn(presets);
-
-            List<CategoryPreset> result = service.listAll();
-
-            assertThat(result).hasSize(2);
         }
     }
 }

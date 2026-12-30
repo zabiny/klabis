@@ -53,18 +53,6 @@ class ImportedOrisEventsServiceTest {
     }
 
     @Test
-    @DisplayName("should still exclude a candidate whose sync record is RETIRED")
-    void shouldStillExcludeCandidateWithRetiredSyncRecord() {
-        List<Integer> candidates = List.of(1001, 1002);
-        when(pairingLookup.findByExternalReferences(any(), any(), any()))
-                .thenReturn(List.of(syncedReference("1001")));
-
-        Set<Integer> result = service.findImportedOrisIds(candidates);
-
-        assertThat(result).containsExactly(1001);
-    }
-
-    @Test
     @DisplayName("should return empty set when no candidates are imported")
     void shouldReturnEmptySetWhenNoCandidatesImported() {
         List<Integer> candidates = List.of(777, 888);
