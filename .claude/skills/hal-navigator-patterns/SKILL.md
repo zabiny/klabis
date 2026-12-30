@@ -132,6 +132,23 @@ inline editing and inside dialogs with their own content (registration dialog).
 A custom dialog has no `isOpen` prop: render it only while open (`{target && <Dialog key={target.href} …/>}`),
 initialise its state in `useState`, and start requests in the click handler, not in an effect.
 
+## Template properties: render and send only what is present
+
+The backend tailors each template to the instance and the acting user (`HalFormsCustomization`, ADR-024):
+a property the user may not or need not write is absent, one they may see but not change is `readOnly`.
+A property missing from a template is neither rendered nor sent.
+
+- `HalFormsForm` submits only the keys of `template.properties`; a read-only property is shown and sent
+  back unchanged.
+- Custom layouts check presence with `helpers.hasField(name)` — `{hasField('categoryId') && renderField('categoryId')}`.
+  `renderField` on a missing name renders an error `Alert` (it catches typos), so never call it unguarded
+  for an optional property.
+- Hand-rolled tables and payload builders show a column iff some row's template has the property and put
+  into the body only the properties that row's template has.
+- Never re-derive the backend's rule from resource data (event settings, actor, mode) to decide whether to
+  show or send a field. Only a rule that depends on another value typed in the same form (e.g. "SI card
+  required unless renting") stays on the client.
+
 ## Linked resources and navigation
 
 - `HalSubresourceProvider subresourceLinkName="accountOwner"` fetches a linked resource and gives its
