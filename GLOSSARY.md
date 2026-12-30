@@ -30,6 +30,14 @@ _Avoid_: admin, registration admin, global REGISTER_MEMBER
 Managing a member's registrations — registering, editing, unregistering, seating them in a car and unseating them from it. Held by the member themself, their legal guardians, the trainers of their training group, leaders of a free group that delegates it, and the registrations manager; on one event also by its coordinators.
 _Avoid_: on behalf of, managed member check, can-register-other
 
+**Shared service** (společná služba):
+Transport or accommodation that an event offers to its registered members, with an optional capacity (bus places, beds); transport may also offer seats in members' cars when the transport mode allows cars. Registered members who are not excused ask for it in their registration and get a place (for transport a bus place or a car seat), a substitute position or nothing, in the order of their requests.
+_Avoid_: offer (that is the event's setting), extra service
+
+**Transport choice** (volba dopravy):
+What a member says about transport in their registration: no transport, wants transport, or offers a car with a number of seats. A car is offered, changed or cancelled only by the member themself and only while the transport mode allows cars; an edit by someone else keeps the member's car.
+_Avoid_: transport flag, wants-shared-transport, transport request (that is the recorded request)
+
 ### Members
 
 **Membership suspension** (ukončení členství):

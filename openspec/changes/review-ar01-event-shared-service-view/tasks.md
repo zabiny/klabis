@@ -61,6 +61,6 @@
 
 ## 9. Wrap-up
 
-- [ ] 9.1 Add the terms "Shared service" and "Transport choice" to `GLOSSARY.md` (definitions from design.md, Proposed glossary terms)
+- [x] 9.1 Add the terms "Shared service" and "Transport choice" to `GLOSSARY.md` (definitions from design.md, Proposed glossary terms)
 - [ ] 9.2 Run the full backend test suite; confirm no OpenAPI, DTO or HAL change (generated `*Api` interfaces untouched)
 - [ ] 9.3 Run code review over the whole branch and put its fixes into a follow-up commit
