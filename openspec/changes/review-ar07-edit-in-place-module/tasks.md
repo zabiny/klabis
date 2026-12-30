@@ -49,8 +49,8 @@
 ## 10. Docs and integration
 
 - [x] 10.1 Update the `hal-navigator-patterns` skill: one table (modal = `useTemplateDialog`/`HalFormButton`, edit inline = `useInlineEditing`, create inline = `useInlineCreate`), "every template read and submission through `halResource()`, presence checks included", the canonical-pages rows; update `components/HalNavigator2/COMPONENTS.md` for the deleted components; verify no doc names `HalFormsPageLayout`, `HalFormPanel` or `modal={false}`.
-- [ ] 10.2 Run the full frontend suite, `npm run lint`, the backend `EventControllerTest`, and the `events` and `members` E2E features (create event, edit event, register member, guardian takeover, member edit from the list) against a local run; verify all pass.
-- [ ] 10.3 Run code review over the whole branch and put its fixes into a follow-up commit.
+- [x] 10.2 Run the full frontend suite, `npm run lint`, the backend `EventControllerTest`, and the `events` and `members` E2E features (create event, edit event, register member, guardian takeover, member edit from the list) against a local run; verify all pass.
+- [x] 10.3 Run code review over the whole branch and put its fixes into a follow-up commit.
 
 ## Workflow follow-up
 
