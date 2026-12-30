@@ -7,13 +7,12 @@ import {ApiError} from '../../api/apiError';
 import type {HalResponse} from '../../api';
 import {useHalPageData} from '../../hooks/useHalPageData';
 import {makePageData} from '../../__mocks__/pageData';
+import {mockHalFormsTemplate} from '../../__mocks__/halData';
+import {QueryWrapper} from '../../__mocks__/queryWrapper.tsx';
+import {labels} from '../../localization';
 import {LegalGuardianDetailPage} from './LegalGuardianDetailPage';
 
 vi.mock('../../hooks/useHalPageData', () => ({useHalPageData: vi.fn()}));
-
-vi.mock('../../components/HalNavigator2/HalFormButton.tsx', () => ({
-    HalFormButton: ({name}: {name: string}) => <button data-testid="hal-form-button">{name}</button>,
-}));
 
 const navigateToResource = vi.fn();
 
@@ -26,9 +25,11 @@ const renderPage = (resourceData: HalResponse | null, extra?: {isLoading?: boole
         navigateToResource,
     }));
     return render(
-        <MemoryRouter>
-            <LegalGuardianDetailPage/>
-        </MemoryRouter>
+        <QueryWrapper>
+            <MemoryRouter>
+                <LegalGuardianDetailPage/>
+            </MemoryRouter>
+        </QueryWrapper>
     );
 };
 
@@ -40,6 +41,7 @@ const buildGuardian = (overrides?: Record<string, unknown>) => ({
     email: 'jana@example.com',
     phone: '+420777111222',
     _links: {self: {href: '/api/legal-guardians/u-1'}},
+    _templates: {updateLegalGuardian: mockHalFormsTemplate({method: 'PATCH', target: '/api/legal-guardians/u-1', title: undefined, properties: []})},
     ...overrides,
 });
 
@@ -58,7 +60,7 @@ describe('LegalGuardianDetailPage', () => {
 
     it('offers the updateLegalGuardian form action', () => {
         renderPage(buildGuardian());
-        expect(screen.getByTestId('hal-form-button')).toHaveTextContent('updateLegalGuardian');
+        expect(screen.getByRole('button', {name: labels.templates.updateLegalGuardian})).toBeInTheDocument();
     });
 
     it('hides the register-as-member button without the registerAsMember link', () => {

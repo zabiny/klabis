@@ -42,8 +42,9 @@ vi.mock('../../hooks/useAuthorizedFetch', () => ({
     }),
 }));
 
+// The OPTIONS probe of a form target answers without an Allow header: nothing to prefill from
 vi.mock('../../api/authorizedFetch', () => ({
-    authorizedFetch: vi.fn(),
+    authorizedFetch: vi.fn(async () => ({ok: true, status: 200, headers: new Headers()})),
     ApiError: class ApiError extends Error {
         public status: number;
         public fieldErrors: Record<string, string>;
@@ -53,19 +54,6 @@ vi.mock('../../api/authorizedFetch', () => ({
             this.fieldErrors = details.fieldErrors ?? {};
         }
     },
-}));
-
-// HalFormDisplay pulls prefill data via useHalFormData (OPTIONS probe + a query
-// keyed on the template target). The blanket useAuthorizedQuery mock above would
-// answer that query with the events list, so pin useHalFormData to the resource
-// data the dialog already handed it.
-vi.mock('../../hooks/useHalFormData', () => ({
-    useHalFormData: (_template: unknown, resourceData: Record<string, unknown>) => ({
-        formData: resourceData ?? {},
-        isLoadingTargetData: false,
-        targetFetchError: null,
-        refetchTargetData: vi.fn(),
-    }),
 }));
 
 const createMockPageData = (resourceData: HalResponse | null, overrides: Partial<UseHalPageDataReturn> = {}) =>

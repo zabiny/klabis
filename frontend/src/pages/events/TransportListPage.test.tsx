@@ -19,17 +19,6 @@ vi.mock('../../hooks/useAuthorizedFetch', () => ({
     useAuthorizedQuery: vi.fn(),
 }));
 
-vi.mock('../ErrorPage', () => ({
-    ErrorPage: ({error}: {error?: {status?: number; message?: string} | null}) => (
-        <div data-testid="error-page" data-status={error?.status}>
-            {error?.status === 403
-                ? <div data-testid="forbidden-page">Přístup odepřen</div>
-                : <div>{error?.message}</div>
-            }
-        </div>
-    ),
-}));
-
 vi.mock('../../api/klabisUserManager', () => ({
     klabisAuthUserManager: {
         getUser: vi.fn().mockReturnValue({
@@ -131,7 +120,7 @@ describe('TransportListPage', () => {
     it('shows forbidden page when event offers no transportList link', () => {
         setup({count: 0, rows: []}, {name: 'X', _links: {self: {href: EVENT_URL}}});
         renderPage();
-        expect(screen.getByTestId('forbidden-page')).toBeInTheDocument();
+        expect(screen.getByRole('heading', {name: 'Přístup odepřen'})).toBeInTheDocument();
     });
 
     describe('grouped by cars', () => {

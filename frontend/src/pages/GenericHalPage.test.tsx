@@ -15,79 +15,20 @@ import {
 import type {HalCollectionResponse, HalResponse} from '../api';
 import {vi} from 'vitest';
 import {labels} from '../localization';
-import * as HalRouteContextModule from '../contexts/halRouteContext';
+import {HalRouteContext, type HalRouteContextValue} from '../contexts/halRouteContext';
+import {UI_MESSAGES} from '../constants/messages';
+import {ApiError} from '../api/apiError';
+import {stubFetch} from '../__mocks__/halDialogTest.tsx';
 
-// Mock child components
-vi.mock('../contexts/halRouteContext', async () => ({
-    ...(await vi.importActual('../contexts/halRouteContext')),
-    useHalRoute: vi.fn(),
-}));
+let halRoute: HalRouteContextValue;
+const setHalRoute = (value: HalRouteContextValue) => {
+    halRoute = value;
+};
 
-vi.mock('../components/UI', () => ({
-    Alert: ({severity, children}: {severity: string; children: React.ReactNode}) => (
-        <div data-testid={`alert-${severity}`} role="alert">
-            {children}
-        </div>
-    ),
-    Modal: ({isOpen, onClose, title, children}: {isOpen: boolean; onClose: () => void; title?: string; children: React.ReactNode}) =>
-        isOpen ? (
-            <div data-testid="modal" role="dialog">
-                {title && <h2>{title}</h2>}
-                {children}
-                <button onClick={onClose}>Close</button>
-            </div>
-        ) : null,
-    Spinner: () => <div data-testid="spinner" role="status"/>,
-}));
+// only an administrator gets the raw JSON preview; the flag comes from the API root
+const ADMIN_ROOT = {_links: {self: {href: '/api'}, admin: {href: '/api/admin'}}};
 
-vi.mock('../components/JsonPreview', () => ({
-    JsonPreview: ({data, label}: {data: unknown; label?: string}) => (
-        <div data-testid="json-preview">
-            {label && <h2>{label}</h2>}
-            <pre>{JSON.stringify(data, null, 2)}</pre>
-        </div>
-    ),
-}));
-
-vi.mock('../components/HalNavigator2/HalLinksSection.tsx', () => ({
-    HalLinksSection: ({links, onNavigate}: {links: unknown; onNavigate: (href: string) => void}) =>
-        links ? (
-            <div data-testid="hal-links">
-                <button onClick={() => onNavigate('/test')}>Navigate</button>
-            </div>
-        ) : null,
-}));
-
-vi.mock('../components/HalNavigator2/HalFormsSection.tsx', () => ({
-    HalFormsSection: ({resource}: {resource?: {_templates?: Record<string, {title?: string}>}}) =>
-        resource?._templates ? (
-            <div data-testid="hal-forms">
-                {Object.entries(resource._templates).map(([key, template]) => (
-                    <button key={key} data-testid={`form-button-${key}`}>
-                        {template.title || key}
-                    </button>
-                ))}
-            </div>
-        ) : null,
-}));
-
-vi.mock('../hooks/useIsAdmin', () => ({
-    useIsAdmin: vi.fn(() => ({isAdmin: true})),
-}));
-
-vi.mock('./ErrorPage', () => ({
-    ErrorPage: ({error}: {error?: Error}) => (
-        <div data-testid="error-page" data-message={error?.message}>
-            {error?.message?.includes('404') ? (
-                <div data-testid="not-found-page">404 Not Found</div>
-            ) : (
-                <div>{error?.message}</div>
-            )}
-        </div>
-    ),
-}));
-
-const useHalRoute = vi.mocked(HalRouteContextModule.useHalRoute);
+const fullResponseHeading = () => screen.findByRole('heading', {name: /^Kompletní odpověď/});
 
 describe('GenericHalPage Component', () => {
     let queryClient: QueryClient;
@@ -100,6 +41,11 @@ describe('GenericHalPage Component', () => {
         });
 
         vi.clearAllMocks();
+        stubFetch(url => url.endsWith('/api') ? ADMIN_ROOT : {});
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
     });
 
     // Wrapper for tests that need router context (added because GenericHalPage uses useLocation)
@@ -107,7 +53,9 @@ describe('GenericHalPage Component', () => {
         return render(
             <QueryClientProvider client={queryClient}>
                 <MemoryRouter>
-                    {ui}
+                    <HalRouteContext.Provider value={halRoute}>
+                        {ui}
+                    </HalRouteContext.Provider>
                 </MemoryRouter>
             </QueryClientProvider>
         );
@@ -115,7 +63,7 @@ describe('GenericHalPage Component', () => {
 
     describe('Loading State', () => {
         it('should display spinner when loading', () => {
-            useHalRoute.mockReturnValue({
+            setHalRoute({
                 resourceData: null,
                 isLoading: true,
                 error: null,
@@ -127,16 +75,16 @@ describe('GenericHalPage Component', () => {
             });
 
             renderWithRouter(<GenericHalPage/>);
-            expect(screen.getByTestId('spinner')).toBeInTheDocument();
+            expect(screen.getByRole('status', {name: 'Načítání'})).toBeInTheDocument();
         });
     });
 
     describe('Error Handling', () => {
         it('should display NotFoundPage when 404 error occurs', () => {
-            useHalRoute.mockReturnValue({
+            setHalRoute({
                 resourceData: null,
                 isLoading: false,
-                error: new Error('HTTP 404 Not Found'),
+                error: new ApiError(404),
                 pathname: '/api/items/1',
                 refetch: vi.fn(),
                 queryState: 'error',
@@ -145,18 +93,18 @@ describe('GenericHalPage Component', () => {
             });
 
             renderWithRouter(<GenericHalPage/>);
-            expect(screen.getByTestId('not-found-page')).toBeInTheDocument();
+            expect(screen.getByRole('heading', {name: '404'})).toBeInTheDocument();
         });
     });
 
     describe('Single Item Display', () => {
-        it('should display properties table for single item', () => {
+        it('should display properties table for single item', async () => {
             const itemData = mockHalResponse({
                 name: 'Test Item',
                 description: 'A test item',
                 status: 'active',
             });
-            useHalRoute.mockReturnValue({
+            setHalRoute({
                 resourceData: itemData,
                 isLoading: false,
                 error: null,
@@ -168,10 +116,9 @@ describe('GenericHalPage Component', () => {
             });
 
             renderWithRouter(<GenericHalPage/>);
-            // The component should render properties, verify structure exists
-
-            const row = screen.getByText(/Test Item.*A test item/i);
-            expect(row).toBeInTheDocument();
+            expect(screen.getByRole('cell', {name: 'Test Item'})).toBeInTheDocument();
+            expect(screen.getByRole('cell', {name: 'A test item'})).toBeInTheDocument();
+            expect(await screen.findByText(/Test Item.*A test item/i)).toBeInTheDocument();
         });
 
         it('should not render a row for null fields in single item view', () => {
@@ -180,7 +127,7 @@ describe('GenericHalPage Component', () => {
                 description: null,
                 startDate: '2026-05-01',
             });
-            useHalRoute.mockReturnValue({
+            setHalRoute({
                 resourceData: itemData,
                 isLoading: false,
                 error: null,
@@ -202,7 +149,7 @@ describe('GenericHalPage Component', () => {
             ['item', {firstName: 'Jan', somethingElse: 'x'}],
             ['collection', {_embedded: {items: [{firstName: 'Jan', somethingElse: 'x'}]}}],
         ])('localizes known attribute names of an %s and keeps the unknown ones', (_, resourceData) => {
-            useHalRoute.mockReturnValue({
+            setHalRoute({
                 resourceData,
                 isLoading: false,
                 error: null,
@@ -221,7 +168,7 @@ describe('GenericHalPage Component', () => {
 
         it('should render HAL sections for single item', () => {
             const itemData = mockHalResponseWithForms();
-            useHalRoute.mockReturnValue({
+            setHalRoute({
                 resourceData: itemData,
                 isLoading: false,
                 error: null,
@@ -233,13 +180,13 @@ describe('GenericHalPage Component', () => {
             });
 
             renderWithRouter(<GenericHalPage/>);
-            expect(screen.getByTestId('hal-links')).toBeInTheDocument();
-            expect(screen.getByTestId('hal-forms')).toBeInTheDocument();
+            expect(screen.getByRole('heading', {name: UI_MESSAGES.AVAILABLE_ACTIONS})).toBeInTheDocument();
+            expect(screen.getByRole('heading', {name: UI_MESSAGES.AVAILABLE_FORMS})).toBeInTheDocument();
         });
 
-        it('should display raw JSON for single item', () => {
+        it('should display raw JSON for single item', async () => {
             const itemData = mockHalResponse();
-            useHalRoute.mockReturnValue({
+            setHalRoute({
                 resourceData: itemData,
                 isLoading: false,
                 error: null,
@@ -251,14 +198,14 @@ describe('GenericHalPage Component', () => {
             });
 
             renderWithRouter(<GenericHalPage/>);
-            expect(screen.getByTestId('json-preview')).toBeInTheDocument();
+            expect(await fullResponseHeading()).toBeInTheDocument();
         });
     });
 
     describe('Collection Display', () => {
         it('should display items table for collections', () => {
             const collectionData = mockHalCollectionResponse(2);
-            useHalRoute.mockReturnValue({
+            setHalRoute({
                 resourceData: collectionData,
                 isLoading: false,
                 error: null,
@@ -276,7 +223,7 @@ describe('GenericHalPage Component', () => {
         });
 
         it('should name the JSON view action in Czech', () => {
-            useHalRoute.mockReturnValue({
+            setHalRoute({
                 resourceData: mockHalCollectionResponse(1),
                 isLoading: false,
                 error: null,
@@ -301,7 +248,7 @@ describe('GenericHalPage Component', () => {
                 },
             });
 
-            useHalRoute.mockReturnValue({
+            setHalRoute({
                 resourceData: collectionData,
                 isLoading: false,
                 error: null,
@@ -318,7 +265,7 @@ describe('GenericHalPage Component', () => {
 
         it('should display empty collection message', () => {
             const emptyCollection = mockEmptyHalCollectionResponse();
-            useHalRoute.mockReturnValue({
+            setHalRoute({
                 resourceData: emptyCollection,
                 isLoading: false,
                 error: null,
@@ -336,7 +283,7 @@ describe('GenericHalPage Component', () => {
 
         it('should render HAL sections for collections', () => {
             const collectionData = mockHalCollectionResponseWithForms(2);
-            useHalRoute.mockReturnValue({
+            setHalRoute({
                 resourceData: collectionData,
                 isLoading: false,
                 error: null,
@@ -348,13 +295,13 @@ describe('GenericHalPage Component', () => {
             });
 
             renderWithRouter(<GenericHalPage/>);
-            expect(screen.getByTestId('hal-links')).toBeInTheDocument();
-            expect(screen.getByTestId('hal-forms')).toBeInTheDocument();
+            expect(screen.getByRole('heading', {name: UI_MESSAGES.AVAILABLE_ACTIONS})).toBeInTheDocument();
+            expect(screen.getByRole('heading', {name: UI_MESSAGES.AVAILABLE_FORMS})).toBeInTheDocument();
         });
 
-        it('should display raw JSON for collections', () => {
+        it('should display raw JSON for collections', async () => {
             const collectionData = mockHalCollectionResponse(2);
-            useHalRoute.mockReturnValue({
+            setHalRoute({
                 resourceData: collectionData,
                 isLoading: false,
                 error: null,
@@ -366,7 +313,7 @@ describe('GenericHalPage Component', () => {
             });
 
             renderWithRouter(<GenericHalPage/>);
-            expect(screen.getByTestId('json-preview')).toBeInTheDocument();
+            expect(await fullResponseHeading()).toBeInTheDocument();
         });
     });
 
@@ -374,7 +321,7 @@ describe('GenericHalPage Component', () => {
         it('should navigate to the link href through navigateToResource', async () => {
             const navigateToResource = vi.fn();
             const collectionData = mockHalCollectionResponse(1);
-            useHalRoute.mockReturnValue({
+            setHalRoute({
                 resourceData: collectionData,
                 isLoading: false,
                 error: null,
@@ -386,14 +333,14 @@ describe('GenericHalPage Component', () => {
             });
 
             renderWithRouter(<GenericHalPage/>);
-            fireEvent.click(screen.getByText('Navigate'));
-            expect(navigateToResource).toHaveBeenCalledWith({href: '/test'});
+            fireEvent.click(screen.getByTitle('next'));
+            expect(navigateToResource).toHaveBeenCalledWith({href: '/api/items?page=1'});
         });
     });
 
     describe('Mouse pointer', () => {
         it('changes the colour of the item link under the pointer in dark mode too', () => {
-            useHalRoute.mockReturnValue({
+            setHalRoute({
                 resourceData: mockHalCollectionResponse(1),
                 navigateToResource: vi.fn(),
                 isLoading: false,
@@ -412,7 +359,7 @@ describe('GenericHalPage Component', () => {
 
     describe('Full JSON modal', () => {
         it('should display modal for viewing full JSON', async () => {
-            useHalRoute.mockReturnValue({
+            setHalRoute({
                 resourceData: mockHalCollectionResponse(2),
                 isLoading: false,
                 error: null,
@@ -441,7 +388,7 @@ describe('GenericHalPage Component', () => {
                 page: {totalElements: 0, totalPages: 0, size: 10, number: 0},
             };
 
-            useHalRoute.mockReturnValue({
+            setHalRoute({
                 resourceData: data,
                 isLoading: false,
                 error: null,
@@ -456,13 +403,13 @@ describe('GenericHalPage Component', () => {
             expect(screen.getByText(/Kolekce je prázdná/)).toBeInTheDocument();
         });
 
-        it('should handle response with null _links', () => {
+        it('should handle response with null _links', async () => {
             const data: HalResponse = {
                 name: 'Item',
                 _links: undefined,
             };
 
-            useHalRoute.mockReturnValue({
+            setHalRoute({
                 resourceData: data,
                 isLoading: false,
                 error: null,
@@ -475,13 +422,13 @@ describe('GenericHalPage Component', () => {
 
             renderWithRouter(<GenericHalPage/>);
             // Should render item view
-            expect(screen.getByTestId('json-preview')).toBeInTheDocument();
+            expect(await fullResponseHeading()).toBeInTheDocument();
         });
 
-        it('should handle response with no _templates', () => {
+        it('should handle response with no _templates', async () => {
             const data = mockHalResponse({_templates: undefined});
 
-            useHalRoute.mockReturnValue({
+            setHalRoute({
                 resourceData: data,
                 isLoading: false,
                 error: null,
@@ -494,7 +441,7 @@ describe('GenericHalPage Component', () => {
 
             renderWithRouter(<GenericHalPage/>);
             // Should still render without errors
-            expect(screen.getByTestId('json-preview')).toBeInTheDocument();
+            expect(await fullResponseHeading()).toBeInTheDocument();
         });
     });
 

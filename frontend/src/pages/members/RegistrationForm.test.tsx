@@ -11,11 +11,7 @@ import {ToastProvider} from '../../contexts/ToastContext.tsx';
 import {mockHalFormsTemplate} from '../../__mocks__/halData.ts';
 import type {HalFormsTemplate} from '../../api';
 import {createMockResponse} from '../../__mocks__/mockFetch';
-
-vi.mock('./RegistrationGuardianSections.tsx', () => ({
-    RegistrationGuardianSections: () => null,
-    RegistrationContactSection: () => null,
-}));
+import {QueryWrapper} from '../../__mocks__/queryWrapper.tsx';
 
 vi.mock('../../api/klabisUserManager', () => ({
     klabisAuthUserManager: {
@@ -36,7 +32,8 @@ const renderForm = (initialValues: Record<string, unknown>) =>
     render(
         <Formik initialValues={initialValues} onSubmit={vi.fn()}>
             <Form>{renderRegistrationForm()(helpers)}</Form>
-        </Formik>
+        </Formik>,
+        {wrapper: QueryWrapper}
     );
 
 describe('renderRegistrationForm nationality default', () => {

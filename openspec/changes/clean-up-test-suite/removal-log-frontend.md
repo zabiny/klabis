@@ -463,3 +463,4 @@ Test paths are under `frontend/src/` (`pages/events/`, `components/events/`, `ho
 | eventFormFieldsFactory.test.tsx#renders CategoryPresetPickerButton alongside categories field | F01-C10 | EventCategoriesField.test.tsx#does not keep the typed fee of a row replaced by a preset |
 | eventFormFieldsFactory.test.tsx#delegates non-event-type, non-categories fields to klabisFieldsFactory | F01-C10 | EventCreateForm.test.tsx#submits the values of its fields |
 | eventFormFieldsFactory.test.tsx#renders a checkbox for sharedAccommodationEnabled | F01-C10 | eventFormFieldsFactory.test.tsx#puts the label of %s beside its checkbox (row "sharedAccommodationEnabled") |
+| Layout.test.tsx#should render menu items from useRootNavigation | F02-C18 | Layout.test.tsx#should render menu items from the links of the API root (renamed: the hook is real now) |

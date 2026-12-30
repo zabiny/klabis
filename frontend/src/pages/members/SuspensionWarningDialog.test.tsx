@@ -1,14 +1,14 @@
 import '@testing-library/jest-dom';
-import React from 'react';
 import {fireEvent, render, screen, waitFor, within} from '@testing-library/react';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import {MemoryRouter} from 'react-router-dom';
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {SuspensionWarningDialog} from './SuspensionWarningDialog';
 import {useAuthorizedMutation, useAuthorizedQuery} from '../../hooks/useAuthorizedFetch';
 import {ApiError} from '../../api/authorizedFetch';
 import {mockHalFormsTemplate} from '../../__mocks__/halData';
 import {labels} from '../../localization';
+import {stubFetch} from '../../__mocks__/halDialogTest.tsx';
 import type {AffectedGroup, SuspensionBlockedWarning} from './suspensionUtils';
 
 const mockNavigate = vi.fn();
@@ -20,20 +20,6 @@ vi.mock('react-router-dom', async (importOriginal) => ({
 vi.mock('../../hooks/useAuthorizedFetch', () => ({
     useAuthorizedQuery: vi.fn(),
     useAuthorizedMutation: vi.fn(() => ({mutate: vi.fn(), isPending: false, error: null})),
-}));
-
-vi.mock('../../hooks/useHalFormData', () => ({
-    useHalFormData: (_t: unknown, resourceData: Record<string, unknown>) => ({
-        formData: resourceData ?? {},
-        isLoadingTargetData: false,
-        targetFetchError: null,
-        refetchTargetData: vi.fn(),
-    }),
-}));
-
-vi.mock('../../components/UI/Modal.tsx', () => ({
-    Modal: ({isOpen, children, title, context}: {isOpen: boolean; children: React.ReactNode; title?: string; context?: React.ReactNode}) =>
-        isOpen ? <div role="dialog" aria-label={title}>{context}{children}</div> : null,
 }));
 
 const trainingGroup: AffectedGroup = {groupId: 'g-3', groupName: 'U10 Závoďáci', groupType: 'TRAINING', groupLink: 'http://localhost/api/training-groups/g-3'};
@@ -88,8 +74,14 @@ const renderDialog = (overrides: Partial<ReturnType<typeof defaultProps>> = {}) 
 };
 
 describe('SuspensionWarningDialog', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
+        // the OPTIONS probe of a form target goes to fetch; it answers without an Allow header
+        stubFetch();
         mockGroupQueries({[trainingGroup.groupLink]: {data: groupResource({addTrainer})}});
     });
 
@@ -211,7 +203,7 @@ describe('SuspensionWarningDialog', () => {
             expect(screen.getByRole('dialog', {name: labels.templates.addGroupOwner})).toBeInTheDocument();
         });
 
-        it('lists exactly the options returned by the template options link, without client-side filtering', () => {
+        it('lists exactly the options returned by the template options link, without client-side filtering', async () => {
             const optionsHref = '/api/groups/g-1/member-options?role=MEMBER';
             const pickerTemplate = mockHalFormsTemplate({
                 method: 'POST',
@@ -229,6 +221,7 @@ describe('SuspensionWarningDialog', () => {
             }) as unknown as typeof useAuthorizedQuery);
             renderDialog({warning: {groups: [freeGroup], debt: null}});
             fireEvent.click(screen.getByRole('button', {name: /určit nástupce/i}));
+            await screen.findByRole('option', {name: 'Petr Svoboda'});
             expect(screen.getAllByRole('option').map(o => o.textContent).filter(t => t === 'Petr Svoboda' || t === 'Alena Rodičová'))
                 .toEqual(['Petr Svoboda', 'Alena Rodičová']);
             expect(vi.mocked(useAuthorizedQuery)).toHaveBeenCalledWith(optionsHref, expect.anything());
@@ -241,11 +234,11 @@ describe('SuspensionWarningDialog', () => {
             expect(within(confirmation).getByText(labels.suspensionWarning.dissolveConfirmation(freeGroup.groupName))).toBeInTheDocument();
         });
 
-        it('keeps the group and the row unresolved when the confirmation is cancelled', () => {
+        it('keeps the group and the row unresolved when the confirmation is cancelled', async () => {
             const props = renderFree(freeGroupResource({addGroupOwner, deleteGroup}));
             fireEvent.click(screen.getByRole('button', {name: /rozpustit skupinu/i}));
             const confirmation = screen.getByRole('dialog', {name: 'Smazat skupinu'});
-            fireEvent.click(within(confirmation).getByRole('button', {name: /zrušit|zavřít/i}));
+            fireEvent.click(await within(confirmation).findByRole('button', {name: labels.buttons.cancel}));
             expect(screen.queryByRole('dialog', {name: 'Smazat skupinu'})).not.toBeInTheDocument();
             expect(props.onGroupResolved).not.toHaveBeenCalled();
         });

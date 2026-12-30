@@ -8,6 +8,8 @@ import {useHalPageData} from '../../hooks/useHalPageData';
 import {useAuthorizedQuery} from '../../hooks/useAuthorizedFetch';
 import {mockHalFormsTemplate} from '../../__mocks__/halData';
 import {makePageData} from '../../__mocks__/pageData';
+import {halRouteValue} from '../../__mocks__/halDialogTest.tsx';
+import {HalRouteContext} from '../../contexts/halRouteContext';
 import {EventDetailPage} from './EventDetailPage';
 import {labels} from '../../localization';
 import {vi} from 'vitest';
@@ -90,6 +92,19 @@ const {dialogFixtures, resolveDialogQueryData} = vi.hoisted(() => {
         if (url?.includes('newRegistration=true')) return dialogFixtures.dialogPrefillRegistrationData;
         if (url?.includes('/registrations/member-1')) return dialogFixtures.dialogEditRegistrationData;
         if (url === 'http://localhost:8443/api/events/1') return dialogFixtures.dialogEventData;
+        if (url?.endsWith('/events/1/transport')) {
+            return {transportMode: 'CLUB_BUS', totals: {count: 0, capacity: 40, free: 40}, members: [], _links: {self: {href: url}}};
+        }
+        if (url?.endsWith('/events/1/accommodation')) {
+            return {totals: {count: 0}, members: [], _links: {self: {href: url}}};
+        }
+        if (url?.endsWith('/members/member-1/account')) {
+            return {
+                balance: '150 CZK',
+                _links: {self: {href: url}},
+                _templates: {deposit: {method: 'POST', target: `${url}/deposit`, properties: []}},
+            };
+        }
         return {
             _embedded: {registrationDtoList: []},
             page: {totalElements: 0, totalPages: 0, size: 10, number: 0},
@@ -134,29 +149,6 @@ vi.mock('../../api/authorizedFetch', () => {
     };
 });
 
-// HalFormDisplay pulls prefill data via useHalFormData (OPTIONS probe + a query
-// keyed on the template target). The blanket useAuthorizedQuery mock would answer
-// that query with an empty registrations list, so pin useHalFormData to the
-// resource data the dialog already handed it.
-vi.mock('../../hooks/useHalFormData', () => ({
-    useHalFormData: (_template: unknown, resourceData: Record<string, unknown>) => ({
-        formData: resourceData ?? {},
-        isLoadingTargetData: false,
-        targetFetchError: null,
-        refetchTargetData: vi.fn(),
-    }),
-}));
-
-vi.mock('../../contexts/ToastContext', () => ({
-    ToastProvider: ({children}: {children: React.ReactNode}) => <>{children}</>,
-}));
-
-vi.mock('../../contexts/toastContext', () => ({
-    useToast: vi.fn(() => ({
-        addToast: vi.fn(),
-    })),
-}));
-
 vi.mock('../../api/klabisUserManager', () => ({
     klabisAuthUserManager: {
         getUser: vi.fn().mockReturnValue({
@@ -165,70 +157,6 @@ vi.mock('../../api/klabisUserManager', () => ({
         }),
     },
 }));
-
-vi.mock('../../api/hateoas', async (importOriginal) => ({
-    ...(await importOriginal<typeof import('../../api/hateoas')>()),
-    submitHalFormsData: vi.fn(),
-    toHref: vi.fn((source: unknown) => {
-        if (Array.isArray(source)) return (source[0] as {href?: string})?.href ?? '';
-        return (source as {href?: string})?.href ?? '';
-    }),
-    asLinkArray: vi.fn((links: unknown) => {
-        if (!links) return [];
-        return Array.isArray(links) ? links : [links];
-    }),
-    parseHalHref: (href: string) => new URL(href, window.location.origin),
-    serializeHalHref: (url: URL) => `${url.pathname}${url.search}${url.hash}`,
-}));
-
-vi.mock('../../components/UI/Modal.tsx', () => ({
-    Modal: ({isOpen, children, onClose, title, footer, footerNote}: {
-        isOpen: boolean;
-        children: React.ReactNode;
-        onClose: () => void;
-        title?: string;
-        footer?: React.ReactNode;
-        footerNote?: React.ReactNode;
-    }) => (
-        isOpen ? (
-            <div data-testid="modal-overlay" role="dialog">
-                {title && <h4>{title}</h4>}
-                {children}
-                {footerNote}
-                {footer}
-                <button onClick={onClose}>Close</button>
-            </div>
-        ) : null
-    ),
-}));
-
-vi.mock('../../contexts/HalRouteContext.tsx', () => ({
-    HalSubresourceProvider: ({subresourceLinkName, children}: {subresourceLinkName: string; children: React.ReactNode}) => (
-        <div data-testid={`subresource-${subresourceLinkName}`}>{children}</div>
-    ),
-    HalRouteProvider: ({children}: {children: React.ReactNode}) => (
-        <div data-testid="hal-route-provider">{children}</div>
-    ),
-}));
-
-vi.mock('../../contexts/halRouteContext.ts', async (importOriginal) => ({
-    ...(await importOriginal<object>()),
-    useHalRoute: vi.fn(() => ({
-        resourceData: {firstName: 'Jan', lastName: 'Novák', totals: {count: 0}, members: [], _links: {self: {href: '/api/members/42'}}},
-        navigateToResource: vi.fn(),
-        isLoading: false,
-        error: null,
-    })),
-}));
-
-vi.mock('../../components/finance/FinanceTransactionDialog', () => ({
-    FinanceTransactionDialog: ({accountLink, onClose, defaultNote}: {accountLink: {href: string}; onClose: () => void; defaultNote?: string}) => (
-        <div data-testid="finance-transaction-dialog" data-account-href={accountLink.href} data-default-note={defaultNote ?? ''}>
-            <button onClick={onClose}>close-dialog</button>
-        </div>
-    ),
-}));
-
 
 const mockEventDetailData = (overrides?: Partial<HalResponse>): HalResponse => ({
     name: 'Jarní závod 2025',
@@ -251,12 +179,6 @@ const createMockPageData = (resourceData: HalResponse | null, overrides: Partial
         ...overrides,
     });
 
-vi.mock('../../components/events/EventTransportTab', () => ({
-    EventTransportTab: ({transportLink}: {transportLink: {href: string}}) => (
-        <div data-testid="transport-tab-content" data-href={transportLink.href}/>
-    ),
-}));
-
 const renderPage = (pageData: UseHalPageDataReturn, initialEntry = '/events/1') => {
     vi.mocked(useHalPageData).mockReturnValue(pageData);
     const queryClient = new QueryClient({defaultOptions: {queries: {retry: false, gcTime: 0, staleTime: Infinity}}});
@@ -267,7 +189,9 @@ const renderPage = (pageData: UseHalPageDataReturn, initialEntry = '/events/1') 
     return render(
         <QueryClientProvider client={queryClient}>
             <MemoryRouter initialEntries={[initialEntry]}>
-                <EventDetailPage/>
+                <HalRouteContext.Provider value={halRouteValue(pageData.resourceData as HalResponse | null, '/events/1')}>
+                    <EventDetailPage/>
+                </HalRouteContext.Provider>
             </MemoryRouter>
         </QueryClientProvider>
     );
@@ -377,7 +301,7 @@ describe('EventDetailPage', () => {
             expect(screen.getByRole('tab', {name: 'Doprava', selected: false})).toBeInTheDocument();
             expect(screen.getByRole('tab', {name: 'Ubytování', selected: false})).toBeInTheDocument();
             expect(screen.getByRole('table')).toBeInTheDocument();
-            expect(screen.queryByTestId('transport-tab-content')).not.toBeInTheDocument();
+            expect(screen.queryByText(labels.events.transportTab.seats(0, 40))).not.toBeInTheDocument();
         });
 
         it('shows no "Doprava" tab without the transport link', () => {
@@ -391,7 +315,7 @@ describe('EventDetailPage', () => {
             renderPage(withLinks({registrations: registrationsLink, transport: transportLink}));
             fireEvent.click(screen.getByRole('tab', {name: 'Doprava'}));
             expect(screen.getByRole('tab', {name: 'Doprava', selected: true})).toBeInTheDocument();
-            expect(screen.getByTestId('transport-tab-content')).toHaveAttribute('data-href', transportLink.href);
+            expect(screen.getByText(labels.events.transportTab.seats(0, 40))).toBeInTheDocument();
             expect(screen.getByText('Brno - Bystrc')).toBeInTheDocument();
             expect(screen.queryByRole('table')).not.toBeInTheDocument();
         });
@@ -399,7 +323,7 @@ describe('EventDetailPage', () => {
         it('opens the transport tab from the address', () => {
             renderPage(withLinks({registrations: registrationsLink, transport: transportLink}), '/events/1?tab=transport');
             expect(screen.getByRole('tab', {name: 'Doprava', selected: true})).toBeInTheDocument();
-            expect(screen.getByTestId('transport-tab-content')).toBeInTheDocument();
+            expect(screen.getByText(labels.events.transportTab.seats(0, 40))).toBeInTheDocument();
         });
 
         it('opens the accommodation tab from the address', () => {
@@ -412,7 +336,7 @@ describe('EventDetailPage', () => {
         it('falls back to "Přihlášky" when the tab in the address has no link', () => {
             renderPage(withLinks({registrations: registrationsLink, accommodation: accommodationLink}), '/events/1?tab=transport');
             expect(screen.getByRole('tab', {name: 'Přihlášky', selected: true})).toBeInTheDocument();
-            expect(screen.queryByTestId('transport-tab-content')).not.toBeInTheDocument();
+            expect(screen.queryByText(labels.events.transportTab.seats(0, 40))).not.toBeInTheDocument();
         });
 
         it('hides the tab bar during inline editing', () => {
@@ -688,6 +612,7 @@ describe('EventDetailPage', () => {
             };
             vi.mocked(useAuthorizedQuery).mockImplementation((url: string | undefined) => {
                 const data = url?.includes('newRegistration=true') || url?.includes('/registrations/member-1')
+                    || url?.endsWith('/account')
                     ? resolveDialogQueryData(url)
                     : registrationsListData;
                 return {
@@ -722,11 +647,11 @@ describe('EventDetailPage', () => {
             renderPageWithRegistrationRows([row]);
 
             fireEvent.click(screen.getByRole('button', {name: /provést finanční transakci/i}));
-            expect(screen.getByTestId('finance-transaction-dialog')).toBeInTheDocument();
+            const dialog = screen.getByRole('dialog', {name: labels.finance.transactionDialogTitle});
 
-            fireEvent.click(screen.getByRole('button', {name: 'close-dialog'}));
+            fireEvent.click(within(dialog).getByRole('button', {name: labels.buttons.cancel}));
 
-            expect(screen.queryByTestId('finance-transaction-dialog')).not.toBeInTheDocument();
+            expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
             expect(mockNavigate).not.toHaveBeenCalled();
             expect(screen.getByRole('heading', {level: 1, name: 'Jarní závod 2025'})).toBeInTheDocument();
         });
@@ -742,9 +667,10 @@ describe('EventDetailPage', () => {
 
             fireEvent.click(screen.getByRole('button', {name: /provést finanční transakci/i}));
 
-            const dialog = screen.getByTestId('finance-transaction-dialog');
-            expect(dialog).toHaveAttribute('data-account-href', accountHref);
-            expect(dialog).toHaveAttribute('data-default-note', 'Jarní závod 2025');
+            const dialog = screen.getByRole('dialog', {name: labels.finance.transactionDialogTitle});
+            // only the account behind the row's link has this balance
+            expect(within(dialog).getByText('150 Kč')).toBeInTheDocument();
+            expect(within(dialog).getByRole('textbox', {name: labels.finance.note})).toHaveValue('Jarní závod 2025');
         });
     });
 

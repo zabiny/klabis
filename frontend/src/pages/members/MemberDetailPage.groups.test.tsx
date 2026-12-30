@@ -69,18 +69,6 @@ vi.mock('../../api/hateoas', async (importOriginal) => ({
     submitHalFormsData: vi.fn(),
 }));
 
-vi.mock('../../components/UI/Modal.tsx', () => ({
-    Modal: ({isOpen, children, onClose, title}: {isOpen: boolean; children: React.ReactNode; onClose: () => void; title?: string}) => (
-        isOpen ? (
-            <div data-testid="modal-overlay" role="dialog">
-                {title && <h4>{title}</h4>}
-                {children}
-                <button onClick={onClose}>Close</button>
-            </div>
-        ) : null
-    ),
-}));
-
 const adminEditTemplate: HalFormsTemplate = {
     method: 'PUT',
     target: '/api/members/123e4567-e89b-12d3-a456-426614174000',

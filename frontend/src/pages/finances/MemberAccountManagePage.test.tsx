@@ -7,32 +7,14 @@ import {MemberAccountManagePage} from './MemberAccountManagePage.tsx';
 import {createMockResponse} from '../../__mocks__/mockFetch.ts';
 import {HalRouteProvider} from '../../contexts/HalRouteContext.tsx';
 import {type Mock, vi} from 'vitest';
-import type {Link} from '../../api/types.ts';
 import {labels} from '../../localization';
 
-vi.mock('../api/klabisUserManager', () => ({
+vi.mock('../../api/klabisUserManager', () => ({
     klabisAuthUserManager: {
         getUser: vi.fn().mockReturnValue({
             access_token: 'test-token',
             token_type: 'Bearer',
         }),
-    },
-}));
-
-vi.mock('../../components/finance/FinanceTransactionDialog.tsx', () => ({
-    FinanceTransactionDialog: ({
-        accountLink,
-        onClose,
-    }: {
-        accountLink: Link;
-        onClose: () => void;
-    }) => {
-        return (
-            <div data-testid="finance-transaction-dialog">
-                <span data-testid="dialog-account-href">{accountLink.href}</span>
-                <button onClick={onClose}>Close dialog</button>
-            </div>
-        );
     },
 }));
 
@@ -288,14 +270,15 @@ describe('MemberAccountManagePage', () => {
 
             const button = await screen.findByRole('button', {name: /Provést finanční transakci/i});
             expect(button).toHaveTextContent('Vklad / Platba');
+            const accountRequests = () => fetchSpy.mock.calls
+                .filter(([url]) => String(url).endsWith('/api/members/456/account'));
+            const requestsBefore = accountRequests().length;
             fireEvent.click(button);
 
-            await waitFor(() => {
-                expect(screen.getByTestId('finance-transaction-dialog')).toBeInTheDocument();
-                expect(screen.getByTestId('dialog-account-href')).toHaveTextContent(
-                    'https://test.com/api/members/456/account'
-                );
-            });
+            const dialog = await screen.findByRole('dialog', {name: labels.finance.transactionDialogTitle});
+            expect(within(dialog).getByText('750 Kč')).toBeInTheDocument();
+            expect(await within(dialog).findByText(/Jan Novák · ZBM1234/)).toBeInTheDocument();
+            expect(accountRequests()).toHaveLength(requestsBefore + 1);
         });
 
         it('should open reverse confirm modal when reverse action button is clicked', async () => {
@@ -400,7 +383,7 @@ describe('MemberAccountManagePage', () => {
             await screen.findByText('Initial deposit');
             expect(screen.queryByRole('button', {name: /Provést finanční transakci/i})).not.toBeInTheDocument();
             expect(screen.queryByRole('button', {name: labels.finance.reverse})).not.toBeInTheDocument();
-            expect(screen.queryByTestId('finance-transaction-dialog')).not.toBeInTheDocument();
+            expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
         });
     });
 });

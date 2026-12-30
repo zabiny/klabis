@@ -1,401 +1,277 @@
 import '@testing-library/jest-dom';
-import {fireEvent, render, screen} from '@testing-library/react';
-import {MemoryRouter, useLocation} from 'react-router-dom';
-import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
+import {act, fireEvent, render, screen, waitFor} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import {MemoryRouter} from 'react-router-dom';
+import {QueryClientProvider} from '@tanstack/react-query';
 import {vi} from 'vitest';
-import React from 'react';
-import type {NavigationItem} from '../hooks/useRootNavigation';
-import * as RootNavigationModule from '../hooks/useRootNavigation';
-import * as AuthContextModule from '../contexts/authContext';
-import * as UseDashboardModule from '../hooks/useDashboard';
-import * as UseMyUpcomingRegistrationsModule from '../hooks/useMyUpcomingRegistrations';
-import type {UpcomingRegistrationItem} from '../hooks/useMyUpcomingRegistrations';
-import * as UpcomingDeadlinesWidgetModule from '../components/dashboard/UpcomingDeadlinesWidget';
+import {createTestQueryClient, LocationProbe, stubFetch} from '../__mocks__/halDialogTest.tsx';
+import {mockHalFormsTemplate} from '../__mocks__/halData';
+import {labels} from '../localization';
 import HomePage from './HomePage';
 
-vi.mock('../hooks/useRootNavigation', () => ({
-    useRootNavigation: vi.fn(),
-}))
+const REGISTRATIONS_HREF = '/api/events?registeredBy=me&dateFrom=2026-04-24&sort=eventDate,ASC&size=3'
+const DEADLINES_HREF = '/api/events?status=ACTIVE&deadlineWithin=P7D&notRegisteredBy=me&size=5&sort=registrationDeadline,asc&from=dashboard'
+const REGISTRATION_HREF = '/api/events/evt-1/registrations/me'
 
-vi.mock('../contexts/AuthContext2', async () => {
-    const actual = await vi.importActual('../contexts/AuthContext2')
-    return {
-        ...actual,
-    }
-})
-
-vi.mock('../contexts/authContext', async () => {
-    const actual = await vi.importActual('../contexts/authContext')
-    return {
-        ...actual,
-        useAuth: vi.fn(),
-    }
-})
-
-vi.mock('../hooks/useDashboard', () => ({
-    useDashboard: vi.fn(),
-}))
-
-vi.mock('../hooks/useMyUpcomingRegistrations', () => ({
-    useMyUpcomingRegistrations: vi.fn(),
-}))
-
-vi.mock('../components/dashboard/UpcomingDeadlinesWidget', () => ({
-    UpcomingDeadlinesWidget: vi.fn(() => null),
-}))
-
-vi.mock('../components/events/EventRegistrationDialog', () => ({
-    EventRegistrationDialog: (props: { registration: { href: string } | null; onClose: () => void; onChanged: () => void }) =>
-        props.registration ? React.createElement('div', {
-            'data-testid': 'event-registration-dialog',
-            'data-registration-href': props.registration.href,
-        }, React.createElement('button', {onClick: props.onChanged}, 'dialog-changed')) : null,
-}))
-
-const useRootNavigation = vi.mocked(RootNavigationModule.useRootNavigation)
-const useAuth = vi.mocked(AuthContextModule.useAuth)
-const useDashboard = vi.mocked(UseDashboardModule.useDashboard)
-const useMyUpcomingRegistrations = vi.mocked(UseMyUpcomingRegistrationsModule.useMyUpcomingRegistrations)
-const UpcomingDeadlinesWidget = vi.mocked(UpcomingDeadlinesWidgetModule.UpcomingDeadlinesWidget)
-
-const mockRegistrations = (items: UpcomingRegistrationItem[], refetch: () => void = vi.fn()) => {
-    useMyUpcomingRegistrations.mockReturnValue({items, refetch})
+interface EventFixture {
+    id: string;
+    name: string;
+    eventDate: string;
+    location?: string;
+    editRegistrationTarget?: string;
 }
 
-function createMockQueryResult<T>(data: T | null = null, overrides: Record<string, unknown> = {}) {
+const PROFILE = '/api/members/member-uuid-123'
+const threeRegistrations: EventFixture[] = [
+    {id: 'evt-1', name: 'Jarní závod', eventDate: '2026-05-01', location: 'Praha'},
+    {id: 'evt-2', name: 'Letní kemp', eventDate: '2026-06-15', location: 'Brno'},
+    {id: 'evt-3', name: 'Podzimní turnaj', eventDate: '2026-09-10', location: 'Ostrava'},
+]
+
+let profileHref: string | undefined;
+let dashboardLinks: Record<string, {href: string}>;
+let registrations: EventFixture[];
+let deadlines: EventFixture[];
+let fetchSpy: ReturnType<typeof stubFetch>['fetchSpy'];
+let writeCalls: ReturnType<typeof stubFetch>['writeCalls'];
+let queryClient: ReturnType<typeof createTestQueryClient>;
+
+const eventList = (events: EventFixture[]) => ({
+    _embedded: {eventSummaryResponseList: events.map(event => ({
+        name: event.name,
+        eventDate: event.eventDate,
+        location: event.location,
+        deadlines: [],
+        _links: {self: {href: `/api/events/${event.id}`}},
+        ...(event.editRegistrationTarget && {
+            _templates: {editRegistration: mockHalFormsTemplate({method: 'PUT', target: event.editRegistrationTarget, properties: []})},
+        }),
+    }))},
+    page: {size: 5, totalElements: events.length, totalPages: 1, number: 0},
+})
+
+const apiResponse = (url: string) => {
+    if (url === '/api') {
+        return {_links: {events: {href: '/api/events'}, ...(profileHref && {profile: {href: profileHref}})}}
+    }
+    if (url === '/api/dashboard') return {_links: dashboardLinks}
+    if (url === REGISTRATIONS_HREF) return eventList(registrations)
+    if (url.startsWith('/api/events?')) return eventList(url === DEADLINES_HREF ? deadlines : [])
+    if (url === '/api/events/evt-1') return {name: 'Jarní závod', eventDate: '2026-05-01', deadlines: []}
     return {
-        data,
-        isLoading: false,
-        isError: false,
-        isPending: false,
-        error: null,
-        status: 'success' as const,
-        fetchStatus: 'idle' as const,
-        isFetched: true,
-        isStale: false,
-        isFetching: false,
-        isPlaceholderData: false,
-        isRefetching: false,
-        refetch: vi.fn(),
-        failureCount: 0,
-        failureReason: null,
-        errorUpdateCount: 0,
-        errorUpdatedAt: null,
-        dataUpdatedAt: Date.now(),
-        ...overrides,
-    } as unknown as import('@tanstack/react-query').UseQueryResult<T | undefined, import('../api/authorizedFetch').ApiError>;
+        firstName: 'Jana',
+        lastName: 'Horáková',
+        _links: {self: {href: REGISTRATION_HREF}, event: {href: '/api/events/evt-1'}},
+        _templates: {editRegistration: mockHalFormsTemplate({method: 'PUT', target: REGISTRATION_HREF, properties: []})},
+    }
 }
 
-const regularNavItems: NavigationItem[] = [
-    {rel: 'events', href: '/events', label: 'Akce', section: 'main'},
-];
+const requestedUrls = () => fetchSpy.mock.calls.map(([url]) => url)
 
-const LocationDisplay = () => <div data-testid="location">{useLocation().pathname}</div>
-
-const renderHomePage = () => {
-    const queryClient = new QueryClient({
-        defaultOptions: {queries: {retry: false, gcTime: 0}},
-    });
-    return render(
+const renderHomePage = async () => {
+    queryClient = createTestQueryClient()
+    render(
         <QueryClientProvider client={queryClient}>
             <MemoryRouter initialEntries={['/']}>
                 <HomePage/>
-                <LocationDisplay/>
+                <LocationProbe/>
             </MemoryRouter>
         </QueryClientProvider>
     );
+    // every request answered and rendered, so that assertions of absence mean something
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0))
+    await act(() => new Promise<void>(resolve => setTimeout(resolve, 0)))
 };
 
-describe('HomePage - Regular User Dashboard', () => {
-    beforeEach(() => {
-        vi.clearAllMocks()
-        useRootNavigation.mockReturnValue(createMockQueryResult([
-            ...regularNavItems,
-            {rel: 'profile', href: '/members/member-uuid-123', label: 'profile', section: 'personal'},
-        ]))
-        useAuth.mockReturnValue({
-            isAuthenticated: true,
-            login: vi.fn(),
-            isLoading: false,
-            getUser: vi.fn().mockReturnValue({
-                firstName: 'Jana',
-                lastName: 'Horáková',
-                id: 2,
-                userName: 'jhorakova',
-                memberId: 'member-uuid-123',
-            }),
-            logout: vi.fn(),
-        })
-        useDashboard.mockReturnValue(createMockQueryResult({upcomingRegistrationsHref: undefined, upcomingDeadlinesHref: undefined}))
-        mockRegistrations([])
-    })
+beforeEach(() => {
+    vi.clearAllMocks()
+    profileHref = PROFILE
+    dashboardLinks = {}
+    registrations = []
+    deadlines = [];
+    ({fetchSpy, writeCalls} = stubFetch(apiResponse))
+})
 
-    it('should display my profile quick link', () => {
-        renderHomePage()
+afterEach(() => {
+    vi.unstubAllGlobals()
+})
+
+describe('HomePage - Regular User Dashboard', () => {
+    it('should display my profile quick link', async () => {
+        await renderHomePage()
         expect(screen.getByText('Můj profil')).toBeInTheDocument()
     })
 
-    it('should link my profile to member detail page', () => {
-        useRootNavigation.mockReturnValue(createMockQueryResult([
-            ...regularNavItems,
-            {rel: 'profile', href: '/members/member-uuid-123', label: 'profile', section: 'personal'},
-        ]))
-        renderHomePage()
+    it('should link my profile to member detail page', async () => {
+        await renderHomePage()
         const profileLink = screen.getByRole('link', {name: /Můj profil/i})
         expect(profileLink).toHaveAttribute('href', '/members/member-uuid-123')
         expect(profileLink.firstElementChild).toHaveClass('group-hover:border-primary')
     })
 
-    it('should link my profile to the legal guardian profile from the profile link', () => {
-        useRootNavigation.mockReturnValue(createMockQueryResult([
-            {rel: 'profile', href: '/legal-guardians/u-1', label: 'profile', section: 'personal'},
-        ]))
-        renderHomePage()
+    it('should link my profile to the legal guardian profile from the profile link', async () => {
+        profileHref = '/api/legal-guardians/u-1'
+        await renderHomePage()
         expect(screen.getByRole('link', {name: /Můj profil/i})).toHaveAttribute('href', '/legal-guardians/u-1')
     })
 
-    it('should hide my profile when the root resource has no profile link', () => {
-        useRootNavigation.mockReturnValue(createMockQueryResult(regularNavItems))
-        renderHomePage()
+    it('should hide my profile when the root resource has no profile link', async () => {
+        profileHref = undefined
+        await renderHomePage()
         expect(screen.queryByText('Můj profil')).not.toBeInTheDocument()
     })
 })
 
 describe('HomePage - UserDashboard widget: no upcomingRegistrations link', () => {
-    beforeEach(() => {
-        vi.clearAllMocks()
-        useRootNavigation.mockReturnValue(createMockQueryResult(regularNavItems))
-        useAuth.mockReturnValue({
-            isAuthenticated: true,
-            login: vi.fn(),
-            isLoading: false,
-            getUser: vi.fn().mockReturnValue({
-                firstName: 'Jana',
-                lastName: 'Horáková',
-                id: 2,
-                userName: 'jhorakova',
-                memberId: 'member-uuid-123',
-            }),
-            logout: vi.fn(),
-        })
-        useDashboard.mockReturnValue(createMockQueryResult({upcomingRegistrationsHref: undefined, upcomingDeadlinesHref: undefined}))
-        mockRegistrations([])
-    })
-
-    it('does not render the "Moje nadcházející akce" section', () => {
-        renderHomePage()
+    it('does not render the "Moje nadcházející akce" section', async () => {
+        await renderHomePage()
         expect(screen.queryByText('Moje nadcházející akce')).not.toBeInTheDocument()
     })
 
-    it('does not render "Zobrazit všechny" link', () => {
-        renderHomePage()
+    it('does not render "Zobrazit všechny" link', async () => {
+        await renderHomePage()
         expect(screen.queryByText('Zobrazit všechny')).not.toBeInTheDocument()
     })
 })
 
 describe('HomePage - UserDashboard widget: link present, events returned', () => {
-    const href = '/api/events?registeredBy=me&dateFrom=2026-04-24&sort=eventDate,ASC&size=3'
-
     beforeEach(() => {
-        vi.clearAllMocks()
-        useRootNavigation.mockReturnValue(createMockQueryResult(regularNavItems))
-        useAuth.mockReturnValue({
-            isAuthenticated: true,
-            login: vi.fn(),
-            isLoading: false,
-            getUser: vi.fn().mockReturnValue({
-                firstName: 'Jana',
-                lastName: 'Horáková',
-                id: 2,
-                userName: 'jhorakova',
-                memberId: 'member-uuid-123',
-            }),
-            logout: vi.fn(),
-        })
-        useDashboard.mockReturnValue(createMockQueryResult({upcomingRegistrationsHref: href, upcomingDeadlinesHref: undefined}))
-        mockRegistrations([
-            {selfHref: '/api/events/evt-1', name: 'Jarní závod', eventDate: '2026-05-01', location: 'Praha'},
-            {selfHref: '/api/events/evt-2', name: 'Letní kemp', eventDate: '2026-06-15', location: 'Brno'},
-            {selfHref: '/api/events/evt-3', name: 'Podzimní turnaj', eventDate: '2026-09-10', location: 'Ostrava'},
-        ])
+        dashboardLinks = {upcomingRegistrations: {href: REGISTRATIONS_HREF}}
+        registrations = threeRegistrations
     })
 
-    it('renders the "Moje nadcházející akce" section heading', () => {
-        renderHomePage()
+    it('renders the "Moje nadcházející akce" section heading', async () => {
+        await renderHomePage()
         expect(screen.getByText('Moje nadcházející akce')).toBeInTheDocument()
     })
 
-    it('renders event names', () => {
-        renderHomePage()
+    it('renders event names', async () => {
+        await renderHomePage()
         expect(screen.getByText('Jarní závod')).toBeInTheDocument()
         expect(screen.getByText('Letní kemp')).toBeInTheDocument()
         expect(screen.getByText('Podzimní turnaj')).toBeInTheDocument()
     })
 
-    it('renders event locations', () => {
-        renderHomePage()
+    it('renders event locations', async () => {
+        await renderHomePage()
         expect(screen.getByText('Praha')).toBeInTheDocument()
         expect(screen.getByText('Brno')).toBeInTheDocument()
         expect(screen.getByText('Ostrava')).toBeInTheDocument()
     })
 
-    it('renders "Zobrazit všechny" link pointing to filtered events list', () => {
-        renderHomePage()
+    it('renders "Zobrazit všechny" link pointing to filtered events list', async () => {
+        await renderHomePage()
         const link = screen.getByRole('link', {name: /Zobrazit všechny/i})
         expect(link).toBeInTheDocument()
         expect(link).toHaveAttribute('href', '/events?registeredBy=me&time=budouci')
     })
 
-    it('does not render empty-state copy', () => {
-        renderHomePage()
+    it('does not render empty-state copy', async () => {
+        await renderHomePage()
         expect(screen.queryByText('Žádné nadcházející akce')).not.toBeInTheDocument()
     })
 
-    it('does not render "Prohlédnout nadcházející akce klubu" CTA', () => {
-        renderHomePage()
+    it('does not render "Prohlédnout nadcházející akce klubu" CTA', async () => {
+        await renderHomePage()
         expect(screen.queryByText('Prohlédnout nadcházející akce klubu')).not.toBeInTheDocument()
     })
 })
 
 describe('HomePage - UserDashboard widget: edit registration action', () => {
-    const href = '/api/events?registeredBy=me&dateFrom=2026-04-24&sort=eventDate,ASC&size=3'
-    const refetch = vi.fn()
-
     beforeEach(() => {
-        vi.clearAllMocks()
-        useRootNavigation.mockReturnValue(createMockQueryResult(regularNavItems))
-        useAuth.mockReturnValue({
-            isAuthenticated: true,
-            login: vi.fn(),
-            isLoading: false,
-            getUser: vi.fn().mockReturnValue({firstName: 'Jana', lastName: 'Horáková', id: 2, userName: 'jhorakova', memberId: 'member-uuid-123'}),
-            logout: vi.fn(),
-        })
-        useDashboard.mockReturnValue(createMockQueryResult({upcomingRegistrationsHref: href, upcomingDeadlinesHref: undefined}))
-        mockRegistrations([
-            {selfHref: '/api/events/evt-1', name: 'Jarní závod', eventDate: '2026-05-01', location: 'Praha', editRegistrationTarget: '/api/events/evt-1/registrations/me'},
-            {selfHref: '/api/events/evt-2', name: 'Letní kemp', eventDate: '2026-06-15', location: 'Brno'},
-        ], refetch)
+        dashboardLinks = {upcomingRegistrations: {href: REGISTRATIONS_HREF}}
+        registrations = [
+            {id: 'evt-1', name: 'Jarní závod', eventDate: '2026-05-01', location: 'Praha', editRegistrationTarget: REGISTRATION_HREF},
+            {id: 'evt-2', name: 'Letní kemp', eventDate: '2026-06-15', location: 'Brno'},
+        ]
     })
 
-    it('shows the edit button only for rows with the editRegistration affordance', () => {
-        renderHomePage()
+    const openRegistration = async () => {
+        const notPrevented = fireEvent.click(screen.getByRole('button', {name: 'Upravit přihlášku'}))
+        await screen.findByRole('dialog', {name: `${labels.dialogTitles.editRegistration} - Jana Horáková`})
+        return notPrevented
+    }
+
+    it('shows the edit button only for rows with the editRegistration affordance', async () => {
+        await renderHomePage()
         expect(screen.getAllByRole('button', {name: 'Upravit přihlášku'})).toHaveLength(1)
     })
 
-    it('opens the registration dialog with the template target and does not navigate', () => {
-        renderHomePage()
-        const notPrevented = fireEvent.click(screen.getByRole('button', {name: 'Upravit přihlášku'}))
+    it('opens the registration dialog with the template target and does not navigate', async () => {
+        await renderHomePage()
+        const notPrevented = await openRegistration()
         expect(notPrevented).toBe(false)
-        expect(screen.getByTestId('event-registration-dialog')).toHaveAttribute('data-registration-href', '/api/events/evt-1/registrations/me')
+        expect(requestedUrls()).toContain(REGISTRATION_HREF)
         expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/)
     })
 
-    it('refetches the widget data after the dialog reports a change', () => {
-        renderHomePage()
-        fireEvent.click(screen.getByRole('button', {name: 'Upravit přihlášku'}))
-        fireEvent.click(screen.getByText('dialog-changed'))
-        expect(refetch).toHaveBeenCalled()
+    it('refetches the widget data after the dialog reports a change', async () => {
+        const user = userEvent.setup()
+        await renderHomePage()
+        await openRegistration()
+
+        registrations = []
+        await user.click(await screen.findByRole('button', {name: labels.events.registrationModal.confirmEdit}))
+
+        await waitFor(() => expect(screen.queryByText('Jarní závod')).not.toBeInTheDocument())
+        expect(writeCalls()).toHaveLength(1)
+        // the widget's own reload replaces the one every write starts, hence two requests after the first
+        expect(requestedUrls().filter(url => url === REGISTRATIONS_HREF)).toHaveLength(3)
     })
 })
 
 describe('HomePage - UserDashboard widget: link present, no events (empty state)', () => {
-    const href = '/api/events?registeredBy=me&dateFrom=2026-04-24&sort=eventDate,ASC&size=3'
-
     beforeEach(() => {
-        vi.clearAllMocks()
-        useRootNavigation.mockReturnValue(createMockQueryResult(regularNavItems))
-        useAuth.mockReturnValue({
-            isAuthenticated: true,
-            login: vi.fn(),
-            isLoading: false,
-            getUser: vi.fn().mockReturnValue({
-                firstName: 'Jana',
-                lastName: 'Horáková',
-                id: 2,
-                userName: 'jhorakova',
-                memberId: 'member-uuid-123',
-            }),
-            logout: vi.fn(),
-        })
-        useDashboard.mockReturnValue(createMockQueryResult({upcomingRegistrationsHref: href, upcomingDeadlinesHref: undefined}))
-        mockRegistrations([])
+        dashboardLinks = {upcomingRegistrations: {href: REGISTRATIONS_HREF}}
     })
 
-    it('renders the "Moje nadcházející akce" section heading', () => {
-        renderHomePage()
+    it('renders the "Moje nadcházející akce" section heading', async () => {
+        await renderHomePage()
         expect(screen.getByText('Moje nadcházející akce')).toBeInTheDocument()
     })
 
-    it('renders the "Žádné nadcházející akce" empty state message', () => {
-        renderHomePage()
+    it('renders the "Žádné nadcházející akce" empty state message', async () => {
+        await renderHomePage()
         expect(screen.getByText('Žádné nadcházející akce')).toBeInTheDocument()
     })
 
-    it('renders "Prohlédnout nadcházející akce klubu" CTA linking to unfiltered future events', () => {
-        renderHomePage()
+    it('renders "Prohlédnout nadcházející akce klubu" CTA linking to unfiltered future events', async () => {
+        await renderHomePage()
         const link = screen.getByRole('link', {name: /Prohlédnout nadcházející akce klubu/i})
         expect(link).toBeInTheDocument()
         expect(link).toHaveAttribute('href', '/events?time=budouci')
     })
 
-    it('does not render "Zobrazit všechny" when no events', () => {
-        renderHomePage()
+    it('does not render "Zobrazit všechny" when no events', async () => {
+        await renderHomePage()
         expect(screen.queryByText('Zobrazit všechny')).not.toBeInTheDocument()
     })
 })
 
 describe('HomePage - UserDashboard: UpcomingDeadlinesWidget integration', () => {
-    const href = '/api/events?registeredBy=me&dateFrom=2026-04-24&sort=eventDate,ASC&size=3'
-    const deadlinesHref = '/api/events?status=ACTIVE&deadlineWithin=P7D&notRegisteredBy=me&size=5&sort=registrationDeadline,asc'
-
-    beforeEach(() => {
-        vi.clearAllMocks()
-        useRootNavigation.mockReturnValue(createMockQueryResult(regularNavItems))
-        useAuth.mockReturnValue({
-            isAuthenticated: true,
-            login: vi.fn(),
-            isLoading: false,
-            getUser: vi.fn().mockReturnValue({
-                firstName: 'Jana',
-                lastName: 'Horáková',
-                id: 2,
-                userName: 'jhorakova',
-                memberId: 'member-uuid-123',
-            }),
-            logout: vi.fn(),
-        })
-        mockRegistrations([])
+    it('passes upcomingDeadlinesHref to UpcomingDeadlinesWidget when member profile exists', async () => {
+        dashboardLinks = {
+            upcomingRegistrations: {href: REGISTRATIONS_HREF},
+            upcomingDeadlines: {href: DEADLINES_HREF},
+        }
+        deadlines = [{id: 'evt-9', name: 'Závod s uzávěrkou', eventDate: '2026-05-20'}]
+        await renderHomePage()
+        expect(screen.getByText(labels.dashboard.upcomingDeadlinesTitle)).toBeInTheDocument()
+        expect(screen.getByText('Závod s uzávěrkou')).toBeInTheDocument()
     })
 
-    it('passes upcomingDeadlinesHref to UpcomingDeadlinesWidget when member profile exists', () => {
-        useDashboard.mockReturnValue(createMockQueryResult({upcomingRegistrationsHref: href, upcomingDeadlinesHref: deadlinesHref}))
-        renderHomePage()
-        expect(UpcomingDeadlinesWidget).toHaveBeenCalledWith(
-            expect.objectContaining({upcomingDeadlinesHref: deadlinesHref}),
-            undefined
-        )
-    })
-
-    it('passes undefined upcomingDeadlinesHref when no member profile', () => {
-        useDashboard.mockReturnValue(createMockQueryResult({upcomingRegistrationsHref: undefined, upcomingDeadlinesHref: undefined}))
-        renderHomePage()
-        expect(UpcomingDeadlinesWidget).toHaveBeenCalledWith(
-            expect.objectContaining({upcomingDeadlinesHref: undefined}),
-            undefined
-        )
+    it('passes undefined upcomingDeadlinesHref when no member profile', async () => {
+        deadlines = [{id: 'evt-9', name: 'Závod s uzávěrkou', eventDate: '2026-05-20'}]
+        await renderHomePage()
+        expect(screen.queryByText(labels.dashboard.upcomingDeadlinesTitle)).not.toBeInTheDocument()
+        expect(requestedUrls().filter(url => url.startsWith('/api/events'))).toEqual([])
     })
 })
 
 describe('HomePage - mobile', () => {
-    it('keeps the "Můj profil" link shown on small screens', () => {
-        useRootNavigation.mockReturnValue(createMockQueryResult([
-            {rel: 'profile', href: '/members/me', label: 'profile', section: 'personal'},
-        ]));
-        useDashboard.mockReturnValue(createMockQueryResult({upcomingRegistrationsHref: undefined, upcomingDeadlinesHref: undefined}));
-        mockRegistrations([]);
-
-        renderHomePage();
+    it('keeps the "Můj profil" link shown on small screens', async () => {
+        profileHref = '/api/members/me'
+        await renderHomePage();
 
         // jsdom applies no media queries, so visibility can only be read from the classes
         expect(screen.getByRole('link', {name: /Můj profil/}).closest('.hidden')).toBeNull();

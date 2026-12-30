@@ -22,15 +22,6 @@ vi.mock('../../hooks/useHalPageData', () => ({
     useHalPageData: vi.fn(),
 }));
 
-vi.mock('../../hooks/useHalFormData', () => ({
-    useHalFormData: (_template: unknown, resourceData: Record<string, unknown>) => ({
-        formData: resourceData ?? {},
-        isLoadingTargetData: false,
-        targetFetchError: null,
-        refetchTargetData: vi.fn(),
-    }),
-}));
-
 vi.mock('../../api/klabisUserManager', () => ({
     klabisAuthUserManager: {
         getUser: vi.fn().mockReturnValue({access_token: 'test-token', token_type: 'Bearer'}),
@@ -46,8 +37,9 @@ vi.mock('../../hooks/useAuthorizedFetch', () => ({
     }),
 }));
 
+// The OPTIONS probe of a form target answers without an Allow header: nothing to prefill from
 vi.mock('../../api/authorizedFetch', () => ({
-    authorizedFetch: vi.fn(),
+    authorizedFetch: vi.fn(async () => ({ok: true, status: 200, headers: new Headers()})),
     ApiError: class ApiError extends Error {
         public status: number;
         public fieldErrors: Record<string, string>;

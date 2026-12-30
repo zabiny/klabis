@@ -9,6 +9,8 @@ import userEvent from '@testing-library/user-event';
 import {useHalPageData} from '../../hooks/useHalPageData';
 import {makePageData} from '../../__mocks__/pageData';
 import type {HalResponse} from '../../api';
+import {stubFetch} from '../../__mocks__/halDialogTest.tsx';
+import {labels} from '../../localization';
 
 const mockNavigate = vi.fn();
 vi.mock('react-router-dom', async () => {
@@ -18,67 +20,6 @@ vi.mock('react-router-dom', async () => {
         useNavigate: () => mockNavigate,
     };
 });
-
-// Mock child components
-vi.mock('../../components/UI', () => ({
-    Alert: ({severity, children}: {severity: string; children: React.ReactNode}) => (
-        <div data-testid={`alert-${severity}`} role="alert">
-            {children}
-        </div>
-    ),
-    Card: ({children, className}: {children: React.ReactNode; className?: string}) => (
-        <div className={className}>{children}</div>
-    ),
-    Button: ({children, onClick, disabled, ...props}: {children: React.ReactNode; onClick?: () => void; disabled?: boolean; [key: string]: unknown}) => (
-        <button onClick={onClick} disabled={disabled} {...props}>
-            {children}
-        </button>
-    ),
-    FilterCheckbox: ({label, checked, onChange}: {label: string; checked: boolean; onChange: (checked: boolean) => void}) => (
-        <label>
-            <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)}/>
-            {label}
-        </label>
-    ),
-    Spinner: () => <div data-testid="spinner" aria-label="Loading"/>,
-    Modal: ({isOpen, onClose, title, children}: {isOpen: boolean; onClose: () => void; title?: string; children: React.ReactNode}) =>
-        isOpen ? (
-            <div role="dialog" aria-label={title}>
-                <button onClick={onClose}>Zavřít</button>
-                {children}
-            </div>
-        ) : null,
-}));
-
-vi.mock('./CalendarFeedSection.tsx', () => ({
-    CalendarFeedSection: ({icalTokenHref}: {icalTokenHref: string}) => (
-        <div data-testid="calendar-feed-section">{icalTokenHref}</div>
-    ),
-}));
-
-vi.mock('../../components/JsonPreview', () => ({
-    JsonPreview: ({data, label}: {data: unknown; label?: string}) => (
-        <div data-testid="json-preview">
-            {label && <h2>{label}</h2>}
-            <pre>{JSON.stringify(data, null, 2)}</pre>
-        </div>
-    ),
-}));
-
-vi.mock('../../components/HalNavigator2/HalLinksSection.tsx', () => ({
-    HalLinksSection: ({links, onNavigate}: {links: unknown; onNavigate: (href: string) => void}) =>
-        links ? (
-            <div data-testid="hal-links">
-                <button onClick={() => onNavigate('/test')}>Navigate</button>
-            </div>
-        ) : null,
-}));
-
-vi.mock('../../components/HalNavigator2/HalFormButton.tsx', () => ({
-    HalFormButton: ({name, label}: {name: string; label?: string}) => (
-        <button data-testid={`hal-form-button-${name}`}>{label || name}</button>
-    ),
-}));
 
 vi.mock('../../hooks/useHalPageData', () => ({
     useHalPageData: vi.fn(),
@@ -101,6 +42,7 @@ describe('CalendarPage Component', () => {
     });
 
     afterEach(() => {
+        vi.unstubAllGlobals();
         vi.useRealTimers();
     });
 
@@ -407,10 +349,12 @@ describe('CalendarPage Component', () => {
             renderWithRouter(<CalendarPage/>);
 
             expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-            expect(screen.queryByTestId('calendar-feed-section')).not.toBeInTheDocument();
+            expect(screen.queryByText(labels.calendarFeed.intro)).not.toBeInTheDocument();
         });
 
         it('opens the dialog with feed content from the ical-token link and closes it again', async () => {
+            const feedUrl = 'https://klabis.example/calendar/ical/masked';
+            const {fetchSpy} = stubFetch(() => ({url: feedUrl, lastSetAt: null}));
             mockUseHalPageData.mockReturnValue(createMockContext(withIcalToken()));
             const user = userEvent.setup();
 
@@ -418,11 +362,12 @@ describe('CalendarPage Component', () => {
             await user.click(screen.getByRole('button', {name: 'Zpřístupnit kalendář'}));
 
             expect(screen.getByRole('dialog', {name: 'Zpřístupnit kalendář'})).toBeInTheDocument();
-            expect(screen.getByTestId('calendar-feed-section')).toHaveTextContent('/api/me/ical-token');
+            expect(await screen.findByText(feedUrl)).toBeInTheDocument();
+            expect(fetchSpy.mock.calls.map(([url]) => url)).toEqual(['/api/me/ical-token']);
 
-            await user.click(screen.getByRole('button', {name: 'Zavřít'}));
+            await user.click(screen.getByRole('button', {name: labels.ui.closeDialog}));
 
-            expect(screen.queryByTestId('calendar-feed-section')).not.toBeInTheDocument();
+            expect(screen.queryByText(feedUrl)).not.toBeInTheDocument();
         });
     });
 });

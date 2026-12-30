@@ -7,6 +7,8 @@ import {vi} from 'vitest';
 import {useAuthorizedQuery} from '../../hooks/useAuthorizedFetch';
 import {authorizedFetch} from '../../api/authorizedFetch';
 import {ToastProvider} from '../../contexts/ToastContext';
+import {ApiError} from '../../api/apiError';
+import {describeError} from '../../localization';
 
 vi.mock('react-router-dom', async () => {
     const actual = await vi.importActual('react-router-dom');
@@ -18,17 +20,6 @@ vi.mock('react-router-dom', async () => {
 
 vi.mock('../../hooks/useAuthorizedFetch', () => ({
     useAuthorizedQuery: vi.fn(),
-}));
-
-vi.mock('../ErrorPage', () => ({
-    ErrorPage: ({error}: {error?: {status?: number; message?: string} | null}) => (
-        <div data-testid="error-page" data-status={error?.status}>
-            {error?.status === 403
-                ? <div data-testid="forbidden-page">Přístup odepřen</div>
-                : <div>{error?.message}</div>
-            }
-        </div>
-    ),
 }));
 
 vi.mock('../../api/klabisUserManager', () => ({
@@ -125,10 +116,11 @@ describe('AccommodationListPage', () => {
             vi.mocked(useAuthorizedQuery).mockReturnValue({
                 data: undefined,
                 isLoading: false,
-                error: new Error('Fetch failed'),
+                error: new ApiError(500),
             } as unknown as ReturnType<typeof useAuthorizedQuery>);
             renderPage();
-            expect(screen.getByText(/fetch failed/i)).toBeInTheDocument();
+            expect(screen.getByRole('heading', {name: 'Něco se pokazilo'})).toBeInTheDocument();
+            expect(screen.getByText(describeError(new ApiError(500)))).toBeInTheDocument();
         });
 
         it('shows ForbiddenPage when event fetch returns 403', () => {
@@ -139,7 +131,7 @@ describe('AccommodationListPage', () => {
                 error,
             } as unknown as ReturnType<typeof useAuthorizedQuery>);
             renderPage();
-            expect(screen.getByTestId('forbidden-page')).toBeInTheDocument();
+            expect(screen.getByRole('heading', {name: 'Přístup odepřen'})).toBeInTheDocument();
         });
     });
 
