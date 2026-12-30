@@ -111,7 +111,7 @@ public class EventActingCapacity {
 
 - **Deletion test:** deleting `EventActingCapacity` would scatter the same expressions back into seven places — the module earns its keep. Deleted by this change: `RegistrationEligibility.REGISTRATION_ACCESS_AUTHORITIES`, `RegistrationManagementQuery.managesAllMembers`/`grantedMembers`/`grantedOthers`, `EventAffordanceSupport.canOverviewRegistrations`, the `AuthorizationEvaluator` field of `RegistrationEligibility` and `EventTransportService` (the latter keeps only the capacity).
 - **Dependency category:** in-process. The only collaborator is `AuthorizationEvaluator`, itself in-process over the snapshot in the `SecurityContext`. Tests use the real thing: `SecurityContextAuthorizationEvaluator.create()` plus an authentication built from `TestSnapshots.of(overAll, overTargets)` (pattern already used in `ViewableAccountsServiceTest`). No mock, no new adapter.
-- **Controllers** may call it directly: ADR-017 keeps "HAL link visibility decided by a domain predicate or a primary-port query" in infrastructure, and `EventRegistrationController` already depends on the application component `UnregisterReasonPolicy`. If the user prefers a port, see open question 4.
+- **Controllers** may call it directly: ADR-017 keeps "HAL link visibility decided by a domain predicate or a primary-port query" in infrastructure, and `EventRegistrationController` already depends on the application component `UnregisterReasonPolicy`. Decided with the user (decision 5).
 
 ### D2: Name the questions after the actors, not the authorities
 
@@ -127,7 +127,7 @@ Method names speak about whom the user acts for, matching the spec wording ("reg
 
 Replace, don't layer:
 
-- **New `EventActingCapacityTest`** (plain unit test, real evaluator, `TestSnapshots`): a table over actors — registrations manager, coordinator of this event, coordinator of another event, legal guardian (grant over the child), self-granted member, member without grants, unauthenticated — × the four questions. This is the only place that asserts which grant opens which question.
+- **New `EventActingCapacityTest`** (plain unit test, real evaluator, `TestSnapshots`): a table over actors — registrations manager, coordinator of this event, coordinator of another event, legal guardian (grant over the child), self-granted member, member without grants, unauthenticated — × the three questions (`actsForEveryoneAt`, `actsForMemberAt`, `actedForAt`). This is the only place that asserts which grant opens which question.
 - **`EventTransportServiceTest`**: the 6 evaluator stubs go; the authorization cases ("the registrations manager and the event coordinator manage any car", member-scoped seating) shrink to one case per branch (driver / capacity yes / capacity no) using the real capacity over a test snapshot.
 - **`RegistrationEligibilityTest`**: the two `isAllowed(anyCollection(), any())` stubs become a real capacity with/without the registrations-manager grant; window logic tests stay.
 - **`RegistrationManagementQueryTest`**, **`EventRegistrationServiceTest`** (stubs at ~725, 868, 881, 910-936, 1010), **`EventManagementServiceTest`** (summary stub at ~96): stubs replaced by a test snapshot; the `EventRegistrationServiceTest` case "lets a caller with EVENTS:REGISTER_MEMBER see a draft event" is inverted to "does not serve a registration of a draft event, also not to the registrations manager".
