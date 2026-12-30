@@ -70,4 +70,4 @@ Found by reading the code, not reproduced by running it; tracked as issues:
 
 1. #539: a password may contain the user's name or registration number and has no maximum length, although the `users` spec forbids both.
 2. #540: `HalSubresourceProvider` renders "not found" while its parent resource is loading. Not visible today, because every page renders it inside `HalPageGate`.
-3. #541: assigning an invalid authority does not list the valid ones, although the `users` spec requires it.
+3. #541: assigning an invalid authority does not list the valid ones, although the `users` spec requires it. Decided: the general error stays and the spec is aligned.
