@@ -263,7 +263,7 @@ class EventJdbcRepositoryTest {
 
             Event loaded = eventRepository.findById(id).orElseThrow();
             loaded.registerMember(new MemberId(TEST_MEMBER_1_ID), EventRegisterCommandBuilder.builder()
-                    .siCardNumber("123456").wantsSharedTransport(true).wantsSharedAccommodation(true).build());
+                    .siCardNumber("123456").transport(new com.klabis.events.domain.TransportChoice.WantsTransport()).wantsSharedAccommodation(true).build());
             eventRepository.save(loaded);
 
             assertThat(applicationEvents.stream(EventCapacityReached.class).toList())
@@ -2146,7 +2146,7 @@ class EventJdbcRepositoryTest {
                     .build());
             event.publish();
             MemberId memberId = new MemberId(TEST_MEMBER_1_ID);
-            event.registerMember(memberId, EventRegisterCommandBuilder.builder().siCardNumber("123456").wantsSharedTransport(true).build());
+            event.registerMember(memberId, EventRegisterCommandBuilder.builder().siCardNumber("123456").transport(new com.klabis.events.domain.TransportChoice.WantsTransport()).build());
             Instant requestedAt = event.findRegistration(memberId).orElseThrow().transportRequest().orElseThrow().requestedAt();
 
             Event saved = eventRepository.save(event);
@@ -2257,7 +2257,7 @@ class EventJdbcRepositoryTest {
             event.publish();
             MemberId passenger = new MemberId(TEST_MEMBER_2_ID);
             event.registerMember(passenger, EventRegisterCommandBuilder.builder().siCardNumber("123456")
-                    .wantsSharedTransport(true).build());
+                    .transport(new com.klabis.events.domain.TransportChoice.WantsTransport()).build());
             com.klabis.events.domain.Car car = event.offerCar(new com.klabis.common.users.UserId(TEST_MEMBER_1_ID),
                     new com.klabis.events.domain.CarSeats(2), null);
             event.seatPassenger(car.id(), passenger);

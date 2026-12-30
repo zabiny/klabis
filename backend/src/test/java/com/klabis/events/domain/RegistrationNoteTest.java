@@ -53,7 +53,7 @@ class RegistrationNoteTest {
     @Test
     @DisplayName("RegisterCommand toString does not reveal the notes")
     void registerCommandToStringIsMasked() {
-        Event.RegisterCommand command = new Event.RegisterCommand("123456", null, false, false,
+        Event.RegisterCommand command = new Event.RegisterCommand("123456", null, null, false,
                 RegistrationNote.ofNullable("secret-internal"), RegistrationNote.ofNullable("secret-oris"), false);
 
         assertThat(command.toString()).doesNotContain("secret-internal", "secret-oris");

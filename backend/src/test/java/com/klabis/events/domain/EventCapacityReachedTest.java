@@ -66,7 +66,9 @@ class EventCapacityReachedTest {
     private MemberId registerMember(Event event, MemberId member, boolean transport, boolean accommodation) {
         ApplicationClock.useSource(Clock.fixed(Instant.parse(NOW).plusSeconds(60L * ++minute), ZoneOffset.UTC));
         event.registerMember(member, EventRegisterCommandBuilder.builder().siCardNumber("123456")
-                .wantsSharedTransport(transport).wantsSharedAccommodation(accommodation).build());
+                .transport(transport
+                        ? new com.klabis.events.domain.TransportChoice.WantsTransport()
+                        : new com.klabis.events.domain.TransportChoice.NoTransport()).wantsSharedAccommodation(accommodation).build());
         return member;
     }
 

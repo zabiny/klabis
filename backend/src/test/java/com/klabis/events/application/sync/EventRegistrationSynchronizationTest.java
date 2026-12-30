@@ -257,7 +257,7 @@ class EventRegistrationSynchronizationTest {
                     .siCardNumber("654321")
                     .categoryId(event.getCategories().get(1).id())
                     .internalNote(RegistrationNote.ofNullable("internal"))
-                    .wantsSharedTransport(true)
+                    .transport(new com.klabis.events.domain.TransportChoice.WantsTransport())
                     .build());
             EventRegistration before = event.findRegistration(memberId).orElseThrow();
             OrisEventRegistrationProjection projection = readExternalOf(entry().build());
@@ -289,7 +289,7 @@ class EventRegistrationSynchronizationTest {
                     .buildPublished();
             event.registerMember(memberId, EventRegisterCommandBuilder.builder()
                     .siCardNumber("654321").categoryId(event.getCategories().get(0).id())
-                    .wantsSharedTransport(true).build());
+                    .transport(new com.klabis.events.domain.TransportChoice.WantsTransport()).build());
             com.klabis.events.domain.Car car = event.offerCar(
                     new com.klabis.common.users.UserId(UUID.randomUUID()), new com.klabis.events.domain.CarSeats(2), null);
             event.seatPassenger(car.id(), memberId);

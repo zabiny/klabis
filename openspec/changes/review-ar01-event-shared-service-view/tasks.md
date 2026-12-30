@@ -40,17 +40,17 @@
 
 ## 6. Phase B.1 — domain transport choice owned by EventTransport
 
-- [ ] 6.1 Write failing tests in the new `EventTransportChoiceTest` calling `EventTransport.choose`/`release` directly: no transport / wants transport / offers car; mode NONE keeps the current choice (none for a new registration); only the member offers, changes or cancels their car; another actor keeps the member's car and choice; a car hidden by the mode is kept; seats below seated passengers refused; a refused choice leaves cars and registrations unchanged; release drops the car (also while hidden) and un-seats its passengers
-- [ ] 6.2 Add sealed `TransportChoice` (`NoTransport`, `WantsTransport`, `OffersCar(CarSeats)`) and implement `EventTransport.choose` and `release`
-- [ ] 6.3 Run the events test suite
+- [x] 6.1 Write failing tests in the new `EventTransportChoiceTest` calling `EventTransport.choose`/`release` directly: no transport / wants transport / offers car; mode NONE keeps the current choice (none for a new registration); only the member offers, changes or cancels their car; another actor keeps the member's car and choice; a car hidden by the mode is kept; seats below seated passengers refused; a refused choice leaves cars and registrations unchanged; release drops the car (also while hidden) and un-seats its passengers
+- [x] 6.2 Add sealed `TransportChoice` (`NoTransport`, `WantsTransport`, `OffersCar(CarSeats)`) and implement `EventTransport.choose` and `release` (`releaseCarOf` goes; a new registration never cancels a car the member offered earlier, an edit can)
+- [x] 6.3 Run the events test suite
 
 ## 7. Phase B.2 — Event delegates the transport choice
 
-- [ ] 7.1 Write failing `Event`-level tests, one per entry point (register, edit, unregister, excuse), proving delegation to `EventTransport`
-- [ ] 7.2 Change `RegisterCommand` / `EditRegistrationCommand` to carry `TransportChoice` instead of `wantsSharedTransport` + `offeredCarSeats`; map the wire `TransportChoice` enum to it in the controller
-- [ ] 7.3 Make `Event.registerMember`, `editRegistration`, `unregisterMember` and `excuseRegistration` delegate; the carpool window check (`assertCarpoolOpen`) stays on `Event`; delete the inline reconciliation and `CreateEventRegistration.wantsSharedTransport`
-- [ ] 7.4 Move the remaining cases of `EventRegistrationCarOfferTest` and `EventRegistrationReleasesCarSeatsTest` into `EventTransportChoiceTest`; delete what is covered there
-- [ ] 7.5 Run the events test suite
+- [x] 7.1 Write `Event`-level tests, one per entry point (register, edit, unregister, excuse), proving delegation to `EventTransport` (`EventTransportChoiceTest$ThroughTheEvent`; behaviour preserved: the old `EventRegistrationCarOfferTest` / `EventRegistrationReleasesCarSeatsTest` passed 27/27 against the delegating `Event` before their removal)
+- [x] 7.2 Change `RegisterCommand` / `EditRegistrationCommand` to carry `TransportChoice` instead of `wantsSharedTransport` + `offeredCarSeats` (null defaults to `NoTransport`; the 7-argument convenience constructors go); map the wire `TransportChoice` enum to it in the controller
+- [x] 7.3 Make `Event.registerMember`, `editRegistration`, `unregisterMember` and `excuseRegistration` delegate; the carpool window check (`assertCarpoolOpen`) stays on `Event`; delete the inline reconciliation and `CreateEventRegistration.wantsSharedTransport`
+- [x] 7.4 Move the remaining cases of `EventRegistrationCarOfferTest` and `EventRegistrationReleasesCarSeatsTest` into `EventTransportChoiceTest` (the two seating-status cases into `SharedServiceViewTest`); delete what is covered there
+- [x] 7.5 Run the events test suite
 
 ## 8. Phase B.3 — read side of the choice and cleanup
 
