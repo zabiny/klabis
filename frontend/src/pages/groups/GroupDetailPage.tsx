@@ -1,7 +1,7 @@
 import {MainAndSideLayout} from '../../components/UI/layout/MainAndSideLayout.tsx';
 import {type ReactElement, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
-import {Button, SectionCard} from '../../components/UI';
+import {Button, Card, SectionCard} from '../../components/UI';
 import {useTemplateDialog} from '../../components/HalNavigator2/useTemplateDialog.tsx';
 import type {
     GetGroupResource,
@@ -10,7 +10,6 @@ import {halResource, type HalTemplateAction} from '../../api/halResource';
 import {labels} from '../../localization';
 import {Ban, Crown, LogOut, Pencil, Trash2, Undo2, UserPlus} from 'lucide-react';
 import {GroupDetailHeader} from '../../components/groups/GroupDetailHeader.tsx';
-import {GroupEditCard} from '../../components/groups/GroupEditCard.tsx';
 import {GroupLeadersCard} from '../../components/groups/GroupLeadersCard.tsx';
 import {GroupMembersSection} from '../../components/groups/GroupMembersSection.tsx';
 import {
@@ -20,6 +19,7 @@ import {
 import {MemberRowWithRemove} from '../../components/groups/MemberRowWithRemove.tsx';
 import {HalPageGate} from '../HalPageGate.tsx';
 import {usePageTitle} from '../../hooks/usePageTitle.ts';
+import {useInlineEditing} from '../../hooks/useInlineEditing.tsx';
 import {FulltextSearchInput} from '../../components/UI/FulltextSearchInput.tsx';
 import {formatPersonName, hasPersonName} from '../../components/members/formatPersonName.ts';
 import {matchesNameSearch} from '../../utils/nameSearch.ts';
@@ -27,9 +27,7 @@ import {matchesNameSearch} from '../../utils/nameSearch.ts';
 const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): ReactElement => {
     usePageTitle(resourceData.name);
     const navigate = useNavigate();
-    const [isEditingName, setIsEditingName] = useState(false);
-
-    const editTemplate = resourceData._templates?.updateGroup ?? null;
+    const edit = useInlineEditing(resourceData, 'updateGroup');
 
     const [invitationSearch, setInvitationSearch] = useState('');
 
@@ -97,10 +95,10 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
                 parent={{path: '/groups', title: labels.nav.groups}}
                 actions={(
                     <>
-                        {editTemplate && !isEditingName && (
+                        {edit.action && !edit.isEditing && (
                             <Button
                                 variant="secondary"
-                                onClick={() => setIsEditingName(true)}
+                                onClick={edit.start}
                                 startIcon={<Pencil className="w-4 h-4"/>}
                             >
                                 {labels.templates.updateGroup}
@@ -130,15 +128,11 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
                 meta={<DelegatedAuthoritiesNotice authorities={resourceData.delegatedAuthorities} audience="owners"/>}
             />
 
-            {isEditingName && editTemplate && (
-                <GroupEditCard
-                    template={editTemplate}
-                    templateName="updateGroup"
-                    resourceData={resourceData}
-                    onClose={() => setIsEditingName(false)}
-                >
+            {edit.isEditing && (
+                <Card className="p-6">
                     <DelegatedAuthoritiesReadOnly authorities={resourceData.delegatedAuthorities}/>
-                </GroupEditCard>
+                    {edit.form()}
+                </Card>
             )}
 
             <MainAndSideLayout
