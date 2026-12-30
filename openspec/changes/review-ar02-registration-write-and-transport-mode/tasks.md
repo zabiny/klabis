@@ -15,29 +15,29 @@
 - [x] 3.1 Write failing `RegistrationTemplatesTest` (unit test on real `Event` objects): `transportChoice` hidden without transport offer; `OFFERS_CAR` option only when `allowsCars ∧ actor == member ∧ place == REGISTRATION`; `offeredCarSeats` hidden unless the car offer is changeable or the member drives a visible car; `transportChoice` and `offeredCarSeats` readOnly for a driver's registration edited by someone else or in the table; `accommodationChoice` hidden while accommodation is off.
 - [x] 3.2 Add package-private `RegistrationTemplates` (a record `(write, unregister)`; it uses `sharedServices().<service>().offered()` directly and the car-offer rule `Event.isCarOfferChangeable`, shared with `EventTransport.choose`) (`of(event, member, actor, place, unregisterReasonRequired)`, `write()`, `unregister()`) and switch `EventAffordanceSupport.withRegistrationAffordances` and its callers (`EventController`, the three postprocessors in `EventRegistrationController`, incl. management rows) to it; use `offersTransport()` / `accommodationOffer().enabled()` until ar01's `offered()` exists; verify `RegistrationTemplatesTest` passes.
 - [x] 3.3 Move the transport/accommodation template-shape assertions out of `EventRegistrationControllerTest`, `EventRegistrationManagementControllerTest` and `EventControllerTest` into `RegistrationTemplatesTest`, keeping one wiring assertion per postprocessor and a regression test that a driver's own table edit keeps the car; verify the backend events suite passes.
-- [ ] 3.4 Write failing frontend tests on tailored-template fixtures: the dialog renders only present transport/accommodation fields and shows a readOnly driver's car as "nabízí auto"; the table shows a transport/accommodation column iff some row's template has the property and re-sends readOnly values unchanged.
-- [ ] 3.5 Simplify the frontend: delete `stripHiddenSharedServices`, `driverChoiceKept`, the transport/accommodation `show*` flags, `postprocessPayload`, the `resource.*` column checks, the driver branch in `useRegistrationDrafts.buildPayload` (add `offeredCarSeats` to `FIELD_KEYS`); `TransportChoiceRadios` reads `prop.readOnly`; `useRegistrationDialogData.eventContext` drops `sharedAccommodationEnabled`; verify `EventRegistrationDialog.test.tsx`, `RegistrationManagementPage.test.tsx` and the frontend suite pass with the client-side hiding tests removed.
+- [x] 3.4 Write failing frontend tests on tailored-template fixtures: the dialog renders only present transport/accommodation fields and shows a readOnly driver's car as "nabízí auto"; the table shows a transport/accommodation column iff some row's template has the property and re-sends readOnly values unchanged.
+- [x] 3.5 Simplify the frontend: delete `stripHiddenSharedServices`, `driverChoiceKept`, the transport/accommodation `show*` flags, `postprocessPayload`, the `resource.*` column checks, the driver branch in `useRegistrationDrafts.buildPayload` (add `offeredCarSeats` to `FIELD_KEYS`); `TransportChoiceRadios` reads `prop.readOnly`; `useRegistrationDialogData.eventContext` drops `sharedAccommodationEnabled`; verify `EventRegistrationDialog.test.tsx`, `RegistrationManagementPage.test.tsx` and the frontend suite pass with the client-side hiding tests removed.
 
 ## 4. Phase A2 — SI card number and SI card rental (dialog and table)
 
 - [x] 4.1 Write failing `RegistrationTemplatesTest` cases (both places): `wantsToRentSi` hidden unless rental is allowed; `siCardNumber` hidden when the event does not use SI cards; required when SI is required and rental is not allowed; optional when rental is allowed.
 - [x] 4.2 Implement the SI rules in `RegistrationTemplates`; verify the backend tests pass.
-- [ ] 4.3 Write failing frontend tests: the table has no SI card number column for an event without SI cards and sends no SI card number; the dialog derives `siRequirement` as `required` (from `prop.required`), `unlessRenting` (SI required and `hasField('wantsToRentSi')`) or `none`, and "required unless renting" still blocks submit without a number or a ticked rental.
-- [ ] 4.4 Delete `showSiField`, `showRentCheckbox`, `filteredTemplate` and the rent column check; `eventContext` drops `siRentalAllowed`; verify the frontend suite passes.
+- [x] 4.3 Write failing frontend tests: the table has no SI card number column for an event without SI cards and sends no SI card number; the dialog derives `siRequirement` as `required` (from `prop.required`), `unlessRenting` (SI required and `hasField('wantsToRentSi')`) or `none`, and "required unless renting" still blocks submit without a number or a ticked rental.
+- [x] 4.4 Delete `showSiField`, `showRentCheckbox`, `filteredTemplate` and the rent column check; `eventContext` drops `siRentalAllowed`; verify the frontend suite passes.
 - [ ] 4.5 Add an E2E scenario (via the e2e-tester agent) for the delta-spec scenario "SI card number column is not shown when the event does not use SI cards"; verify it passes against a local run.
 
 ## 5. Phase A3 — category (dialog and table)
 
 - [x] 5.1 Write a failing `RegistrationTemplatesTest` case: `categoryId` hidden when the event has no categories, in both places.
 - [x] 5.2 Implement the category rule; verify the backend tests pass.
-- [ ] 5.3 Write failing frontend tests: no category column in the table and no category field in the dialog for an event without categories; registering from the table still works.
-- [ ] 5.4 Delete `showCategoryField` and its options probe; verify the frontend suite passes.
+- [x] 5.3 Write failing frontend tests: no category column in the table and no category field in the dialog for an event without categories; registering from the table still works.
+- [x] 5.4 Delete `showCategoryField` and its options probe; verify the frontend suite passes.
 - [ ] 5.5 Add an E2E scenario (via the e2e-tester agent) for "Category column is not shown when the event has no categories"; verify it passes against a local run.
 
 ## 6. Phase A4 — unregister reason (includes the table fix)
 
-- [ ] 6.1 Write failing tests: `RegistrationTemplatesTest` — `reason` present and required only when `unregisterReasonRequired`, otherwise the unregister template is a plain DELETE without properties; frontend — the confirmation and the table row show the reason field iff the template has it (own row and ward's row show none).
-- [ ] 6.2 Implement `RegistrationTemplates.unregister()`; delete the `UnregisterConfirmation` filter and `keepReasonOnly`; the drafts unregister branch sends `reason` iff present; verify backend and frontend suites pass.
+- [x] 6.1 Write failing tests: `RegistrationTemplatesTest` — `reason` present and required only when `unregisterReasonRequired`, otherwise the unregister template is a plain DELETE without properties; frontend — the confirmation and the table row show the reason field iff the template has it (own row and ward's row show none).
+- [x] 6.2 Implement `RegistrationTemplates.unregister()`; delete the `UnregisterConfirmation` filter and `keepReasonOnly`; the drafts unregister branch sends `reason` iff present; verify backend and frontend suites pass.
 
 ## 7. Phase B — transport-mode module
 

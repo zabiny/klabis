@@ -13,9 +13,7 @@ export interface RegistrationDialogEventContext {
     location?: string | null;
     deadlines?: string[];
     transportMode?: TransportMode;
-    sharedAccommodationEnabled?: boolean;
     siUsage?: 'NOT_USED' | 'OPTIONAL' | 'REQUIRED';
-    siRentalAllowed?: boolean;
 }
 
 export interface RegistrationDialogData {
@@ -64,9 +62,7 @@ export const useRegistrationDialogData = (registration: Link | null): Registrati
             location: event.location,
             deadlines: event.deadlines,
             transportMode: event.transportMode,
-            sharedAccommodationEnabled: event.sharedAccommodationEnabled,
             siUsage: event.siUsage,
-            siRentalAllowed: event.siRentalAllowed,
         }
         : undefined;
 
