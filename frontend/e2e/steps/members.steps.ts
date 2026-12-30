@@ -59,6 +59,12 @@ Given('member {name} is registered', async ({apiAs}, lastName: string) => {
     await registerMember(apiAs('admin'), lastName);
 });
 
+Given('the profile of member {name} has the SI card number {string}', async ({apiAs}, lastName: string, chipNumber: string) => {
+    const admin = apiAs('admin');
+    const member = await admin.get(await findMemberPath(admin, lastName)) as Linked;
+    await admin.patch(admin.templateTarget(member, 'updateMember'), {chipNumber});
+});
+
 Given('the phone number of {persona} is {string}', async ({apiAs}, persona: Persona, phone: string) => {
     const member = apiAs(personas[persona]);
     const profile = await member.get((await member.root())._links!.profile.href) as Linked;
