@@ -2,7 +2,6 @@
 name: implement-proposal
 description: This skill should be used when the user runs "/implement-proposal <change>" to take a prepared OpenSpec change all the way to an open pull request — implement it in an isolated worktree through openspec-apply-change, review the whole branch with the developer:code-reviewer agent, fix and commit the findings, archive the change and open the PR.
 argument-hint: "<change-name>"
-disable-model-invocation: true
 hooks:
     PreToolUse:
         - matcher: "Bash|Monitor|Read|Edit|Write|NotebookEdit|Grep|Glob|mcp__jetbrains__.*"
