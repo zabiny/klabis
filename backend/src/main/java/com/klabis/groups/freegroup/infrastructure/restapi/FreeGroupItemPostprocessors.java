@@ -1,6 +1,7 @@
 package com.klabis.groups.freegroup.infrastructure.restapi;
 
 import com.klabis.common.mvc.MvcComponent;
+import com.klabis.common.ui.HalFormsCustomization;
 import com.klabis.common.ui.HalResponseContext;
 import com.klabis.groups.freegroup.domain.FreeGroup;
 import com.klabis.groups.freegroup.domain.Invitation;
@@ -86,8 +87,9 @@ class FreeGroupMembershipItemPostprocessor implements RepresentationModelProcess
         if (context.requestingUserIsOwner()) {
             klabisLinkTo(methodOn(GroupsApi.class).removeGroupMember(groupUuid, memberUuid, null, null))
                     .ifPresent(link -> model.add(link.withSelfRel()
-                            .andAffordances(klabisAfford(methodOn(GroupsApi.class)
-                                    .removeGroupMember(groupUuid, memberUuid, null, null)))));
+                            .andAffordances(klabisAfford(
+                                methodOn(GroupsApi.class).removeGroupMember(groupUuid, memberUuid, null, null),
+                                HalFormsCustomization.none().withDeleteBody()))));
         }
         return model;
     }
@@ -119,8 +121,9 @@ class GroupDetailPendingInvitationPostprocessor implements RepresentationModelPr
         InvitationLinks.addRecipientLinks(model, groupUuid, invitation, memberLinks);
         klabisLinkTo(methodOn(GroupsApi.class).cancelInvitation(groupUuid, invitationUuid, null, null))
                 .ifPresent(link -> model.add(link.withSelfRel()
-                        .andAffordances(klabisAfford(methodOn(GroupsApi.class)
-                                .cancelInvitation(groupUuid, invitationUuid, null, null)))));
+                        .andAffordances(klabisAfford(
+                                methodOn(GroupsApi.class).cancelInvitation(groupUuid, invitationUuid, null, null),
+                                HalFormsCustomization.none().withDeleteBody()))));
         return model;
     }
 }

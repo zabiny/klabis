@@ -10,6 +10,7 @@ import com.klabis.common.ui.RootModel;
 import com.klabis.common.users.Authority;
 import com.klabis.common.users.UserId;
 import com.klabis.common.users.ActingUser;
+import com.klabis.members.Members;
 import com.klabis.members.CurrentUserData;
 import com.klabis.members.MemberId;
 import com.klabis.members.application.MemberAccountActivationPort;
@@ -17,7 +18,6 @@ import com.klabis.members.application.ManagementPort;
 import com.klabis.members.application.MemberDetail;
 import com.klabis.members.application.MemberListItem;
 import com.klabis.members.application.MemberListQuery;
-import com.klabis.members.application.MemberOptionPrompt;
 import com.klabis.members.application.MemberDiscoveryPort;
 import com.klabis.members.application.MemberViewAccess;
 import com.klabis.members.application.MemberViewPort;
@@ -69,13 +69,16 @@ public class MemberController implements MembersApi {
     private final Optional<MemberDiscoveryPort> memberDiscoveryPort;
     private final AuthorizationEvaluator authorizationEvaluator;
     private final MemberViewPort memberViewPort;
+    private final Members members;
 
     public MemberController(
             ManagementPort managementService,
             ConversionService conversionService,
             Optional<MemberDiscoveryPort> memberDiscoveryPort,
             AuthorizationEvaluator authorizationEvaluator,
-            MemberViewPort memberViewPort) {
+            MemberViewPort memberViewPort,
+            Members members) {
+        this.members = members;
         this.memberViewPort = memberViewPort;
         this.authorizationEvaluator = authorizationEvaluator;
         this.managementService = managementService;
@@ -158,10 +161,10 @@ public class MemberController implements MembersApi {
 
     @Override
     public ResponseEntity<List<MemberOptionResponse>> listMemberOptions() {
-        List<MemberOptionResponse> options = managementService.listActiveMembers().stream()
-                .map(member -> MemberOptionResponseBuilder.builder()
-                        .prompt(MemberOptionPrompt.of(member.getFirstName(), member.getLastName(), member.getRegistrationNumber().getValue()))
-                        .value(member.getId().uuid().toString())
+        List<MemberOptionResponse> options = members.activeMemberOptionsExcluding(Set.of()).stream()
+                .map(option -> MemberOptionResponseBuilder.builder()
+                        .prompt(option.prompt())
+                        .value(option.memberId().uuid().toString())
                         .build())
                 .toList();
         return ResponseEntity.ok(options);

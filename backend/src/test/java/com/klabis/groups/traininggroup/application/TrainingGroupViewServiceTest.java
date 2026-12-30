@@ -17,6 +17,7 @@ import com.klabis.groups.traininggroup.domain.AgeRange;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;
 import com.klabis.groups.traininggroup.domain.TrainingGroupFilter;
 import com.klabis.groups.traininggroup.domain.TrainingGroupRepository;
+import com.klabis.groups.traininggroup.domain.TrainingGroups;
 import com.klabis.members.LegalGuardians;
 import com.klabis.members.MemberDto;
 import com.klabis.members.MemberDtoBuilder;
@@ -327,6 +328,43 @@ class TrainingGroupViewServiceTest {
                     .thenReturn(List.of(current, target, trainedByTrainee));
 
             assertThat(service.moveTargets(GROUP_ID, TRAINEE)).containsExactly(target);
+        }
+    }
+
+    @Nested
+    @DisplayName("candidates")
+    class Candidates {
+
+        private final List<Members.MemberOption> options =
+                List.of(new Members.MemberOption(OTHER_TRAINEE, "Jan Novák (ZBM0001)"));
+
+        @Test
+        @DisplayName("trainee candidates leave out this group's trainees and trainers and other groups' trainees")
+        void traineeCandidates() {
+            TrainingGroup other = group(OTHER_GROUP_ID, "Seniors", new AgeRange(19, 40),
+                    Set.of(new MemberId(VIEWER)), Set.of(OTHER_TRAINEE));
+            when(repository.loadAll()).thenReturn(TrainingGroups.of(List.of(juniors(TRAINEE), other)));
+            when(members.activeMemberOptionsExcluding(Set.of(TRAINER, TRAINEE, OTHER_TRAINEE))).thenReturn(options);
+
+            assertThat(service.listTraineeCandidates(GROUP_ID)).isEqualTo(options);
+        }
+
+        @Test
+        @DisplayName("trainer candidates leave out the current trainers only")
+        void trainerCandidates() {
+            when(repository.findById(GROUP_ID)).thenReturn(Optional.of(juniors(TRAINEE)));
+            when(members.activeMemberOptionsExcluding(Set.of(TRAINER))).thenReturn(options);
+
+            assertThat(service.listTrainerCandidates(GROUP_ID)).isEqualTo(options);
+        }
+
+        @Test
+        @DisplayName("trainer candidates fail for a group that does not exist")
+        void unknownGroup() {
+            when(repository.findById(GROUP_ID)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> service.listTrainerCandidates(GROUP_ID))
+                    .isInstanceOf(GroupNotFoundException.class);
         }
     }
 }

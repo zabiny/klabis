@@ -112,7 +112,7 @@ class FreeGroupDetailHalParityTest {
     void membersForOwner() throws Exception {
         String body = getGroupBody();
 
-        assertThat(itemsByMember(body, "members", MEMBER_ID)).isEqualTo(List.of("link member -> /api/members/" + MEMBER_ID, "link self -> " + GROUP + "/members/" + MEMBER_ID, "template removeGroupMember DELETE []"));
+        assertThat(itemsByMember(body, "members", MEMBER_ID)).isEqualTo(List.of("link member -> /api/members/" + MEMBER_ID, "link self -> " + GROUP + "/members/" + MEMBER_ID, "template removeGroupMember DELETE [reason]"));
     }
 
     @Test
@@ -123,7 +123,7 @@ class FreeGroupDetailHalParityTest {
     void pendingInvitationsForOwner() throws Exception {
         String body = getGroupBody();
 
-        assertThat(HalShape.of(body, "$.pendingInvitations[0]")).isEqualTo(List.of("link accept -> " + INVITATION + "/accept", "link invitedMember -> /api/members/" + INVITEE_ID, "link reject -> " + INVITATION + "/reject", "link self -> " + INVITATION, "template acceptInvitation POST " + INVITATION + "/accept []", "template cancelInvitation DELETE []", "template rejectInvitation POST " + INVITATION + "/reject [reason]"));
+        assertThat(HalShape.of(body, "$.pendingInvitations[0]")).isEqualTo(List.of("link accept -> " + INVITATION + "/accept", "link invitedMember -> /api/members/" + INVITEE_ID, "link reject -> " + INVITATION + "/reject", "link self -> " + INVITATION, "template acceptInvitation POST " + INVITATION + "/accept []", "template cancelInvitation DELETE [reason]", "template rejectInvitation POST " + INVITATION + "/reject [reason]"));
     }
 
     @Test
@@ -146,8 +146,8 @@ class FreeGroupDetailHalParityTest {
         String body = getGroupBody();
 
         assertThat(itemsByMember(body, "owners", SECOND_OWNER_ID)).isEqualTo(List.of("link self -> " + GROUP + "/owners/" + SECOND_OWNER_ID, "template removeGroupOwner DELETE []"));
-        assertThat(itemsByMember(body, "members", MEMBER_ID)).isEqualTo(List.of("link self -> " + GROUP + "/members/" + MEMBER_ID, "template removeGroupMember DELETE []"));
-        assertThat(HalShape.of(body, "$.pendingInvitations[0]")).isEqualTo(List.of("link accept -> " + INVITATION + "/accept", "link reject -> " + INVITATION + "/reject", "link self -> " + INVITATION, "template acceptInvitation POST " + INVITATION + "/accept []", "template cancelInvitation DELETE []", "template rejectInvitation POST " + INVITATION + "/reject [reason]"));
+        assertThat(itemsByMember(body, "members", MEMBER_ID)).isEqualTo(List.of("link self -> " + GROUP + "/members/" + MEMBER_ID, "template removeGroupMember DELETE [reason]"));
+        assertThat(HalShape.of(body, "$.pendingInvitations[0]")).isEqualTo(List.of("link accept -> " + INVITATION + "/accept", "link reject -> " + INVITATION + "/reject", "link self -> " + INVITATION, "template acceptInvitation POST " + INVITATION + "/accept []", "template cancelInvitation DELETE [reason]", "template rejectInvitation POST " + INVITATION + "/reject [reason]"));
     }
 
     private static List<String> itemsByMember(String body, String property, String memberId) {

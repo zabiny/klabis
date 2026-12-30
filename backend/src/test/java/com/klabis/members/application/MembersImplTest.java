@@ -2,6 +2,7 @@ package com.klabis.members.application;
 
 import com.klabis.common.domain.AuditMetadata;
 import com.klabis.members.MemberId;
+import com.klabis.members.Members;
 import com.klabis.members.MemberTestDataBuilder;
 import com.klabis.members.domain.DeactivationReason;
 import com.klabis.members.domain.Member;
@@ -214,5 +215,39 @@ class MembersImplTest {
 
     private static EffectiveContact contactWithPhone(String phone, String guardianName) {
         return new EffectiveContact(EffectiveContact.Value.EMPTY, new EffectiveContact.Value(phone, guardianName));
+    }
+
+    @Nested
+    @DisplayName("activeMemberOptionsExcluding")
+    class ActiveMemberOptionsExcluding {
+
+        private final Member adam = persisted(aMember().withName("Adam", "Novák").withRegistrationNumber("ZBM0001")).build();
+        private final Member cyril = persisted(aMember().withName("Cyril", "Malý").withRegistrationNumber("ZBM0002")).build();
+        private final Member cenek = persisted(aMember().withName("Čeněk", "Velký").withRegistrationNumber("ZBM0003")).build();
+        private final Member david = persisted(aMember().withName("David", "Dlouhý").withRegistrationNumber("ZBM0004")).build();
+
+        private List<Members.MemberOption> optionsWithout(MemberId... excluded) {
+            when(memberRepository.findAll(MemberFilter.activeOnly())).thenReturn(List.of(david, cenek, adam, cyril));
+            return new MembersImpl(memberRepository, CLOCK, memberContactPort)
+                    .activeMemberOptionsExcluding(List.of(excluded));
+        }
+
+        @Test
+        @DisplayName("lists all active members in Czech order when nobody is excluded")
+        void allActiveInCzechOrder() {
+            assertThat(optionsWithout()).containsExactly(
+                    new Members.MemberOption(adam.getId(), "Adam Novák (ZBM0001)"),
+                    new Members.MemberOption(cyril.getId(), "Cyril Malý (ZBM0002)"),
+                    new Members.MemberOption(cenek.getId(), "Čeněk Velký (ZBM0003)"),
+                    new Members.MemberOption(david.getId(), "David Dlouhý (ZBM0004)"));
+        }
+
+        @Test
+        @DisplayName("drops the excluded members")
+        void dropsExcluded() {
+            assertThat(optionsWithout(cenek.getId(), adam.getId()))
+                    .extracting(Members.MemberOption::memberId)
+                    .containsExactly(cyril.getId(), david.getId());
+        }
     }
 }

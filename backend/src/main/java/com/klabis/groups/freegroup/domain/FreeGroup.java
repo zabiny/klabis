@@ -20,6 +20,8 @@ import org.springframework.util.Assert;
 
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import java.util.function.Function;
 
 @AggregateRoot
 public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> {
@@ -248,6 +250,19 @@ public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> {
         return invitations.stream()
                 .filter(inv -> inv.getId().equals(invitationId))
                 .anyMatch(inv -> inv.isForMember(memberId));
+    }
+
+    /**
+     * Everyone an invitation to this group would be rejected for: members, owners and the invitees of pending
+     * invitations from any inviter.
+     */
+    public Set<MemberId> nonInvitable() {
+        return Stream.of(
+                        getOwners().stream(),
+                        getMembers().stream().map(GroupMembership::memberId),
+                        getPendingInvitations().stream().map(Invitation::getInvitedMember))
+                .flatMap(Function.identity())
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     private void assertCanBeInvited(MemberId target) {

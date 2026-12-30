@@ -152,6 +152,16 @@ class FreeGroupController implements GroupsApi {
     }
 
     @Override
+    public ResponseEntity<List<MemberOptionResponse>> listInvitationCandidates(UUID id) {
+        return ResponseEntity.ok(groupViews.listInvitationCandidates(new FreeGroupId(id)).stream()
+                .map(option -> MemberOptionResponseBuilder.builder()
+                        .value(option.memberId().uuid().toString())
+                        .prompt(option.prompt())
+                        .build())
+                .toList());
+    }
+
+    @Override
     public ResponseEntity<Void> inviteMember(UUID id, InviteMembersRequest request, @ActingMember MemberId actingMember) {
 
         FreeGroupId groupId = new FreeGroupId(id);
@@ -268,8 +278,8 @@ class FreeGroupDetailsPostprocessor extends ModelWithDomainPostprocessor<GroupRe
 
     private List<Affordance> selfLinkAffordances(FreeGroup group) {
         UUID id = group.getId().uuid();
-        Map<String, HalFormsOptionsDef> memberIdOptions = Map.of("memberIds",
-                memberLinks.memberOptions());
+        Map<String, HalFormsOptionsDef> invitationCandidates = Map.of("memberIds",
+                HalFormsOptionsDef.remote(methodOn(GroupsApi.class).listInvitationCandidates(id)));
         Map<String, HalFormsOptionsDef> currentMemberOptions = Map.of("memberId",
                 memberLinks.groupMemberOptions(id, GroupParticipantRole.MEMBER));
         // Owner templates are filtered by the authorization of each operation: owners get all of them, a
@@ -282,7 +292,7 @@ class FreeGroupDetailsPostprocessor extends ModelWithDomainPostprocessor<GroupRe
                 .flatMap(List::stream)
                 .toList();
         List<Affordance> inviteAffordance = klabisAfford(
-                methodOn(GroupsApi.class).inviteMember(id, null, null), HalFormsCustomization.options(memberIdOptions));
+                methodOn(GroupsApi.class).inviteMember(id, null, null), HalFormsCustomization.options(invitationCandidates));
         // Owners step back through removeGroupOwner, so until then the self link only offers "leave the group"
         // to plain members. It reuses removeGroupMember with the caller's own id; the client renders it as
         // "Opustit skupinu" and reads it off the self link, where it cannot collide with the per-row
@@ -290,7 +300,8 @@ class FreeGroupDetailsPostprocessor extends ModelWithDomainPostprocessor<GroupRe
         List<Affordance> leaveAffordance = actingMember()
                 .filter(group::hasMember)
                 .map(member -> klabisAfford(
-                        methodOn(GroupsApi.class).removeGroupMember(id, member.uuid(), null, null)))
+                        methodOn(GroupsApi.class).removeGroupMember(id, member.uuid(), null, null),
+                        HalFormsCustomization.none().withDeleteBody()))
                 .orElseGet(List::of);
         return Stream.of(ownerAffordances, inviteAffordance, leaveAffordance).flatMap(List::stream).toList();
     }

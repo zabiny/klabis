@@ -4,6 +4,7 @@ import com.klabis.common.security.KlabisApiAudience;
 import com.klabis.CleanupTestData;
 import com.klabis.TestApplicationConfiguration;
 import com.klabis.common.security.JwtKeysConfiguration;
+import com.klabis.common.users.Authority;
 import com.klabis.common.users.UserId;
 import com.klabis.common.users.domain.User;
 import com.klabis.common.users.domain.UserRepository;
@@ -156,6 +157,33 @@ class FreeGroupAuthorizationIntegrationTest {
 
     private String membersBody(Person person) {
         return "{\"memberIds\": [\"" + person.id().uuid() + "\"]}";
+    }
+
+    @Nested
+    @DisplayName("GET /api/groups/{id}/invitation-candidates")
+    class InvitationCandidates {
+
+        @Test
+        @DisplayName("a delegated inviter is not offered somebody an owner has invited")
+        void delegatedInviterDoesNotSeeOwnersInvitee() throws Exception {
+            group = groupPort.createGroup("Delegující", owner.id(), Set.of(Authority.GROUPS_INVITATIONS));
+            invite(owner, member);
+            accept(member);
+            String path = "/api/groups/{id}/invitation-candidates";
+            String candidateOption = "$[?(@.value=='" + candidate.id().uuid() + "')]";
+
+            call(member, HttpMethod.GET, path, null)
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath(candidateOption).isNotEmpty())
+                    .andExpect(jsonPath("$[?(@.value=='" + owner.id().uuid() + "')]").isEmpty())
+                    .andExpect(jsonPath("$[?(@.value=='" + member.id().uuid() + "')]").isEmpty());
+
+            invite(owner, candidate);
+
+            call(member, HttpMethod.GET, path, null)
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath(candidateOption).isEmpty());
+        }
     }
 
     @Nested

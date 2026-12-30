@@ -20,6 +20,7 @@ import com.klabis.members.MemberDto;
 import com.klabis.members.MemberDtoBuilder;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
+import com.klabis.groups.freegroup.domain.Invitation;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -29,6 +30,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
 import java.time.Instant;
 import java.util.List;
@@ -558,7 +560,7 @@ class FreeGroupControllerTest {
         }
 
         @Test
-        @DisplayName("addGroupOwner options list the current members of the group, inviteMember options list all members")
+        @DisplayName("addGroupOwner options list the current members of the group, inviteMember options list the invitation candidates")
         @WithGroupOwner
         void shouldExposeMemberIdOptionsLinkOnOwnerAndInviteTemplates() throws Exception {
             FreeGroup group = buildGroup(GROUP_UUID, "Sprint Team", MEMBER_ID);
@@ -574,7 +576,7 @@ class FreeGroupControllerTest {
                     .andExpect(jsonPath("$._templates.addGroupOwner.properties[?(@.name=='memberId')].type")
                             .value("MemberId"))
                     .andExpect(jsonPath("$._templates.inviteMember.properties[?(@.name=='memberIds')].options.link.href")
-                            .value("http://localhost/api/members/options"))
+                            .value("http://localhost/api/groups/" + GROUP_UUID + "/invitation-candidates"))
                     .andExpect(jsonPath("$._templates.inviteMember.properties[?(@.name=='memberIds')].type")
                             .value("MemberId"));
         }
@@ -1838,6 +1840,112 @@ class FreeGroupControllerTest {
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                     )
                     .andExpect(status().isUnauthorized());
+        }
+    }
+
+    @Nested
+    @DisplayName("GET /api/groups/{id}/invitation-candidates")
+    class InvitationCandidatesTests {
+
+        private static final String PATH = "/api/groups/{id}/invitation-candidates";
+
+        private void stubCandidates() {
+            when(groupViews.listInvitationCandidates(GROUP_ID)).thenReturn(List.of(
+                    new Members.MemberOption(new MemberId(UUID.fromString(OTHER_MEMBER_ID)), "Jan Novák (ZBM0001)")));
+        }
+
+        private void expectCandidates() throws Exception {
+            stubCandidates();
+
+            mockMvc.perform(get(PATH, GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.length()").value(1))
+                    .andExpect(jsonPath("$[0].value").value(OTHER_MEMBER_ID))
+                    .andExpect(jsonPath("$[0].prompt").value("Jan Novák (ZBM0001)"));
+        }
+
+        @Test
+        @DisplayName("returns the candidates to an owner")
+        @WithGroupOwner
+        void returnsCandidatesToOwner() throws Exception {
+            expectCandidates();
+        }
+
+        @Test
+        @DisplayName("returns the candidates to a member who may invite")
+        @WithGroupInviter
+        void returnsCandidatesToDelegatedInviter() throws Exception {
+            expectCandidates();
+        }
+
+        @Test
+        @DisplayName("returns 403 without GROUPS:INVITATIONS over the group")
+        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID)
+        void forbiddenWithoutInvitations() throws Exception {
+            mockMvc.perform(get(PATH, GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isForbidden());
+
+            verifyNoInteractions(groupViews);
+        }
+
+        @Test
+        @DisplayName("returns 404 for an unknown group")
+        @WithGroupOwner
+        void notFoundForUnknownGroup() throws Exception {
+            when(groupViews.listInvitationCandidates(GROUP_ID))
+                    .thenThrow(new GroupNotFoundException("Members", GROUP_ID));
+
+            mockMvc.perform(get(PATH, GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isNotFound());
+        }
+    }
+
+    @Nested
+    @DisplayName("Removal, leave and cancellation templates")
+    class ReasonTemplates {
+
+        private static final String REASON = ".properties[?(@.name=='reason')]";
+
+        private FreeGroup groupWithMemberAndInvitation() {
+            MemberId owner = new MemberId(UUID.fromString(MEMBER_ID));
+            MemberId member = new MemberId(UUID.fromString(OTHER_MEMBER_ID));
+            Invitation invitation = Invitation.reconstruct(INVITATION_ID, new MemberId(UUID.randomUUID()), owner,
+                    InvitationStatus.PENDING, Instant.now(), null, null, null);
+            return FreeGroup.reconstruct(GROUP_ID, "Sprint Team", Set.of(owner),
+                    Set.of(GroupMembership.of(member)), Set.of(invitation), Set.of(), null);
+        }
+
+        private ResultActions getDetail() throws Exception {
+            stubDetail(groupWithMemberAndInvitation());
+            return mockMvc.perform(get("/api/groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk());
+        }
+
+        private void expectOptionalReason(ResultActions result, String template) throws Exception {
+            result.andExpect(jsonPath(template + ".method").value("DELETE"))
+                    .andExpect(jsonPath(template + REASON + ".type").value("textarea"))
+                    .andExpect(jsonPath(template + REASON + "[?(@.required==true)]").isEmpty());
+        }
+
+        @Test
+        @DisplayName("removeGroupMember on a member row offers an optional reason")
+        @WithGroupOwner
+        void removeMemberOffersReason() throws Exception {
+            expectOptionalReason(getDetail(), "$.members[0]._templates.removeGroupMember");
+        }
+
+        @Test
+        @DisplayName("removeGroupMember on the self link (leave) offers an optional reason")
+        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID)
+        void leaveOffersReason() throws Exception {
+            expectOptionalReason(getDetail(), "$._templates.removeGroupMember");
+        }
+
+        @Test
+        @DisplayName("cancelInvitation on an invitation row offers an optional reason")
+        @WithGroupOwner
+        void cancelInvitationOffersReason() throws Exception {
+            expectOptionalReason(getDetail(), "$.pendingInvitations[0]._templates.cancelInvitation");
         }
     }
 

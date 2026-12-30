@@ -14,6 +14,8 @@ import com.klabis.members.MemberId;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -25,6 +27,7 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 @DisplayName("TrainingGroups")
 class TrainingGroupsTest {
@@ -53,6 +56,61 @@ class TrainingGroupsTest {
                 .filter(MemberPlacedInTrainingGroupEvent.class::isInstance)
                 .map(MemberPlacedInTrainingGroupEvent.class::cast)
                 .toList();
+    }
+
+    @Nested
+    @DisplayName("nonTraineeCandidates")
+    class NonTraineeCandidates {
+
+        private static final MemberId TRAINEE = memberId();
+        private static final MemberId OTHER_GROUP_TRAINEE = memberId();
+        private static final MemberId OUTSIDER = memberId();
+
+        private static TrainingGroup target() {
+            return group("Žáci", 10, 12, TRAINER, TRAINEE);
+        }
+
+        private static TrainingGroup other() {
+            return group("Dorost", 13, 15, OTHER_TRAINER, OTHER_GROUP_TRAINEE);
+        }
+
+        @Test
+        @DisplayName("contains the group's trainees and trainers and the trainees of other groups")
+        void containsTraineesTrainersAndOtherTrainees() {
+            TrainingGroup target = target();
+
+            assertThat(groups(target, other()).nonTraineeCandidates(target.getId()))
+                    .containsExactlyInAnyOrder(TRAINEE, TRAINER, OTHER_GROUP_TRAINEE);
+        }
+
+        static Stream<MemberId> fixtures() {
+            return Stream.of(TRAINEE, TRAINER, OTHER_GROUP_TRAINEE, OTHER_TRAINER, OUTSIDER);
+        }
+
+        @ParameterizedTest
+        @MethodSource("fixtures")
+        @DisplayName("contains exactly those who cannot be placed by hand")
+        void matchesPlaceByHandRule(MemberId candidate) {
+            TrainingGroup target = target();
+            TrainingGroups groups = groups(target, other());
+            boolean listed = groups.nonTraineeCandidates(target.getId()).contains(candidate);
+
+            Throwable rejection = catchThrowable(() -> groups.placeByHand(target.getId(), candidate, ACTOR));
+
+            if (listed) {
+                assertThat(rejection).isInstanceOfAny(MemberAlreadyInGroupException.class,
+                        OwnerCannotBeMemberException.class, MemberAlreadyInTrainingGroupException.class);
+            } else {
+                assertThat(rejection).isNull();
+            }
+        }
+
+        @Test
+        @DisplayName("fails for a group that is not a training group")
+        void unknownGroup() {
+            assertThatThrownBy(() -> groups(other()).nonTraineeCandidates(new TrainingGroupId(UUID.randomUUID())))
+                    .isInstanceOf(GroupNotFoundException.class);
+        }
     }
 
     @Nested

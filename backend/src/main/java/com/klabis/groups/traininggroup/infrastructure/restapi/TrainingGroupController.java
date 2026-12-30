@@ -12,6 +12,7 @@ import com.klabis.groups.traininggroup.domain.AgeRange;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;
 import com.klabis.members.CurrentUserData;
 import com.klabis.members.MemberId;
+import com.klabis.members.Members;
 import com.klabis.members.MemberLinks;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.jspecify.annotations.Nullable;
@@ -116,6 +117,16 @@ class TrainingGroupController implements TrainingGroupsApi {
     }
 
     @Override
+    public ResponseEntity<List<MemberOptionResponse>> listTraineeCandidates(UUID id) {
+        return toOptions(trainingGroupViewService.listTraineeCandidates(new TrainingGroupId(id)));
+    }
+
+    @Override
+    public ResponseEntity<List<MemberOptionResponse>> listTrainerCandidates(UUID id) {
+        return toOptions(trainingGroupViewService.listTrainerCandidates(new TrainingGroupId(id)));
+    }
+
+    @Override
     public ResponseEntity<Void> addTrainingGroupMember(UUID id, TrainingGroupAddMemberRequest request,
                                                        @ActingUser CurrentUserData currentUser) {
 
@@ -157,6 +168,15 @@ class TrainingGroupController implements TrainingGroupsApi {
         TrainingGroupId groupId = new TrainingGroupId(id);
         trainingGroupManagementService.removeTrainer(groupId, new MemberId(memberId));
         return ResponseEntity.noContent().build();
+    }
+
+    private static ResponseEntity<List<MemberOptionResponse>> toOptions(List<Members.MemberOption> options) {
+        return ResponseEntity.ok(options.stream()
+                .map(option -> MemberOptionResponseBuilder.builder()
+                        .value(option.memberId().uuid().toString())
+                        .prompt(option.prompt())
+                        .build())
+                .toList());
     }
 
     private TrainingGroupSummaryResponse toSummaryResponse(TrainingGroup group) {
@@ -307,6 +327,11 @@ class TrainingGroupDetailsPostprocessor extends ModelWithDomainPostprocessor<Tra
     public void process(EntityModel<TrainingGroupResponse> dtoModel, TrainingGroup group) {
         UUID id = group.getId().uuid();
         HalFormsOptionsDef.Remote memberOptions = memberLinks.memberOptions();
+        // Built ahead of the affordances: a methodOn nested in their arguments overwrites the outer invocation.
+        HalFormsOptionsDef.Remote traineeCandidates = HalFormsOptionsDef.remote(
+                methodOn(TrainingGroupsApi.class).listTraineeCandidates(id));
+        HalFormsOptionsDef.Remote trainerCandidates = HalFormsOptionsDef.remote(
+                methodOn(TrainingGroupsApi.class).listTrainerCandidates(id));
         klabisLinkTo(methodOn(TrainingGroupsApi.class).getTrainingGroup(id, null))
                 .map(link -> link.withSelfRel()
                         .andAffordances(klabisAfford(
@@ -315,10 +340,10 @@ class TrainingGroupDetailsPostprocessor extends ModelWithDomainPostprocessor<Tra
                         .andAffordances(klabisAfford(methodOn(TrainingGroupsApi.class).deleteTrainingGroup(id)))
                         .andAffordances(klabisAfford(
                                 methodOn(TrainingGroupsApi.class).addTrainingGroupMember(id, null, null),
-                                HalFormsCustomization.options(Map.of("memberId", memberOptions))))
+                                HalFormsCustomization.options(Map.of("memberId", traineeCandidates))))
                         .andAffordances(klabisAfford(
                                 methodOn(TrainingGroupsApi.class).addTrainer(id, null),
-                                HalFormsCustomization.options(Map.of("memberId", memberOptions)))))
+                                HalFormsCustomization.options(Map.of("memberId", trainerCandidates)))))
                 .ifPresent(dtoModel::add);
 
         if (viewPort.mayListTrainingGroups()) {
