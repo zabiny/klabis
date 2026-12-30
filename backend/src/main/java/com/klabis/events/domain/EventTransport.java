@@ -69,11 +69,17 @@ class EventTransport {
     }
 
     Car offerCar(UserId driver, CarSeats seats, @Nullable String note, List<EventRegistration> registrations) {
+        Car car = addCar(driver, seats, note, registrations);
+        registrationOf(driver, registrations).ifPresent(registration -> replace(registrations, registration,
+                registration.withTransportRequest(null)));
+        return car;
+    }
+
+    private Car addCar(UserId driver, CarSeats seats, @Nullable String note,
+                       Collection<EventRegistration> registrations) {
         offerViolation(driver, registrations).ifPresent(violation -> {
             throw violation;
         });
-        registrationOf(driver, registrations).ifPresent(registration -> replace(registrations, registration,
-                registration.withTransportRequest(null)));
         Car car = new Car(CarId.newId(), driver, seats, note);
         cars.add(car);
         return car;
@@ -112,14 +118,11 @@ class EventTransport {
         boolean own = member.equals(actor);
         boolean newRegistration = registrationOf(member, registrations).isEmpty();
         Optional<Car> car = carOf(member);
-        boolean keepsCar = car.isPresent() && (!own || !offer.allowsCars());
+        boolean keepsCar = !newRegistration && car.isPresent() && (!own || !offer.allowsCars());
 
         if (requested instanceof TransportChoice.OffersCar offered) {
-            if (!own && (newRegistration || car.isEmpty())) {
+            if (!own && !keepsCar) {
                 throw CarpoolNotAllowedException.onlyOwnRegistration();
-            }
-            if (newRegistration && car.isPresent() && !offer.allowsCars()) {
-                throw CarpoolNotAllowedException.modeWithoutCars();
             }
             if (!keepsCar) {
                 offerOrChangeCar(member, car, offered.seats(), registrations);
@@ -149,10 +152,7 @@ class EventTransport {
             changeCar(car.get().id(), seats, car.get().note(), registrations);
             return;
         }
-        offerViolation(driver, registrations).ifPresent(violation -> {
-            throw violation;
-        });
-        cars.add(new Car(CarId.newId(), driver, seats, null));
+        addCar(driver, seats, null, registrations);
     }
 
     /**

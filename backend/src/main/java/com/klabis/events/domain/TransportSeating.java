@@ -21,19 +21,15 @@ import java.util.stream.Collectors;
 @ValueObject
 public final class TransportSeating implements SharedServiceView<TransportHint> {
 
-    private final boolean offered;
+    private final TransportOffer offer;
     private final CapacityAllocation bus;
-    private final boolean hasBus;
     private final List<Car> cars;
     private final Map<UUID, CarId> seated;
     private final List<EventRegistration> requesting;
-    private final boolean allowsCars;
 
     private TransportSeating(TransportOffer offer, CapacityAllocation bus, List<Car> cars, Map<UUID, CarId> seated,
                              List<EventRegistration> requesting) {
-        this.offered = offer.offersTransport();
-        this.hasBus = offer.hasBus();
-        this.allowsCars = offer.allowsCars();
+        this.offer = offer;
         this.bus = bus;
         this.cars = cars;
         this.seated = seated;
@@ -108,7 +104,7 @@ public final class TransportSeating implements SharedServiceView<TransportHint> 
 
     @Override
     public boolean offered() {
-        return offered;
+        return offer.offersTransport();
     }
 
     @Override
@@ -124,8 +120,8 @@ public final class TransportSeating implements SharedServiceView<TransportHint> 
         return Math.max(0, seats - passengersOf(carId).size());
     }
 
-    public boolean allowsCars() {
-        return allowsCars;
+    boolean allowsCars() {
+        return offer.allowsCars();
     }
 
     /**
@@ -133,7 +129,7 @@ public final class TransportSeating implements SharedServiceView<TransportHint> 
      * is not part of it.
      */
     public Optional<TransportChoice> choiceOf(EventRegistration registration) {
-        if (!offered) {
+        if (!offered()) {
             return Optional.empty();
         }
         return Optional.of(carDrivenBy(registration.memberId().toUserId())
@@ -158,7 +154,7 @@ public final class TransportSeating implements SharedServiceView<TransportHint> 
      */
     @Override
     public Optional<AllocationStatus> shownStatusOf(EventRegistration registration) {
-        return capacity().isLimited() || allowsCars ? statusOf(registration.id()) : Optional.empty();
+        return capacity().isLimited() || allowsCars() ? statusOf(registration.id()) : Optional.empty();
     }
 
     /**
@@ -172,34 +168,34 @@ public final class TransportSeating implements SharedServiceView<TransportHint> 
         }
         ServiceHint busHint = registration != null && registration.transportRequest().isPresent()
                 ? null : prospectiveBusHint().orElse(null);
-        Integer freeCarSeats = allowsCars ? carFreeSeats() : null;
+        Integer freeCarSeats = allowsCars() ? carFreeSeats() : null;
         return busHint == null && freeCarSeats == null
                 ? Optional.empty() : Optional.of(new TransportHint(busHint, freeCarSeats));
     }
 
     public int placesTaken() {
-        return hasBus ? bus.placesTaken() : 0;
+        return offer.hasBus() ? bus.placesTaken() : 0;
     }
 
     public int substitutesWaiting() {
-        return hasBus ? bus.substitutesWaiting() : 0;
+        return offer.hasBus() ? bus.substitutesWaiting() : 0;
     }
 
     /**
      * Limit of the places; unlimited while the event has no bus.
      */
     private Capacity capacity() {
-        return hasBus ? bus.capacity() : Capacity.unlimited();
+        return offer.hasBus() ? bus.capacity() : Capacity.unlimited();
     }
 
     private Optional<ServiceHint> prospectiveBusHint() {
-        return hasBus ? bus.prospectiveHint() : Optional.empty();
+        return offer.hasBus() ? bus.prospectiveHint() : Optional.empty();
     }
 
     @Override
     public ServiceTotals totals() {
-        boolean unlimited = !offered || hasBus && !capacity().isLimited();
-        int busSeats = hasBus && capacity().placesOrNull() != null ? capacity().placesOrNull() : 0;
+        boolean unlimited = !offered() || (offer.hasBus() && !capacity().isLimited());
+        int busSeats = offer.hasBus() && capacity().placesOrNull() != null ? capacity().placesOrNull() : 0;
         int seats = busSeats + cars.stream().mapToInt(car -> car.seats().value()).sum();
         int taken = placesTaken() + seated.size();
         int interested = requesting.size();

@@ -349,6 +349,20 @@ class EventTransportChoiceTest {
             assertThat(transport.cars()).isEmpty();
         }
 
+        @ParameterizedTest
+        @EnumSource(value = TransportMode.class, names = {"NONE", "CLUB_BUS"})
+        @DisplayName("cannot offer a car in a mode without cars")
+        void noOfferInModeWithoutCars(TransportMode mode) {
+            EventTransport transport = transport(mode);
+            EventRegistration current = registered(false);
+
+            assertThatThrownBy(() -> transport.choose(current, offersCar(3), memberUser, registrations))
+                    .isInstanceOf(CarpoolNotAllowedException.class)
+                    .extracting(EventTransportChoiceTest::errorType)
+                    .isEqualTo("carpool-mode-without-cars");
+            assertThat(transport.cars()).isEmpty();
+        }
+
         @Test
         @DisplayName("of an excused member cannot offer a car")
         void excusedCannotOffer() {
