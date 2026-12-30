@@ -15,8 +15,8 @@
 
 ## 4. Event required fields from the server (needs review-ar02 Phase 0)
 
-- [ ] 4.1 Add a failing case to `EventControllerTest`: the `updateEvent` template marks `name`, `eventDate`, `organizer`, `siUsage` required and nothing else changes.
-- [ ] 4.2 Build the `updateEvent` affordance with `HalFormsCustomization.required(...)`; note the four as form-required in `docs/openapi/spec/events.yaml`; verify the test passes and the generated `*Api` interfaces are unchanged.
+- [x] 4.1 Add a failing case to `EventControllerTest`: the `updateEvent` template marks `name`, `eventDate`, `organizer`, `siUsage` required and nothing else changes.
+- [x] 4.2 Build the `updateEvent` affordance with `HalFormsCustomization.required(...)`; note the four as form-required in `docs/openapi/spec/events.yaml`; verify the test passes and the generated `*Api` interfaces are unchanged.
 - [ ] 4.3 Mark the four fields required in the `EventDetailPage.test.tsx` fixture's `updateEvent` template; delete `REQUIRED_EDIT_FIELDS` and the `editTemplate` memo from `EventDetailPage`; verify the required-field tests still pass.
 
 ## 5. Event detail page
