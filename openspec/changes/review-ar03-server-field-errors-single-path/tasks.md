@@ -5,20 +5,22 @@
 
 ## 2. Engine module and the registration dialog fix
 
-- [ ] 2.1 Write failing tests: `EventRegistrationDialog.test.tsx` — "the SI chip server error disappears when the number is changed" (and the same for category); `HalFormsForm.test.tsx` and `KlabisFieldsFactory.serverErrors.test.tsx` — a default field's server error disappears as soon as its value changes (without blur), comes back to no client error unless the field is invalid on the client, and the remaining server errors of other fields stay. Verify they fail today.
-- [ ] 2.2 Implement `halforms/serverFieldErrors.ts`: `useServerFieldErrors(template, serverError)` with `validate` and `forget`, `ServerFieldErrorsScope` (applies a new server error, and when the value at a rejected path changes forgets that rejection and calls `validateForm()`; global `validateOnChange` stays off), `useServerFieldError(path)`; `HalFormsForm` uses it; delete `useApplyServerError.ts` and the `serverFieldErrors` export of `halforms/index.ts`; verify the existing "HalFormsForm server errors" tests and the new default-field tests pass.
-- [ ] 2.3 Switch `SiCardNumberField`, `CategoryField` and `TransportChoiceRadios` to `useServerFieldError(name) ?? clientError`; delete `RegistrationForm`'s `fieldErrors` state and `handleSubmitError` and the `serverFieldErrors` option of `createRegistrationFieldsFactory`; verify the dialog tests from 2.1 and the existing SI server-error tests pass.
-- [ ] 2.4 Run the frontend suite, `npm run lint` and `npm run build`; verify all pass.
+- [x] 2.1 Write failing tests: `EventRegistrationDialog.test.tsx` — "the SI chip server error disappears when the number is changed" (and the same for category); `HalFormsForm.test.tsx` and `KlabisFieldsFactory.serverErrors.test.tsx` — a default field's server error disappears as soon as its value changes (without blur), comes back to no client error unless the field is invalid on the client, and the remaining server errors of other fields stay. Verify they fail today.
+- [x] 2.2 Implement `halforms/serverFieldErrors.ts`: `useServerFieldErrors(template, serverError)` (with `validate`, `forget` and the members the scope needs), `ServerFieldErrorsScope` (applies a new server error, and when the value at a rejected path changes forgets that rejection and calls `validateForm()`; global `validateOnChange` stays off), `useServerFieldError(path)`; `HalFormsForm` uses it; delete `useApplyServerError.ts` and the `serverFieldErrors` export of `halforms/index.ts`; verify the existing "HalFormsForm server errors" tests and the new default-field tests pass.
+- [x] 2.3 Switch `SiCardNumberField`, `CategoryField` and `TransportChoiceRadios` to `useServerFieldError(name) ?? clientError`; delete `RegistrationForm`'s `fieldErrors` state and `handleSubmitError` and the `serverFieldErrors` option of `createRegistrationFieldsFactory`; verify the dialog tests from 2.1 and the existing SI server-error tests pass.
+- [x] 2.4 Run the frontend suite, `npm run lint` and `npm run build`; verify all pass. `EventCreateForm.test.tsx` "shows the error of a category" now adds the row before the server error arrives (the real order), because adding a row changes the rejected value.
 
 ## 3. Collection item shift
 
-- [ ] 3.1 Write a failing `HalFormsForm.test.tsx` case "keeps the error of a later item after an item is removed and another field is changed"; verify it fails today.
-- [ ] 3.2 Add `useRemoveItemErrors` to the module (shifts Formik errors and the rejected values together); switch `HalFormsCollectionField` and `EventCategoriesField`; delete `errorsWithoutItem.ts`; verify the new case and the existing "server errors of collection items" tests pass.
+Landed together with group 2: re-validation on change dropped a shifted item error unless the rejected values shift with it.
+
+- [x] 3.1 Write a failing `HalFormsForm.test.tsx` case "keeps the error of a later item after an item is removed and another field is changed"; verify it fails today.
+- [x] 3.2 Add `useRemoveItemErrors` to the module (shifts Formik errors and the rejected values together); switch `HalFormsCollectionField` and `EventCategoriesField`; delete `errorsWithoutItem.ts`; verify the new case and the existing "server errors of collection items" tests pass.
 
 ## 4. Bulk table row wording
 
 - [ ] 4.1 Change `RegistrationManagementPage.test.tsx` expectations of a row field error to the labelled text ("Kategorie: Kategorie je povinná"); verify they fail.
-- [ ] 4.2 `useRegistrationDrafts` builds prompts from the row's write template (`fieldLabel` per property) and calls `describeFormErrorInline`; delete `describeRowError`; remove the temporary `fieldMessages` re-export from `halforms/serverFieldErrors.ts`; verify the table tests pass.
+- [ ] 4.2 `useRegistrationDrafts` builds prompts from the row's write template (`fieldLabel` per property) and calls `describeFormErrorInline`; delete `describeRowError` (the temporary re-export in `halforms/serverFieldErrors.ts` already went with group 2); verify the table tests pass.
 
 ## 5. Integration
 

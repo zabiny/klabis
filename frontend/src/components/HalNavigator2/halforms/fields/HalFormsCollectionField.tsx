@@ -4,7 +4,7 @@ import {Button} from '../../../UI'
 import {type HalFormFieldFactory, type HalFormsInputProps, SIMPLE_FIELD_TYPES, type SubElementConfiguration} from '../types.ts'
 import {fieldLabel} from './fieldLabel.ts'
 import {labels} from '../../../../localization/labels.ts'
-import {errorsWithoutItem} from '../errorsWithoutItem.ts'
+import {useRemoveItemErrors} from '../serverFieldErrors.ts'
 import {useStableItemKeys} from '../../../../hooks/useStableItemKeys.ts'
 
 function emptyValueForType(type: string): unknown {
@@ -25,7 +25,8 @@ export const HalFormsCollectionField = ({
     fieldFactory,
 }: HalFormsCollectionFieldProps): ReactElement => {
     const [field, , helpers] = useField<unknown[]>(prop.name)
-    const {errors, setFieldError} = useFormikContext()
+    const {errors} = useFormikContext()
+    const removeItemErrors = useRemoveItemErrors()
     const items: unknown[] = Array.isArray(field.value) ? field.value : []
     const errorAt = (path: string): string | undefined => {
         const error: unknown = getIn(errors, path)
@@ -45,7 +46,7 @@ export const HalFormsCollectionField = ({
     const handleRemove = (index: number) => {
         removeKey(index)
         helpers.setValue(items.filter((_, i) => i !== index))
-        setFieldError(prop.name, errorsWithoutItem(errors, prop.name, index))
+        removeItemErrors(prop.name, index)
     }
 
     const renderItem = (index: number): ReactElement | null => {

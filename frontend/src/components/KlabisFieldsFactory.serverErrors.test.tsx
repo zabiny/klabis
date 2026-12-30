@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom';
-import {render, screen} from '@testing-library/react';
+import {render, screen, waitFor} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import {vi} from 'vitest';
 import type {HalFormsTemplate} from '../api';
@@ -36,6 +37,19 @@ const renderWithError = (serverError: ApiError) => {
 };
 
 describe('country picker server field errors', () => {
+    it('drops a default field error as soon as its value changes and keeps the others', async () => {
+        renderWithError(new ApiError(400, {
+            type: '/errors/validation-failed',
+            fieldErrors: {'address.street': 'chyba ulice', nationality: 'chyba státu'},
+        }));
+        await screen.findByText('chyba ulice');
+
+        await userEvent.type(screen.getByDisplayValue('A'), 'b');
+
+        await waitFor(() => expect(screen.queryByText('chyba ulice')).not.toBeInTheDocument());
+        expect(screen.getByText('chyba státu')).toBeInTheDocument();
+    });
+
     it('shows an invalid address country error on the address country picker', async () => {
         renderWithError(new ApiError(400, {type: '/errors/invalid-address-country', field: 'address.country'}));
 
