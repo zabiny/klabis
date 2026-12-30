@@ -60,20 +60,6 @@ class PasswordSetupServiceTest extends PasswordSetupServiceTestBase {
         }
 
         @Test
-        @DisplayName("should invalidate existing tokens before generating new one")
-        void shouldInvalidateExistingTokensBeforeGeneratingNewOne() {
-            // Given
-            User user = createPendingUser();
-            when(tokenRepository.save(any(PasswordSetupToken.class))).thenAnswer(invocation -> invocation.getArgument(0));
-
-            // When
-            passwordSetupService.generateToken(user);
-
-            // Then
-            verify(tokenRepository).invalidateAllForUser(user.getId());
-        }
-
-        @Test
         @DisplayName("should reject null user")
         void shouldRejectNullUser() {
             assertThatThrownBy(() -> passwordSetupService.generateToken(null))
@@ -332,9 +318,6 @@ class PasswordSetupServiceTest extends PasswordSetupServiceTestBase {
             when(tokenRepository.findByTokenHash(tokenHash)).thenReturn(Optional.of(token));
             when(userRepository.findById(token.getUserId())).thenReturn(Optional.of(pendingUser));
 
-            doThrow(new PasswordValidationException(PasswordValidationException.Violation.TOO_SHORT))
-                    .when(passwordValidator).validateBasic(weakPassword);
-
             PasswordSetupService.SetupPasswordCommand command =
                     new PasswordSetupService.SetupPasswordCommand(plainToken, weakPassword, weakPassword);
 
@@ -506,25 +489,6 @@ class PasswordSetupServiceTest extends PasswordSetupServiceTestBase {
             passwordSetupService.requestNewToken(registrationNumber, "test@example.com");
 
             verifyNoInteractions(tokenRepository, emailService);
-        }
-
-        @Test
-        @DisplayName("should match email case-insensitively and after trimming")
-        void shouldMatchEmailTrimmedAndCaseInsensitive() {
-            // Given
-            String registrationNumber = "ZBM0101";
-            String enteredEmail = "  Test@Example.com  ";
-            User user = createPendingUser();
-
-            when(userRepository.findByAnyUsername(registrationNumber)).thenReturn(Optional.of(user));
-            when(activationContactVerifier.isActivationContact(user.getId(), enteredEmail)).thenReturn(true);
-            when(tokenRepository.save(any(PasswordSetupToken.class))).thenAnswer(invocation -> invocation.getArgument(0));
-
-            // When
-            passwordSetupService.requestNewToken(registrationNumber, enteredEmail);
-
-            // Then
-            verify(emailService).send(any(EmailMessage.class));
         }
 
         @Test

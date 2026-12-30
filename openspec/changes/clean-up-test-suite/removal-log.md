@@ -383,6 +383,234 @@ Not counted: Playwright E2E scenarios and the tests of `tools/openapi-bundle`.
 | OrisClubKeyManagementServiceTest#storeDelegates | B06-C14 | none: one-line delegation |
 | OrisClubKeyManagementServiceTest#clearDelegates | B06-C14 | none: one-line delegation |
 | OrisClubKeyManagementServiceTest#isSetDelegates | B06-C14 | none: one-line delegation |
+| LocalDevRefreshTokenFlowTest#shouldRegisterLocalDevClient | B07-P1 | OidcRegisteredClientsBootstrapTest#shouldRegisterLocalDevClient (grants, auth method, PKCE, both URIs, scopes, bootstrap called twice) |
+| LocalDevRefreshTokenFlowTest#shouldRegisterLocalDevClientWithRefreshTokenGrant | B07-P1 | OidcRegisteredClientsBootstrapTest#shouldRegisterLocalDevClient (grants, auth method, PKCE, both URIs, scopes, bootstrap called twice) |
+| LocalDevRefreshTokenFlowTest#shouldRegisterLocalDevClientWithAuthorizationCodeGrant | B07-P1 | OidcRegisteredClientsBootstrapTest#shouldRegisterLocalDevClient (grants, auth method, PKCE, both URIs, scopes, bootstrap called twice) |
+| LocalDevRefreshTokenFlowTest#shouldNotHaveClientCredentialsGrant | B07-P1 | OidcRegisteredClientsBootstrapTest#shouldRegisterLocalDevClient (grants, auth method, PKCE, both URIs, scopes, bootstrap called twice) |
+| LocalDevRefreshTokenFlowTest#shouldRegisterLocalDevClientWithClientSecretPost | B07-P1 | OidcRegisteredClientsBootstrapTest#shouldRegisterLocalDevClient (grants, auth method, PKCE, both URIs, scopes, bootstrap called twice) |
+| LocalDevRefreshTokenFlowTest#shouldRegisterLocalDevClientWithPkce | B07-P1 | OidcRegisteredClientsBootstrapTest#shouldRegisterLocalDevClient (grants, auth method, PKCE, both URIs, scopes, bootstrap called twice) |
+| LocalDevRefreshTokenFlowTest#shouldRegisterLocalDevClientWithLocalhostRedirectUri | B07-P1 | OidcRegisteredClientsBootstrapTest#shouldRegisterLocalDevClient (grants, auth method, PKCE, both URIs, scopes, bootstrap called twice) |
+| LocalDevRefreshTokenFlowTest#shouldRegisterLocalDevClientWithPostLogoutRedirectUri | B07-P1 | OidcRegisteredClientsBootstrapTest#shouldRegisterLocalDevClient (grants, auth method, PKCE, both URIs, scopes, bootstrap called twice) |
+| LocalDevRefreshTokenFlowTest#shouldBeIdempotentOnSecondBootstrap | B07-P1 | OidcRegisteredClientsBootstrapTest#shouldRegisterLocalDevClient (grants, auth method, PKCE, both URIs, scopes, bootstrap called twice) |
+| LocalDevRefreshTokenFlowTest#shouldRegisterLocalDevClientWithFrontendScope | B07-P1 | OidcRegisteredClientsBootstrapTest#shouldRegisterLocalDevClient (grants, auth method, PKCE, both URIs, scopes, bootstrap called twice) |
+| OidcRegisteredClientsBootstrapTest#shouldRegisterBothPostLogoutRedirectUris | B07-P1 | OidcRegisteredClientsBootstrapTest#shouldRegisterWebClient |
+| OidcRegisteredClientsBootstrapTest#shouldRegisterKlabisWebWithFrontendScope | B07-P1 | OidcRegisteredClientsBootstrapTest#shouldRegisterWebClient |
+| OidcRegisteredClientsBootstrapTest#shouldNotRegisterLocalDevClientWithoutLocalDevProfile | B07-P1 | OidcRegisteredClientsBootstrapTest#shouldRegisterWebClient, #shouldNotRegisterWithoutLocalProfiles |
+| TestClientBootstrapProfilesTest#shouldRegisterWithLocalProfiles | B07-P1 | moved unchanged into OidcRegisteredClientsBootstrapTest |
+| TestClientBootstrapProfilesTest#shouldNotRegisterWithoutLocalProfiles | B07-P1 | moved unchanged into OidcRegisteredClientsBootstrapTest |
+| PasswordChangeControllerTest#successPath_returns204 | B07-P2 | PasswordChangeControllerTest#shouldChangePasswordOfAuthenticatedUser |
+| PasswordChangeControllerTest#passwordUpdatedInDatabase | B07-P2 | PasswordChangeServiceTest#shouldSaveHashOfNewPassword |
+| PasswordChangeControllerTest#wrongCurrentPassword_returns400 | B07-P2 | PasswordChangeControllerTest#shouldReportWrongCurrentPassword |
+| PasswordChangeControllerTest#wrongCurrentPassword_doesNotChangeStoredPassword | B07-P2 | PasswordChangeServiceTest#shouldSaveNothingWhenCurrentPasswordIsWrong |
+| PasswordChangeControllerTest#weakNewPassword_tooShort_returns400 | B07-P2 | PasswordChangeControllerTest#shouldReportUnmetPasswordRequirements, PasswordChangeServiceTest#shouldSaveNothingWhenNewPasswordIsWeak |
+| PasswordChangeControllerTest#weakNewPassword_noUppercase_returns400 | B07-P2 | PasswordComplexityValidatorTest#shouldRejectPassword (same input added) + PasswordChangeControllerTest#shouldReportUnmetPasswordRequirements |
+| PasswordChangeControllerTest#weakNewPassword_noSpecialChar_returns400 | B07-P2 | PasswordComplexityValidatorTest#shouldRejectPassword (same input added) + PasswordChangeControllerTest#shouldReportUnmetPasswordRequirements |
+| PasswordChangeControllerTest#unauthenticated_returns401 | B07-P2 | PasswordChangeControllerTest#shouldReturn401ToAnonymousRequest |
+| PasswordChangeControllerTest#blankCurrentPassword_returns400 | B07-P2 | PasswordChangeControllerTest#shouldReturn400ForBlankField |
+| PasswordChangeControllerTest#blankNewPassword_returns400 | B07-P2 | PasswordChangeControllerTest#shouldReturn400ForBlankField |
+| PasswordSetupRequestSecurityIntegrationTest#foreignEmailGetsSameResponseAndSendsNoMail | B07-P3 | PasswordSetupServiceTest#shouldSendNothingWhenEmailDoesNotMatchActivationContact + MemberActivationContactVerifierTest#rejectsOtherAddress + PasswordSetupControllerTest#shouldReturnErrorForUnsupportedOperation (fixed anonymous response) |
+| PasswordSetupRequestSecurityIntegrationTest#matchingEmailGetsSameResponseAndSendsMail | B07-P3 | PasswordSetupServiceTest#shouldGenerateNewTokenForPendingActivationUser + MemberActivationContactVerifierTest#matchesAdultMembersOwnEmail; real wiring in MemberLifecycleCrossModuleTest |
+| UserMementoTest#shouldCreateMementoFromUserWithBasicFields | B07-C1 | UserJdbcRepositoryTest#shouldReadBackActiveUser, #shouldReadBackPendingActivationUser, #shouldReadBackUserWithAltUsername |
+| UserMementoTest#shouldCreateMementoFromUserWithAllFields | B07-C1 | UserJdbcRepositoryTest#shouldReadBackActiveUser, #shouldReadBackPendingActivationUser, #shouldReadBackUserWithAltUsername |
+| UserMementoTest#shouldCreateMementoFromUserWithPendingActivationStatus | B07-C1 | UserJdbcRepositoryTest#shouldReadBackActiveUser, #shouldReadBackPendingActivationUser, #shouldReadBackUserWithAltUsername |
+| UserMementoTest#shouldCopyAuditMetadataWhenPresent | B07-C1 | UserJdbcRepositoryTest#shouldReadBack* (createdAt, version), #shouldPopulateModifiedAtOnSave |
+| UserMementoTest#shouldSetIsNewTrueForNewUserWithoutAuditMetadata | B07-C1 | UserJdbcRepositoryTest#shouldSaveNewUser, #shouldIncrementVersionOnUpdate (insert and update through the repository) |
+| UserMementoTest#shouldSetIsNewFalseForExistingUserWithAuditMetadata | B07-C1 | UserJdbcRepositoryTest#shouldSaveNewUser, #shouldIncrementVersionOnUpdate (insert and update through the repository) |
+| UserMementoTest#shouldReconstructUserFromMementoWithBasicFields | B07-C1 | UserJdbcRepositoryTest#shouldReadBackActiveUser, #shouldReadBackPendingActivationUser, #shouldReadBackUserWithAltUsername |
+| UserMementoTest#shouldReconstructUserFromMementoWithAllFields | B07-C1 | UserJdbcRepositoryTest#shouldReadBackActiveUser, #shouldReadBackPendingActivationUser, #shouldReadBackUserWithAltUsername |
+| UserMementoTest#shouldReconstructUserWithPendingActivationStatus | B07-C1 | UserJdbcRepositoryTest#shouldReadBackActiveUser, #shouldReadBackPendingActivationUser, #shouldReadBackUserWithAltUsername |
+| UserMementoTest#shouldReconstructAuditMetadataWhenPresent | B07-C1 | UserJdbcRepositoryTest#shouldReadBack* (createdAt, version), #shouldPopulateModifiedAtOnSave |
+| UserMementoTest#shouldPreserveAllDataInRoundTripConversion | B07-C1 | UserJdbcRepositoryTest#shouldReadBackActiveUser, #shouldReadBackPendingActivationUser, #shouldReadBackUserWithAltUsername |
+| UserMementoTest#shouldPreserveAuditMetadataInRoundTripConversion | B07-C1 | UserJdbcRepositoryTest#shouldReadBack* (createdAt, version), #shouldPopulateModifiedAtOnSave |
+| UserMementoTest#shouldReturnAuditMetadataValueObject | B07-C1 | UserJdbcRepositoryTest#shouldReadBack* (createdAt, version), #shouldPopulateModifiedAtOnSave |
+| UserMementoTest#shouldReturnNullForNewUserWithoutAuditMetadata | B07-C1 | UserJdbcRepositoryTest#shouldReadBack* (createdAt, version), #shouldPopulateModifiedAtOnSave |
+| UserMementoTest#shouldDelegateGetDomainEventsToUser | B07-C1 | UserJdbcRepositoryTest#shouldPublishUserCreatedEventOnSave |
+| UserMementoTest#shouldDelegateClearDomainEventsToUser | B07-C1 | UserJdbcRepositoryTest#shouldPublishUserCreatedEventOnSave |
+| UserMementoTest#shouldHandleNullUserReferenceGracefully | B07-C1 | UserJdbcRepositoryTest#shouldPublishUserCreatedEventOnSave (null-reference guard: none, unreachable through the repository) |
+| UserMementoTest#shouldHandleClearDomainEventsWithNullUserReference | B07-C1 | UserJdbcRepositoryTest#shouldPublishUserCreatedEventOnSave (null-reference guard: none, unreachable through the repository) |
+| UserMementoTest#shouldReturnCorrectId | B07-C1 | UserJdbcRepositoryTest#shouldReadBackActiveUser, #shouldReadBackPendingActivationUser, #shouldReadBackUserWithAltUsername |
+| UserMementoTest#shouldReturnIsNewTrueForNewMemento | B07-C1 | UserJdbcRepositoryTest#shouldSaveNewUser, #shouldIncrementVersionOnUpdate (insert and update through the repository) |
+| UserMementoTest#shouldReturnIsNewFalseForExistingMemento | B07-C1 | UserJdbcRepositoryTest#shouldSaveNewUser, #shouldIncrementVersionOnUpdate (insert and update through the repository) |
+| UserJdbcRepositoryTest#shouldSaveUserWithMultipleRoles | B07-C2 | UserJdbcRepositoryTest#shouldSaveNewUser; authorities in UserPermissionsRepositoryTest |
+| UserJdbcRepositoryTest#shouldSaveUserWithMultipleAuthorities | B07-C2 | UserJdbcRepositoryTest#shouldSaveNewUser; authorities in UserPermissionsRepositoryTest |
+| UserJdbcRepositoryTest#shouldLoadRolesCollection | B07-C2 | UserJdbcRepositoryTest#shouldFindUserById; authorities in UserPermissionsRepositoryTest |
+| UserJdbcRepositoryTest#shouldLoadAuthoritiesJson | B07-C2 | UserJdbcRepositoryTest#shouldFindUserById; authorities in UserPermissionsRepositoryTest |
+| PasswordSetupTokenJdbcRepositoryTest#shouldCountAllSavedTokens | B07-C3 | none: asserted only the test helper query |
+| PasswordSetupTokenJdbcRepositoryTest#shouldReturnZeroWhenNoTokensExist | B07-C3 | none: asserted only the test helper query |
+| PasswordSetupTokenJdbcRepositoryTest#shouldPopulateCreatedAtOnSave | B07-C3 | PasswordSetupTokenJdbcRepositoryTest#shouldSaveNewToken, #shouldPersistCreatedAtCorrectly |
+| PasswordSetupTokenJdbcRepositoryTest#shouldCalculateCorrectExpirationTime | B07-C3 | PasswordSetupTokenTest#shouldCalculateCorrectExpirationTime + PasswordSetupTokenJdbcRepositoryTest#shouldPersistExpiresAtCorrectly |
+| PasswordComplexityValidatorTest#shouldAcceptValidComplexPassword | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldRejectBlankPassword | B07-C5 | PasswordComplexityValidatorTest#shouldRequirePassword (same input) |
+| PasswordComplexityValidatorTest#shouldRejectShortPassword | B07-C5 | PasswordComplexityValidatorTest#shouldRejectPassword (same input, exact violations and message) |
+| PasswordComplexityValidatorTest#shouldRejectPasswordWithoutUppercase | B07-C5 | PasswordComplexityValidatorTest#shouldRejectPassword (same input, exact violations and message) |
+| PasswordComplexityValidatorTest#shouldRejectPasswordWithoutLowercase | B07-C5 | PasswordComplexityValidatorTest#shouldRejectPassword (same input, exact violations and message) |
+| PasswordComplexityValidatorTest#shouldRejectPasswordWithoutDigit | B07-C5 | PasswordComplexityValidatorTest#shouldRejectPassword (same input, exact violations and message) |
+| PasswordComplexityValidatorTest#shouldRejectPasswordWithoutSpecialCharacter | B07-C5 | PasswordComplexityValidatorTest#shouldRejectPassword (same input, exact violations and message) |
+| PasswordComplexityValidatorTest#shouldRejectPasswordWithMultipleComplexityIssues | B07-C5 | PasswordComplexityValidatorTest#shouldRejectPassword (same input, exact violations and message) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithAllSpecialCharacters | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithSpaces | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldRejectPasswordExactly11Characters | B07-C5 | PasswordComplexityValidatorTest#shouldRejectPassword (same input, exact violations and message) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordExactly12CharactersBoundary | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordExactly13Characters | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptVeryLongPassword | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithExclamationMark | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithAtSign | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithHash | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithDollarSign | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithPercent | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithCaret | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithAmpersand | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithAsterisk | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithParenthesis | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithUnderscore | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithPlus | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithMinus | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithEquals | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithSquareBrackets | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithCurlyBraces | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithSemicolon | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithColon | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithSingleQuote | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithDoubleQuote | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithPipe | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithComma | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithPeriod | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithLessThanGreaterThan | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithQuestionMark | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithSlash | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithBackslash | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithBacktick | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldRejectPasswordWithAllUppercase | B07-C5 | PasswordComplexityValidatorTest#shouldRejectPassword (same input, exact violations and message) |
+| PasswordComplexityValidatorTest#shouldRejectPasswordWithAllLowercase | B07-C5 | PasswordComplexityValidatorTest#shouldRejectPassword (same input, exact violations and message) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithMixedCasing | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithSingleUppercaseLetter | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithSingleLowercaseLetter | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithSingleDigit | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithMultipleDigits | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithDigitsAndSpecialAndMixedCase | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldRejectPasswordWithNoDigits | B07-C5 | PasswordComplexityValidatorTest#shouldRejectPassword (same input, exact violations and message) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithLeadingWhitespace | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithTrailingWhitespace | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithMultipleSpaces | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithTabs | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithNewlines | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldRejectNullPasswordBasic | B07-C5 | PasswordComplexityValidatorTest#shouldRequirePassword (same input) |
+| PasswordComplexityValidatorTest#shouldRejectEmptyPassword | B07-C5 | PasswordComplexityValidatorTest#shouldRequirePassword (same input) |
+| PasswordComplexityValidatorTest#shouldRejectPasswordWithOnlySpaces | B07-C5 | PasswordComplexityValidatorTest#shouldRequirePassword (same input) |
+| PasswordComplexityValidatorTest#shouldRejectPasswordWithOnlyTabs | B07-C5 | PasswordComplexityValidatorTest#shouldRequirePassword (same input) |
+| PasswordComplexityValidatorTest#shouldRejectPasswordWithMixedWhitespaceOnly | B07-C5 | PasswordComplexityValidatorTest#shouldRequirePassword (same input) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithAccentedCharacters | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithCyrillicCharacters | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithGreekCharacters | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithChineseCharacters | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithJapaneseCharacters | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithEmoji | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithMathematicalSymbols | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldRejectPasswordWithOnlySpecialCharsAndDigits | B07-C5 | PasswordComplexityValidatorTest#shouldRejectPassword (same input, exact violations and message) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordAtMinimumLengthWithMinimalRequirements | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWhereSpecialCharacterIsAtDifferentPositions | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWhereDigitIsAtDifferentPositions | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| PasswordComplexityValidatorTest#shouldAcceptPasswordWithRepeatedCharacters | B07-C5 | PasswordComplexityValidatorTest#shouldAcceptValidPassword (same inputs) |
+| AuthorityValidatorTest#shouldAcceptValidAuthorityEnums | B07-C7 | PermissionServiceTest#shouldUpdateUserAuthoritiesWithValidAuthorities |
+| AuthorityValidatorTest#shouldAcceptSingleAuthorityEnum | B07-C7 | PermissionServiceTest#shouldUpdateUserAuthoritiesWithValidAuthorities |
+| AuthorityValidatorTest#shouldAcceptAllAuthorityEnums | B07-C7 | PermissionServiceTest#shouldUpdateUserAuthoritiesWithValidAuthorities |
+| AuthorityValidatorTest#shouldThrowExceptionForNullAuthorityEnums | B07-C7 | PermissionServiceTest#shouldThrowExceptionForNullAuthorities |
+| AuthorityValidatorTest#shouldAcceptEmptyAuthorityEnums | B07-C7 | PermissionServiceTest#shouldAllowEmptyAuthorities |
+| AuthorityValidatorTest#shouldNotAllowInstantiation | B07-C7 | none: constructor guard of a utility class |
+| TokenHashTest#shouldRejectNullPlainTokenForHashing | B07-C8 | TokenHashTest#shouldRejectBlankPlainTokenForHashing |
+| TokenHashTest#shouldRejectEmptyPlainTokenForHashing | B07-C8 | TokenHashTest#shouldRejectBlankPlainTokenForHashing |
+| TokenHashTest#shouldHandleEdgeCaseWithEmptyTokenString | B07-C8 | TokenHashTest#shouldRejectBlankPlainTokenForHashing |
+| TokenHashTest#shouldProduceDeterministicHashes | B07-C8 | TokenHashTest#shouldProduceSameHashForSameInput |
+| TokenHashTest#shouldUseConstantTimeComparisonForSecurity | B07-C8 | TokenHashTest#shouldMatchCorrectPlainToken |
+| TokenHashTest#constantTimeComparisonReturnsTrueForMatchingStrings | B07-C8 | TokenHashTest#shouldMatchCorrectPlainToken |
+| TokenHashTest#constantTimeComparisonPreventsEarlyExitOnCompleteMatch | B07-C8 | TokenHashTest#shouldMatchCorrectPlainToken |
+| TokenHashTest#constantTimeComparisonReturnsFalseForNonMatchingStrings | B07-C8 | TokenHashTest#shouldNotMatchIncorrectPlainToken (parameterized with shorter and longer tokens) |
+| TokenHashTest#constantTimeComparisonReturnsFalseForDifferentLengthStrings | B07-C8 | TokenHashTest#shouldNotMatchIncorrectPlainToken (parameterized with shorter and longer tokens) |
+| TokenHashTest#immediateRejectionForDifferentLengthHashesIsAcceptable | B07-C8 | TokenHashTest#shouldNotMatchIncorrectPlainToken (parameterized with shorter and longer tokens) |
+| TokenHashTest#timingIndependentOfDifferencePositionEarly | B07-C8 | none: wall-clock assertions that cannot detect a non-constant-time compare (two were @Disabled); match results in TokenHashTest#constantTimeComparisonHandlesSingleCharacterDifferences |
+| TokenHashTest#timingIndependentOfDifferencePositionMiddle | B07-C8 | none: wall-clock assertions that cannot detect a non-constant-time compare (two were @Disabled); match results in TokenHashTest#constantTimeComparisonHandlesSingleCharacterDifferences |
+| TokenHashTest#timingIndependentOfDifferencePositionLate | B07-C8 | none: wall-clock assertions that cannot detect a non-constant-time compare (two were @Disabled); match results in TokenHashTest#constantTimeComparisonHandlesSingleCharacterDifferences |
+| TokenHashTest#timingVariationsMinimalRegardlessOfDifferencePosition | B07-C8 | none: wall-clock assertions that cannot detect a non-constant-time compare (two were @Disabled); match results in TokenHashTest#constantTimeComparisonHandlesSingleCharacterDifferences |
+| TokenHashTest#comparisonTimeShouldNotLeakTokenSimilarity | B07-C8 | none: wall-clock assertions that cannot detect a non-constant-time compare (two were @Disabled); match results in TokenHashTest#constantTimeComparisonHandlesSingleCharacterDifferences |
+| UserTest#shouldCreateAdminUser | B07-C9 | UserTest#shouldCreateUserWithActiveStatus (id and username added), #shouldStoreProvidedPasswordHash |
+| UserTest#shouldCreateMemberUser | B07-C9 | UserTest#shouldCreateUserWithActiveStatus (id and username added), #shouldStoreProvidedPasswordHash |
+| UserTest#shouldCreateUserWithCustomAccountStatus | B07-C9 | UserTest#shouldCreateUserWithPendingActivationStatus (id, username, not authenticatable added) |
+| UserTest#shouldCreateUserWithPendingActivation | B07-C9 | UserTest#shouldCreateUserWithPendingActivationStatus (id, username, not authenticatable added) |
+| UserTest#shouldBeAuthenticatableAfterActivation | B07-C9 | UserTest#shouldActivateUserWithNewPassword |
+| UserTest#shouldNotBeEnabled | B07-C9 | UserTest#shouldNotBeAuthenticatableWhenPendingActivation |
+| UserTest#shouldBeEnabled | B07-C9 | UserTest#shouldBeAuthenticatableWhenActiveAndEnabled |
+| UserTest#shouldBeEqualBasedOnId | B07-C9 | UserTest#shouldHaveUniqueId |
+| UserTest#shouldMaintainNonAuthenticationFlagsWhenSuspending | B07-C9 | UserTest#shouldSuspendActiveUser |
+| UserTest#shouldNotBeAuthenticatableAfterSuspend | B07-C9 | UserTest#shouldSuspendActiveUser |
+| UserTest#shouldMaintainNonAuthenticationFlagsWhenResuming | B07-C9 | UserTest#shouldResumeSuspendedUser |
+| UserTest#shouldBeAuthenticatableAfterResume | B07-C9 | UserTest#shouldResumeSuspendedUser |
+| UserTest$CreatedUserWithUsernameOnly#shouldRequireUsername | B07-C9 | UserTest#shouldRequireRegistrationNumberForPendingActivation |
+| UserTest$CreatedUserWithPasswordHash#shouldRequireUsername | B07-C9 | UserTest#shouldRejectNullUserName |
+| UserTest$CreatedUserWithPasswordHash#shouldRequirePasswordHash | B07-C9 | UserTest#shouldRejectNullPasswordHash |
+| PasswordSetupTokenTest#shouldDetectNonExpiredToken | B07-C10 | PasswordSetupTokenTest#shouldGenerateTokenForUserWithValidityPeriod |
+| PasswordSetupTokenTest#shouldDetectUnusedToken | B07-C10 | PasswordSetupTokenTest#shouldGenerateTokenForUserWithValidityPeriod |
+| PasswordSetupTokenTest#shouldValidateTokenWhenNotExpiredAndNotUsed | B07-C10 | PasswordSetupTokenTest#shouldGenerateTokenForUserWithValidityPeriod |
+| PasswordSetupTokenTest#shouldDetectUsedToken | B07-C10 | PasswordSetupTokenTest#shouldMarkTokenAsUsed |
+| PasswordSetupTokenTest#shouldNotValidateTokenWhenUsed | B07-C10 | PasswordSetupTokenTest#shouldMarkTokenAsUsed |
+| PasswordSetupTokenTest#shouldNotValidateTokenWhenExpired | B07-C10 | PasswordSetupTokenTest#shouldDetectExpiredToken |
+| PasswordSetupTokenTest#shouldHandleVeryShortValidityPeriod | B07-C10 | PasswordSetupTokenTest#shouldCalculateCorrectExpirationTime (PT1S, P7D) |
+| PasswordSetupTokenTest#shouldHandleVeryLongValidityPeriod | B07-C10 | PasswordSetupTokenTest#shouldCalculateCorrectExpirationTime (PT1S, P7D) |
+| PasswordSetupTokenTest#shouldImplementEqualsBasedOnId | B07-C10 | PasswordSetupTokenTest#shouldImplementEqualsAndHashCodeBasedOnId |
+| PasswordSetupTokenTest#shouldImplementHashCodeBasedOnId | B07-C10 | PasswordSetupTokenTest#shouldImplementEqualsAndHashCodeBasedOnId |
+| PasswordSetupServiceTest#shouldMatchEmailTrimmedAndCaseInsensitive | B07-C11 | MemberActivationContactVerifierTest#matchesTrimmedAndCaseInsensitively |
+| PasswordSetupServiceTest#shouldInvalidateExistingTokensBeforeGeneratingNewOne | B07-C11 | PasswordSetupServiceTest#shouldGenerateTokenForPendingActivationUser |
+| KlabisAuthorizationServerCustomizerTest#shouldAddUserIdClaimWhenUserDetailsExist | B07-C12 | KlabisAuthorizationServerCustomizerTest#shouldAddAllClaimsForUserWithMemberProfile |
+| KlabisAuthorizationServerCustomizerTest#shouldAddMemberIdClaimWhenMemberExists | B07-C12 | KlabisAuthorizationServerCustomizerTest#shouldAddAllClaimsForUserWithMemberProfile |
+| KlabisAuthorizationServerCustomizerTest#shouldAddAllClaimsWithBothScopes | B07-C12 | KlabisAuthorizationServerCustomizerTest#shouldAddIsMemberTrueAndProfileClaims, #shouldAddEmailClaimsWhenMemberHasEmail |
+| KlabisAuthorizationServerCustomizerTest#shouldNotAddEmailClaimsWithoutEmailScope | B07-C12 | KlabisAuthorizationServerCustomizerTest#shouldAddIsMemberTrueAndProfileClaims (the two doesNotContainKey merged there) |
+| PermissionControllerTest#shouldReturnLocationHeaderPointingToPermissionsResource | B07-C13 | PermissionControllerTest#shouldReturn204WhenAuthorized |
+| PermissionControllerTest#shouldReturn204WithNoBody | B07-C13 | PermissionControllerTest#shouldReturn204WhenAuthorized |
+| PermissionControllerTest#shouldAcceptGroupsTrainingWhenEnabled | B07-C13 | PermissionControllerTest#shouldAcceptColonFormatAuthorities (parameterized, exact authority set) |
+| PermissionControllerTest#shouldAcceptTagsAssign | B07-C13 | PermissionControllerTest#shouldAcceptColonFormatAuthorities (parameterized, exact authority set) |
+| PermissionControllerTest#shouldRemoveGroupsTrainingWhenDisabled | B07-C13 | PermissionControllerTest#shouldAcceptColonFormatAuthorities (parameterized, exact authority set) |
+| UserServiceImplTest#shouldReturnUserWhenFound | B07-C14 | none: one-line delegation |
+| UserServiceImplTest#shouldReturnEmptyWhenNotFound | B07-C14 | none: one-line delegation |
+| UserServiceImplTest#shouldDelegateToRepository | B07-C14 | none: one-line delegation |
+| PermissionServiceTest#shouldCreateNewPermissionsWhenUserHasNoExistingPermissions | B07-C15 | PermissionServiceTest#shouldAlwaysPersistStandardAuthoritiesEvenWhenNotInRequest (MEMBERS_MANAGE and userId added) |
+| PermissionServiceTest#shouldPreserveUserIdWhenUpdatingAuthorities | B07-C15 | PermissionServiceTest#shouldUpdateUserAuthoritiesWithValidAuthorities (returned userId added) |
+| UserPermissionsTest#shouldHaveReadableToString | B07-C17 | none: trivial toString |
+| UserPermissionsGrantFormTest#shouldRejectAuthorityNotGrantableOverAll | B07-C18 | UserPermissionsTest#shouldRejectAuthorityNotGrantableOverAllOnEveryWritePath |
+| UserPermissionsGrantFormTest#shouldAcceptAuthoritiesGrantableOverAll | B07-C18 | UserPermissionsTest#shouldAcceptAllGrantableAuthoritiesOnEveryWritePath |
+| UserPermissionsGrantFormTest#shouldAcceptAllGrantableAuthoritiesOnEveryWritePath | B07-C18 | UserPermissionsTest#shouldAcceptAllGrantableAuthoritiesOnEveryWritePath |
+| AuthorityTest#shouldExposeNotificationsManageSettingsAsSpecificOnlyAuthority | B07-C19 | AuthorityTest#shouldExposeWireValue + #shouldDeclareTargetTypeAndGrantForms + the derived-list tests |
+| AuthorityTest#shouldExposeFinanceViewAsMemberTargetedSpecificAuthority | B07-C19 | AuthorityTest#shouldExposeWireValue + #shouldDeclareTargetTypeAndGrantForms + the derived-list tests |
+| AuthorityTest#shouldExposeViewProfileAsMemberTargetedSpecificAuthority | B07-C19 | AuthorityTest#shouldExposeWireValue + #shouldDeclareTargetTypeAndGrantForms + the derived-list tests |
+| AuthorityTest#shouldExposeSelectMembershipFeeTypeAsMemberTargetedSpecificAuthority | B07-C19 | AuthorityTest#shouldExposeWireValue + #shouldDeclareTargetTypeAndGrantForms + the derived-list tests |
+| AuthorityTest#shouldExposeProfileEditingWireValue | B07-C19 | AuthorityTest#shouldExposeWireValue + #shouldDeclareTargetTypeAndGrantForms + the derived-list tests |
+| AuthorityTest#shouldNotOfferCoordinatorAuthoritiesForDirectGrant | B07-C19 | AuthorityTest#shouldDeclareTargetTypeAndGrantForms + #shouldDeriveAssignableAuthoritiesFromGrantForms + #shouldDeriveGrantableOverAllFromGrantForms |
+| AuthorityTest#shouldNotOfferGroupOwnershipForDirectGrant | B07-C19 | AuthorityTest#shouldDeclareTargetTypeAndGrantForms + #shouldDeriveAssignableAuthoritiesFromGrantForms + #shouldDeriveGrantableOverAllFromGrantForms |
+| AuthorityTest#shouldNotOfferProfileEditingForDirectGrant | B07-C19 | AuthorityTest#shouldDeclareTargetTypeAndGrantForms + #shouldDeriveAssignableAuthoritiesFromGrantForms + #shouldDeriveGrantableOverAllFromGrantForms |
+| AuthorityTest#shouldDeriveHoldableOverTargetsFromGrantForms | B07-C19 | AuthorityTest#shouldHaveExpectedAuthoritiesHoldableOverTargets + #shouldDeclareTargetTypeAndGrantForms |
+| UserIdTest#shouldThrowExceptionWhenStringIsNull | B07-C20 | UserIdTest#shouldThrowExceptionWhenStringIsNullOrBlank |
+| UserIdTest#shouldThrowExceptionWhenStringIsBlank | B07-C20 | UserIdTest#shouldThrowExceptionWhenStringIsNullOrBlank |
+| UserIdTest#shouldThrowExceptionWhenStringIsEmpty | B07-C20 | UserIdTest#shouldThrowExceptionWhenStringIsNullOrBlank |
+| UserIdTest#shouldThrowExceptionWhenStringHasInvalidFormat | B07-C20 | UserIdTest#shouldThrowExceptionWhenStringIsInvalidUUID |
+| UserIdTest#shouldConsiderSameUUIDsAsEqual | B07-C20 | none: record equals/hashCode/toString |
+| UserIdTest#shouldConsiderDifferentUUIDsAsNotEqual | B07-C20 | none: record equals/hashCode/toString |
+| UserIdTest#shouldHaveCorrectToStringRepresentation | B07-C20 | none: record equals/hashCode/toString |
+| UserIdTest#shouldReturnUUIDFromGetter | B07-C20 | UserIdTest#shouldCreateUserIdWithValidUUID |
+| UserIdTest#shouldCreateUserIdWithRandomUUID | B07-C20 | UserIdTest#shouldCreateUserIdWithValidUUID |
+| UserCreatedEventTest#shouldCreateEventWithExplicitValues | B07-C20 | none: record accessors |
+| UserCreatedEventTest#shouldThrowExceptionForNullEventId | B07-C20 | UserCreatedEventTest#shouldRejectMissingValue |
+| UserCreatedEventTest#shouldThrowExceptionForNullUserId | B07-C20 | UserCreatedEventTest#shouldRejectMissingValue |
+| UserCreatedEventTest#shouldThrowExceptionForNullUsername | B07-C20 | UserCreatedEventTest#shouldRejectMissingValue |
+| UserCreatedEventTest#shouldThrowExceptionForNullAccountStatus | B07-C20 | UserCreatedEventTest#shouldRejectMissingValue |
+| UserCreatedEventTest#shouldThrowExceptionForNullOccurredAt | B07-C20 | UserCreatedEventTest#shouldRejectMissingValue |
+| UserCreatedEventTest#shouldReturnFalseWhenActive | B07-C20 | UserCreatedEventTest#shouldReturnFalseForOtherStatuses |
+| UserCreatedEventTest#shouldReturnFalseWhenSuspended | B07-C20 | UserCreatedEventTest#shouldReturnFalseForOtherStatuses |
+| OidcIdTokenGenerationTest#shouldCreateAuthorizationServerSettings | B07-C21 | none: one-line builder |
+| OidcIdTokenGenerationTest#shouldProvideJwtCustomizer | B07-C21 | AccessTokenAuthoritiesClaimTest (calls jwtCustomizer()) |
+| OidcFlowCrossModuleTest#shouldCompleteOidcFlow_authorize_token_userinfo | B07-C22 | none: was @Disabled; login and token claims in OidcAltUsernameLoginTest#tokensCarryUsernameForUsernameLogin, userinfo sub in AccessTokenAudienceFlowTest#oidcOnlyTokenIsNotForTheApi; discovery metadata has no replacement |
+| InvocationRulesTest#shouldKeepOneTargetParameterPerKind | B07-C23 | AuthorizationEvaluatorTest#shouldAllowMemberKindAuthorityOverMemberTarget, #shouldAllowEventKindAuthorityOverEventTarget, #shouldPassAuthorityWhoseKindHasNoIdentifiedTargetOnlyOverEverything |
+| InvocationRulesTest#shouldHaveNoTargetsWithoutTargetIdParameters | B07-C23 | AuthorizationEvaluatorTest#shouldNotTakeParameterWithoutTargetIdAsTarget (added) |
+| InvocationRulesTest#shouldRejectTwoTargetParametersOfTheSameKind | B07-C23 | AuthorizationEvaluatorTest#shouldRejectTwoTargetParametersOfTheSameKind |
+| AuthorizationSnapshotTest#shouldCoverTargetCreatedLater | B07-C23 | AuthorizationSnapshotTest#shouldCoverEveryTarget |
+| TokenCleanupJobTest#deletesExpiredTokens | B07-C24 | none: one-line @ScheduledJob delegation, cleanup logic in PasswordSetupServiceTest |
 
 ## Findings not carried out
 

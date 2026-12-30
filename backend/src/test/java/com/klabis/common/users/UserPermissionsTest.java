@@ -1,5 +1,6 @@
 package com.klabis.common.users;
 
+import com.klabis.common.users.domain.AuthorityNotGrantableOverAllException;
 import com.klabis.common.users.domain.UserPermissions;
 import org.junit.jupiter.api.Test;
 
@@ -207,19 +208,26 @@ class UserPermissionsTest {
     }
 
     @Test
-    void shouldHaveReadableToString() {
-        // Given
-        UserPermissions permissions = UserPermissions.create(
-                TEST_USER_ID,
-                Set.of(Authority.MEMBERS_READ, Authority.MEMBERS_MANAGE)
-        );
+    void shouldRejectAuthorityNotGrantableOverAllOnEveryWritePath() {
+        Set<Authority> authorities = Set.of(Authority.MEMBERS_READ, Authority.MEMBERS_EDIT_PROFILE);
+        UserPermissions permissions = UserPermissions.empty(TEST_USER_ID);
 
-        // When
-        String toString = permissions.toString();
+        assertThatThrownBy(() -> UserPermissions.create(TEST_USER_ID, authorities))
+                .isInstanceOf(AuthorityNotGrantableOverAllException.class)
+                .hasMessageContaining("MEMBERS:EDIT_PROFILE")
+                .hasMessageNotContaining("MEMBERS:READ");
+        assertThatThrownBy(() -> permissions.replaceAuthorities(authorities))
+                .isInstanceOf(AuthorityNotGrantableOverAllException.class)
+                .hasMessageContaining("MEMBERS:EDIT_PROFILE")
+                .hasMessageNotContaining("MEMBERS:READ");
+        assertThat(permissions.getDirectAuthorities()).isEmpty();
+    }
 
-        // Then
-        assertThat(toString).contains("UserPermissions");
-        assertThat(toString).contains("UserId[uuid=" + TEST_USER_ID.uuid() + "]");
-        assertThat(toString).contains("directAuthorities=");
+    @Test
+    void shouldAcceptAllGrantableAuthoritiesOnEveryWritePath() {
+        UserPermissions permissions = UserPermissions.create(TEST_USER_ID, Authority.grantableOverAll());
+        permissions.replaceAuthorities(Authority.grantableOverAll());
+
+        assertThat(permissions.getDirectAuthorities()).isEqualTo(Authority.grantableOverAll());
     }
 }

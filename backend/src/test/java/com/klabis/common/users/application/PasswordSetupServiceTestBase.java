@@ -10,6 +10,7 @@ import com.klabis.common.users.domain.PasswordSetupTokenRepository;
 import com.klabis.common.users.passwordsetup.TestConfigurationHelper;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -32,8 +33,8 @@ public abstract class PasswordSetupServiceTestBase {
     @Mock
     protected PasswordEncoder passwordEncoder;
 
-    @Mock
-    protected PasswordComplexityValidator passwordValidator;
+    @Spy
+    protected PasswordComplexityValidator passwordValidator = new PasswordComplexityValidator();
 
     @Mock
     protected ActivationContactVerifier activationContactVerifier;

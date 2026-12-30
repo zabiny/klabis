@@ -6,6 +6,8 @@ import com.klabis.common.users.domain.User;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.klabis.common.users.PasswordSetupTokenId;
 
@@ -64,12 +66,12 @@ class PasswordSetupTokenTest {
             assertThat(token1.getPlainText()).isNotEqualTo(token2.getPlainText());
         }
 
-        @Test
+        @ParameterizedTest
+        @ValueSource(strings = {"PT1S", "PT4H", "P7D"})
         @DisplayName("should calculate correct expiration time")
-        void shouldCalculateCorrectExpirationTime() {
+        void shouldCalculateCorrectExpirationTime(Duration validity) {
             // Given
             User user = User.createdUser(USER_NAME, PASSWORD_HASH);
-            Duration validity = Duration.ofHours(4);
 
             // When
             PasswordSetupToken token = PasswordSetupToken.generateFor(user.getId(), validity);
@@ -77,36 +79,7 @@ class PasswordSetupTokenTest {
             // Then
             assertThat(token.getExpiresAt())
                     .isEqualTo(token.getCreatedAt().plus(validity));
-        }
-
-        @Test
-        @DisplayName("should handle very short validity period")
-        void shouldHandleVeryShortValidityPeriod() {
-            // Given
-            User user = User.createdUser(USER_NAME, PASSWORD_HASH);
-            Duration oneSecond = Duration.ofSeconds(1);
-
-            // When
-            PasswordSetupToken token = PasswordSetupToken.generateFor(user.getId(), oneSecond);
-
-            // Then
-            assertThat(token.isExpired()).isFalse(); // Should still be valid immediately
-            assertThat(token.getExpiresAt()).isAfter(token.getCreatedAt());
-        }
-
-        @Test
-        @DisplayName("should handle very long validity period")
-        void shouldHandleVeryLongValidityPeriod() {
-            // Given
-            User user = User.createdUser(USER_NAME, PASSWORD_HASH);
-            Duration oneWeek = Duration.ofDays(7);
-
-            // When
-            PasswordSetupToken token = PasswordSetupToken.generateFor(user.getId(), oneWeek);
-
-            // Then
             assertThat(token.isExpired()).isFalse();
-            assertThat(token.getExpiresAt()).isAfter(token.getCreatedAt().plus(java.time.Duration.ofDays(6)));
         }
 
         @Test
@@ -252,89 +225,6 @@ class PasswordSetupTokenTest {
             assertThat(token.isExpired()).isTrue();
             assertThat(token.isValid()).isFalse();
         }
-
-        @Test
-        @DisplayName("should detect non-expired token")
-        void shouldDetectNonExpiredToken() {
-            // Given
-            User user = User.createdUser(USER_NAME, PASSWORD_HASH);
-            PasswordSetupToken token = PasswordSetupToken.generateFor(user.getId(), Duration.ofHours(4));
-
-            // Then
-            assertThat(token.isExpired()).isFalse();
-        }
-    }
-
-    @Nested
-    @DisplayName("isUsed() method")
-    class IsUsedMethod {
-
-        @Test
-        @DisplayName("should detect used token")
-        void shouldDetectUsedToken() {
-            // Given
-            User user = User.createdUser(USER_NAME, PASSWORD_HASH);
-            PasswordSetupToken token = PasswordSetupToken.generateFor(user.getId(), Duration.ofHours(4));
-            token.markAsUsed("192.168.1.100");
-
-            // Then
-            assertThat(token.isUsed()).isTrue();
-        }
-
-        @Test
-        @DisplayName("should detect unused token")
-        void shouldDetectUnusedToken() {
-            // Given
-            User user = User.createdUser(USER_NAME, PASSWORD_HASH);
-            PasswordSetupToken token = PasswordSetupToken.generateFor(user.getId(), Duration.ofHours(4));
-
-            // Then
-            assertThat(token.isUsed()).isFalse();
-        }
-    }
-
-    @Nested
-    @DisplayName("isValid() method")
-    class IsValidMethod {
-
-        @Test
-        @DisplayName("should validate token when not expired and not used")
-        void shouldValidateTokenWhenNotExpiredAndNotUsed() {
-            // Given
-            User user = User.createdUser(USER_NAME, PASSWORD_HASH);
-            PasswordSetupToken token = PasswordSetupToken.generateFor(user.getId(), Duration.ofHours(4));
-
-            // Then
-            assertThat(token.isValid()).isTrue();
-        }
-
-        @Test
-        @DisplayName("should not validate token when expired")
-        void shouldNotValidateTokenWhenExpired() {
-            // Given - expired token
-            UUID tokenId = UUID.randomUUID();
-            UserId userId = new UserId(UUID.randomUUID());
-            TokenHash hash = TokenHash.hash("test-token");
-            java.time.Instant past = java.time.Instant.now().minus(java.time.Duration.ofHours(5));
-            java.time.Instant expired = java.time.Instant.now().minus(java.time.Duration.ofHours(1));
-
-            PasswordSetupToken token = PasswordSetupToken.reconstruct(new PasswordSetupTokenId(tokenId), userId, hash, past, expired, null, null, null);
-
-            // Then
-            assertThat(token.isValid()).isFalse();
-        }
-
-        @Test
-        @DisplayName("should not validate token when used")
-        void shouldNotValidateTokenWhenUsed() {
-            // Given
-            User user = User.createdUser(USER_NAME, PASSWORD_HASH);
-            PasswordSetupToken token = PasswordSetupToken.generateFor(user.getId(), Duration.ofHours(4));
-            token.markAsUsed("192.168.1.100");
-
-            // Then
-            assertThat(token.isValid()).isFalse();
-        }
     }
 
     @Nested
@@ -399,8 +289,8 @@ class PasswordSetupTokenTest {
     class ObjectMethods {
 
         @Test
-        @DisplayName("should implement equals based on ID")
-        void shouldImplementEqualsBasedOnId() {
+        @DisplayName("should implement equals and hashCode based on ID")
+        void shouldImplementEqualsAndHashCodeBasedOnId() {
             // Given
             UUID sameId = UUID.randomUUID();
             UserId userId = new UserId(UUID.randomUUID());
@@ -421,24 +311,8 @@ class PasswordSetupTokenTest {
 
             // Then
             assertThat(token1).isEqualTo(token2);
-            assertThat(token1).isNotEqualTo(token3);
-        }
-
-        @Test
-        @DisplayName("should implement hashCode based on ID")
-        void shouldImplementHashCodeBasedOnId() {
-            // Given
-            UUID sameId = UUID.randomUUID();
-            UserId userId = new UserId(UUID.randomUUID());
-            TokenHash hash = TokenHash.hash("test-token");
-            java.time.Instant now = java.time.Instant.now();
-            java.time.Instant later = now.plus(java.time.Duration.ofHours(4));
-
-            PasswordSetupToken token1 = PasswordSetupToken.reconstruct(new PasswordSetupTokenId(sameId), userId, hash, now, later, null, null, null);
-            PasswordSetupToken token2 = PasswordSetupToken.reconstruct(new PasswordSetupTokenId(sameId), userId, hash, now, later, null, null, null);
-
-            // Then
             assertThat(token1.hashCode()).isEqualTo(token2.hashCode());
+            assertThat(token1).isNotEqualTo(token3);
         }
 
         @Test

@@ -112,7 +112,7 @@ class HasAuthorityAspectTest {
             Authentication auth = createAuthentication("user1", Authority.MEMBERS_READ.getValue());
             SecurityContextHolder.getContext().setAuthentication(auth);
 
-            assertThatThrownBy(() -> testService.methodOverridingClassAuthority())
+            assertThatThrownBy(() -> classLevelService.methodOverridingClassAuthority())
                     .isInstanceOf(AccessDeniedException.class)
                     .hasMessageContaining(Authority.MEMBERS_MANAGE.getValue());
         }
@@ -123,7 +123,7 @@ class HasAuthorityAspectTest {
             Authentication auth = createAuthentication("user1", Authority.MEMBERS_MANAGE.getValue());
             SecurityContextHolder.getContext().setAuthentication(auth);
 
-            String result = testService.methodOverridingClassAuthority();
+            String result = classLevelService.methodOverridingClassAuthority();
             assertThat(result).isEqualTo("success");
         }
     }
@@ -221,17 +221,17 @@ class HasAuthorityAspectTest {
         public String methodWithAuthority() {
             return "success";
         }
-
-        @HasAuthority(Authority.MEMBERS_MANAGE)
-        public String methodOverridingClassAuthority() {
-            return "success";
-        }
     }
 
     @HasAuthority(Authority.MEMBERS_READ)
     @Service
     public static class ClassLevelAuthorizedService {
         public String classLevelMethod() {
+            return "success";
+        }
+
+        @HasAuthority(Authority.MEMBERS_MANAGE)
+        public String methodOverridingClassAuthority() {
             return "success";
         }
     }

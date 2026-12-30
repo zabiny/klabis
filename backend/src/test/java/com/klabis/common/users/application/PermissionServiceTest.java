@@ -62,6 +62,7 @@ class PermissionServiceTest {
             );
 
             // Then - standard authorities are always persisted regardless of input
+            assertThat(updatedPermissions.getUserId()).isEqualTo(USER_ID);
             assertThat(updatedPermissions.getDirectAuthorities())
                     .contains(Authority.MEMBERS_MANAGE, Authority.MEMBERS_READ, Authority.EVENTS_READ);
             verify(permissionsRepository).save(argThat(perms ->
@@ -107,28 +108,6 @@ class PermissionServiceTest {
             );
 
             // Then - standard authorities must be present in persisted data
-            assertThat(updatedPermissions.getDirectAuthorities())
-                    .containsAll(Authority.getStandardUserAuthorities());
-            verify(permissionsRepository).save(argThat(perms ->
-                    perms.getDirectAuthorities().containsAll(Authority.getStandardUserAuthorities())
-            ));
-        }
-
-        @Test
-        @DisplayName("should create new permissions when user has no existing permissions and merge standard authorities")
-        void shouldCreateNewPermissionsWhenUserHasNoExistingPermissions() {
-            // Given
-            when(permissionsRepository.findById(USER_ID)).thenReturn(Optional.empty());
-            when(permissionsRepository.save(any(UserPermissions.class))).thenAnswer(invocation -> invocation.getArgument(
-                    0));
-
-            // When
-            UserPermissions updatedPermissions = service.updateUserPermissions(
-                    USER_ID,
-                    Set.of(Authority.MEMBERS_MANAGE)
-            );
-
-            // Then - standard authorities merged in
             assertThat(updatedPermissions.getDirectAuthorities())
                     .contains(Authority.MEMBERS_MANAGE)
                     .containsAll(Authority.getStandardUserAuthorities());
@@ -257,33 +236,6 @@ class PermissionServiceTest {
                     perms.getDirectAuthorities()
                             .containsAll(Set.of(Authority.MEMBERS_PERMISSIONS, Authority.MEMBERS_MANAGE)) &&
                     perms.getUserId().equals(USER_ID)
-            ));
-        }
-
-        @Test
-        @DisplayName("should preserve user ID when updating authorities")
-        void shouldPreserveUserIdWhenUpdatingAuthorities() {
-            // Given
-            UserPermissions existingPermissions = UserPermissions.create(
-                    USER_ID,
-                    Set.of(Authority.MEMBERS_READ)
-            );
-
-            when(permissionsRepository.findById(USER_ID)).thenReturn(Optional.of(existingPermissions));
-            when(permissionsRepository.save(any(UserPermissions.class))).thenAnswer(invocation -> invocation.getArgument(
-                    0));
-
-            // When
-            UserPermissions updatedPermissions = service.updateUserPermissions(
-                    USER_ID,
-                    Set.of(Authority.MEMBERS_MANAGE)
-            );
-
-            // Then
-            assertThat(updatedPermissions.getUserId()).isEqualTo(USER_ID);
-            verify(permissionsRepository).save(argThat(perms ->
-                    perms.getUserId().equals(USER_ID) &&
-                    perms.getDirectAuthorities().contains(Authority.MEMBERS_MANAGE)
             ));
         }
     }

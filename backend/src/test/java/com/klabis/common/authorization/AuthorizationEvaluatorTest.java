@@ -251,6 +251,10 @@ class AuthorizationEvaluatorTest {
         public void twoMemberTargets(@TargetId(TargetType.MEMBER) UUID first, @TargetId(TargetType.MEMBER) UUID second) {
         }
 
+        @HasAuthority(Authority.MEMBERS_READ)
+        public void untargeted(UUID id) {
+        }
+
         @HasAuthority(Authority.EVENTS_MANAGE)
         public void global() {
         }
@@ -440,6 +444,15 @@ class AuthorizationEvaluatorTest {
 
             assertThat(canInvoke(evaluatorOver(groupGrant), "memberOnly", memberId)).isFalse();
             assertThat(canInvoke(evaluatorOver(everything), "memberOnly", memberId)).isTrue();
+        }
+
+        @Test
+        void shouldNotTakeParameterWithoutTargetIdAsTarget() {
+            var memberGrant = AuthorizationSnapshot.of(Set.of(), Map.of(Authority.MEMBERS_READ, Set.of(member)));
+            var everything = AuthorizationSnapshot.of(Set.of(Authority.MEMBERS_READ), Map.of());
+
+            assertThat(canInvoke(evaluatorOver(memberGrant), "untargeted", memberId)).isFalse();
+            assertThat(canInvoke(evaluatorOver(everything), "untargeted", memberId)).isTrue();
         }
 
         @Test
