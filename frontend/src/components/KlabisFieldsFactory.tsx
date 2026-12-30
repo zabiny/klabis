@@ -184,8 +184,8 @@ const changeTypeOfProperty = (prop: HalFormsInputProps, newType: string): HalFor
 /**
  * Renders a single member/user picker field — read/write dropdown or, when readOnly, the resolved
  * member name. "MemberId" is a club member; "UserId" is any user of the system (a family group parent
- * need not have a member profile) — both get their options from the template, since user and member
- * identities share one UUID. Used both for a standalone field and as the per-row renderer when the
+ * need not have a member profile) — both render the member picker with the options link from the
+ * template. Used both for a standalone field and as the per-row renderer when the
  * property is multi: the base factory's `multi` branch detects that this widget exists for
  * the field type and routes the array through HalFormsCollectionField (D7), which recurses back
  * here per row with multiple:false — so this never needs to special-case collections itself.

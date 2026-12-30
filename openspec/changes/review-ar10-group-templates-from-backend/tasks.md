@@ -31,7 +31,7 @@
 
 - [x] 5.1 Remove the mentions of `createMemberFilteredFactory`, `excludeIds` and `withReasonProperty` from `docs/developerManual/11-frontend.html` and `.claude/skills/hal-navigator-patterns/references/component-api.md`, and state that member pickers get their candidates from the server; verify `grep` finds no mention.
 - [x] 5.2 Run the full backend and frontend test suites and the `free-groups` and `training-groups` E2E features; verify all pass.
-- [ ] 5.3 Run code review over the whole branch and put its fixes into a follow-up commit.
+- [x] 5.3 Run code review over the whole branch and put its fixes into a follow-up commit.
 
 ## Workflow follow-up
 

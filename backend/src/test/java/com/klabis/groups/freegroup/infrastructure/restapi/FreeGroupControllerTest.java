@@ -1889,7 +1889,7 @@ class FreeGroupControllerTest {
         }
 
         @Test
-        @DisplayName("returns 404 for an unknown group")
+        @DisplayName("returns 404 for an unknown group once authorization succeeds")
         @WithGroupOwner
         void notFoundForUnknownGroup() throws Exception {
             when(groupViews.listInvitationCandidates(GROUP_ID))

@@ -1,6 +1,6 @@
 # Not automated here:
 # - Notification recipients and the cancellation notice of an invitation: asserted by the backend `GroupInvitationsHandlerTest` and `GroupChangesHandlerTest` (recipients per event subtype); the texts by the notification template tests.
-# - "Owner invites several members at once" picker exclusions (current members, owners and pending invitees are not offered), including "Invite dialog excludes members invited by someone else": asserted by the backend `FreeGroupTest` and `FreeGroupControllerTest` (invitation candidates).
+# - "Owner invites several members at once" picker exclusions (current members, owners and pending invitees are not offered), including "Invite dialog excludes members invited by someone else": asserted by the backend `FreeGroupTest`, `FreeGroupViewServiceTest` and `FreeGroupAuthorizationIntegrationTest`.
 # - "Several invitees are checked together": an invalid invitee rejects the whole batch and no invitation is created, asserted by `FreeGroupTest` (domain) and `FreeGroupControllerTest` (error answer).
 # - Inviter and owners shown on the pending invitation: asserted by the frontend `GroupsPage.rejectInvitation.test`.
 # - Owners are notified when an invitation is accepted: asserted by the backend `GroupChangesHandlerTest`.

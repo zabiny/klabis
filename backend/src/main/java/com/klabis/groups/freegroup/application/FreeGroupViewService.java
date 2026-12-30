@@ -26,9 +26,9 @@ class FreeGroupViewService implements FreeGroupViewPort {
 
     FreeGroupViewService(FreeGroupRepository freeGroupRepository, AuthorizationEvaluator authorizationEvaluator,
                          Members members) {
-        this.members = members;
         this.freeGroupRepository = freeGroupRepository;
         this.authorizationEvaluator = authorizationEvaluator;
+        this.members = members;
     }
 
     @Transactional(readOnly = true)

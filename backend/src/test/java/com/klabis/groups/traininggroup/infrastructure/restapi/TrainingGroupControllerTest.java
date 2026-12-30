@@ -21,6 +21,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.test.web.servlet.MockMvc;
@@ -245,7 +247,7 @@ class TrainingGroupControllerTest {
         }
 
         @Test
-        @DisplayName("createTrainingGroup template should expose trainerId property with an options.link pointing at their options endpoints")
+        @DisplayName("createTrainingGroup template should expose trainerId property with an options.link pointing at the member options endpoint")
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.GROUPS_TRAINING})
         void shouldExposeTrainerIdOptionsLinkOnCreateTemplate() throws Exception {
             when(trainingGroupViewService.listTrainingGroups()).thenReturn(List.of());
@@ -1068,14 +1070,13 @@ class TrainingGroupControllerTest {
             expectOptions(TRAINER_PATH);
         }
 
-        @Test
+        @ParameterizedTest
+        @ValueSource(strings = {TRAINEE_PATH, TRAINER_PATH})
         @DisplayName("returns 403 for both without GROUPS:TRAINING")
         @WithKlabisMockUser(memberId = MEMBER_ID)
-        void forbiddenWithoutTraining() throws Exception {
-            for (String path : List.of(TRAINEE_PATH, TRAINER_PATH)) {
-                mockMvc.perform(get(path, GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                        .andExpect(status().isForbidden());
-            }
+        void forbiddenWithoutTraining(String path) throws Exception {
+            mockMvc.perform(get(path, GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isForbidden());
         }
 
         @Test

@@ -78,12 +78,12 @@ public class MemberController implements MembersApi {
             AuthorizationEvaluator authorizationEvaluator,
             MemberViewPort memberViewPort,
             Members members) {
-        this.members = members;
-        this.memberViewPort = memberViewPort;
-        this.authorizationEvaluator = authorizationEvaluator;
         this.managementService = managementService;
         this.conversionService = conversionService;
         this.memberDiscoveryPort = memberDiscoveryPort;
+        this.authorizationEvaluator = authorizationEvaluator;
+        this.memberViewPort = memberViewPort;
+        this.members = members;
     }
 
     /**
