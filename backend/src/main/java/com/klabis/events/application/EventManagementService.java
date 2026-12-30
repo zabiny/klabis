@@ -12,6 +12,7 @@ import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventFilter;
 import com.klabis.events.domain.EventRepository;
 import com.klabis.events.domain.EventStatus;
+import com.klabis.events.domain.SharedServices;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
 import org.jmolecules.ddd.annotation.Service;
@@ -166,9 +167,10 @@ public class EventManagementService implements EventManagementPort {
                 || !actingCapacity.actsForEveryoneAt(event.getId())) {
             return null;
         }
+        SharedServices services = event.sharedServices();
         return new EventDetail.SharedServicesSummary(
-                event.getTransportOffer().offersTransport() ? event.transportSeating().totals() : null,
-                event.isSharedAccommodationEnabled() ? event.accommodationAllocation().totals() : null);
+                services.transport().offered() ? services.transport().totals() : null,
+                services.accommodation().offered() ? services.accommodation().totals() : null);
     }
 
     @Override

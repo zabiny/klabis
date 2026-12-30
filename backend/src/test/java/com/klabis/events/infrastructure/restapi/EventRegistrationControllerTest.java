@@ -2852,14 +2852,13 @@ class EventRegistrationControllerTest {
         }
 
         @Test
-        @DisplayName("a driver's registration shows OFFERS_CAR with the seats and no status")
+        @DisplayName("a driver's registration shows OFFERS_CAR with the seats and no driver link")
         @WithKlabisMockUser(memberId = MEMBER_1_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
         void driverShowsOffersCar() throws Exception {
             detailOf(eventWithCar(), caller)
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.transportChoice").value("OFFERS_CAR"))
                     .andExpect(jsonPath("$.offeredCarSeats").value(3))
-                    .andExpect(jsonPath("$.transportStatus").doesNotExist())
                     .andExpect(jsonPath("$._links.transportDriver").doesNotExist());
         }
 
@@ -2875,12 +2874,12 @@ class EventRegistrationControllerTest {
         }
 
         @Test
-        @DisplayName("a member who wants transport but sits nowhere has status NONE in the mode CARPOOL")
+        @DisplayName("a member who wants transport but sits nowhere shows WANTS_TRANSPORT and no driver link")
         @WithKlabisMockUser(memberId = MEMBER_1_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
-        void waitingMemberHasNone() throws Exception {
+        void waitingMemberHasNoDriverLink() throws Exception {
             detailOf(eventWithCar(), waiting)
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.transportStatus").value("NONE"))
+                    .andExpect(jsonPath("$.transportChoice").value("WANTS_TRANSPORT"))
                     .andExpect(jsonPath("$._links.transportDriver").doesNotExist());
         }
 

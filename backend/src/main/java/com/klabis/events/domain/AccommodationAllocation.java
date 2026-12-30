@@ -39,11 +39,11 @@ public final class AccommodationAllocation implements SharedServiceView<ServiceH
                 .toList();
     }
 
-    public Capacity capacity() {
+    Capacity capacity() {
         return beds.capacity();
     }
 
-    public Optional<AllocationStatus> statusOf(UUID registrationId) {
+    Optional<AllocationStatus> statusOf(UUID registrationId) {
         return beds.statusOf(registrationId);
     }
 
@@ -67,7 +67,7 @@ public final class AccommodationAllocation implements SharedServiceView<ServiceH
         return beds.placesTaken();
     }
 
-    public int substitutesWaiting() {
+    int substitutesWaiting() {
         return beds.substitutesWaiting();
     }
 
