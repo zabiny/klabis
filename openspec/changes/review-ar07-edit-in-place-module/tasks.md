@@ -17,11 +17,11 @@
 
 - [x] 4.1 Add a failing case to `EventControllerTest`: the `updateEvent` template marks `name`, `eventDate`, `organizer`, `siUsage` required and nothing else changes.
 - [x] 4.2 Build the `updateEvent` affordance with `HalFormsCustomization.required(...)`; note the four as form-required in `docs/openapi/spec/events.yaml`; verify the test passes and the generated `*Api` interfaces are unchanged.
-- [ ] 4.3 Mark the four fields required in the `EventDetailPage.test.tsx` fixture's `updateEvent` template; delete `REQUIRED_EDIT_FIELDS` and the `editTemplate` memo from `EventDetailPage`; verify the required-field tests still pass.
+- [x] 4.3 Mark the four fields required in the `EventDetailPage.test.tsx` fixture's `updateEvent` template; delete `REQUIRED_EDIT_FIELDS` and the `editTemplate` memo from `EventDetailPage`; verify the required-field tests still pass.
 
 ## 5. Event detail page
 
-- [ ] 5.1 Move `EventDetailPage` onto `useInlineEditing` (`initialEditing`, `formData` with `ranking.shortName`, `fieldsFactory`, `submitIcon: <Check/>`); shrink `EventDetailEditForm` to a layout using `edit.hasField`; `EventDetailHeader` takes `canEdit`; verify `EventDetailPage.test.tsx` and `EventEditForm.test.tsx` pass, including cancel from a list-row "Upravit" falling back to the read view.
+- [x] 5.1 Move `EventDetailPage` onto `useInlineEditing` (`initialEditing`, `formData` with `ranking.shortName`, `fieldsFactory`, `submitIcon: <Check/>`); shrink `EventDetailEditForm` to a layout using `edit.hasField`; `EventDetailHeader` takes `canEdit`; verify `EventDetailPage.test.tsx` and `EventEditForm.test.tsx` pass, including cancel from a list-row "Upravit" falling back to the read view.
 
 ## 6. Member detail page
 
@@ -41,10 +41,10 @@
 
 ## 9. No raw `_templates` outside `src/api/` (after review-ar02 lands)
 
-- [ ] 9.1 Add failing `api/halResource.test.ts` cases for `templates()` (all templates in server order, empty for none) and for the moved `isHalFormsResponse` / `withoutHalEnvelope` helpers.
-- [ ] 9.2 Implement them; move `HalFormsSection`, `GenericHalPage`, `SyncStatusIndicator`, `halforms/utils.ts`, `usePermissionsEditor`, `HalNavigatorPage` onto `halResource()` / the helpers; verify their tests pass.
-- [ ] 9.3 Convert the remaining presence checks (`EventsPage`, `MemberAccountManagePage`, `MembersPage`, `FinanceTransactionDialog`, the detail pages, the headers) to `halResource(x).template('name')`; verify the frontend suite passes.
-- [ ] 9.4 Add the `no-restricted-syntax` rule (`MemberExpression[property.name='_templates']`, `MemberExpression[property.value='_templates']`, message "Read templates through halResource()") to `eslint.config.js`, off for `src/api/**`, tests and `__mocks__`; verify `npm run lint` passes and fails on a scratch file that reads `_templates`.
+- [x] 9.1 Add failing `api/halResource.test.ts` cases for `templates()` (all templates in server order, empty for none) and for the moved `isHalFormsResponse` / `withoutHalEnvelope` helpers.
+- [x] 9.2 Implement them; move `HalFormsSection`, `GenericHalPage`, `SyncStatusIndicator`, `halforms/utils.ts`, `usePermissionsEditor`, `HalNavigatorPage` onto `halResource()` / the helpers; verify their tests pass.
+- [x] 9.3 Convert the remaining presence checks (`EventsPage`, `MemberAccountManagePage`, `MembersPage`, `FinanceTransactionDialog`, the detail pages, the headers) to `halResource(x).template('name')`; verify the frontend suite passes.
+- [x] 9.4 Add the `no-restricted-syntax` rule (`MemberExpression[property.name='_templates']`, `MemberExpression[property.value='_templates']`, message "Read templates through halResource()") to `eslint.config.js`, off for `src/api/**`, tests and `__mocks__`; verify `npm run lint` passes and fails on a scratch file that reads `_templates`.
 
 ## 10. Docs and integration
 
