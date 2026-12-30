@@ -1248,6 +1248,7 @@ export const labels = {
         switchToDark: 'Přepnout do tmavého režimu',
         switchToLight: 'Přepnout do světlého režimu',
         themeGroup: 'Vzhled',
+        navMore: 'Více',
         themeDark: 'Tmavý',
         themeLight: 'Světlý',
         menuLoadError: 'Chyba při načítání menu',

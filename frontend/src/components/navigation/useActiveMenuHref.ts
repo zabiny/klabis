@@ -7,6 +7,7 @@ const FURTHER_PATHS: Record<string, string[]> = {
     'membership-fees': ['/fee-selection-campaigns', '/membership-fee-groups'],
     legalGuardianGroups: ['/legal-guardians'],
     settings: ['/settings'],
+    home: ['/index.html'],
 }
 
 export const useActiveMenuHref = (menuItems: NavigationItem[]): string | undefined => {
@@ -16,6 +17,6 @@ export const useActiveMenuHref = (menuItems: NavigationItem[]): string | undefin
         .filter(item => item.section !== 'personal')
         .flatMap(item => [resolvePath(item.href).pathname, ...FURTHER_PATHS[item.rel] ?? []]
             .map(path => ({href: item.href, path})))
-        .filter(({path}) => matchPath({path, end: false}, pathname))
+        .filter(({path}) => matchPath({path, end: path === '/'}, pathname))
         .sort((a, b) => b.path.length - a.path.length)[0]?.href
 }

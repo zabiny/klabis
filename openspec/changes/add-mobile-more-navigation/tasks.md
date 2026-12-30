@@ -9,9 +9,9 @@ Frontend only. Every group ends with green lint, build and frontend tests.
 
 ## 2. "Více" with everyday destinations
 
-- [ ] 2.1 Write failing tests on the event list: the bar shows "Akce, Finance, Členové, Kalendář, Více"; "Více" offers "Domů", "Skupiny" and "Nastavení" and none of the destinations of the bar; choosing one opens its page, closes the panel and starts a new path; the close button, Escape and a tap outside close the panel. Verify: they fail because "Více" does not exist.
-- [ ] 2.2 Write a failing test of `Modal`: a click outside closes it only when the new property is on; a click inside never does. Verify: it fails.
-- [ ] 2.3 Implement the `Modal` property, `MorePanel` and the "Více" item, add "Domů" to the menu model instead of the fixed link in the bar (D1–D3, D6), add the labels. Verify: tests from 2.1 and 2.2 pass; the desktop sidebar shows no "Domů" entry.
+- [x] 2.1 Write failing tests on the event list: the bar shows "Akce, Finance, Členové, Kalendář, Více"; "Více" offers "Domů", "Skupiny" and "Nastavení" and none of the destinations of the bar; choosing one opens its page, closes the panel and starts a new path; the close button, Escape and a tap outside close the panel. Verify: they fail because "Více" does not exist.
+- [x] 2.2 Write a failing test of `Modal`: a click outside closes it only when the new property is on; a click inside never does. Verify: it fails.
+- [x] 2.3 Implement the `Modal` property, `MorePanel` and the "Více" item, add "Domů" to the menu model instead of the fixed link in the bar (D1–D3, D6), add the labels. Verify: tests from 2.1 and 2.2 pass; the desktop sidebar shows no "Domů" entry.
 
 ## 3. Current page in the bar
 

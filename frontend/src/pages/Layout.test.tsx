@@ -483,6 +483,15 @@ describe('Layout - Responsive Sidebar', () => {
             expect(await screen.findByRole('link', {name: 'Nastavení'})).toHaveAttribute('href', '/settings/notifications')
         })
 
+        it('has no "Domů" beside it, the logo leads home', async () => {
+            mockMatchMedia(true)
+            useRootNavigation.mockReturnValue(settingsItems())
+            renderLayout()
+
+            await screen.findByRole('link', {name: 'Nastavení'})
+            expect(screen.queryByRole('link', {name: 'Domů'})).not.toBeInTheDocument()
+        })
+
         it('is not shown in the mobile bottom navigation', async () => {
             mockMatchMedia(false)
             useRootNavigation.mockReturnValue(settingsItems())
