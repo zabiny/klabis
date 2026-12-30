@@ -37,6 +37,7 @@ Verified on `main` at 52a2cd4:
 - One deep module owns every rule that spans training groups and every placement decision; the application services only load, call and save.
 - Deletion of the duplicated checks and of `assignEligibleMember`.
 - Every placement path — new member, initial trainees, by hand, move — goes through the one module.
+- The age-overlap rule leaves infrastructure (SQL criteria) for the same module; the overlap query, its filter field and its value object are deleted.
 - The overlap error names the conflicting group, as "Create Training Group" requires.
 - Tests of the rules at the new module's interface, as plain unit tests without mocks; service tests on an in-memory repository adapter instead of Mockito stubs.
 - The concurrency guarantee is stated in one place (the new module's Javadoc), including what it does *not* cover.
@@ -45,26 +46,27 @@ Verified on `main` at 52a2cd4:
 
 - Changing the concurrency strategy of `fix-training-group-placement-race` (listener retry stays as is). The cross-group race is accepted (decision 1).
 - Trainer management, tags, the view/read side (`TrainingGroupViewService`, `findTrainingGroupOfMember`), REST layer, notifications.
-- Moving the age-overlap rule into the domain module: it stays a repository query (decision 3). Only its result changes, so the error can name the group.
 - Performance: loading all training groups (7 in the bootstrap data, a handful in reality) per placement is fine at the expected load.
 
 ## Decisions
 
 ### D1 — Recommended: `TrainingGroups`, the club's set of training groups, as a domain module
 
-A small domain class in `com.klabis.groups.traininggroup.domain`, built from *all* training groups inside the current transaction. It is not an aggregate and is never saved; it decides, mutates the affected `TrainingGroup` aggregate(s), and returns what the caller must save. It holds the placement rules only; the age-overlap rule stays a repository query (decision 3), but the name `TrainingGroups` leaves room for further cross-group rules.
+A small domain class in `com.klabis.groups.traininggroup.domain`, built from *all* training groups inside the current transaction. It is not an aggregate and is never saved; it decides, mutates the affected `TrainingGroup` aggregate(s), and returns what the caller must save. It holds every rule that spans training groups: placement and age-range overlap (decision 3).
 
 ```java
 package com.klabis.groups.traininggroup.domain;
 
 /**
  * All training groups of the club, loaded together in one transaction. Owns the placement rules that span
- * groups: a member is a trainee of at most one training group, and automatic placement never places a trainer
- * into the group they train. Every placement path goes through it: new member, initial trainees, by hand, move.
+ * groups: a member is a trainee of at most one training group, automatic placement never places a trainer
+ * into the group they train, and age ranges do not overlap. Every placement path goes through it: new member,
+ * initial trainees, by hand, move.
  *
  * Concurrency: the rules hold against the groups as loaded. Two transactions changing the SAME group
  * conflict on its version (the listeners retry). Two transactions changing DIFFERENT groups do not
- * conflict, so a member placed into two groups at the very same moment is not prevented.
+ * conflict, so a member placed into two groups at the very same moment, or two overlapping groups created at
+ * the very same moment, are not prevented.
  * Accepted at the club's load (design, decision 1).
  */
 public final class TrainingGroups {
@@ -109,6 +111,12 @@ public final class TrainingGroups {
     public Moved move(TrainingGroupId from, MemberId member, TrainingGroupId to, UserId actor);
 
     public record Moved(TrainingGroup from, TrainingGroup to) {}
+
+    /**
+     * @throws AgeRange.OverlappingAgeRangeException the range overlaps a group other than {@code editedGroup};
+     *         the exception names the first conflicting group
+     */
+    public void requireFreeAgeRange(AgeRange range, @Nullable TrainingGroupId editedGroup);
 }
 ```
 
@@ -138,40 +146,33 @@ public void placeInitialTrainees(TrainingGroupId groupId) {
 addMemberToTrainingGroup -> repository.save(repository.loadAll().placeByHand(id, memberId, actor));
 moveTrainingGroupMember  -> Moved moved = repository.loadAll().move(id, memberId, targetGroupId, actor);
                             repository.save(moved.from()); repository.save(moved.to());
+createTrainingGroup      -> repository.loadAll().requireFreeAgeRange(command.ageRange(), null);
+updateTrainingGroup      -> repository.loadAll().requireFreeAgeRange(command.ageRange(), id);
 ```
 
-The overlap check stays in `TrainingGroupManagementService` as a repository query. `exists(withOverlap(..))` becomes `findAll(withOverlap(..)).stream().findFirst()`, and the first conflicting group is passed to the error:
-
-```java
-private void validateNoOverlappingAgeRange(AgeRange ageRange, @Nullable TrainingGroupId excludeId) {
-    trainingGroupRepository.findAll(TrainingGroupFilter.all().withOverlap(new AgeRangeOverlap(ageRange, excludeId)))
-            .stream().findFirst()
-            .ifPresent(conflicting -> { throw new AgeRange.OverlappingAgeRangeException(ageRange, conflicting.getName()); });
-}
-```
-
-`OverlappingAgeRangeException` gets a `conflictingGroup` message parameter (the group's name) next to `minAge` / `maxAge`. The Czech text in `frontend/src/localization/labels.ts` (`/errors/overlapping-age-range`) names it: „Věkové rozmezí 7–10 se překrývá se skupinou ‚Žáci'." The fallback without parameters stays. This aligns the code with "Create Training Group / User creates a training group with overlapping age range" ("displays an error indicating which existing group has a conflicting age range"), so the change stays spec-free.
+`requireFreeAgeRange` uses `AgeRange.overlaps` over the loaded groups. `OverlappingAgeRangeException` gets a `conflictingGroup` message parameter (the first conflicting group's name) next to `minAge` / `maxAge`. The Czech text in `frontend/src/localization/labels.ts` (`/errors/overlapping-age-range`) names it: „Věkové rozmezí 7–10 se překrývá se skupinou ‚Žáci'." The fallback without parameters stays. This aligns the code with "Create Training Group / User creates a training group with overlapping age range" ("displays an error indicating which existing group has a conflicting age range"), so the change stays spec-free.
 
 (`placeInitialTrainees` needs the group's age range before asking `ActiveMembersByAgeProvider` for candidates; `TrainingGroups` offers `Optional<TrainingGroup> find(TrainingGroupId)` for that, which also removes today's double load of the group.)
 
-**What moves behind the seam:** the "already a trainee anywhere" check (three copies), the "skip own trainer" filter (three copies), the choice among overlapping groups, the move's target checks, the `PlacementKind` per path.
+**What moves behind the seam:** the "already a trainee anywhere" check (three copies), the "skip own trainer" filter (three copies), the choice among overlapping groups, the move's target checks, the overlap rule, the `PlacementKind` per path.
 
 **Deletion test — what disappears:**
 
 - `TrainingGroupPlacementService.traineesOfAnyTrainingGroup`, the `anyMatch` block and both `hasTrainer` filters.
-- The `findOne(withMemberIs)` block in `addMemberToTrainingGroup`, and the body of `moveTrainingGroupMember` (target checks, two loads).
+- `TrainingGroupManagementService.validateNoOverlappingAgeRange`, the `findOne(withMemberIs)` block in `addMemberToTrainingGroup`, and the body of `moveTrainingGroupMember` (target checks, two loads).
 - `TrainingGroup.assignEligibleMember` (its skip logic is now `TrainingGroups`'), leaving `addTrainee` / `addMovedTrainee` as the aggregate's only placement methods.
+- `AgeRangeOverlap`, `TrainingGroupFilter.overlap` / `withOverlap`, `TrainingGroupRepositoryAdapter.applyOverlapCriteria` and the overlap branch of `buildSimpleCriteriaQuery`.
 - `MemberAlreadyInTrainingGroupException` moves from `application` to `domain` (its `/errors/...` name and parameters stay; `TrainingGroupExceptionHandler` updates the import).
 
 If `TrainingGroups` were deleted again, the rules would re-appear in every caller — the module earns its keep.
 
 **Dependency category:** in-process. `TrainingGroups` is pure domain logic over already loaded aggregates — no I/O, no mocks needed. The repository behind `loadAll()` is local-substitutable: H2 in production and integration tests, a new `InMemoryTrainingGroupRepository` (test sources, following `InMemoryLegalGuardianGroupRepository`) in service unit tests. It supports `memberIs` / `trainerIs` filters and keeps the real adapter's `findOne` contract (fail on more than one match).
 
-**ADR fit:** ADR-020 is untouched (no new child entities or references; members stay referenced by `MemberId`). ADR-022 is kept: retry stays Spring `@Retryable` on the listeners, outside the transaction.
+**ADR fit:** ADR-020 is untouched (no new child entities or references; members stay referenced by `MemberId`). ADR-022 is kept: retry stays Spring `@Retryable` on the listeners, outside the transaction. ADR-017 is kept: the overlap rule leaves infrastructure (SQL criteria) for the domain, where business rules belong.
 
 ### D2 — Concurrency: keep same-group retry, document the cross-group gap
 
-Chosen (decision 1), because it is the simplest and matches the load: cross-group collisions need an administrator adding a member by hand within milliseconds of that member's registration, or two administrators adding the same member to two groups at once. (Two overlapping groups created at once are the same kind of race on the overlap query, which this change keeps as is.) With 200–300 users and a handful of training-group administrators this is very unlikely. The trade-off is stated on `TrainingGroups`' Javadoc; the consequence of a hit is the `findOne` `IllegalStateException` noted above, fixed by removing the member from one group by hand.
+Chosen (decision 1), because it is the simplest and matches the load: cross-group collisions need an administrator adding a member by hand within milliseconds of that member's registration, or two administrators adding the same member to two groups at once. (Two overlapping groups created at once are the same kind of race: the overlap check runs over the groups as loaded; it is just as unlikely and accepted the same way.) With 200–300 users and a handful of training-group administrators this is very unlikely. The trade-off is stated on `TrainingGroups`' Javadoc; the consequence of a hit is the `findOne` `IllegalStateException` noted above, fixed by removing the member from one group by hand.
 
 ## Alternatives considered
 
@@ -197,13 +198,13 @@ Rejected (decision 1): a schema change on a table shared by all group types (H2 
 
 Replace, don't layer:
 
-- **New `TrainingGroupsTest`** (domain, plain JUnit, no mocks) — the rule tests at the module's interface: new member placed by age / skipped when a trainee elsewhere / only one of overlapping groups / never into a group they train; initial trainees skip members placed elsewhere, the trainer, and members already in this group (retry); manual placement rejects a trainee of another group, allows a trainer of another group, rejects a trainer of this group; move rejects the same group, a non-training target, a member not in the source, and the target's trainer, and returns both groups; `groupOfTrainee`.
+- **New `TrainingGroupsTest`** (domain, plain JUnit, no mocks) — the rule tests at the module's interface: new member placed by age / skipped when a trainee elsewhere / only one of overlapping groups / never into a group they train; initial trainees skip members placed elsewhere, the trainer, and members already in this group (retry); manual placement rejects a trainee of another group, allows a trainer of another group, rejects a trainer of this group; move rejects the same group, a non-training target, a member not in the source, and the target's trainer, and returns both groups; free age range with and without the edited group, touching ranges, and the error naming the first conflicting group; `groupOfTrainee`.
 - **`TrainingGroupPlacementServiceTest`** (`backend/src/test/java/com/klabis/groups/traininggroup/application/`) — shrinks from 13 Mockito tests to ~4 on `InMemoryTrainingGroupRepository`: clock year is used, only the returned group is saved, nothing is saved when nobody is placed, a vanished group is skipped.
-- **`TrainingGroupManagementServiceTest`** — the `addMemberToTrainingGroup() — manual path` cases 7.1–7.4 and the move rule cases move to `TrainingGroupsTest`; what remains (tagging on create/rename/delete, MANUAL_ADD event carries the actor, both moved groups saved, the overlap error names the conflicting group) runs on the in-memory repository instead of ~55 stubs. The in-memory repository supports the `overlap` filter, by `AgeRange.overlaps`.
+- **`TrainingGroupManagementServiceTest`** — the `addMemberToTrainingGroup() — manual path` cases 7.1–7.4, the move rule cases and the two overlap cases move to `TrainingGroupsTest`; what remains (tagging on create/rename/delete, MANUAL_ADD event carries the actor, both moved groups saved, create/update refused on overlap without saving) runs on the in-memory repository instead of ~55 stubs.
 - **`TrainingGroupErrorTypesTest`** — the overlap error carries `conflictingGroup`.
 - **Frontend** — a `labels.ts` test (or the existing error-text test) for the new wording with and without the parameter.
 - **`TrainingGroupTest`** (`.../domain/`) — the `assignEligibleMember` tests (`:201`, `:486-544`) are deleted; their "skips trainer / idempotent" cases are covered by `TrainingGroupsTest`.
-- **`TrainingGroupPersistenceTest`** (`.../infrastructure/jdbc/`) — the three overlap-query tests (`:240-265`) stay, switched from `exists` to `findAll` where they assert the result; `assignEligibleMember` calls in setup become `addTrainee`.
+- **`TrainingGroupPersistenceTest`** (`.../infrastructure/jdbc/`) — the three overlap-query tests (`:240-265`) are deleted with the query; `assignEligibleMember` calls in setup become `addTrainee`.
 - **`TrainingGroupRelationshipSourceTest`, `TrainingGroupTagFollowerSourceTest`** — their private `GroupsStub`s are replaced by the shared in-memory repository (optional, same slice as the fake).
 - **`TrainingGroupPlacementConcurrencyIntegrationTest`** — unchanged; it still passes because each placement still loads through `findAll(all())` exactly once (it no longer loads the group a second time via `findById`). The integration tests `TrainingGroupPlacementIntegrationTest`, `TrainingGroupCreationIntegrationTest`, `TrainingGroupMoveIntegrationTest` and `TrainingGroupControllerTest` stay as the end-to-end safety net.
 
@@ -216,12 +217,12 @@ Each phase compiles, passes the tests and is committable on its own:
 3. **New member placement.** Add `placeNewMember`; switch `TrainingGroupPlacementService.placeNewMember`; delete `assignEligibleMember` and its tests.
 4. **Initial trainees.** Add `find` and `placeInitialTrainees`; switch the service; delete `traineesOfAnyTrainingGroup`; finish rewriting `TrainingGroupPlacementServiceTest`.
 5. **Move.** Add `move` and `Moved`; switch `moveTrainingGroupMember`; move its rule tests to `TrainingGroupsTest`.
-6. **Overlap error names the group.** `findAll(withOverlap)` instead of `exists`; `conflictingGroup` parameter on `OverlappingAgeRangeException`; Czech text in `labels.ts`.
+6. **Age-range overlap.** Add `requireFreeAgeRange`; `conflictingGroup` parameter on `OverlappingAgeRangeException`; Czech text in `labels.ts`; switch create/update; delete `AgeRangeOverlap`, the filter field, the SQL criteria and the persistence tests.
 
 ## Risks / Trade-offs
 
 - [Cross-group race stays open] → documented on the module (decision 1); A3 rejected.
-- [Manual add and move now load all groups instead of one or two targeted queries] → a handful of groups with a few hundred trainees in total; negligible.
+- [Manual add, move and the overlap check now load all groups instead of one or two targeted queries] → a handful of groups with a few hundred trainees in total; negligible.
 - [`move` only passes the call to two aggregates plus two target checks — a shallow method] → accepted (decision 2): every placement path goes through one module, so a reader finds all placement in one place.
 - [The overlap error now shows a group name] → the frontend text changes in one place; the fallback without parameters stays for older responses.
 - [The concurrency test depends on the number of `findAll` calls] → kept at one per placement; check it in phase 4.
@@ -231,7 +232,7 @@ Each phase compiles, passes the tests and is committable on its own:
 
 1. **Cross-group race:** accept it and document it on `TrainingGroups` (D2). A3 (database guard) rejected.
 2. **Move:** `moveTrainingGroupMember` goes through `TrainingGroups.move(..)`, so every placement path uses the one module.
-3. **Overlap rule:** stays out of `TrainingGroups` as a repository query; ar06 covers placement only.
+3. **Overlap rule:** moves into `TrainingGroups.requireFreeAgeRange` (revised later the same day; first answered "placement only"). The overlap query, `AgeRangeOverlap` and the filter field are deleted.
 4. **Overlap error names the conflicting group:** folded in (phase 6). It aligns with the existing spec, so the change stays spec-free.
 5. **Name:** `TrainingGroups`.
 6. **Initial trainees:** keep the two steps (`find(groupId)` for the age range, then `placeInitialTrainees(groupId, candidates)`); no callback in the domain interface.
