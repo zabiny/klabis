@@ -272,12 +272,20 @@ const renderForm: InlineFormLayout = ({renderField, hasField}) => (
 
 ### 5. HalFormsSection
 
-Zobrazí **všechny dostupné šablony** aktuálního resource jako tlačítka (`HalFormButton`), každé otevře formulář
-v modálním okně. Vrátí `null`, pokud resource žádnou šablonu nemá. Prop `modal` nemá. Používá ji hlavně
-`GenericHalPage`.
+Zobrazí **všechny dostupné šablony** resource jako tlačítka (`HalFormButton`), každé otevře formulář v modálním
+okně. Šablony čte přes `halResource(resource).templates()`. Vrátí `null`, pokud resource žádnou šablonu nemá.
+Prop `modal` ani `templates` nemá. Používá ji hlavně `GenericHalPage`.
+
+```typescript
+interface HalFormsSectionProps {
+    /** HAL resource, jehož šablony se nabídnou. Default: resource aktuální stránky */
+    resource?: object;
+}
+```
 
 ```tsx
-<HalFormsSection/>
+<HalFormsSection/>                  // šablony aktuálního resource stránky
+<HalFormsSection resource={item}/>  // šablony konkrétního resource
 ```
 
 ---
