@@ -23,13 +23,13 @@
 
 ## 4. Phase A.3 — shown status and hint in the domain
 
-- [ ] 4.1 Write failing tests in the new `SharedServiceViewTest` (parameterized over both services where the rule is shared): shown status (limited/unlimited capacity, modes with cars, excused, not asked); hint (new registration, not asked, already asked, excused, unlimited, cars)
-- [ ] 4.2 Add `TransportHint(@Nullable ServiceHint bus, @Nullable Integer carFreeSeats)`; make `SharedServiceView` generic in its hint type (`TransportSeating` → `TransportHint`, `AccommodationAllocation` → `ServiceHint`); move the "show cars" rule from `RegistrationDtoMapper.transportHint` into `TransportSeating.hintFor`
-- [ ] 4.3 Add `shownStatusOf`/`hintFor` on `AccommodationAllocation`, the `SharedServices` record and `Event.sharedServices()`
-- [ ] 4.4 Switch `RegistrationDtoMapper` to take `SharedServices` and copy fields only; `EventRegistrationController` calls `event.sharedServices()` once per response; delete `transportStatus`, `accommodationStatus`, `transportHint` and `accommodationHint` rules from the mapper
-- [ ] 4.5 Run `EventRegistrationControllerTest` unchanged and confirm it passes (safety net before cutting it down)
-- [ ] 4.6 Move the rule cases of `TransportSeatStatusTests` and `AccommodationBedStatusTests` into `SharedServiceViewTest`; keep one field-mapping test per response shape (detail, defaults, list, management) in `EventRegistrationControllerTest`
-- [ ] 4.7 Run the events test suite
+- [x] 4.1 Write failing tests in `SharedServiceViewTest` (parameterized over both services where the rule is shared): shown status (limited/unlimited capacity, modes with cars, excused, not asked); hint (new registration, not asked, already asked, excused, unlimited, cars)
+- [x] 4.2 Add `TransportHint(@Nullable ServiceHint bus, @Nullable Integer carFreeSeats)`; make `SharedServiceView` generic in its hint type (`TransportSeating` → `TransportHint`, `AccommodationAllocation` → `ServiceHint`); move the "show cars" rule from `RegistrationDtoMapper.transportHint` into `TransportSeating.hintFor`
+- [x] 4.3 Add `shownStatusOf`/`hintFor` on `AccommodationAllocation`, `offered()` on both views, the `SharedServices` record and `Event.sharedServices()`
+- [x] 4.4 Switch `RegistrationDtoMapper` to take `SharedServices` and copy fields only; `EventRegistrationController` calls `event.sharedServices()` once per response; delete `transportStatus`, `accommodationStatus`, `transportHint` and `accommodationHint` rules from the mapper
+- [x] 4.5 Run `EventRegistrationControllerTest` unchanged and confirm it passes (safety net before cutting it down)
+- [x] 4.6 Move the rule cases of `TransportSeatStatusTests` and `AccommodationBedStatusTests` into `SharedServiceViewTest`; keep one field-mapping test per response shape (detail, defaults, list) in `EventRegistrationControllerTest` (management stays in `EventRegistrationManagementControllerTest`, unchanged)
+- [x] 4.7 Run the events test suite
 
 ## 5. Phase A.4 — single factory and one request filter
 

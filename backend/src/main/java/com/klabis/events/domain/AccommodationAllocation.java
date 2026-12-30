@@ -1,6 +1,7 @@
 package com.klabis.events.domain;
 
 import org.jmolecules.ddd.annotation.ValueObject;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Optional;
@@ -11,18 +12,24 @@ import java.util.UUID;
  * and the totals. Never persisted; empty while the accommodation offer is off.
  */
 @ValueObject
-public final class AccommodationAllocation implements SharedServiceView {
+public final class AccommodationAllocation implements SharedServiceView<ServiceHint> {
 
+    private final boolean offered;
     private final CapacityAllocation beds;
-
     private final List<EventRegistration> requesting;
 
     /**
      * @param requesting registrations in the order of {@code beds}
      */
-    AccommodationAllocation(CapacityAllocation beds, List<EventRegistration> requesting) {
+    AccommodationAllocation(boolean offered, CapacityAllocation beds, List<EventRegistration> requesting) {
+        this.offered = offered;
         this.beds = beds;
         this.requesting = requesting;
+    }
+
+    @Override
+    public boolean offered() {
+        return offered;
     }
 
     @Override
@@ -40,10 +47,19 @@ public final class AccommodationAllocation implements SharedServiceView {
         return beds.statusOf(registrationId);
     }
 
+    @Override
+    public Optional<AllocationStatus> shownStatusOf(EventRegistration registration) {
+        return capacity().isLimited() ? statusOf(registration.id()) : Optional.empty();
+    }
+
     /**
-     * What a member without an accommodation request would get by asking now. Empty without a limited capacity.
+     * Given only to a registration that has not asked yet, against a limited capacity.
      */
-    public Optional<ServiceHint> prospectiveHint() {
+    @Override
+    public Optional<ServiceHint> hintFor(@Nullable EventRegistration registration) {
+        if (registration != null && (registration.isExcused() || registration.accommodationRequest().isPresent())) {
+            return Optional.empty();
+        }
         return beds.prospectiveHint();
     }
 

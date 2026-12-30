@@ -4,7 +4,8 @@ import com.klabis.common.users.UserId;
 import com.klabis.events.domain.AccommodationAllocation;
 import com.klabis.events.domain.Car;
 import com.klabis.events.domain.Event;
-import com.klabis.events.domain.ServiceHint;
+import com.klabis.events.domain.SharedServiceView;
+import com.klabis.events.domain.SharedServices;
 import com.klabis.events.domain.TransportMode;
 import com.klabis.members.MemberLinks;
 import org.springframework.hateoas.RepresentationModel;
@@ -23,7 +24,7 @@ import java.util.Optional;
 class RegistrationDtoMapper {
 
     static RegistrationSummaryDto toDto(EventRegistration registration, Map<MemberId, MemberDto> memberIndex, Members members, Event event,
-                                           TransportSeating seating, AccommodationAllocation beds) {
+                                           SharedServices services) {
         MemberDto member = memberIndex.get(registration.memberId());
         if (member == null) {
             member = members.findById(registration.memberId())
@@ -37,11 +38,11 @@ class RegistrationDtoMapper {
                 .missingInOris(registration.missingInOris())
                 .excused(registration.isExcused())
                 .excuseReason(excuseReasonOrNull(registration))
-                .transportChoice(transportChoice(registration, event, seating))
-                .transportStatus(transportStatus(registration, seating))
-                .offeredCarSeats(offeredCarSeats(registration, seating))
+                .transportChoice(transportChoice(registration, event, services.transport()))
+                .transportStatus(shownStatus(registration, services.transport()))
+                .offeredCarSeats(offeredCarSeats(registration, services.transport()))
                 .accommodationChoice(accommodationChoice(registration, event))
-                .accommodationStatus(accommodationStatus(registration, beds))
+                .accommodationStatus(shownStatus(registration, services.accommodation()))
                 .eventId(event.getId().value())
                 .registeredMemberId(registration.memberId().uuid())
                 .build();
@@ -61,10 +62,12 @@ class RegistrationDtoMapper {
         return registration.wantsSharedTransport() ? TransportChoice.WANTS_TRANSPORT : TransportChoice.NONE;
     }
 
-    static AllocationStatus transportStatus(EventRegistration registration, TransportSeating seating) {
-        return seating.reportedStatusOf(registration.id())
-                .map(status -> AllocationStatus.valueOf(status.name()))
-                .orElse(null);
+    static AllocationStatus shownStatus(EventRegistration registration, SharedServiceView<?> view) {
+        return view.shownStatusOf(registration).map(RegistrationDtoMapper::toStatusDto).orElse(null);
+    }
+
+    private static AllocationStatus toStatusDto(com.klabis.events.domain.AllocationStatus status) {
+        return AllocationStatus.valueOf(status.name());
     }
 
     static Optional<Car> offeredCar(EventRegistration registration, TransportSeating seating) {
@@ -76,16 +79,13 @@ class RegistrationDtoMapper {
     }
 
     static ServiceHintDto transportHint(@Nullable EventRegistration registration, TransportSeating seating) {
-        Optional<ServiceHint> busHint = seating.hintFor(registration);
-        boolean showCars = seating.allowsCars() && (registration == null || !registration.isExcused());
-        if (busHint.isEmpty() && !showCars) {
-            return null;
-        }
-        return ServiceHintDtoBuilder.builder()
-                .freePlaces(busHint.map(ServiceHint::freePlaces).orElse(null))
-                .status(busHint.map(hint -> AllocationStatus.valueOf(hint.status().name())).orElse(null))
-                .carFreeSeats(showCars ? seating.carFreeSeats() : null)
-                .build();
+        return seating.hintFor(registration)
+                .map(hint -> ServiceHintDtoBuilder.builder()
+                        .freePlaces(hint.bus() == null ? null : hint.bus().freePlaces())
+                        .status(hint.bus() == null ? null : toStatusDto(hint.bus().status()))
+                        .carFreeSeats(hint.carFreeSeats())
+                        .build())
+                .orElse(null);
     }
 
     static void addTransportDriverLink(MemberLinks memberLinks, RepresentationModel<?> model, Event event,
@@ -104,21 +104,12 @@ class RegistrationDtoMapper {
         return registration.wantsSharedAccommodation() ? AccommodationChoice.WANTS_ACCOMMODATION : AccommodationChoice.NONE;
     }
 
-    static AllocationStatus accommodationStatus(EventRegistration registration, AccommodationAllocation beds) {
-        if (!beds.capacity().isLimited()) {
-            return null;
-        }
-        return beds.statusOf(registration.id()).map(status -> AllocationStatus.valueOf(status.name())).orElse(null);
-    }
-
-    static ServiceHintDto accommodationHint(@Nullable EventRegistration registration, AccommodationAllocation beds) {
-        if (registration != null && (registration.isExcused() || registration.accommodationRequest().isPresent())) {
-            return null;
-        }
-        return beds.prospectiveHint()
+    static ServiceHintDto accommodationHint(@Nullable EventRegistration registration,
+                                            AccommodationAllocation beds) {
+        return beds.hintFor(registration)
                 .map(hint -> ServiceHintDtoBuilder.builder()
                         .freePlaces(hint.freePlaces())
-                        .status(AllocationStatus.valueOf(hint.status().name()))
+                        .status(toStatusDto(hint.status()))
                         .build())
                 .orElse(null);
     }
@@ -136,10 +127,9 @@ class RegistrationDtoMapper {
     static List<RegistrationSummaryDto> toDtoList(List<EventRegistration> registrations, Members members, Event event) {
         List<MemberId> memberIds = registrations.stream().map(EventRegistration::memberId).toList();
         Map<MemberId, MemberDto> memberIndex = members.findByIds(memberIds);
-        TransportSeating seating = event.transportSeating();
-        AccommodationAllocation beds = event.accommodationAllocation();
+        SharedServices services = event.sharedServices();
         return registrations.stream()
-                .map(r -> toDto(r, memberIndex, members, event, seating, beds))
+                .map(r -> toDto(r, memberIndex, members, event, services))
                 .toList();
     }
 }

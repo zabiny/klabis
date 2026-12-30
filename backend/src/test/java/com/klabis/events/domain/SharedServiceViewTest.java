@@ -7,6 +7,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.Instant;
@@ -219,7 +220,7 @@ class SharedServiceViewTest {
             return EventTestDataBuilder.aRegistration(aMember(), SiCardNumber.of("123456"), null, BASE);
         }
 
-        private SharedServiceView view(boolean transport, EventRegistration... registrations) {
+        private SharedServiceView<?> view(boolean transport, EventRegistration... registrations) {
             Event event = anEvent()
                     .withTransportOffer(TransportOffer.of(TransportMode.CLUB_BUS, oneWithOneSubstitute))
                     .withSharedAccommodationEnabled(true)
@@ -269,6 +270,262 @@ class SharedServiceViewTest {
                     new SharedServiceView.Requester(waiting, AllocationStatus.NONE),
                     new SharedServiceView.Requester(earlier, AllocationStatus.PLACE),
                     new SharedServiceView.Requester(later, AllocationStatus.PLACE));
+        }
+    }
+
+    private static final Capacity TWO_WITH_ONE_SUBSTITUTE = Capacity.limited(2, Substitutes.limited(1));
+
+    private static EventRegistration asking(int minutesAfterStart, Excuse excuse) {
+        Instant requestedAt = BASE.plusSeconds(60L * minutesAfterStart);
+        return EventRegistration.reconstruct(UUID.randomUUID(), requestedAt,
+                EventRegistrationCreateEventRegistrationBuilder.builder()
+                        .memberId(aMember())
+                        .siCardNumber(SiCardNumber.of("123456"))
+                        .wantsSharedAccommodation(true)
+                        .build(),
+                new TransportRequest(requestedAt), false, excuse, false);
+    }
+
+    private static EventRegistration asking(int minutesAfterStart) {
+        return asking(minutesAfterStart, null);
+    }
+
+    private static EventRegistration notAsking(Excuse excuse) {
+        return EventRegistration.reconstruct(UUID.randomUUID(), BASE,
+                EventRegistrationCreateEventRegistrationBuilder.builder()
+                        .memberId(aMember())
+                        .siCardNumber(SiCardNumber.of("123456"))
+                        .build(),
+                null, false, excuse, false);
+    }
+
+    private static SharedServices services(TransportOffer transport, boolean accommodation, Capacity beds,
+                                           List<EventRegistration> registrations) {
+        return anEvent().withTransportOffer(transport)
+                .withSharedAccommodationEnabled(accommodation)
+                .withAccommodationCapacity(beds)
+                .addRegistrations(registrations)
+                .buildPublished()
+                .sharedServices();
+    }
+
+    /**
+     * Both services with the same capacity: a club bus and beds.
+     */
+    private static SharedServiceView<?> view(boolean transport, Capacity capacity,
+                                             EventRegistration... registrations) {
+        SharedServices services = services(TransportOffer.of(TransportMode.CLUB_BUS, capacity), true, capacity,
+                List.of(registrations));
+        return transport ? services.transport() : services.accommodation();
+    }
+
+    @Nested
+    @DisplayName("shown status")
+    class ShownStatus {
+
+        @ParameterizedTest(name = "transport: {0}")
+        @ValueSource(booleans = {true, false})
+        @DisplayName("is the status against a limited capacity")
+        void shownForLimitedCapacity(boolean transport) {
+            EventRegistration first = asking(0), second = asking(1), third = asking(2), fourth = asking(3);
+
+            SharedServiceView<?> view = view(transport, TWO_WITH_ONE_SUBSTITUTE, first, second, third, fourth);
+
+            assertThat(view.shownStatusOf(second)).contains(AllocationStatus.PLACE);
+            assertThat(view.shownStatusOf(third)).contains(AllocationStatus.SUBSTITUTE);
+            assertThat(view.shownStatusOf(fourth)).contains(AllocationStatus.NONE);
+        }
+
+        @ParameterizedTest(name = "transport: {0}")
+        @ValueSource(booleans = {true, false})
+        @DisplayName("is absent with an unlimited capacity")
+        void absentForUnlimitedCapacity(boolean transport) {
+            EventRegistration registration = asking(0);
+
+            assertThat(view(transport, Capacity.unlimited(), registration).shownStatusOf(registration)).isEmpty();
+        }
+
+        @ParameterizedTest(name = "transport: {0}")
+        @ValueSource(booleans = {true, false})
+        @DisplayName("is absent for an excused member and for one who did not ask")
+        void absentWhenExcusedOrNotAsking(boolean transport) {
+            EventRegistration excused = asking(0, EXCUSE);
+            EventRegistration notAsking = notAsking(null);
+
+            SharedServiceView<?> view = view(transport, TWO_WITH_ONE_SUBSTITUTE, excused, notAsking);
+
+            assertThat(view.shownStatusOf(excused)).isEmpty();
+            assertThat(view.shownStatusOf(notAsking)).isEmpty();
+        }
+
+        @ParameterizedTest
+        @EnumSource(value = TransportMode.class, names = {"CARPOOL", "COMBINED"})
+        @DisplayName("is present in a mode with cars even without a limited bus capacity")
+        void shownInModesWithCars(TransportMode mode) {
+            EventRegistration registration = asking(0);
+
+            TransportSeating seating = services(TransportOffer.of(mode), false, Capacity.unlimited(),
+                    List.of(registration)).transport();
+
+            assertThat(seating.shownStatusOf(registration)).isPresent();
+        }
+    }
+
+    @Nested
+    @DisplayName("accommodation hint")
+    class AccommodationHint {
+
+        private AccommodationAllocation beds(Capacity capacity, EventRegistration... registrations) {
+            return services(TransportOffer.none(), true, capacity, List.of(registrations)).accommodation();
+        }
+
+        @Test
+        @DisplayName("tells the free beds to a new registration and to one that did not ask")
+        void forNewAndNotAsking() {
+            EventRegistration notAsking = notAsking(null);
+            AccommodationAllocation beds = beds(TWO_WITH_ONE_SUBSTITUTE, asking(0), notAsking);
+
+            assertThat(beds.hintFor(null)).contains(new ServiceHint(1, AllocationStatus.PLACE));
+            assertThat(beds.hintFor(notAsking)).contains(new ServiceHint(1, AllocationStatus.PLACE));
+        }
+
+        @Test
+        @DisplayName("announces a substitute position and then no bed at all")
+        void whenBedsAreUsedUp() {
+            assertThat(beds(TWO_WITH_ONE_SUBSTITUTE, asking(0), asking(1)).hintFor(null))
+                    .contains(new ServiceHint(0, AllocationStatus.SUBSTITUTE));
+            assertThat(beds(TWO_WITH_ONE_SUBSTITUTE, asking(0), asking(1), asking(2)).hintFor(null))
+                    .contains(new ServiceHint(0, AllocationStatus.NONE));
+        }
+
+        @Test
+        @DisplayName("is not given to a registration that asked already or is excused")
+        void notWhenAskedOrExcused() {
+            AccommodationAllocation beds = beds(TWO_WITH_ONE_SUBSTITUTE);
+
+            assertThat(beds.hintFor(asking(0))).isEmpty();
+            assertThat(beds.hintFor(notAsking(EXCUSE))).isEmpty();
+        }
+
+        @Test
+        @DisplayName("is absent with an unlimited capacity")
+        void absentForUnlimited() {
+            assertThat(beds(Capacity.unlimited()).hintFor(null)).isEmpty();
+        }
+    }
+
+    @Nested
+    @DisplayName("transport hint")
+    class TransportHints {
+
+        private TransportSeating seating(TransportOffer offer, List<Car> cars, EventRegistration... registrations) {
+            return anEvent().withTransportOffer(offer).withCars(cars).addRegistrations(List.of(registrations))
+                    .buildPublished().transportSeating();
+        }
+
+        private TransportSeating bus(Capacity capacity, EventRegistration... registrations) {
+            return seating(TransportOffer.of(TransportMode.CLUB_BUS, capacity), List.of(), registrations);
+        }
+
+        private Car aCar(int seats) {
+            return new Car(CarId.newId(), UserId.newId(), new CarSeats(seats), null);
+        }
+
+        private TransportHint busOnly(int freePlaces, AllocationStatus status) {
+            return new TransportHint(new ServiceHint(freePlaces, status), null);
+        }
+
+        @Test
+        @DisplayName("tells the free bus places to a new registration and to one that did not ask")
+        void forNewAndNotAsking() {
+            EventRegistration notAsking = notAsking(null);
+            TransportSeating seating = bus(TWO_WITH_ONE_SUBSTITUTE, asking(0), notAsking);
+
+            assertThat(seating.hintFor(null)).contains(busOnly(1, AllocationStatus.PLACE));
+            assertThat(seating.hintFor(notAsking)).contains(busOnly(1, AllocationStatus.PLACE));
+        }
+
+        @Test
+        @DisplayName("announces a substitute position and then no seat at all")
+        void whenSeatsAreUsedUp() {
+            assertThat(bus(TWO_WITH_ONE_SUBSTITUTE, asking(0), asking(1)).hintFor(null))
+                    .contains(busOnly(0, AllocationStatus.SUBSTITUTE));
+            assertThat(bus(TWO_WITH_ONE_SUBSTITUTE, asking(0), asking(1), asking(2)).hintFor(null))
+                    .contains(busOnly(0, AllocationStatus.NONE));
+        }
+
+        @Test
+        @DisplayName("is not given to a registration that asked already or is excused")
+        void notWhenAskedOrExcused() {
+            TransportSeating seating = bus(TWO_WITH_ONE_SUBSTITUTE);
+
+            assertThat(seating.hintFor(asking(0))).isEmpty();
+            assertThat(seating.hintFor(notAsking(EXCUSE))).isEmpty();
+        }
+
+        @Test
+        @DisplayName("is absent with an unlimited bus")
+        void absentForUnlimitedBus() {
+            assertThat(bus(Capacity.unlimited()).hintFor(null)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("tells only the free car seats without a bus, also when there is none")
+        void carsOnly() {
+            TransportOffer carpool = TransportOffer.of(TransportMode.CARPOOL);
+
+            assertThat(seating(carpool, List.of(aCar(3))).hintFor(null)).contains(new TransportHint(null, 3));
+            assertThat(seating(carpool, List.of()).hintFor(null)).contains(new TransportHint(null, 0));
+        }
+
+        @Test
+        @DisplayName("tells bus places and car seats together in the combined mode")
+        void busAndCars() {
+            TransportOffer combined = TransportOffer.of(TransportMode.COMBINED, TWO_WITH_ONE_SUBSTITUTE);
+
+            assertThat(seating(combined, List.of(aCar(3))).hintFor(null))
+                    .contains(new TransportHint(new ServiceHint(2, AllocationStatus.PLACE), 3));
+        }
+
+        @Test
+        @DisplayName("keeps telling the free car seats to a registration that asked already, but not to an excused one")
+        void carSeatsAfterAsking() {
+            TransportOffer combined = TransportOffer.of(TransportMode.COMBINED, TWO_WITH_ONE_SUBSTITUTE);
+            EventRegistration asked = asking(0);
+            TransportSeating seating = seating(combined, List.of(aCar(3)), asked);
+
+            assertThat(seating.hintFor(asked)).contains(new TransportHint(null, 3));
+            assertThat(seating.hintFor(notAsking(EXCUSE))).isEmpty();
+        }
+    }
+
+    @Nested
+    @DisplayName("a service that is not offered")
+    class NotOffered {
+
+        @Test
+        @DisplayName("has no requesters, shown status or hint")
+        void nothingToShow() {
+            EventRegistration registration = asking(0);
+            SharedServices services = services(TransportOffer.none(), false, TWO_WITH_ONE_SUBSTITUTE,
+                    List.of(registration));
+
+            for (SharedServiceView<?> view : List.of(services.transport(), services.accommodation())) {
+                assertThat(view.offered()).isFalse();
+                assertThat(view.requesters()).isEmpty();
+                assertThat(view.shownStatusOf(registration)).isEmpty();
+                assertThat(view.hintFor(null)).isEmpty();
+            }
+        }
+
+        @Test
+        @DisplayName("differs from an offered one")
+        void offeredWhenTheEventOffersIt() {
+            SharedServices services = services(TransportOffer.of(TransportMode.CARPOOL), true, Capacity.unlimited(),
+                    List.of());
+
+            assertThat(services.transport().offered()).isTrue();
+            assertThat(services.accommodation().offered()).isTrue();
         }
     }
 }
