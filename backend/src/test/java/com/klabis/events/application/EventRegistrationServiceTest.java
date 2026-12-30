@@ -74,9 +74,6 @@ class EventRegistrationServiceTest {
     private MemberRegistrationSanctionPort sanctionPort;
 
     @Mock
-    private AuthorizationEvaluator authorizationEvaluator;
-
-    @Mock
     private LegalGuardians legalGuardians;
 
     @Mock
@@ -84,6 +81,8 @@ class EventRegistrationServiceTest {
 
     @Mock
     private Members members;
+
+    private final AuthorizationEvaluator authorizationEvaluator = SecurityContextAuthorizationEvaluator.create();
 
     private EventRegistrationPort service;
 
@@ -93,10 +92,29 @@ class EventRegistrationServiceTest {
     }
 
     private EventRegistrationPort serviceWith(Clock clock) {
+        EventActingCapacity actingCapacity = new EventActingCapacity(authorizationEvaluator);
         return new EventRegistrationService(eventRepository,
-                new RegistrationEligibility(sanctionPort,
-                        new EventActingCapacity(SecurityContextAuthorizationEvaluator.create()), clock),
-                new UnregisterReasonPolicy(legalGuardians), clock, eventManagement, members, authorizationEvaluator);
+                new RegistrationEligibility(sanctionPort, actingCapacity, clock),
+                new UnregisterReasonPolicy(legalGuardians), clock, eventManagement, members, authorizationEvaluator,
+                actingCapacity);
+    }
+
+    private void actingAs(Set<Authority> overAll, Map<Authority, Set<TargetRef>> overTargets) {
+        SecurityContextHolder.getContext().setAuthentication(KlabisAuthenticationFactory.createAuthenticationToken(
+                JwtParams.member(UUID.randomUUID()), TestSnapshots.of(overAll, overTargets)));
+    }
+
+    private void actingAsRegistrationsManager() {
+        actingAs(Set.of(Authority.EVENTS_REGISTER_MEMBER), Map.of());
+    }
+
+    private void actingFor(MemberId member) {
+        actingAs(Set.of(), Map.of(Authority.EVENTS_REGISTER_MEMBER, Set.of(TargetRef.member(member.uuid()))));
+    }
+
+    @AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
     }
 
     @Nested
@@ -729,8 +747,11 @@ class EventRegistrationServiceTest {
         }
 
         private void givenOverviewAccess(boolean allowed) {
-            when(authorizationEvaluator.isAllowed(eq(RegistrationEligibility.REGISTRATION_ACCESS_AUTHORITIES), any(TargetRef.class)))
-                    .thenReturn(allowed);
+            if (allowed) {
+                actingAsRegistrationsManager();
+            } else {
+                actingFor(member1);
+            }
         }
 
         private List<MemberId> sortedMembers(String sort) {
@@ -872,7 +893,7 @@ class EventRegistrationServiceTest {
             Event event = EventTestDataBuilder.anEvent().withDate(LocalDate.now().plusDays(30)).build();
             event.publish();
             MemberDto member = new MemberDto(memberId.value(), "John", "Doe", "j@example.com", null, null, "123456");
-            when(authorizationEvaluator.has(Authority.EVENTS_REGISTER_MEMBER, TargetRef.member(memberId.uuid()))).thenReturn(true);
+            actingFor(memberId);
             when(members.findById(memberId)).thenReturn(Optional.of(member));
             when(eventManagement.getEvent(eventId, false)).thenReturn(event);
 
@@ -885,7 +906,7 @@ class EventRegistrationServiceTest {
         @Test
         @DisplayName("denies a caller without EVENTS:REGISTER_MEMBER over the member")
         void deniesCallerWithoutAuthorityOverMember() {
-            when(authorizationEvaluator.has(Authority.EVENTS_REGISTER_MEMBER, TargetRef.member(memberId.uuid()))).thenReturn(false);
+            actingFor(new MemberId(UUID.randomUUID()));
 
             assertThatThrownBy(() -> service.registrationDefaults(eventId, memberId))
                     .isInstanceOf(AccessDeniedException.class);
@@ -914,7 +935,7 @@ class EventRegistrationServiceTest {
         void returnsRegistrationAndHidesDraftsWithoutAuthority() {
             Event event = eventRegistering(memberId);
             MemberDto member = new MemberDto(memberId.value(), "John", "Doe", "j@example.com", null, null, null);
-            when(authorizationEvaluator.has(Authority.EVENTS_REGISTER_MEMBER)).thenReturn(false);
+            actingFor(memberId);
             when(eventManagement.getEvent(eventId, false)).thenReturn(event);
             when(members.findById(memberId)).thenReturn(Optional.of(member));
 
@@ -929,7 +950,7 @@ class EventRegistrationServiceTest {
         @DisplayName("lets a caller with EVENTS:REGISTER_MEMBER see a draft event")
         void draftsAreVisibleWithAuthority() {
             Event event = eventRegistering(memberId);
-            when(authorizationEvaluator.has(Authority.EVENTS_REGISTER_MEMBER)).thenReturn(true);
+            actingAsRegistrationsManager();
             when(eventManagement.getEvent(eventId, true)).thenReturn(event);
             when(members.findById(memberId)).thenReturn(Optional.of(
                     new MemberDto(memberId.value(), "John", "Doe", "j@example.com", null, null, null)));
@@ -940,7 +961,7 @@ class EventRegistrationServiceTest {
         @Test
         @DisplayName("throws RegistrationNotFoundException when the member is not registered")
         void notRegistered() {
-            when(authorizationEvaluator.has(Authority.EVENTS_REGISTER_MEMBER)).thenReturn(false);
+            actingFor(memberId);
             when(eventManagement.getEvent(eventId, false)).thenReturn(eventRegistering(new MemberId(UUID.randomUUID())));
 
             assertThatThrownBy(() -> service.getRegistration(eventId, memberId))
@@ -1011,16 +1032,6 @@ class EventRegistrationServiceTest {
                     null
             );
             when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
-        }
-
-        private void actingAs(Set<Authority> overAll, Map<Authority, Set<TargetRef>> overTargets) {
-            SecurityContextHolder.getContext().setAuthentication(KlabisAuthenticationFactory.createAuthenticationToken(
-                    JwtParams.member(UUID.randomUUID()), TestSnapshots.of(overAll, overTargets)));
-        }
-
-        @AfterEach
-        void clearSecurityContext() {
-            SecurityContextHolder.clearContext();
         }
 
         private Event.RegisterCommand register() {

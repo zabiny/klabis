@@ -1,6 +1,5 @@
 package com.klabis.events.application;
 
-import com.klabis.common.users.Authority;
 import com.klabis.events.domain.AllowedRegistrationWindow;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventRegistration;
@@ -10,15 +9,11 @@ import org.springframework.stereotype.Component;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.EnumMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 @Component
 public class RegistrationEligibility {
-
-    public static final List<Authority> REGISTRATION_ACCESS_AUTHORITIES =
-            List.of(Authority.EVENTS_REGISTER_MEMBER, Authority.EVENTS_MANAGE_REGISTRATIONS);
 
     private final MemberRegistrationSanctionPort sanctionPort;
     private final EventActingCapacity actingCapacity;
