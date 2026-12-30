@@ -56,9 +56,9 @@ class RegistrationDtoMapper {
 
     private static TransportChoice toChoiceDto(com.klabis.events.domain.TransportChoice choice) {
         return switch (choice) {
-            case com.klabis.events.domain.TransportChoice.NoTransport none -> TransportChoice.NONE;
-            case com.klabis.events.domain.TransportChoice.WantsTransport wants -> TransportChoice.WANTS_TRANSPORT;
-            case com.klabis.events.domain.TransportChoice.OffersCar offers -> TransportChoice.OFFERS_CAR;
+            case com.klabis.events.domain.TransportChoice.NoTransport() -> TransportChoice.NONE;
+            case com.klabis.events.domain.TransportChoice.WantsTransport() -> TransportChoice.WANTS_TRANSPORT;
+            case com.klabis.events.domain.TransportChoice.OffersCar(var seats) -> TransportChoice.OFFERS_CAR;
         };
     }
 

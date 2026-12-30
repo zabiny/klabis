@@ -74,7 +74,7 @@ final class CapacityAllocation {
 
     private static AllocationStatus statusAt(Capacity capacity, int position) {
         return switch (capacity) {
-            case Capacity.Unlimited ignored -> AllocationStatus.PLACE;
+            case Capacity.Unlimited() -> AllocationStatus.PLACE;
             case Capacity.Limited limited -> statusAt(limited, position);
         };
     }
@@ -84,7 +84,7 @@ final class CapacityAllocation {
             return AllocationStatus.PLACE;
         }
         return switch (capacity.substitutes()) {
-            case Substitutes.Unlimited ignored -> AllocationStatus.SUBSTITUTE;
+            case Substitutes.Unlimited() -> AllocationStatus.SUBSTITUTE;
             case Substitutes.Limited substitutes ->
                     position < capacity.places() + substitutes.count() ? AllocationStatus.SUBSTITUTE : AllocationStatus.NONE;
         };
