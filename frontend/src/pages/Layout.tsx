@@ -113,31 +113,21 @@ const Layout = () => {
 
                             {notificationFeedHref && <NotificationBell/>}
 
-                            <ThemeToggle variant={isLargeScreen ? 'segmented' : 'icon'}/>
+                            {isLargeScreen && <ThemeToggle/>}
 
                             <RawDataViewToggle />
 
-                            <Button
-                                variant="danger-ghost"
-                                size="sm"
-                                onClick={handleLogout}
-                                title={labels.buttons.logout}
-                                className="hidden sm:inline-flex"
-                                startIcon={<LogOut size={16}/>}
-                            >
-                                <span className="hidden lg:inline">{labels.buttons.logout}</span>
-                            </Button>
-
-                            <div className="sm:hidden flex items-center">
+                            {isLargeScreen && (
                                 <Button
                                     variant="danger-ghost"
                                     size="sm"
                                     onClick={handleLogout}
-                                    aria-label={labels.buttons.logout}
+                                    title={labels.buttons.logout}
+                                    startIcon={<LogOut size={16}/>}
                                 >
-                                    <LogOut size={18}/>
+                                    <span className="hidden lg:inline">{labels.buttons.logout}</span>
                                 </Button>
-                            </div>
+                            )}
                         </div>
                     </div>
                 </header>

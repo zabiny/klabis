@@ -1,6 +1,10 @@
 import {useId} from 'react'
 import {Link} from 'react-router-dom'
+import {LogOut} from 'lucide-react'
+import {Button} from '../UI/Button.tsx'
 import {Modal} from '../UI/Modal.tsx'
+import {ThemeToggle} from '../ThemeToggle/ThemeToggle.tsx'
+import {useAuth} from '../../contexts/authContext'
 import {labels} from '../../localization'
 import {MENU_NAVIGATION_STATE} from '../../contexts/navigationOrigin'
 import type {NavigationItem} from '../../hooks/useRootNavigation'
@@ -29,6 +33,16 @@ const DestinationList = ({destinations, labelledBy}: {destinations: NavigationIt
     </ul>
 )
 
+const LogoutButton = () => {
+    const {logout} = useAuth()
+    return (
+        <Button variant="danger-ghost" className="w-full min-h-11 mt-2" startIcon={<LogOut size={16}/>}
+                onClick={() => void logout()}>
+            {labels.buttons.logout}
+        </Button>
+    )
+}
+
 export const MorePanel = ({isOpen, onClose, destinations}: MorePanelProps) => {
     const adminHeadingId = useId()
     const everydayDestinations = destinations.filter(item => item.section === 'main')
@@ -47,6 +61,13 @@ export const MorePanel = ({isOpen, onClose, destinations}: MorePanelProps) => {
                         <DestinationList destinations={adminDestinations} labelledBy={adminHeadingId}/>
                     </>
                 )}
+                <div className="mt-3 pt-2 border-t border-border">
+                    <div className="flex items-center justify-between gap-3 min-h-11 px-2">
+                        <span className="text-sm font-medium">{labels.ui.themeGroup}</span>
+                        <ThemeToggle/>
+                    </div>
+                    <LogoutButton/>
+                </div>
             </div>
         </Modal>
     )

@@ -4,6 +4,14 @@ import userEvent from '@testing-library/user-event';
 import {MemoryRouter, type NavigateFunction, useLocation, useNavigate} from 'react-router-dom';
 import {BottomNavigation} from './BottomNavigation';
 import {MENU_NAVIGATION_STATE} from '../../contexts/navigationOrigin';
+import {useAuth} from '../../contexts/authContext';
+import {ThemeProvider} from '../../theme/ThemeContext';
+import type {NavigationMenuProps} from './types';
+import {vi} from 'vitest';
+
+const logout = vi.fn();
+
+vi.mock('../../contexts/authContext', () => ({useAuth: vi.fn()}));
 
 const item = (rel: string, label: string, section: 'main' | 'admin' = 'main') =>
     ({rel, href: `/${rel}`, label, section});
@@ -22,12 +30,19 @@ const RouterProbe = () => {
     return null;
 };
 
-const renderAt = (path: string, menuItems = ITEMS) => render(
-    <MemoryRouter initialEntries={[path]}>
-        <BottomNavigation menuItems={menuItems} isLoading={false} error={null}/>
-        <RouterProbe/>
-    </MemoryRouter>,
+const renderAt = (path: string, menuItems = ITEMS, state: Partial<NavigationMenuProps> = {}) => render(
+    <ThemeProvider>
+        <MemoryRouter initialEntries={[path]}>
+            <BottomNavigation menuItems={menuItems} isLoading={false} error={null} {...state}/>
+            <RouterProbe/>
+        </MemoryRouter>
+    </ThemeProvider>,
 );
+
+beforeEach(() => {
+    logout.mockClear();
+    vi.mocked(useAuth).mockReturnValue({logout} as unknown as ReturnType<typeof useAuth>);
+});
 
 const bar = () => screen.getByRole('navigation', {name: 'Navigace'});
 const barItems = () => Array.from(bar().querySelectorAll('a, button')).map(element => element.textContent);
@@ -231,5 +246,51 @@ describe('BottomNavigation "Více" administration', () => {
         expect(barItems()).toEqual(['Akce', 'Finance', 'Členové', 'Štítky', 'Více']);
         await openMore();
         expect(listed(adminList())).toEqual(['Tréninkové skupiny', 'Zákonní zástupci']);
+    });
+});
+
+describe('BottomNavigation "Více" theme and logout', () => {
+    afterEach(() => {
+        localStorage.clear();
+        document.documentElement.classList.remove('dark');
+    });
+
+    const dark = () => within(panel()).getByRole('button', {name: 'Tmavý'});
+    const logoutButton = () => within(panel()).getByRole('button', {name: 'Odhlásit'});
+
+    it('changes the theme and stays open', async () => {
+        renderAt('/events');
+        await openMore();
+
+        await userEvent.click(dark());
+
+        expect(document.documentElement).toHaveClass('dark');
+        expect(dark()).toHaveAttribute('aria-pressed', 'true');
+        expect(panel()).toBeInTheDocument();
+    });
+
+    it('logs the user out', async () => {
+        renderAt('/events');
+        await openMore();
+
+        await userEvent.click(logoutButton());
+
+        expect(logout).toHaveBeenCalledTimes(1);
+    });
+
+    it.each<[string, typeof ITEMS, Partial<NavigationMenuProps>, string]>([
+        ['is loading', [], {isLoading: true}, 'Načítání'],
+        ['failed to load', [], {error: new Error('failed')}, 'Chyba při načítání menu'],
+        ['failed to reload', ITEMS, {error: new Error('failed')}, 'Chyba při načítání menu'],
+        ['is empty', [], {}, 'Žádné položky menu nejsou dostupné'],
+    ])('is in the bar while the menu %s', async (_state, menuItems, state, message) => {
+        renderAt('/', menuItems, state);
+
+        expect(barItems()).toEqual(['Více']);
+        expect(bar()).toHaveTextContent(message);
+        await openMore();
+        expect(panelLinks()).toEqual(['Domů']);
+        expect(dark()).toBeInTheDocument();
+        expect(logoutButton()).toBeInTheDocument();
     });
 });

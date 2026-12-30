@@ -32,14 +32,17 @@ const BottomNavItem = ({icon: Icon, label}: {icon: LucideIcon; label: string}) =
 )
 
 export const BottomNavigation = ({menuItems, isLoading, error}: NavigationMenuProps) => {
-    const destinations = [HOME_ITEM, ...menuItems]
+    const hasMenu = !isLoading && !error && menuItems.length > 0
+    // Without a menu, "Více" still leads home and to the logout.
+    const destinations = hasMenu ? [HOME_ITEM, ...menuItems] : [HOME_ITEM]
     const activeHref = useActiveMenuHref(destinations)
     const activeItem = destinations.find(item => item.href === activeHref)
     const defaultItems = BOTTOM_NAV_RELS.flatMap(rel => destinations.filter(item => item.rel === rel))
     // The bar always contains the current page, at the place before "Více".
-    const barItems = !activeItem || defaultItems.includes(activeItem)
+    const currentBarItems = !activeItem || defaultItems.includes(activeItem)
         ? defaultItems
         : [...defaultItems.slice(0, -1), activeItem]
+    const barItems = hasMenu ? currentBarItems : []
     const moreItems = destinations.filter(item => item.section !== 'personal' && !barItems.includes(item))
 
     // The panel belongs to the page it was opened on, so any navigation closes it.
@@ -55,34 +58,28 @@ export const BottomNavigation = ({menuItems, isLoading, error}: NavigationMenuPr
                 aria-label={labels.ui.navigation}
             >
                 <div className="flex items-center justify-around h-[var(--bottomnav-height)] px-1">
-                    {isLoading ? (
-                        <div className="flex items-center justify-center w-full">
-                            <Spinner size="sm"/>
-                        </div>
-                    ) : error ? (
-                        <div className="text-xs text-danger px-2 text-center">
-                            {labels.ui.menuLoadError}
-                        </div>
-                    ) : menuItems.length > 0 ? (
-                        <>
-                            {barItems.map((item) => (
-                                <Link key={item.rel} to={item.href} state={MENU_NAVIGATION_STATE}
-                                      aria-current={item.href === activeHref ? 'page' : undefined}
-                                      className={bottomNavClassName(item.href === activeHref)}>
-                                    <BottomNavItem icon={getNavIcon(item.rel)} label={item.label}/>
-                                </Link>
-                            ))}
-                            <button type="button" onClick={() => setOpenedOn(key)}
-                                    aria-haspopup="dialog" aria-expanded={isMoreOpen}
-                                    className={bottomNavClassName(false)}>
-                                <BottomNavItem icon={Ellipsis} label={labels.ui.navMore}/>
-                            </button>
-                        </>
-                    ) : (
-                        <div className="text-xs text-text-muted px-2 text-center">
-                            {labels.ui.noMenuAvailable}
+                    {hasMenu ? barItems.map((item) => (
+                        <Link key={item.rel} to={item.href} state={MENU_NAVIGATION_STATE}
+                              aria-current={item.href === activeHref ? 'page' : undefined}
+                              className={bottomNavClassName(item.href === activeHref)}>
+                            <BottomNavItem icon={getNavIcon(item.rel)} label={item.label}/>
+                        </Link>
+                    )) : (
+                        <div className="flex flex-[4] min-w-0 items-center justify-center px-2 text-center text-xs">
+                            {isLoading ? (
+                                <Spinner size="sm"/>
+                            ) : error ? (
+                                <span className="text-danger">{labels.ui.menuLoadError}</span>
+                            ) : (
+                                <span className="text-text-muted">{labels.ui.noMenuAvailable}</span>
+                            )}
                         </div>
                     )}
+                    <button type="button" onClick={() => setOpenedOn(key)}
+                            aria-haspopup="dialog" aria-expanded={isMoreOpen}
+                            className={bottomNavClassName(false)}>
+                        <BottomNavItem icon={Ellipsis} label={labels.ui.navMore}/>
+                    </button>
                 </div>
             </nav>
 

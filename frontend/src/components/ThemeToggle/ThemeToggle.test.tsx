@@ -42,144 +42,38 @@ describe('ThemeToggle', () => {
         )
     }
 
-    describe('Rendering', () => {
-        it('should render a button', () => {
-            renderThemeToggle(<ThemeToggle/>)
-            const button = screen.getByRole('button')
-            expect(button).toBeInTheDocument()
-        })
+    const light = () => screen.getByRole('button', {name: 'Světlý'})
+    const dark = () => screen.getByRole('button', {name: 'Tmavý'})
 
-        it('should render without crashing', () => {
-            expect(() => renderThemeToggle(<ThemeToggle/>)).not.toThrow()
-        })
+    it('offers both themes in a named group', () => {
+        renderThemeToggle(<ThemeToggle/>)
+
+        expect(screen.getByRole('group', {name: 'Vzhled'})).toContainElement(light())
+        expect(screen.getByRole('group', {name: 'Vzhled'})).toContainElement(dark())
     })
 
-    describe('Icon Display Logic', () => {
-        it('should show SunIcon when theme is light', () => {
-            mockLocalStorage.theme = 'light'
-            renderThemeToggle(<ThemeToggle/>)
-            const button = screen.getByRole('button')
-            // SVG from SunIcon should be present
-            expect(button.querySelector('svg')).toBeInTheDocument()
-        })
+    it('marks the current theme and switches to the chosen one, saving the choice', () => {
+        mockLocalStorage.theme = 'light'
+        renderThemeToggle(<ThemeToggle/>)
+        expect(light()).toHaveAttribute('aria-pressed', 'true')
 
-        it('should show MoonIcon when theme is dark', () => {
-            mockLocalStorage.theme = 'dark'
-            renderThemeToggle(<ThemeToggle/>)
-            const button = screen.getByRole('button')
-            expect(button.querySelector('svg')).toBeInTheDocument()
-        })
+        fireEvent.click(dark())
+
+        expect(dark()).toHaveAttribute('aria-pressed', 'true')
+        expect(light()).toHaveAttribute('aria-pressed', 'false')
+        expect(document.documentElement).toHaveClass('dark')
+        expect(mockLocalStorage.theme).toBe('dark')
     })
 
-    describe('Click Handler', () => {
-        it('should toggle theme on click', () => {
-            mockLocalStorage.theme = 'light'
-            renderThemeToggle(<ThemeToggle/>)
-            const button = screen.getByRole('button')
+    it('switches back to the light theme', () => {
+        mockLocalStorage.theme = 'dark'
+        renderThemeToggle(<ThemeToggle/>)
+        expect(dark()).toHaveAttribute('aria-pressed', 'true')
 
-            // Initial state: light
-            expect(button.getAttribute('aria-label')).toContain('Přepnout do tmavého režimu')
+        fireEvent.click(light())
 
-            // Click: light -> dark
-            fireEvent.click(button)
-            expect(button.getAttribute('aria-label')).toContain('Přepnout do světlého režimu')
-        })
-
-        it('should cycle through both themes', () => {
-            mockLocalStorage.theme = 'light'
-            renderThemeToggle(<ThemeToggle/>)
-            const button = screen.getByRole('button')
-
-            // Start with light
-            expect(button.getAttribute('aria-label')).toBe('Přepnout do tmavého režimu')
-
-            // First click: light -> dark
-            fireEvent.click(button)
-            expect(button.getAttribute('aria-label')).toBe('Přepnout do světlého režimu')
-
-            // Second click: dark -> light
-            fireEvent.click(button)
-            expect(button.getAttribute('aria-label')).toBe('Přepnout do tmavého režimu')
-        })
-    })
-
-    describe('ARIA Attributes', () => {
-        it('should have proper aria-label for light mode', () => {
-            mockLocalStorage.theme = 'light'
-            renderThemeToggle(<ThemeToggle/>)
-            const button = screen.getByRole('button')
-            expect(button.getAttribute('aria-label')).toBe('Přepnout do tmavého režimu')
-        })
-
-        it('should have proper aria-label for dark mode', () => {
-            mockLocalStorage.theme = 'dark'
-            renderThemeToggle(<ThemeToggle/>)
-            const button = screen.getByRole('button')
-            expect(button.getAttribute('aria-label')).toBe('Přepnout do světlého režimu')
-        })
-
-        it('should have title attribute', () => {
-            mockLocalStorage.theme = 'light'
-            renderThemeToggle(<ThemeToggle/>)
-            const button = screen.getByRole('button')
-            expect(button.getAttribute('title')).toBeTruthy()
-        })
-    })
-
-    describe('Button Styling', () => {
-        it('should have proper button classes', () => {
-            renderThemeToggle(<ThemeToggle/>)
-            const button = screen.getByRole('button')
-            expect(button.className).toContain('p-2.5')
-            expect(button.className).toContain('rounded-lg')
-        })
-
-        it('should have focus ring classes', () => {
-            renderThemeToggle(<ThemeToggle/>)
-            const button = screen.getByRole('button')
-            expect(button).toHaveClass('focus-visible:outline-focus-ring')
-        })
-
-        it('should have transition classes', () => {
-            renderThemeToggle(<ThemeToggle/>)
-            const button = screen.getByRole('button')
-            expect(button.className).toContain('transition-all')
-        })
-    })
-
-    describe('Icon SVG Elements', () => {
-        it('should have SVG elements with proper structure', () => {
-            renderThemeToggle(<ThemeToggle/>)
-            const button = screen.getByRole('button')
-            const svg = button.querySelector('svg')
-            expect(svg).toBeInTheDocument()
-            expect(svg).toHaveAttribute('viewBox')
-            expect(svg).toHaveAttribute('stroke-width')
-        })
-
-        it('should have SVG with fill="none" and stroke="currentColor"', () => {
-            renderThemeToggle(<ThemeToggle/>)
-            const button = screen.getByRole('button')
-            const svg = button.querySelector('svg')
-            expect(svg).toHaveAttribute('fill', 'none')
-            expect(svg).toHaveAttribute('stroke', 'currentColor')
-        })
-    })
-
-    describe('Segmented variant', () => {
-        it('marks the current theme and switches to the chosen one, saving the choice', () => {
-            mockLocalStorage.theme = 'light'
-            renderThemeToggle(<ThemeToggle variant="segmented"/>)
-            const light = screen.getByRole('button', {name: 'Světlý'})
-            const dark = screen.getByRole('button', {name: 'Tmavý'})
-            expect(light).toHaveAttribute('aria-pressed', 'true')
-
-            fireEvent.click(dark)
-
-            expect(dark).toHaveAttribute('aria-pressed', 'true')
-            expect(light).toHaveAttribute('aria-pressed', 'false')
-            expect(document.documentElement).toHaveClass('dark')
-            expect(mockLocalStorage.theme).toBe('dark')
-        })
+        expect(light()).toHaveAttribute('aria-pressed', 'true')
+        expect(document.documentElement).not.toHaveClass('dark')
+        expect(mockLocalStorage.theme).toBe('light')
     })
 })

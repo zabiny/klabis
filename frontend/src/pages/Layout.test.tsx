@@ -1,4 +1,4 @@
-import {fireEvent, render, screen, waitFor} from '@testing-library/react'
+import {fireEvent, render, screen, waitFor, within} from '@testing-library/react'
 import {MemoryRouter} from 'react-router-dom'
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query'
 import Layout from './Layout'
@@ -243,6 +243,19 @@ describe('Layout - Responsive Sidebar', () => {
             expect(screen.queryByRole('link', {name: 'Správa aplikace'})).not.toBeInTheDocument()
         })
 
+        it('has the theme switch and logout in "Více", not in the top bar', () => {
+            renderLayout(PAGE_WITHOUT_DESTINATION)
+
+            expect(screen.queryByTestId('theme-toggle')).not.toBeInTheDocument()
+            expect(screen.queryByRole('button', {name: 'Odhlásit'})).not.toBeInTheDocument()
+
+            fireEvent.click(screen.getByRole('button', {name: 'Více'}))
+
+            const panel = within(screen.getByRole('dialog', {name: 'Více'}))
+            expect(panel.getByTestId('theme-toggle')).toBeInTheDocument()
+            expect(panel.getByRole('button', {name: 'Odhlásit'})).toBeInTheDocument()
+        })
+
         it('should render menu items in bottom navigation', async () => {
             renderLayout(PAGE_WITHOUT_DESTINATION)
 
@@ -342,10 +355,7 @@ describe('Layout - Responsive Sidebar', () => {
         it('should render logout button', async () => {
             renderLayout()
 
-            // There are two logout buttons (desktop and mobile)
-            const logoutButtons = screen.getAllByRole('button', {name: /Odhlásit/i})
-            expect(logoutButtons.length).toBeGreaterThan(0)
-            expect(logoutButtons[0]).toBeInTheDocument()
+            expect(screen.getByRole('button', {name: 'Odhlásit'})).toBeInTheDocument()
         })
 
         it('should call logout when logout button is clicked', async () => {
@@ -372,9 +382,7 @@ describe('Layout - Responsive Sidebar', () => {
                 expect(userButton).toBeInTheDocument()
             }, {timeout: 3000})
 
-            // There are two logout buttons (desktop and mobile), get the first one
-            const logoutButtons = screen.getAllByRole('button', {name: /Odhlásit/i})
-            fireEvent.click(logoutButtons[0])
+            fireEvent.click(screen.getByRole('button', {name: 'Odhlásit'}))
 
             expect(mockLogout).toHaveBeenCalled()
         })

@@ -26,9 +26,9 @@ Frontend only. Every group ends with green lint, build and frontend tests.
 
 ## 5. Theme and logout in "Více"
 
-- [ ] 5.1 Write failing tests: on mobile the top bar has no theme switch and no logout and the panel has both; changing the theme keeps the panel open; "Odhlásit" logs out; with the menu loading, failed or empty, "Více" is present and offers "Domů" and both; on desktop the top bar keeps both. Verify: they fail.
-- [ ] 5.2 Move the theme switch and logout (D4, D5) and remove the code of the mobile top bar that is no longer used, including the `icon` variant of `ThemeToggle` if nothing else uses it. Verify: tests from 5.1 pass.
-- [ ] 5.3 Extend AUTH-2 in `docs/smoke-test.md` with logout on mobile. Verify: the steps match the running application.
+- [x] 5.1 Write failing tests: on mobile the top bar has no theme switch and no logout and the panel has both; changing the theme keeps the panel open; "Odhlásit" logs out; with the menu loading, failed or empty, "Více" is present and offers "Domů" and both; on desktop the top bar keeps both. Verify: they fail.
+- [x] 5.2 Move the theme switch and logout (D4, D5) and remove the code of the mobile top bar that is no longer used, including the `icon` variant of `ThemeToggle` if nothing else uses it. Verify: tests from 5.1 pass.
+- [x] 5.3 Extend AUTH-2 in `docs/smoke-test.md` with logout on mobile. Verify: the steps match the running application.
 
 ## 6. Integration check
 

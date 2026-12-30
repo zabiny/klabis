@@ -14,8 +14,12 @@ Testovací uživatelé: Admin `ZBM9000/password`, Člen `ZBM9500/password`.
 - Assert: URL se změní na `http://localhost:3000/` (nebo dashboard route), stránka neobsahuje login formulář, navigační menu je viditelné
 
 **AUTH-2** — Odhlášení
-- Akce: Po přihlášení klikni tlačítko „Odhlásit"
+- Akce: Po přihlášení na desktopu klikni v horní liště tlačítko „Odhlásit“
 - Assert: Prohlížeč je přesměrován na login stránku (`https://localhost:8443/login`), navigační menu zmizelo, opětovný pokus o přístup na chráněnou stránku vrátí znovu na login
+- Akce: Přihlaš se znovu, zmenši viewport na mobilní rozlišení (375 × 812 px)
+- Assert: Horní lišta neobsahuje tlačítko „Odhlásit“ ani přepínač vzhledu
+- Akce: Klepni ve spodní liště na „Více“ a zvol „Odhlásit“
+- Assert: Stejný výsledek jako na desktopu
 
 **AUTH-3** — Login řadového člena
 - Akce: Přihlaš se jako `ZBM9500` / `password`
@@ -37,7 +41,9 @@ Testovací uživatelé: Admin `ZBM9000/password`, Člen `ZBM9500/password`.
 - Akce: Přihlaš se jako `ZBM9000` / `password`, zmenši viewport na mobilní rozlišení (375 × 812 px) a otevři seznam akcí
 - Assert: Spodní lišta zobrazuje v tomto pořadí „Akce“, „Finance“, „Členové“, „Kalendář“, „Více“; aktivní je jen „Akce“, administrativní položky v liště NEJSOU
 - Akce: Klepni na „Více“
-- Assert: Otevře se panel „Více“ s položkami „Domů“, „Skupiny“, „Nastavení“ a pod nadpisem „Administrace“ se stejnými položkami jako v postranním menu na desktopu; položky lišty v panelu nejsou
+- Assert: Otevře se panel „Více“ s položkami „Domů“, „Skupiny“, „Nastavení“ a pod nadpisem „Administrace“ se stejnými položkami jako v postranním menu na desktopu; položky lišty v panelu nejsou. Dole je volba „Vzhled“ a tlačítko „Odhlásit“
+- Akce: V panelu zvol „Tmavý“
+- Assert: Aplikace přejde do tmavého vzhledu a panel zůstane otevřený
 - Akce: Zavři panel křížkem, znovu ho otevři a zavři klepnutím mimo panel
 - Assert: Panel se pokaždé zavře a seznam akcí zůstane zobrazen
 - Akce: Otevři „Více“ a zvol „Skupiny“
