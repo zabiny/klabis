@@ -7,8 +7,8 @@
 
 ## 2. Frontend contract in the form engine
 
-- [ ] 2.1 Write failing `HalFormsForm.test.tsx` cases: submit sends only keys of `template.properties` (a custom field's extra value is not sent); `helpers.hasField(name)` reports presence; `renderField` on a missing name still shows the error alert.
-- [ ] 2.2 Implement the submit filter and `hasField` in `HalFormsForm` / `FormRenderHelpers`; verify the new cases and the existing frontend test suite pass.
+- [x] 2.1 Write failing `HalFormsForm.test.tsx` cases: submit sends only keys of `template.properties` (a custom field's extra value is not sent); `helpers.hasField(name)` reports presence; `renderField` on a missing name still shows the error alert.
+- [x] 2.2 Implement the submit filter and `hasField` in `HalFormsForm` / `FormRenderHelpers`; verify the new cases and the existing frontend test suite pass.
 
 ## 3. Phase A1 — shared services and the driver's car offer
 
