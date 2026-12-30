@@ -97,7 +97,7 @@ describe('resolvePermissionErrorMessage', () => {
         expect(lockout).toContain('Změna by odebrala přístup');
     });
 
-    it('does not treat an untyped 409 as the last permission manager', () => {
+    it('does not treat an untyped 409 as an admin lockout', () => {
         expect(resolvePermissionErrorMessage(new ApiError(409))).toBe(
             'Nepodařilo se uložit oprávnění. Zkuste to prosím znovu.');
     });

@@ -45,7 +45,7 @@ class UsersErrorTypesTest {
 
     @Test
     @DisplayName("the admin lockout is a conflict of its own type")
-    void permissionLockouts() {
+    void adminLockout() {
         AuthorizationPolicy.AdminLockoutException lockout = new AuthorizationPolicy.AdminLockoutException("lockout");
 
         assertThat(lockout).isInstanceOf(ConflictException.class);

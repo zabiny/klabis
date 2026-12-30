@@ -27,12 +27,8 @@ export interface UsePermissionsEditorOptions {
     onSaved?: () => void;
 }
 
-const PERMISSION_ERROR_TYPES = new Set<string>([
-    '/errors/admin-lockout',
-]);
-
 export function resolvePermissionErrorMessage(error: Error): string {
-    if (error instanceof ApiError && error.type !== undefined && PERMISSION_ERROR_TYPES.has(error.type)) {
+    if (error instanceof ApiError && error.type === '/errors/admin-lockout') {
         return describeError(error);
     }
     return labels.errors.savePermissionsFailed;

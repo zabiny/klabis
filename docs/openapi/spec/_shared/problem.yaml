@@ -175,7 +175,7 @@ components:
         # groups
         - /errors/group-not-found                       # 404, no parameters
         - /errors/cannot-remove-last-owner              # 422, parameters groupName (string), memberName (string, left out when unknown)
-        - /errors/direct-member-addition-not-allowed    # 422, parameter groupName (string)
+        - /errors/direct-member-addition-not-allowed    # 400, parameter groupName (string), not returned by any endpoint today
         - /errors/owner-cannot-be-member                # 422, parameters groupName (string), memberName (string, left out when unknown)
         - /errors/member-already-in-group               # 400, parameters groupName (string), memberName (string, left out when unknown)
         - /errors/member-not-in-group                   # 400, parameters groupName (string), memberName (string, left out when unknown)

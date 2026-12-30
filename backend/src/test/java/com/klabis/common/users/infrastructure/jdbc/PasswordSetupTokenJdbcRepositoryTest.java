@@ -35,7 +35,6 @@ import static org.assertj.core.api.Assertions.assertThat;
  * - CRUD operations
  * - Token hash persistence
  * - Instant fields persistence (createdAt, expiresAt, usedAt)
- * - Active token queries (unused, not expired)
  * - Token invalidation and cleanup
  * - Custom queries
  * <p>
