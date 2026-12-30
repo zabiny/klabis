@@ -231,5 +231,5 @@ Proposal only; GLOSSARY.md is not edited.
 
 - **review-ar02-registration-write-and-transport-mode** (frontend): no code overlap. It consumes the same wire `transportChoice`, `transportStatus` and hints, which this change keeps unchanged. The `hasBus`-for-NONE bug belongs there.
 - **review-ar04-event-acting-capacity** (backend events): both edit `EventTransportService`, and possibly `Event.editRegistration`'s actor handling ("only your own car" vs "may act for others"). This is a textual conflict, not a design one. Agree the order (open question 4). ar04 owns `maySeat`/`mayManage`; this change owns `choose`'s `actor == member` rule.
-- **review-ar05 … ar09:** no overlap.
-- **review-ar03, ar07, ar08** (frontend): no overlap.
+- **review-ar05, ar06, ar10:** no overlap.
+- **review-ar03, ar07** (frontend): no overlap.

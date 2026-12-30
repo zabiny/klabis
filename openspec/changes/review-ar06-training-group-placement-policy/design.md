@@ -251,6 +251,5 @@ Added to `GLOSSARY.md` in task 7.1.
 ## Relationships
 
 - **review-ar05-sync-failure-policy** — no code overlap. Both deal with retry policy; this change keeps ADR-022's `@Retryable` on the listeners as is, so it does not conflict whatever ar05 decides for `sync`.
-- **review-ar09-notification-type-wiring** — touches the consumers of `MemberPlacedInTrainingGroupEvent` / `MemberMovedBetweenTrainingGroupsEvent`; this change keeps both events and their `PlacementKind` values unchanged, so the two are independent.
 - **review-ar04-event-acting-capacity** — reads training-group trainership for "may act for others"; it uses the trainer side (`withTrainerIs`), which this change does not touch. Independent.
-- Other siblings (ar01, ar02, ar03, ar07, ar08) are in other modules or the frontend; no dependency or conflict. The overlap-error wording touches `frontend/src/localization/labels.ts`; ar03 adds `localization/formErrors.ts` and does not change the error-type texts, so the two do not conflict.
+- Other siblings (ar01, ar02, ar03, ar07) are in other modules or the frontend; no dependency or conflict. The overlap-error wording touches `frontend/src/localization/labels.ts`; ar03 adds `localization/formErrors.ts` and does not change the error-type texts, so the two do not conflict.

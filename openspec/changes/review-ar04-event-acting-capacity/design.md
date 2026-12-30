@@ -175,4 +175,4 @@ Proposal only; GLOSSARY.md is not edited by this change.
 
 - **review-ar01-event-shared-service-view** — overlaps in `EventTransportService` (`maySeat`/`mayManage`, `getTransportOverview`) and `EventManagementService.sharedServicesSummary`. No design conflict: ar01's shared-service view and `EventTransport` would call `actsForEveryoneAt` / `actsForMemberAt` instead of composing authorities. Order: ar04 first keeps ar01's diff free of authorization code; otherwise rebase.
 - **review-ar02-registration-write-and-transport-mode** (frontend) — none; the HAL affordances it consumes are unchanged.
-- **review-ar03, ar05, ar06, ar07, ar08, ar09** — no dependency or conflict.
+- **review-ar03, ar05, ar06, ar07** — no dependency or conflict.

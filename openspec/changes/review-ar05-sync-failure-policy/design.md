@@ -161,5 +161,4 @@ Under **Synchronisation** (proposal only — GLOSSARY.md not edited):
 
 - **review-ar01-event-shared-service-view**, **review-ar04-event-acting-capacity** — both touch the `events` module but not `application.sync`; no conflict. If either changes `Event.syncRegistrationFromOris`, coordinate the `EventRegistrationSynchronizationTest` edit.
 - **review-ar06-training-group-placement-policy** — uses Spring `@Retryable(includes = OptimisticLockingFailureException.class)` in group listeners (ADR-022 "Retry: Spring Framework 7"); independent, but the two should not invent different vocabularies for "concurrency failure".
-- **review-ar09-notification-type-wiring** — no conflict. `SyncTerminallyFailed` (published by `SyncRecord` on TERMINAL) has no notification consumer today; if ar09 adds one, the reclassification here changes how often it fires.
-- Others (ar02, ar03, ar07, ar08 — frontend) — unrelated.
+- Others (ar02, ar03, ar07 — frontend) — unrelated.

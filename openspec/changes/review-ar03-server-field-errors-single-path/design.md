@@ -185,5 +185,4 @@ _Avoid_: server error state, stale error, backend validation error
 
 - **review-ar02-registration-write-and-transport-mode** — same files (`RegistrationForm.tsx`, `registrationFieldsFactory.tsx`, `useRegistrationDrafts.ts`); ar03 touches only error handling. If ar02 introduces one registration-write module for dialog + bulk table, its row-error wording should call `describeFormErrorInline` (Q5). No logical dependency either way.
 - **review-ar07-edit-in-place-module** — if inline editing renders through `HalFormsForm`, it gets the server-error lifecycle for free; if it keeps its own form, it should use `localization/formErrors` rather than a fourth copy. No ordering constraint.
-- **review-ar08-filter-schema-table-query** — no overlap.
-- Backend changes (ar01, ar04, ar05, ar06, ar09) — independent; ADR-012 error contract is unchanged.
+- Backend changes (ar01, ar04, ar05, ar06) — independent; ADR-012 error contract is unchanged.

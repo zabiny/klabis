@@ -261,6 +261,5 @@ None. "Edit in place" and "create in place" are UI mechanisms, not domain concep
 
 - **review-ar02-registration-write-and-transport-mode:** ar07 depends on it. Slice 4 needs ar02 Phase 0 (`HalFormsCustomization.required`); slice 9 needs ar02's routing of the registration `_templates` reads through `halResource()` (`EventRegistrationDialog`, `useRegistrationDialogData`, `useMyUpcomingRegistrations`, `EventsPage` `editRegistration`), added to ar02's integration tasks. Both edit `EventsPage.tsx` and `EventDetailPage.tsx` on different lines.
 - **review-ar03-server-field-errors-single-path:** ar03's `ServerFieldErrorsScope` sits inside `HalFormDisplay`/`HalFormsForm`, which both new modules use unchanged, so they get it for free. `FinanceTransactionDialog` is touched by both; this change touches only its submit URL line.
-- **review-ar08-filter-schema-table-query:** both edit `MembersPage.tsx`/`EventsPage.tsx` (here the inline create and ORIS submit lines, there the filters). Expect a textual merge only.
 - **review-ar10-group-templates-from-backend:** deletes `withReasonProperty` and the `template` option of `useTemplateDialog` on the modal path; no overlap with the inline modules.
-- No dependency on the other backend changes (ar01, ar04, ar05, ar06, ar09).
+- No dependency on the other backend changes (ar01, ar04, ar05, ar06).
