@@ -6,8 +6,8 @@
 
 ## 2. Event-wide reads
 
-- [ ] 2.1 Replace the evaluator stubs for the sorting flag in `EventRegistrationServiceTest` and for the summary in `EventManagementServiceTest` with test snapshots; verify they pass on today's code.
-- [ ] 2.2 Switch `EventRegistrationService.listRegistrations` (sorting flag), `EventManagementService.sharedServicesSummary` and the four `canOverviewRegistrations` call sites in the controllers to `actsForEveryoneAt`; delete `RegistrationEligibility.REGISTRATION_ACCESS_AUTHORITIES` and `EventAffordanceSupport.canOverviewRegistrations`; verify the service tests and the unchanged `@WebMvcTest` controller tests pass.
+- [x] 2.1 Replace the evaluator stubs for the sorting flag in `EventRegistrationServiceTest` and for the summary in `EventManagementServiceTest` with test snapshots; verify they pass on today's code.
+- [x] 2.2 Switch `EventRegistrationService.listRegistrations` (sorting flag), `EventManagementService.sharedServicesSummary` and the four `canOverviewRegistrations` call sites in the controllers to `actsForEveryoneAt`; delete `RegistrationEligibility.REGISTRATION_ACCESS_AUTHORITIES` and `EventAffordanceSupport.canOverviewRegistrations`; verify the service tests and the unchanged `@WebMvcTest` controller tests pass.
 
 ## 3. "Správa přihlášek"
 
