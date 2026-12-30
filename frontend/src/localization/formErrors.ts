@@ -8,9 +8,9 @@ export function fieldMessages(error: ApiError): Record<string, string> {
         : error.fieldErrors;
 }
 
-/** Template property a path such as `rules[0].fixedAmount` or `address.city` belongs to. */
+/** Template property a path such as `rules.0.fixedAmount` or `address.city` belongs to; `ApiError` paths are dotted. */
 export function fieldOfPath(path: string): string {
-    return path.split(/[.[]/)[0];
+    return path.split('.')[0];
 }
 
 export interface FormErrorSummary {

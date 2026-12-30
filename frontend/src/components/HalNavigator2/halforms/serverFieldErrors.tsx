@@ -1,5 +1,6 @@
+/* eslint-disable react-refresh/only-export-components -- the hooks and the scope share the private context */
 import {type FormikErrors, getIn, setIn, useFormikContext} from "formik";
-import {createContext, createElement, type ReactElement, type ReactNode, useCallback, useContext, useEffect, useRef, useState} from "react";
+import {createContext, type ReactElement, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState} from "react";
 import type {HalFormsTemplate} from "../../../api";
 import type {ApiError} from "../../../api/apiError.ts";
 import {fieldMessages, fieldOfPath} from "../../../localization";
@@ -16,6 +17,16 @@ const toFormErrors = (rejected: RejectedValue[]): FormikErrors<Record<string, un
 const isStillRejected = (values: Record<string, unknown>) => ({path, value}: RejectedValue): boolean =>
     Object.is(getIn(values, path), value);
 
+interface RejectedValues {
+    /** For rendering; `current` returns the same list without waiting for a render. */
+    rejected: RejectedValue[];
+    current(): RejectedValue[];
+    replace(rejected: RejectedValue[]): void;
+}
+
+// Not exported, so that only this module reaches the rejected values
+const rejectedValues: unique symbol = Symbol('rejectedValues');
+
 export interface ServerFieldErrors {
     /** Formik `validate`: server messages whose rejected value is still in the form. */
     validate(values: Record<string, unknown>): FormikErrors<Record<string, unknown>>;
@@ -23,15 +34,10 @@ export interface ServerFieldErrors {
     /** Called on submit capture: only the server can tell whether a rejected value is still wrong. */
     forget(): void;
 
-    template: HalFormsTemplate;
-    serverError?: ApiError | null;
-    /** For rendering; `current` returns the same list without waiting for a render. */
-    rejected: RejectedValue[];
-    current(): RejectedValue[];
-    replace(rejected: RejectedValue[]): void;
+    readonly [rejectedValues]: RejectedValues;
 }
 
-export function useServerFieldErrors(template: HalFormsTemplate, serverError?: ApiError | null): ServerFieldErrors {
+export function useServerFieldErrors(): ServerFieldErrors {
     // Formik validates synchronously on submit, before a state update would be rendered
     const latest = useRef<RejectedValue[]>([]);
     const [rejected, setRejected] = useState<RejectedValue[]>([]);
@@ -47,11 +53,12 @@ export function useServerFieldErrors(template: HalFormsTemplate, serverError?: A
         [],
     );
     const forget = useCallback(() => replace([]), [replace]);
+    const internal = useMemo(() => ({rejected, current, replace}), [rejected, current, replace]);
 
-    return {validate, forget, template, serverError, rejected, current, replace};
+    return useMemo(() => ({validate, forget, [rejectedValues]: internal}), [validate, forget, internal]);
 }
 
-const ServerFieldErrorsContext = createContext<ServerFieldErrors | null>(null);
+const RejectedValuesContext = createContext<RejectedValues | null>(null);
 
 /** Item errors are stored by index, so they have to move together with the items after a removed one. */
 const messagesWithoutItem = (errors: unknown, name: string, index: number): string | undefined => {
@@ -72,9 +79,17 @@ const rejectedWithoutItem = (rejected: RejectedValue[], name: string, index: num
         return [{...entry, path: [name, Number(position) - 1, ...rest].join('.')}];
     });
 
+interface ServerFieldErrorsScopeProps {
+    errors: ServerFieldErrors;
+    template: HalFormsTemplate;
+    serverError?: ApiError | null;
+    children: ReactNode;
+}
+
 /** Rendered inside <Formik>: applies a newly arrived server error and drops it once the rejected value changes. */
-export function ServerFieldErrorsScope({errors, children}: {errors: ServerFieldErrors; children: ReactNode}): ReactElement {
-    const {template, serverError, current, replace} = errors;
+export function ServerFieldErrorsScope({errors, template, serverError, children}: ServerFieldErrorsScopeProps): ReactElement {
+    const internal = errors[rejectedValues];
+    const {current, replace} = internal;
     const {values, setErrors, setFieldTouched, validateForm} = useFormikContext<Record<string, unknown>>();
 
     useEffect(() => {
@@ -97,22 +112,22 @@ export function ServerFieldErrorsScope({errors, children}: {errors: ServerFieldE
         void validateForm();
     }, [values, current, replace, validateForm]);
 
-    return createElement(ServerFieldErrorsContext, {value: errors}, children);
+    return <RejectedValuesContext value={internal}>{children}</RejectedValuesContext>;
 }
 
 /** Live server message of a path, for fields that word client errors themselves. */
 export function useServerFieldError(path: string): string | undefined {
-    const rejected = useContext(ServerFieldErrorsContext)?.rejected ?? [];
+    const rejected = useContext(RejectedValuesContext)?.rejected ?? [];
     const {values} = useFormikContext<Record<string, unknown>>();
-    return rejected.filter(isStillRejected(values)).find(entry => entry.path === path)?.message;
+    return rejected.find(entry => entry.path === path && isStillRejected(values)(entry))?.message;
 }
 
 /** Removes the errors of item `index` of list `name` and keeps those of later items attached to them. */
 export function useRemoveItemErrors(): (name: string, index: number) => void {
-    const serverErrors = useContext(ServerFieldErrorsContext);
+    const serverValues = useContext(RejectedValuesContext);
     const {errors, setFieldError} = useFormikContext();
     return (name, index) => {
         setFieldError(name, messagesWithoutItem(errors, name, index));
-        serverErrors?.replace(rejectedWithoutItem(serverErrors.current(), name, index));
+        serverValues?.replace(rejectedWithoutItem(serverValues.current(), name, index));
     };
 }

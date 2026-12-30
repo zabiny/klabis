@@ -7,7 +7,7 @@ import {halFormsFieldsFactory} from "./HalFormsFieldFactory.tsx";
 import {isMultipleProperty, sanitizeFormValues} from "./utils.ts";
 import {createValidationSchema} from "./validationSchema.ts";
 import {ReadOnlyField} from "./ReadOnlyDisplay.tsx";
-import {ServerFieldErrorsScope, useServerFieldErrors} from "./serverFieldErrors.ts";
+import {ServerFieldErrorsScope, useServerFieldErrors} from "./serverFieldErrors.tsx";
 import {Alert, Button, Spinner} from "../../UI";
 import {Box} from "../../UI/layout";
 import type {ApiError} from "../../../api/apiError.ts";
@@ -278,7 +278,7 @@ const HalFormsForm: React.FC<React.PropsWithChildren<HalFormsFormProps>> = ({
         [template, refineValidationSchema]
     );
 
-    const serverErrors = useServerFieldErrors(template, serverError);
+    const serverErrors = useServerFieldErrors();
 
     return (
         <Formik
@@ -297,7 +297,7 @@ const HalFormsForm: React.FC<React.PropsWithChildren<HalFormsFormProps>> = ({
                     setSubmitting(false)
                 }
             }}>
-            <ServerFieldErrorsScope errors={serverErrors}>
+            <ServerFieldErrorsScope errors={serverErrors} template={template} serverError={serverError}>
                 <HalFormsFormContent
                     template={template}
                     onCancel={onCancel}

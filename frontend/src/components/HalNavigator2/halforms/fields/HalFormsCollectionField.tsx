@@ -4,7 +4,7 @@ import {Button} from '../../../UI'
 import {type HalFormFieldFactory, type HalFormsInputProps, SIMPLE_FIELD_TYPES, type SubElementConfiguration} from '../types.ts'
 import {fieldLabel} from './fieldLabel.ts'
 import {labels} from '../../../../localization/labels.ts'
-import {useRemoveItemErrors} from '../serverFieldErrors.ts'
+import {useRemoveItemErrors} from '../serverFieldErrors.tsx'
 import {useStableItemKeys} from '../../../../hooks/useStableItemKeys.ts'
 
 function emptyValueForType(type: string): unknown {
