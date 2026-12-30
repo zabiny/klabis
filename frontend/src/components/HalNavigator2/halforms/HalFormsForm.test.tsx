@@ -416,6 +416,37 @@ describe('HalFormsForm server errors', () => {
         await waitFor(() => expect(screen.queryByText('chyba')).not.toBeInTheDocument());
     });
 
+    it('drops the error as soon as the rejected value changes and keeps the errors of other fields', async () => {
+        const {setError} = renderWithError(null);
+        setError(new ApiError(400, {fieldErrors: {name: 'chyba jména', votingDeadline: 'chyba termínu'}}));
+        await screen.findByText('chyba jména');
+
+        await userEvent.type(screen.getByLabelText(/Název/), ' 2');
+
+        await waitFor(() => expect(screen.queryByText('chyba jména')).not.toBeInTheDocument());
+        expect(screen.getByText('chyba termínu')).toBeInTheDocument();
+        expect(screen.getByLabelText(/Název/)).toHaveFocus();
+        expect(screen.queryByText(/povinn/i)).not.toBeInTheDocument();
+    });
+
+    it('shows the client error of the changed field when the new value is invalid', async () => {
+        const requiredTemplate = createTemplate([createProperty({name: 'name', prompt: 'Název', required: true})]);
+        render(
+            <HalFormsForm
+                data={{name: 'Tier'}}
+                template={requiredTemplate}
+                onSubmit={vi.fn()}
+                serverError={new ApiError(400, {fieldErrors: {name: 'chyba jména'}})}
+            />
+        );
+        await screen.findByText('chyba jména');
+
+        await userEvent.clear(screen.getByLabelText(/Název/));
+
+        await waitFor(() => expect(screen.queryByText('chyba jména')).not.toBeInTheDocument());
+        expect(await screen.findByText(/povinn/i)).toBeInTheDocument();
+    });
+
     it('allows submitting the rejected value again', async () => {
         const onSubmit = vi.fn();
         render(
@@ -515,6 +546,18 @@ describe('server errors of collection items', () => {
         const items = screen.getAllByTestId('collection-item');
         expect(items[1]).toHaveTextContent('Neplatný štítek');
         expect(items[0]).not.toHaveTextContent('Neplatný štítek');
+    });
+
+    it('keeps the error of a later item after an item is removed and another field is changed', async () => {
+        renderWithError(createProperty({name: 'tags', multi: true}), {tags: ['a', 'b', 'c']}, {'tags[2]': 'Neplatný štítek'});
+        await screen.findByText('Neplatný štítek');
+
+        await userEvent.click(screen.getAllByRole('button', {name: labels.buttons.removeItem})[0]);
+        await userEvent.type(screen.getByDisplayValue('b'), 'x');
+        await userEvent.tab();
+        await new Promise(resolve => setTimeout(resolve, 50));
+
+        expect(screen.getAllByTestId('collection-item')[1]).toHaveTextContent('Neplatný štítek');
     });
 });
 

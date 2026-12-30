@@ -1,8 +1,7 @@
-import {type ReactElement, type ReactNode, useCallback, useMemo, useState} from 'react';
+import {type ReactElement, type ReactNode, useCallback, useMemo} from 'react';
 import {Check} from 'lucide-react';
 import * as Yup from 'yup';
 import {labels} from '../../localization';
-import {ApiError} from '../../api/apiError';
 import type {HalFormsTemplate} from '../../api';
 import type {RegistrationDialogData} from '../../hooks/useRegistrationDialogData';
 import {useTodayIso} from '../../hooks/useNow';
@@ -12,7 +11,7 @@ import {OFFERS_CAR, transportModeOffersTransport} from '../../utils/transportMod
 import {Alert, Button} from '../UI';
 import {SyncStatusIndicator} from '../sync/SyncStatusIndicator.tsx';
 import {HalFormDisplay} from '../HalNavigator2/HalFormDisplay';
-import {type FormRenderHelpers, type RenderFormCallback, serverFieldErrors} from '../HalNavigator2/halforms';
+import type {FormRenderHelpers, RenderFormCallback} from '../HalNavigator2/halforms';
 import {MissingInOrisNotice} from './MissingInOrisNotice';
 import {createRegistrationFieldsFactory, type SiRequirement} from './registrationFieldsFactory.tsx';
 import {toRegistrationFormValues} from './registrationFormValues';
@@ -39,7 +38,6 @@ export const RegistrationForm = ({
     onSaved,
 }: RegistrationFormProps): ReactElement => {
     const todayIso = useTodayIso();
-    const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
     const transportProp = template.properties.find(prop => prop.name === 'transportChoice');
     const accommodationProp = template.properties.find(prop => prop.name === 'accommodationChoice');
@@ -63,10 +61,8 @@ export const RegistrationForm = ({
         : showRentCheckbox ? 'unlessRenting' : 'required';
 
     const fieldsFactory = useMemo(
-        () => createRegistrationFieldsFactory({
-            mode, siRequirement, transportMode: eventContext?.transportMode, serverFieldErrors: fieldErrors,
-        }),
-        [mode, siRequirement, eventContext?.transportMode, fieldErrors],
+        () => createRegistrationFieldsFactory({mode, siRequirement, transportMode: eventContext?.transportMode}),
+        [mode, siRequirement, eventContext?.transportMode],
     );
 
     const refineValidationSchema = useCallback(
@@ -122,13 +118,6 @@ export const RegistrationForm = ({
         return next;
     };
 
-    const handleSubmitError = (submitError: unknown): boolean => {
-        if (submitError instanceof ApiError) {
-            setFieldErrors(serverFieldErrors(submitError));
-        }
-        return false;
-    };
-
     const renderForm: RenderFormCallback = (helpers: FormRenderHelpers) => (
         <div
             data-testid="event-registration-form"
@@ -181,7 +170,6 @@ export const RegistrationForm = ({
             resourceUrl={filteredTemplate.target}
             onClose={onClose}
             onSubmitSuccess={onSaved}
-            onSubmitError={handleSubmitError}
             postprocessPayload={stripHiddenSharedServices}
             refineValidationSchema={refineValidationSchema}
             navigateOnSuccess={false}

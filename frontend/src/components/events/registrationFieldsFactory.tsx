@@ -8,7 +8,7 @@ import {Bus, CreditCard} from 'lucide-react';
 import {FieldError} from '../UI/forms/FieldError.tsx';
 import {FieldWrapper} from '../UI/forms/FieldWrapper.tsx';
 import {checkboxClasses, controlClasses, controlSizeClasses, invalidControlClasses} from '../UI/forms/controlClasses.ts';
-import type {HalFormFieldFactory, HalFormsInputProps} from '../HalNavigator2/halforms';
+import {type HalFormFieldFactory, type HalFormsInputProps, useServerFieldError} from '../HalNavigator2/halforms';
 import {klabisFieldsFactory} from '../KlabisFieldsFactory.tsx';
 import {useHalFormOptions} from '../../hooks/useHalFormOptions';
 import {labels} from '../../localization';
@@ -19,7 +19,6 @@ interface RegistrationFactoryOptions {
     mode: 'new' | 'edit';
     siRequirement: SiRequirement;
     transportMode?: string;
-    serverFieldErrors: Record<string, string>;
 }
 
 /**
@@ -48,15 +47,15 @@ const siCardDisplayError = (
     return undefined;
 };
 
-const SiCardNumberField = ({prop, mode, requirement, serverError}: {
+const SiCardNumberField = ({prop, mode, requirement}: {
     prop: HalFormsInputProps['prop'];
     mode: 'new' | 'edit';
     requirement: SiRequirement;
-    serverError?: string;
 }): ReactElement => {
     const [field, meta] = useField<string>(prop.name);
     const {values} = useFormikContext<{ wantsToRentSi?: boolean }>();
     const renting = Boolean(values.wantsToRentSi);
+    const serverError = useServerFieldError(prop.name);
     const error = serverError ?? (meta.touched ? siCardDisplayError(prop, field.value, requirement, renting) : undefined);
     const showRequiredMarker = requirement === 'required' || (requirement === 'unlessRenting' && !renting);
     const helperText = mode === 'new'
@@ -84,13 +83,13 @@ const SiCardNumberField = ({prop, mode, requirement, serverError}: {
     );
 };
 
-const CategoryField = ({prop, serverError}: {
+const CategoryField = ({prop}: {
     prop: HalFormsInputProps['prop'];
-    serverError?: string;
 }): ReactElement => {
     const [field, meta] = useField<string>(prop.name);
     const {options, isLoading} = useHalFormOptions(prop.options);
     const clientError = prop.required && !field.value ? labels.events.registrationModal.categoryRequired : undefined;
+    const serverError = useServerFieldError(prop.name);
     const error = serverError ?? (meta.touched ? clientError : undefined);
 
     return (
@@ -169,18 +168,18 @@ const SharedServiceCheckbox = ({prop}: {prop: HalFormsInputProps['prop']}): Reac
     );
 };
 
-const TransportChoiceRadios = ({prop, serverErrors}: {
+const TransportChoiceRadios = ({prop}: {
     prop: HalFormsInputProps['prop'];
-    serverErrors: Record<string, string>;
 }): ReactElement => {
     const [field, , helpers] = useField<string>(prop.name);
     const [seatsField, seatsMeta, seatsHelpers] = useField<number | ''>('offeredCarSeats');
     const {options} = useHalFormOptions(prop.options, prop);
     const offersCarOffered = options.some(option => option.value === OFFERS_CAR);
     const seatsInvalid = !(Number(seatsField.value) >= 1);
-    const seatsError = serverErrors.offeredCarSeats
+    const serverSeatsError = useServerFieldError('offeredCarSeats');
+    const choiceError = useServerFieldError(prop.name);
+    const seatsError = serverSeatsError
         ?? (seatsMeta.touched && seatsInvalid ? labels.events.registrationModal.offeredCarSeatsRequired : undefined);
-    const choiceError = serverErrors[prop.name];
 
     if (field.value === OFFERS_CAR && !offersCarOffered) {
         return (
@@ -234,23 +233,22 @@ const TransportChoiceRadios = ({prop, serverErrors}: {
  * overriding only the four registration properties with presentation the HAL-FORMS
  * template cannot express: an icon-prefixed SI input with a localized format message,
  * a category select whose "required" message is domain-specific, and the shared-service
- * checkboxes with per-offer icons. Server field-validation errors are threaded through
- * `serverFieldErrors` so a rejected submit lands on the right field. Submission itself
+ * checkboxes with per-offer icons. Submission itself
  * stays gated by the engine's Yup schema (built from the template's required/regex).
  */
 export const createRegistrationFieldsFactory = (
-    {mode, siRequirement, transportMode, serverFieldErrors}: RegistrationFactoryOptions
+    {mode, siRequirement, transportMode}: RegistrationFactoryOptions
 ): HalFormFieldFactory => (fieldType, conf) => {
     switch (conf.prop.name) {
         case 'siCardNumber':
-            return <SiCardNumberField prop={conf.prop} mode={mode} requirement={siRequirement} serverError={serverFieldErrors[conf.prop.name]}/>;
+            return <SiCardNumberField prop={conf.prop} mode={mode} requirement={siRequirement}/>;
         case 'categoryId':
-            return <CategoryField prop={conf.prop} serverError={serverFieldErrors[conf.prop.name]}/>;
+            return <CategoryField prop={conf.prop}/>;
         case 'wantsToRentSi':
             return <RentSiCheckbox prop={conf.prop}/>;
         case 'transportChoice':
             return transportModeAllowsCars(transportMode)
-                ? <TransportChoiceRadios prop={conf.prop} serverErrors={serverFieldErrors}/>
+                ? <TransportChoiceRadios prop={conf.prop}/>
                 : <SharedServiceCheckbox prop={conf.prop}/>;
         case 'accommodationChoice':
             return <SharedServiceCheckbox prop={conf.prop}/>;

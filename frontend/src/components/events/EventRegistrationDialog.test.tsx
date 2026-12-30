@@ -957,6 +957,35 @@ describe('EventRegistrationDialog', () => {
         expect(screen.getByLabelText(/SI čip/)).toHaveClass('border-danger');
     });
 
+    const rejectEditWith = (fieldErrors: Record<string, string>) => mockRoutes((url, options) => {
+        if (options?.method === 'PUT') return Promise.reject(new ApiError(400, {fieldErrors}));
+        if (options?.method) return writeOk();
+        if (url === EVENT_URL) return jsonOk(eventData());
+        if (url === EDIT_URL) return jsonOk(editInitialData());
+        return jsonOk({});
+    });
+
+    it.each([
+        {name: 'SI chip', property: 'siCardNumber', change: (user: ReturnType<typeof userEvent.setup>) =>
+            user.type(screen.getByLabelText(/SI čip/), '1')},
+        {name: 'category', property: 'categoryId', change: (user: ReturnType<typeof userEvent.setup>) =>
+            user.selectOptions(screen.getByLabelText(/Kategorie/), 'cat-1')},
+    ])('the $name server error disappears when the value is changed', async ({property, change}) => {
+        const user = userEvent.setup();
+        rejectEditWith({[property]: 'Hodnotu server odmítl'});
+        renderDialog({registration: {href: EDIT_URL}});
+
+        await screen.findByLabelText(/SI čip/);
+        await user.click(screen.getByRole('button', {name: labels.events.registrationModal.confirmEdit}));
+        // the field and the summary at the form buttons
+        await waitFor(() => expect(screen.getAllByText(/Hodnotu server odmítl/)).toHaveLength(2));
+
+        await change(user);
+
+        // only the summary stays, it describes the rejected submit
+        await waitFor(() => expect(screen.getAllByText(/Hodnotu server odmítl/)).toHaveLength(1));
+    });
+
     it('shows the Czech text of a typed error bound to the SI chip field at that field', async () => {
         const user = userEvent.setup();
         mockRoutes((url, options) => {

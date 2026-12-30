@@ -9,7 +9,7 @@ import {useStableItemKeys} from '../../hooks/useStableItemKeys.ts';
 import {CategoryPresetPickerButton} from './CategoryPresetPickerButton.tsx';
 import {MoneyInput} from '../money/MoneyInput.tsx';
 import {moneyInputError} from '../money/moneyInputError.ts';
-import {errorsWithoutItem} from '../HalNavigator2/halforms/errorsWithoutItem.ts';
+import {useRemoveItemErrors} from '../HalNavigator2/halforms';
 import {formErrorText} from '../HalNavigator2/halforms/formErrorText.ts';
 
 interface CategoryRowValue {
@@ -34,7 +34,8 @@ export const EventCategoriesField = ({prop, errorText}: HalFormsInputProps): Rea
         return errors.some(Boolean) ? errors as unknown as string : undefined;
     }, []);
     const [field, , helpers] = useField<CategoryRowValue[] | string>({name: prop.name, validate});
-    const {errors, setFieldError} = useFormikContext();
+    const {errors} = useFormikContext();
+    const removeItemErrors = useRemoveItemErrors();
     const categories = Array.isArray(field.value) ? field.value : [];
 
     const {keys, removeKey} = useStableItemKeys(categories.length);
@@ -45,7 +46,7 @@ export const EventCategoriesField = ({prop, errorText}: HalFormsInputProps): Rea
     const remove = (index: number) => {
         removeKey(index);
         helpers.setValue(categories.filter((_, i) => i !== index));
-        setFieldError(prop.name, errorsWithoutItem(errors, prop.name, index));
+        removeItemErrors(prop.name, index);
     };
 
     const rowError = (path: string): string | undefined => formErrorText(getIn(errors, `${prop.name}.${path}`));
