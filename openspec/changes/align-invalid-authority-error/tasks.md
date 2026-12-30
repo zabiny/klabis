@@ -8,7 +8,7 @@
 ## 2. Finish
 
 - [x] 2.1 Run the `common.users` backend tests and commit
-- [ ] 2.2 Add the label `BackendCompleted` to issue #541 before opening the pull request
+- [x] 2.2 Add the label `BackendCompleted` to issue #541 before opening the pull request
 
 ## Workflow follow-up
 
