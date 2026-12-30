@@ -120,7 +120,7 @@ What moves behind the seam: rejected-value bookkeeping, `toFormErrors`, `Rejecte
 
 ### D2 — Registration fields read the live server message
 
-`SiCardNumberField`, `CategoryField`, `TransportChoiceRadios` change from `serverError ?? clientError` to `useServerFieldError(name) ?? clientError`. Their own client wording stays. Because the hook compares the current value with the rejected one on every render, the message disappears as soon as the value changes (today in default fields it disappears on the next blur, since `validateOnChange` is false). For the registration dialog this is the visible fix; default fields keep their current blur timing (they still read Formik errors), so the rest of the app does not change.
+`SiCardNumberField`, `CategoryField`, `TransportChoiceRadios` change from `serverError ?? clientError` to `useServerFieldError(name) ?? clientError`. Their own client wording stays. Because the hook compares the current value with the rejected one on every render, the message disappears as soon as the value changes (today in default fields it disappears on the next blur, since `validateOnChange` is false). For the registration dialog this is the visible fix. **Decided with the user:** default fields get the same timing. `ServerFieldErrorsScope` watches the form values; when the value at a rejected path changes, it forgets that rejection and re-runs Formik's validation (`validateForm()`), so the server message disappears on change in every form. Formik's global `validateOnChange` stays off, so client errors keep their current timing (they still appear only on blur or submit).
 
 ### D3 — Bulk table prompts
 
@@ -157,7 +157,7 @@ Each phase compiles, passes `npm run lint`, tests and `npm run build`, and is co
 
 ## Risks / Trade-offs
 
-- [Two timings for "value changed"] Registration fields drop the server message on change, default fields on blur. → Acceptable (both satisfy the spec); Alternative B would unify them. Q3.
+- [Re-validation on every change of a rejected value] `validateForm()` runs once per change of a rejected value, not per keystroke elsewhere. → Negligible for the form sizes in the app.
 - [`Object.is` on composite values] A rejected object/array value compared by identity: any edit of a sub-field yields a new object and drops the error. This is today's behaviour; unchanged.
 - [File overlap with review-ar02] Both edit `RegistrationForm.tsx`, `registrationFieldsFactory.tsx`, `useRegistrationDrafts.ts`. → Different lines (error props vs payload logic); land one first and rebase (Q5).
 - [Password setup semantics] `fieldMessages` returns `fieldErrors` *plus* the typed field message, where today a typed field error discards `fieldErrors`. The backend never sends both for this endpoint as far as the tests show; if it did, the user would now see more messages, not fewer.
@@ -165,14 +165,15 @@ Each phase compiles, passes `npm run lint`, tests and `npm run build`, and is co
 ### Decisions taken with the user (2026-12-30)
 
 - **Replace `useApplyServerError`** with `halforms/serverFieldErrors.ts`, as D1 proposes. The interface becomes simpler: the mutable `rejectedValues` ref no longer crosses the seam (`HalFormsForm` neither creates, filters nor clears it), and custom fields read a server message through one hook (`useServerFieldError(path)`) instead of receiving it as a prop. `HalFormsForm` keeps two hookups (`validate` into Formik, `forget()` on submit capture), because Formik's own validation would otherwise wipe the server errors.
+- **Seam (Q1):** the hook-based seam of D1 (Formik keeps storing errors, custom fields read `useServerFieldError`); Alternative B is rejected.
+- **Bulk table wording (Q2):** row errors name the field ("Kategorie: Kategorie je povinná"), per *Error Messages Refer to Things by Their Names* (D3).
+- **Timing (Q3):** a server message disappears as soon as the rejected value changes, in every form (mechanism in D2).
+- **`usePasswordSetup` (Q4):** in scope; it uses the central wording module (phase 1), with no visible change.
+- **Order with review-ar02 (Q5):** ar03 owns the bulk table row wording (phase 4). Whichever of ar02/ar03 lands second resolves the textual conflict in `useRegistrationDrafts`.
 
 ### Open questions for the user
 
-- **Q1** Is the hook-based seam (`useServerFieldError` for custom fields, Formik storage kept) the right depth, or do you prefer Alternative B (server errors entirely outside Formik, all fields read one context) and accept the ~3× wider change?
-- **Q2** Bulk registration table: introduce row field errors by field label ("Kategorie: Kategorie je povinná")? It is visible wording; I classified it as aligning with *Error Messages Refer to Things by Their Names*. Alternatively keep today's text and only route it through `describeFormErrorInline` without prompts.
-- **Q3** Should the server message in default fields also disappear on change (not only on blur), so all forms behave the same as the fixed registration dialog? That would mean `validateOnChange` for server paths or Alternative B.
-- **Q4** Include `usePasswordSetup` (outside HAL forms) in this change, or leave it alone since it already behaves correctly?
-- **Q5** Order with review-ar02: land ar03 first (smaller, fixes a bug) and let ar02's registration-write module adopt `describeFormErrorInline`, or move phase 4 into ar02?
+None open; see the decisions above.
 
 ## Proposed glossary terms (proposal only — GLOSSARY.md not edited)
 

@@ -12,7 +12,8 @@ The rule "a field error reported by the server stays at the field until the user
 
 **Fixes included:**
 - Registration dialog: a server error on the SI card number, category, transport choice or offered car seats stays at the field after the user corrects the value, until the next submit. After the change it disappears when the value changes, as in every other form.
-- Collection fields (`HalFormsCollectionField`, `EventCategoriesField`): after an item is removed, the server errors of the following items are moved in Formik but not in the rejected-value list, so the next blur drops them although their values did not change (found by reading the code; phase 1 confirms it with a test first).
+- Collection fields (`HalFormsCollectionField`, `EventCategoriesField`): after an item is removed, the server errors of the following items are moved in Formik but not in the rejected-value list, so the next validation drops them although their values did not change (found by reading the code; phase 1 confirms it with a test first).
+- All other HAL forms: a server error at a field disappears only on the next blur after the user corrects the value. After the change it disappears as soon as the value changes, the moment the spec names ("until the user changes the rejected value").
 - Bulk registration table: a row error made of field errors is a bare comma-joined list of messages; it is now introduced by the field labels, as below form buttons.
 
 ## No Behavior Change Justification
