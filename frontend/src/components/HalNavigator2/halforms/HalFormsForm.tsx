@@ -34,6 +34,12 @@ function getInitialValues(
     return initialValues;
 }
 
+/** Custom fields may write other keys into the form state; the request carries only what the template offers. */
+function pickTemplateValues(template: HalFormsTemplate, values: FormData): FormData {
+    const offered = new Set(template.properties.map((prop) => prop.name));
+    return Object.fromEntries(Object.entries(values).filter(([key]) => offered.has(key)));
+}
+
 function subElementInputProps(attrName: string, parentProps: HalFormsInputProps, conf?: SubElementConfiguration): HalFormsInputProps {
     function subElementProp(parentProp: HalFormsProperty, attr: string, label: string = attr): HalFormsProperty {
         return {
@@ -110,6 +116,7 @@ export interface FormRenderHelpers {
     renderField: (fieldName: string) => ReactElement;
     renderInput: (fieldName: string) => ReactElement;
     renderLabel: (fieldName: string) => string | undefined;
+    hasField: (fieldName: string) => boolean;
 }
 
 export type RenderFormCallback = (helpers: FormRenderHelpers) => ReactElement;
@@ -134,6 +141,7 @@ const HalFormsFormContext = React.createContext<HalFormsFormContextType>({
     renderField: (name: string) => <>{name}</> as ReactElement,
     renderInput: (name: string) => <>{name}</> as ReactElement,
     renderLabel: () => undefined,
+    hasField: () => false,
 });
 
 // --- Inner form content rendered inside Formik context ---
@@ -211,6 +219,7 @@ const HalFormsFormContent: React.FC<HalFormsFormContentProps> = ({
             const prop = findProperty(fieldName);
             return prop?.prompt || prop?.name;
         },
+        hasField: (fieldName) => findProperty(fieldName) !== undefined,
     };
 
     let formContent: ReactElement;
@@ -291,7 +300,7 @@ const HalFormsForm: React.FC<React.PropsWithChildren<HalFormsFormProps>> = ({
             onSubmit={async (values, {setSubmitting}) => {
                 try {
                     if (onSubmit) {
-                        await onSubmit(sanitizeFormValues(values));
+                        await onSubmit(sanitizeFormValues(pickTemplateValues(template, values)));
                     }
                 } finally {
                     setSubmitting(false)
