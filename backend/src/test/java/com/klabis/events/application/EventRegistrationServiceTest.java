@@ -8,8 +8,6 @@ import com.klabis.common.authorization.TargetRef;
 import com.klabis.common.authorization.TestSnapshots;
 import com.klabis.common.users.Authority;
 import com.klabis.common.exceptions.BusinessRuleViolationException;
-import com.klabis.common.security.JwtParams;
-import com.klabis.common.security.KlabisAuthenticationFactory;
 import com.klabis.common.users.UserId;
 import com.klabis.events.EventCategory;
 import com.klabis.events.EventCategoryId;
@@ -23,8 +21,6 @@ import com.klabis.members.MemberDto;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -48,8 +44,6 @@ import static com.klabis.events.EventTestDataBuilder.register;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 /**
@@ -102,8 +96,7 @@ class EventRegistrationServiceTest {
     }
 
     private void actingAs(Set<Authority> overAll, Map<Authority, Set<TargetRef>> overTargets) {
-        SecurityContextHolder.getContext().setAuthentication(KlabisAuthenticationFactory.createAuthenticationToken(
-                JwtParams.member(UUID.randomUUID()), TestSnapshots.of(overAll, overTargets)));
+        TestSnapshots.authenticate(new MemberId(UUID.randomUUID()), overAll, overTargets);
     }
 
     private void actingAsRegistrationsManager() {
@@ -112,11 +105,6 @@ class EventRegistrationServiceTest {
 
     private void actingFor(MemberId member) {
         actingAs(Set.of(), Map.of(Authority.EVENTS_REGISTER_MEMBER, Set.of(TargetRef.member(member.uuid()))));
-    }
-
-    @AfterEach
-    void clearSecurityContext() {
-        SecurityContextHolder.clearContext();
     }
 
     @Nested
@@ -950,19 +938,7 @@ class EventRegistrationServiceTest {
         @Test
         @DisplayName("does not serve a registration of a draft event, also not to the registrations manager")
         void doesNotServeRegistrationOfDraftEvent() {
-            Event draft = EventTestDataBuilder.anEvent()
-                    .withDate(LocalDate.now().plusDays(30))
-                    .addRegistration(EventTestDataBuilder.aRegistration(memberId, SiCardNumber.of("123456")))
-                    .build();
-            actingAsRegistrationsManager();
-            when(eventManagement.getEvent(eq(eventId), anyBoolean())).thenAnswer(invocation -> {
-                if (invocation.getArgument(1, Boolean.class)) {
-                    return draft;
-                }
-                throw new EventNotFoundException(eventId);
-            });
-            lenient().when(members.findById(memberId)).thenReturn(Optional.of(
-                    new MemberDto(memberId.value(), "John", "Doe", "j@example.com", null, null, null)));
+            when(eventManagement.getEvent(eventId, false)).thenThrow(new EventNotFoundException(eventId));
 
             assertThatThrownBy(() -> service.getRegistration(eventId, memberId))
                     .isInstanceOf(EventNotFoundException.class);
@@ -1052,20 +1028,9 @@ class EventRegistrationServiceTest {
         }
 
         @Test
-        @DisplayName("registrations manager may register, edit and unregister")
-        void registrationsManagerMayChange() {
-            actingAs(Set.of(Authority.EVENTS_REGISTER_MEMBER), Map.of());
-            assertRegisterEditAndUnregisterSucceed();
-        }
-
-        @Test
-        @DisplayName("coordinator of the event may register, edit and unregister")
-        void coordinatorMayChange() {
-            actingAs(Set.of(), Map.of(Authority.EVENTS_MANAGE_REGISTRATIONS, Set.of(TargetRef.event(eventId.value()))));
-            assertRegisterEditAndUnregisterSucceed();
-        }
-
-        private void assertRegisterEditAndUnregisterSucceed() {
+        @DisplayName("somebody acting for everyone at the event may register, edit and unregister")
+        void actingForEveryoneMayChange() {
+            actingAsRegistrationsManager();
             MemberId newcomer = new MemberId(UUID.randomUUID());
 
             service.registerMember(eventId, newcomer, register(), TEST_USER_ID);

@@ -4,8 +4,6 @@ import com.klabis.common.ApplicationClock;
 import com.klabis.common.FixedApplicationClock;
 import com.klabis.common.SecurityContextAuthorizationEvaluator;
 import com.klabis.common.authorization.TestSnapshots;
-import com.klabis.common.security.JwtParams;
-import com.klabis.common.security.KlabisAuthenticationFactory;
 import com.klabis.common.users.Authority;
 import com.klabis.events.domain.AllowedRegistrationWindow;
 import com.klabis.events.domain.Event;
@@ -14,11 +12,9 @@ import com.klabis.events.domain.ExcuseReason;
 import com.klabis.events.domain.RegistrationDeadlines;
 import com.klabis.events.domain.SiCardNumber;
 import com.klabis.members.MemberId;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -57,14 +53,8 @@ class RegistrationEligibilityTest {
     private final RegistrationEligibility eligibility =
             new RegistrationEligibility(new FakeSanctionPort(blocked), actingCapacity, Clock.systemDefaultZone());
 
-    @AfterEach
-    void clearSecurityContext() {
-        SecurityContextHolder.clearContext();
-    }
-
     private static void authenticate(Set<Authority> overAll) {
-        SecurityContextHolder.getContext().setAuthentication(KlabisAuthenticationFactory.createAuthenticationToken(
-                JwtParams.member(MEMBER), TestSnapshots.of(overAll, Map.of())));
+        TestSnapshots.authenticate(MEMBER, overAll, Map.of());
     }
 
     private static Event openEvent(boolean registered) {

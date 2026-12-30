@@ -46,12 +46,12 @@ public class EventManagementService implements EventManagementPort {
     EventManagementService(EventRepository eventRepository, Members members, TaggingPort taggingPort,
                            AuthorizationEvaluator authorizationEvaluator, Clock clock,
                            EventActingCapacity actingCapacity) {
-        this.actingCapacity = actingCapacity;
         this.eventRepository = eventRepository;
         this.members = members;
         this.taggingPort = taggingPort;
         this.authorizationEvaluator = authorizationEvaluator;
         this.clock = clock;
+        this.actingCapacity = actingCapacity;
     }
 
     @Transactional

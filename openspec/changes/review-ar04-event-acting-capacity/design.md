@@ -168,8 +168,8 @@ None open; see the decisions below.
 
 Added to GLOSSARY.md (Events) by task 6.2.
 
-- **Registrations manager** (správce přihlášek): a user who holds the right to manage the registrations of every member, on every event; may also register, edit and unregister after the deadline until the event date and sees event-wide registration data. _Avoid_: admin, registration admin, global REGISTER_MEMBER.
-- **Acting for a member** (správa přihlášek člena): managing a member's registrations — registering, editing, unregistering, seating them in a car. Held by the member themself, their legal guardians, the trainers of their training group, leaders of a free group that delegates it, and the registrations manager; on one event also by its coordinators. _Avoid_: on behalf of, managed member check, can-register-other.
+- **Registrations manager** (správce přihlášek): a user who holds the right to manage the registrations of every member, on every event; may also register, edit and unregister after the deadline until the event date, sees event-wide registration data, may change or cancel any car and sees every member on "Správa přihlášek". _Avoid_: admin, registration admin, global REGISTER_MEMBER.
+- **Acting for a member** (správa přihlášek člena): managing a member's registrations — registering, editing, unregistering, seating them in a car and unseating them from it. Held by the member themself, their legal guardians, the trainers of their training group, leaders of a free group that delegates it, and the registrations manager; on one event also by its coordinators. _Avoid_: on behalf of, managed member check, can-register-other.
 
 ## Relationships
 

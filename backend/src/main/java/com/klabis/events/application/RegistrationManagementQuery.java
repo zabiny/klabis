@@ -110,10 +110,7 @@ public class RegistrationManagementQuery {
 
     public boolean mayChangeRegistrationOfOthers(Event event, @Nullable MemberId self) {
         boolean changeable = event.areRegistrationsOpen(eligibility.windowFor(event));
-        return changeable && switch (actingCapacity.actedForAt(event.getId())) {
-            case ActedFor.Everyone everyone -> true;
-            case ActedFor.Only only -> only.includesOthersThan(self);
-        };
+        return changeable && actingCapacity.actedForAt(event.getId()).includesOthersThan(self);
     }
 
     private List<FilterGroup> filterGroups(MemberId self, Set<MemberId> wards, Set<MemberId> managed) {
@@ -166,15 +163,14 @@ public class RegistrationManagementQuery {
     }
 
     private Map<MemberId, MemberDto> managedMembers(Event event, MemberId self) {
-        return switch (actingCapacity.actedForAt(event.getId())) {
+        ActedFor actedFor = actingCapacity.actedForAt(event.getId());
+        if (!actedFor.includesOthersThan(self)) {
+            throw new AccessDeniedException("Not authorized to manage registrations of other members on event "
+                    + event.getId().value());
+        }
+        return switch (actedFor) {
             case ActedFor.Everyone everyone -> members.findAllActive();
-            case ActedFor.Only only -> {
-                if (!only.includesOthersThan(self)) {
-                    throw new AccessDeniedException("Not authorized to manage registrations of other members on event "
-                            + event.getId().value());
-                }
-                yield members.findActiveByIds(only.members());
-            }
+            case ActedFor.Only only -> members.findActiveByIds(only.members());
         };
     }
 

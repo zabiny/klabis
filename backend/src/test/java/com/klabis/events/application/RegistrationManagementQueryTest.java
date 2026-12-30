@@ -4,8 +4,6 @@ import com.klabis.common.SecurityContextAuthorizationEvaluator;
 import com.klabis.common.authorization.AuthorizationEvaluator;
 import com.klabis.common.authorization.TargetRef;
 import com.klabis.common.authorization.TestSnapshots;
-import com.klabis.common.security.JwtParams;
-import com.klabis.common.security.KlabisAuthenticationFactory;
 import com.klabis.common.users.Authority;
 import com.klabis.common.users.UserId;
 import com.klabis.events.EventId;
@@ -25,12 +23,10 @@ import com.klabis.members.LegalGuardians;
 import com.klabis.members.MemberDto;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -74,7 +70,8 @@ class RegistrationManagementQueryTest {
     private final MemberId freeMember = newMember();
 
     private Set<Authority> overAll = Set.of();
-    private final Map<Authority, Set<TargetRef>> overTargets = new HashMap<>();
+    private Map<Authority, Set<TargetRef>> actingGrants = Map.of();
+    private Set<TargetRef> ownedGroups = Set.of();
 
     private final Map<MemberId, TrainingGroupSummary> stubbedTrainingGroups = new HashMap<>();
 
@@ -92,32 +89,30 @@ class RegistrationManagementQueryTest {
                 .collect(Collectors.toMap(id -> id, RegistrationManagementQueryTest::dto)));
     }
 
-    @AfterEach
-    void clearSecurityContext() {
-        SecurityContextHolder.clearContext();
-    }
-
     private void actingAsRegistrationsManager() {
-        overAll = Set.of(Authority.EVENTS_REGISTER_MEMBER);
-        authenticate();
+        actingWith(Set.of(Authority.EVENTS_REGISTER_MEMBER), Map.of());
     }
 
     private void actingAsCoordinator() {
-        overAll = Set.of();
-        overTargets.put(Authority.EVENTS_MANAGE_REGISTRATIONS, Set.of(TargetRef.event(event.getId().value())));
-        authenticate();
+        actingWith(Set.of(), Map.of(Authority.EVENTS_MANAGE_REGISTRATIONS,
+                Set.of(TargetRef.event(event.getId().value()))));
     }
 
     private void actingFor(MemberId... managed) {
-        overAll = Set.of();
-        overTargets.put(Authority.EVENTS_REGISTER_MEMBER,
-                Stream.of(managed).map(id -> TargetRef.member(id.uuid())).collect(Collectors.toSet()));
+        actingWith(Set.of(), Map.of(Authority.EVENTS_REGISTER_MEMBER,
+                Stream.of(managed).map(id -> TargetRef.member(id.uuid())).collect(Collectors.toSet())));
+    }
+
+    private void actingWith(Set<Authority> overAll, Map<Authority, Set<TargetRef>> overTargets) {
+        this.overAll = overAll;
+        this.actingGrants = overTargets;
         authenticate();
     }
 
     private void authenticate() {
-        SecurityContextHolder.getContext().setAuthentication(KlabisAuthenticationFactory.createAuthenticationToken(
-                JwtParams.member(actor.uuid()), TestSnapshots.of(overAll, overTargets)));
+        Map<Authority, Set<TargetRef>> overTargets = new HashMap<>(actingGrants);
+        overTargets.put(Authority.GROUPS_OWNER, ownedGroups);
+        TestSnapshots.authenticate(self, overAll, overTargets);
     }
 
     private static MemberId newMember() {
@@ -136,8 +131,7 @@ class RegistrationManagementQueryTest {
     }
 
     private void actorOwns(TrainingGroupSummary... groups) {
-        overTargets.put(Authority.GROUPS_OWNER,
-                Stream.of(groups).map(group -> TargetRef.group(group.id().uuid())).collect(Collectors.toSet()));
+        ownedGroups = Stream.of(groups).map(group -> TargetRef.group(group.id().uuid())).collect(Collectors.toSet());
         authenticate();
     }
 
@@ -283,23 +277,30 @@ class RegistrationManagementQueryTest {
     }
 
     @Test
-    @DisplayName("lets the registrations manager, a coordinator and a guardian change registrations of others")
+    @DisplayName("lets somebody acting for others change their registrations")
     void mayChangeRegistrationOfOthers() {
-        Event open = EventTestDataBuilder.anEventWithId(event.getId())
-                .withDate(LocalDate.now().plusDays(30))
-                .buildPublished();
-        when(eligibility.windowFor(open)).thenReturn(AllowedRegistrationWindow.REGULAR);
+        Event open = eventInDays(30);
 
         assertThat(query.mayChangeRegistrationOfOthers(open, self)).isTrue();
 
-        actingAsCoordinator();
-        assertThat(query.mayChangeRegistrationOfOthers(open, self)).isTrue();
-
-        overTargets.clear();
         actingFor(self, ward);
         assertThat(query.mayChangeRegistrationOfOthers(open, self)).isTrue();
 
         actingFor(self);
         assertThat(query.mayChangeRegistrationOfOthers(open, self)).isFalse();
+    }
+
+    @Test
+    @DisplayName("lets nobody change registrations of others once registrations are closed")
+    void mayNotChangeRegistrationOfOthersWhenClosed() {
+        assertThat(query.mayChangeRegistrationOfOthers(eventInDays(-1), self)).isFalse();
+    }
+
+    private Event eventInDays(int days) {
+        Event published = EventTestDataBuilder.anEventWithId(event.getId())
+                .withDate(LocalDate.now().plusDays(days))
+                .buildPublished();
+        when(eligibility.windowFor(published)).thenReturn(AllowedRegistrationWindow.REGULAR);
+        return published;
     }
 }

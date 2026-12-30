@@ -37,21 +37,20 @@ public class EventRegistrationService implements EventRegistrationPort {
     private final EventManagementPort eventManagement;
     private final Members members;
     private final AuthorizationEvaluator authorizationEvaluator;
-
     private final EventActingCapacity actingCapacity;
 
     EventRegistrationService(EventRepository eventRepository, RegistrationEligibility eligibility,
                              UnregisterReasonPolicy unregisterReasonPolicy, Clock clock,
                              EventManagementPort eventManagement, Members members,
                              AuthorizationEvaluator authorizationEvaluator, EventActingCapacity actingCapacity) {
-        this.actingCapacity = actingCapacity;
-        this.eventManagement = eventManagement;
-        this.members = members;
-        this.authorizationEvaluator = authorizationEvaluator;
         this.eventRepository = eventRepository;
         this.eligibility = eligibility;
         this.unregisterReasonPolicy = unregisterReasonPolicy;
         this.clock = clock;
+        this.eventManagement = eventManagement;
+        this.members = members;
+        this.authorizationEvaluator = authorizationEvaluator;
+        this.actingCapacity = actingCapacity;
     }
 
     @Override

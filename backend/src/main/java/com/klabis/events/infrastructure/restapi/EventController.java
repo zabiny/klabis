@@ -97,9 +97,6 @@ public class EventController implements EventsApi {
             AuthorizationEvaluator authorizationEvaluator,
             EventRankings eventRankings,
             EventActingCapacity actingCapacity) {
-        this.actingCapacity = actingCapacity;
-        this.authorizationEvaluator = authorizationEvaluator;
-        this.eventRankings = eventRankings;
         this.eventManagementService = eventManagementService;
         this.eventRegistrationService = eventRegistrationService;
         this.members = members;
@@ -110,6 +107,9 @@ public class EventController implements EventsApi {
         this.transportListService = transportListService;
         this.transportListCsvRenderer = transportListCsvRenderer;
         this.conversionService = conversionService;
+        this.authorizationEvaluator = authorizationEvaluator;
+        this.eventRankings = eventRankings;
+        this.actingCapacity = actingCapacity;
     }
 
     @Override
@@ -733,14 +733,14 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
 
         EventAffordanceSupport.addCoordinatorAndEventTypeLinks(dtoModel, event, memberLinks);
 
-        boolean canOverviewRegistrations = actingCapacity.actsForEveryoneAt(event.getId());
+        boolean actsForEveryone = actingCapacity.actsForEveryoneAt(event.getId());
 
-        if (canOverviewRegistrations && event.isSharedAccommodationEnabled()) {
+        if (actsForEveryone && event.isSharedAccommodationEnabled()) {
             klabisLinkTo(methodOn(EventsApi.class).getAccommodationList(eventId))
                     .ifPresent(link -> dtoModel.add(link.withRel("accommodation-list")));
         }
 
-        if (canOverviewRegistrations) {
+        if (actsForEveryone) {
             klabisLinkTo(methodOn(EventsApi.class).getRegisteredList(eventId))
                     .ifPresent(link -> dtoModel.add(link.withRel("registeredList")));
             if (event.getTransportOffer().offersTransport()) {
@@ -749,7 +749,7 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
             }
         }
 
-        if (canOverviewRegistrations && event.isRollCallOpen()) {
+        if (actsForEveryone && event.isRollCallOpen()) {
             klabisLinkTo(methodOn(EventRegistrationsApi.class).getRollCall(eventId))
                     .ifPresent(link -> dtoModel.add(link.withRel("rollCall")));
         }
