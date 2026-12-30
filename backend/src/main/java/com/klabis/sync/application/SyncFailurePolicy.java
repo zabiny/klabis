@@ -55,6 +55,20 @@ final class SyncFailurePolicy {
         return anyInChain(failure, SyncFailurePolicy::isRetryable);
     }
 
+    /**
+     * Whether the failure says nothing about the health of the external system, so the breaker should
+     * count it as neither a failure nor a success.
+     */
+    static boolean ignoredByBreaker(Throwable failure) {
+        if (anyInChain(failure, SyncFailurePolicy::isOutageShaped)) {
+            return false;
+        }
+        if (anyInChain(failure, DependencyNotReadyException.class::isInstance)) {
+            return true;
+        }
+        return !anyInChain(failure, SyncFailurePolicy::isRetryable);
+    }
+
     private static boolean anyInChain(Throwable failure, Predicate<Throwable> test) {
         Throwable current = failure;
         for (int depth = 0; current != null && depth < MAX_CAUSE_DEPTH; depth++, current = current.getCause()) {

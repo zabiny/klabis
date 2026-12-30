@@ -104,9 +104,8 @@ resilience4j:
         failure-rate-threshold: 50
         wait-duration-in-open-state: 30s
         permitted-number-of-calls-in-half-open-state: 3
-        # A data state (e.g. a referenced entity not synchronised yet), not an outage of the external system
-        ignore-exceptions:
-          - com.klabis.sync.domain.DependencyNotReadyException
+        # Only failures that say something about the external system may open the breaker
+        ignore-exception-predicate: com.klabis.sync.application.SyncBreakerIgnorePredicate
 
 springdoc:
   swagger-ui:

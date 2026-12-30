@@ -15,8 +15,8 @@
 
 ## 4. Breaker ignore from the policy
 
-- [ ] 4.1 Add failing rows for `ignoredByBreaker` (`DependencyNotReadyException`, concurrency, TERMINAL shapes ignored; outage, transport and 5xx/429 counted) and an integration case in `SynchronizationServiceInAttemptRetryIntegrationTest`: repeated TERMINAL failures leave the `sync-adapter` breaker closed, repeated `ResourceAccessException`s open it.
-- [ ] 4.2 Implement `ignoredByBreaker` and the public `SyncBreakerIgnorePredicate`; replace `ignore-exceptions` with `ignore-exception-predicate` in `application.yml` (fall back to a `CircuitBreakerConfigCustomizer` bean if the YAML key does not bind on Boot 4, risk R4); verify the unit and integration tests pass.
+- [x] 4.1 Add failing rows for `ignoredByBreaker` (`DependencyNotReadyException`, concurrency, TERMINAL shapes ignored; outage, transport and 5xx/429 counted) and an integration case in `SynchronizationServiceInAttemptRetryIntegrationTest`: repeated TERMINAL failures leave the `sync-adapter` breaker closed, repeated `ResourceAccessException`s open it.
+- [x] 4.2 Implement `ignoredByBreaker` and the public `SyncBreakerIgnorePredicate`; replace `ignore-exceptions` with `ignore-exception-predicate` in `application.yml` (fall back to a `CircuitBreakerConfigCustomizer` bean if the YAML key does not bind on Boot 4, risk R4); verify the unit and integration tests pass.
 
 ## 5. Concurrency failures in the policy
 

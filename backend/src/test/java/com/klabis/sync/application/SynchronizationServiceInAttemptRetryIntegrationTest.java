@@ -15,9 +15,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
+import org.springframework.web.client.ResourceAccessException;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.net.ConnectException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -102,6 +104,32 @@ class SynchronizationServiceInAttemptRetryIntegrationTest {
 
         assertThat(adapter.externalReadCount()).isEqualTo(1);
         assertThat(circuitBreaker.getMetrics().getNumberOfFailedCalls()).isZero();
+    }
+
+    @Test
+    @DisplayName("repeated terminal failures leave the circuit breaker closed")
+    void repeatedTerminalFailuresLeaveBreakerClosed() {
+        adapter.failNextReadExternalWith(10, new IllegalArgumentException("malformed projection"));
+
+        for (int i = 0; i < 10; i++) {
+            assertThatThrownBy(this::pullAndEnroll).isInstanceOf(IllegalArgumentException.class);
+        }
+
+        assertThat(circuitBreaker.getState()).isEqualTo(CircuitBreaker.State.CLOSED);
+        assertThat(circuitBreaker.getMetrics().getNumberOfBufferedCalls()).isZero();
+    }
+
+    @Test
+    @DisplayName("repeated connection failures open the circuit breaker")
+    void repeatedConnectionFailuresOpenBreaker() {
+        adapter.failNextReadExternalWith(6,
+                new ResourceAccessException("request failed", new ConnectException("refused")));
+
+        for (int i = 0; i < 2; i++) {
+            assertThatThrownBy(this::pullAndEnroll).isInstanceOf(RuntimeException.class);
+        }
+
+        assertThat(circuitBreaker.getState()).isEqualTo(CircuitBreaker.State.OPEN);
     }
 
     @Test
