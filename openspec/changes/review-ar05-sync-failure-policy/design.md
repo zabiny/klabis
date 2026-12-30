@@ -35,7 +35,7 @@
 - Replacing Spring `RetryTemplate` or the Resilience4j breaker (ADR-022 stays).
 - Changing retry counts, delays, backoff, `max-attempts`, the breaker thresholds, or the OUTAGE/RETRYABLE/TERMINAL categories and their scheduling (sync-engine design D10/D11).
 - Splitting the breaker into "external" and "local" instances or stopping local calls from going through the executor (Alternative B — out of scope unless Q2 says otherwise).
-- Mapping ORIS client exceptions in `infrastructure.orissync` readers (depends on Q3; would be a follow-up).
+- Mapping ORIS client exceptions in `infrastructure.orissync` readers: not needed, the policy recognises the generic Spring `RestClient` exceptions (decision 2).
 
 ## Decisions
 
@@ -72,7 +72,8 @@ Internally the policy names each failure by **shape**, found anywhere in the cau
 | dependency not ready | `DependencyNotReadyException` | RETRYABLE | **no** (fix) | ignored |
 | local concurrency | Spring `ConcurrencyFailureException` | RETRYABLE (fix for 3 adapters) | **no** (fix) | ignored |
 | transient transport/server | other `IOException`, `RetryableSyncFailureException` | RETRYABLE | yes — **also when wrapped** (fix) | counts |
-| anything else | — | TERMINAL | no | **ignored** (fix, Q2) / counts (today) |
+| server error / throttling | Spring `HttpServerErrorException` (5xx), `HttpClientErrorException.TooManyRequests` (429) | RETRYABLE (fix; TERMINAL today) | yes | counts |
+| anything else (incl. other 4xx) | — | TERMINAL | no | **ignored** (fix, decided) |
 
 Invariants: `retryWithinAttempt(t)` implies `categorise(t) != TERMINAL`; `ignoredByBreaker(t)` is true for every shape that says nothing about the external system. Error modes: none — total over `Throwable`, null cause chains and cycles are bounded by the existing depth 10.
 
@@ -107,7 +108,7 @@ sync-adapter:
 
 ## Testing
 
-- `sync/domain/FailureClassifierTest.java` → moves to `sync/application/SyncFailurePolicyTest.java`; its 15 cases become rows of a parameterised test over the D1 table, asserting all three answers per row (adds wrapped `IOException`, `DependencyNotReadyException`, `OptimisticLockingFailureException`, `IllegalArgumentException` → ignored-by-breaker).
+- `sync/domain/FailureClassifierTest.java` → moves to `sync/application/SyncFailurePolicyTest.java`; its 15 cases become rows of a parameterised test over the D1 table, asserting all three answers per row (adds wrapped `IOException`, `ResourceAccessException` wrapping `ConnectException` / `SocketTimeoutException`, `HttpServerErrorException` 503, `HttpClientErrorException` 429 and 404, `DependencyNotReadyException`, `OptimisticLockingFailureException`, `IllegalArgumentException` → ignored-by-breaker).
 - `sync/application/SynchronizationServiceInAttemptRetryIntegrationTest.java` — keep as the wiring test of the executor (retry outside breaker, original exception reaches caller, open breaker refusal attempted once); `wrappedIoExceptionAttemptedOnce` flips to "attempted 3 times"; add one case "a dependency-not-ready failure is attempted once and not counted by the breaker" (proves the YAML predicate is wired); per-exception permutations move to the unit test ("replace, don't layer").
 - `events/application/sync/EventRegistrationSynchronizationTest.java:334` — the optimistic-lock case no longer expects `RetryableSyncFailureException`; it expects the original exception to propagate (classification is covered by `SyncFailurePolicyTest`).
 - `SynchronizationServiceFailureHandlingIntegrationTest` — unchanged expectation per category; check it still passes as the regression net.
@@ -127,13 +128,26 @@ sync-adapter:
 - **R3** Ignoring TERMINAL failures in the breaker means a genuine ORIS fault that surfaces as an unrecognised `RuntimeException` (see Q3) no longer opens the breaker — records would fail TERMINAL one by one instead of the run stopping.
 - **R4** `ignore-exception-predicate` must work with the Resilience4j 2.3.0 Spring module on Boot 4 (ADR-022 notes partial incompatibility); verify in slice 3, fall back to a `CircuitBreakerConfigCustomizer` bean.
 
+## Evidence: how oris-client 0.2.2 reports failures (resolves Q3)
+
+Read from the published sources (`com.dpolach.api:oris-client:0.2.2`, `OrisApiClient`, `OrisApiClientAutoConfiguration`):
+
+- The client is a Spring `@HttpExchange` interface over `RestClient` (`HttpServiceProxyFactory` + `RestClientAdapter`), with no error handler of its own.
+- Connection failures and timeouts therefore surface as Spring's `ResourceAccessException` (a `RuntimeException`) **wrapping** `ConnectException` / `SocketTimeoutException` / `UnknownHostException`. `FailureClassifier` finds them in the cause chain (OUTAGE), but the executor's top-level predicate never retries them in-attempt: **in-attempt retry is dead code for every ORIS network failure today.**
+- HTTP 4xx/5xx surface as `HttpClientErrorException` / `HttpServerErrorException` (default RestClient status handler). Neither is an `IOException`, so **an ORIS 5xx is TERMINAL today**, despite the `FailureClassifier` Javadoc ("a 5xx … retryable"). Nothing in Klabis translates RestClient exceptions (`grep` finds only `FaroProxyController`).
+- An answer with a non-OK `Status` field throws `IllegalStateException` from `OrisResponse.payload()`; that is what `EventRegistrationSynchronization`'s `IllegalStateException → RetryableSyncFailureException` translation catches (D3, kept).
+
 ## Open questions for the user
 
-- **Q1** Retry wrapped `IOException`s in-attempt (amend ADR-022's "predicate, not includes" note), or keep top-level-only and accept the RETRYABLE-but-not-retried asymmetry as intentional?
-- **Q2** Should TERMINAL (bad-data / local) failures stop counting toward opening the breaker? Yes aligns with the outage scenario but carries R3. If "local failures must never count", prefer Alternative B.
-- **Q3** How does `oris-client` 0.2.2 surface connect failures, timeouts and HTTP 5xx (exception types)? If it wraps them in a `RuntimeException`, do we add those types to the policy, or map them to domain exceptions in the `infrastructure.orissync` readers? The answer may make the transport rows of the table mostly dead code today.
-- **Q4** Is `IllegalStateException → retryable` in `EventRegistrationSynchronization.readExternal` meant for ORIS non-answers? The only `IllegalStateException` visible in Klabis code on that path is the missing `oris.client.my-club-id` configuration error (`OrisEventEntries.java:46`), which should be TERMINAL.
-- **Q5** Should a concurrency failure be retried in-attempt for `readLocal`-only calls (harmless) — i.e. make in-attempt retry depend on the call kind? Recommended: no, keep the policy call-agnostic.
+None open; see the decisions below.
+
+## Decisions taken with the user (2026-12-30)
+
+1. **Wrapped `IOException`s are retried in-attempt** (Q1): the policy walks the cause chain for the in-attempt retry too. ADR-022 gets an amendment line ("the in-attempt retry uses the sync failure policy, which walks the cause chain; the earlier top-level-only choice made the retry dead code for RestClient failures").
+2. **HTTP 5xx and 429 are RETRYABLE** (Q3), retried in-attempt and counted by the breaker; other 4xx stay TERMINAL. The policy recognises the generic Spring web types; the sync module still knows nothing about ORIS.
+3. **TERMINAL failures are ignored by the breaker** (Q2): only failures that say something about the external system open it. With 5xx recognised, risk R3 shrinks to faults that surface as an unrecognised exception.
+4. **`IllegalStateException → retryable` in `EventRegistrationSynchronization` stays** (Q4, D3); it covers ORIS's non-OK answers. The missing `my-club-id` configuration error is retried until the attempt limit, which is acceptable.
+5. **The policy stays call-agnostic** (Q5): a concurrency failure is never retried in-attempt, whatever the call kind.
 
 ## Proposed glossary terms
 

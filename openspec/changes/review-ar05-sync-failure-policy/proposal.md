@@ -18,11 +18,12 @@ Because the four answers drift apart, a failure can be retryable across runs but
 
 **Fixes included:**
 
-- An `UncheckedIOException` (or any wrapper) whose cause chain holds an `IOException` is classified RETRYABLE but is attempted only once in-attempt; it will be retried like the bare `IOException`. This reverses a choice ADR-022 recorded only to preserve the pre-migration behaviour (see design.md).
+- An `UncheckedIOException` (or any wrapper) whose cause chain holds an `IOException` is classified RETRYABLE but is attempted only once in-attempt; it will be retried like the bare `IOException`. This matters for every ORIS network failure: `oris-client` uses Spring `RestClient`, which wraps them in `ResourceAccessException`, so today none of them is retried in-attempt. This reverses a choice ADR-022 recorded only to preserve the pre-migration behaviour (see design.md).
 - A `DependencyNotReadyException` (e.g. `OrisCategoryNotYetSynchronisedException`) is no longer retried in-attempt 3× with 1 s pauses — nothing can make the dependency ready during those 2 seconds.
 - A concurrent local change (optimistic lock) during `applyToLocal` is no longer retried in-attempt. Today the retry re-applies the external projection without the engine's concurrent-edit guard (re-read and hash compare before the write, sync-engine design D9, protecting `data-synchronization` → "A Local Change Is Never Silently Overwritten"); the next pass re-decides the direction instead.
 - An optimistic-lock failure in `EventSynchronization`, `DisciplineSynchronization` or `MemberSynchronization` becomes RETRYABLE instead of TERMINAL, aligning with `data-synchronization` → "Failed Synchronisation Is Retried, Then Stops And Waits" / "A temporary failure is retried".
-- (Pending user decision, design.md Q2) terminal bad-data failures stop counting toward opening the breaker, aligning with "An outage of the external system does not strand records".
+- Terminal bad-data and local failures stop counting toward opening the breaker, aligning with "An outage of the external system does not strand records".
+- An ORIS HTTP 5xx or 429 answer is TERMINAL today (Spring `HttpServerErrorException` is not an `IOException`), so one ORIS 503 stops a record for good. It becomes RETRYABLE, aligning with "A temporary failure is retried".
 
 ## No Behavior Change Justification
 
