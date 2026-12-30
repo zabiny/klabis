@@ -5,7 +5,6 @@ import com.klabis.common.users.UserId;
 import org.jmolecules.architecture.hexagonal.SecondaryPort;
 
 import java.time.Instant;
-import java.util.List;
 import java.util.Optional;
 
 
@@ -32,15 +31,6 @@ public interface PasswordSetupTokenRepository {
      * @return optional containing the token, or empty if not found
      */
     Optional<PasswordSetupToken> findByTokenHash(TokenHash tokenHash);
-
-    /**
-     * Finds all active (unused and not expired) tokens for a user.
-     *
-     * @param userId the user ID
-     * @param now    the moment against which expiry is evaluated
-     * @return list of active tokens for the user
-     */
-    List<PasswordSetupToken> findActiveTokensForUser(UserId userId, Instant now);
 
     /**
      * Invalidates all tokens for a user by marking them as expired.

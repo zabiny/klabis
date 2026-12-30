@@ -10,8 +10,6 @@ import org.springframework.util.Assert;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -276,18 +274,6 @@ public class PasswordSetupToken extends KlabisAggregateRoot<PasswordSetupToken, 
 
     public AuditMetadata getAuditMetadata() {
         return super.getAuditMetadata();
-    }
-
-    public LocalDateTime getCreatedAtLocal() {
-        return LocalDateTime.ofInstant(createdAt, ZoneOffset.UTC);
-    }
-
-    public LocalDateTime getExpiresAtLocal() {
-        return LocalDateTime.ofInstant(expiresAt, ZoneOffset.UTC);
-    }
-
-    public LocalDateTime getUsedAtLocal() {
-        return usedAt != null ? LocalDateTime.ofInstant(usedAt, ZoneOffset.UTC) : null;
     }
 
     @Override

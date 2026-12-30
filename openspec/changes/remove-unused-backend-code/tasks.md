@@ -12,10 +12,10 @@
 
 ## 3. Users: password setup token
 
-- [ ] 3.1 Delete `findActiveTokensForUser` from `PasswordSetupTokenRepository`, `PasswordSetupTokenRepositoryAdapter` and `PasswordSetupTokenJdbcRepository` (including its Javadoc line) with its five tests in `PasswordSetupTokenJdbcRepositoryTest`
-- [ ] 3.2 Delete `getCreatedAtLocal`, `getExpiresAtLocal` and `getUsedAtLocal` from `PasswordSetupToken` with `PasswordSetupTokenTest#shouldProvideLocalDatetimeVariants`
-- [ ] 3.3 Update `docs/design-decisions.md` where it names `findActiveTokensForUser`
-- [ ] 3.4 Run the `common.users` tests and commit
+- [x] 3.1 Delete `findActiveTokensForUser` from `PasswordSetupTokenRepository`, `PasswordSetupTokenRepositoryAdapter` and `PasswordSetupTokenJdbcRepository` (including its Javadoc line) with its five tests in `PasswordSetupTokenJdbcRepositoryTest`
+- [x] 3.2 Delete `getCreatedAtLocal`, `getExpiresAtLocal` and `getUsedAtLocal` from `PasswordSetupToken` with `PasswordSetupTokenTest#shouldProvideLocalDatetimeVariants`
+- [x] 3.3 Update `docs/design-decisions.md` where it names `findActiveTokensForUser`
+- [x] 3.4 Run the `common.users` tests and commit
 
 ## 4. Groups
 
