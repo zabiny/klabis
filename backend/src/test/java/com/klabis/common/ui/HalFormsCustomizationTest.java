@@ -12,6 +12,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.MediaTypes;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -29,6 +30,7 @@ import java.util.List;
 
 import static com.klabis.common.ui.HalFormsSupport.klabisAfford;
 import static com.klabis.common.ui.HalFormsSupport.klabisLinkTo;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.empty;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
@@ -96,6 +98,23 @@ class HalFormsCustomizationTest {
                 .andExpect(jsonPath(property("amend", "category") + ".required").value(empty()))
                 .andExpect(jsonPath(property("amend", "note") + ".type").value("text"))
                 .andExpect(jsonPath(property("amend", "category") + ".options.inline[0]").value("Elite"));
+    }
+
+    @Test
+    @WithKlabisMockUser
+    @DisplayName("PATCH with nothing required by name keeps the validation-required properties optional")
+    void patchWithoutRequire() throws Exception {
+        perform("patchWithoutRequire")
+                .andExpect(jsonPath("$._templates.amend.method").value("PATCH"))
+                .andExpect(jsonPath(property("amend", "category")).isNotEmpty())
+                .andExpect(jsonPath(property("amend", "category") + ".required").value(empty()));
+    }
+
+    @Test
+    @DisplayName("only a PATCH naming required properties is built as PUT")
+    void patchWithoutRequireIsNotDisguised() {
+        // the serialized template looks the same either way, so only the decision itself can be checked
+        assertThat(HalFormsSupport.PutDisguise.neededBy(HttpMethod.PATCH, HalFormsCustomization.none())).isEmpty();
     }
 
     @Test
@@ -210,6 +229,8 @@ class CustomizationExampleController {
                 case "patch" -> self.andAffordances(klabisAfford(
                         methodOn(CustomizationExampleController.class).amend(null),
                         HalFormsCustomization.options(java.util.Map.of("category", CATEGORIES)).require("note")));
+                case "patchWithoutRequire" -> self.andAffordances(klabisAfford(
+                        methodOn(CustomizationExampleController.class).amend(null), none));
                 case "delete" -> self.andAffordances(removeTemplate(none.require("reason").withDeleteBody()));
                 case "deleteAllHidden" -> self.andAffordances(removeTemplate(none.hide("reason").withDeleteBody()));
                 default -> throw new IllegalArgumentException(scenario);

@@ -151,11 +151,12 @@ public class HalFormsSupport {
             return method.name();
         }
 
-        private static @Nullable PutDisguise neededBy(HttpMethod method, HalFormsCustomization customization) {
+        static Optional<PutDisguise> neededBy(HttpMethod method, HalFormsCustomization customization) {
             if (DELETE.method.equals(method) && customization.deleteBody()) {
-                return DELETE;
+                return Optional.of(DELETE);
             }
-            return PATCH.method.equals(method) && !customization.required().isEmpty() ? PATCH : null;
+            return PATCH.method.equals(method) && !customization.required().isEmpty()
+                    ? Optional.of(PATCH) : Optional.empty();
         }
 
         static Optional<PutDisguise> markedIn(String type) {
@@ -346,7 +347,7 @@ public class HalFormsSupport {
                                              FieldAuthorization fieldAuthorization) {
             assertPropertiesExist(delegate.getInput(), customization);
             this.delegate = delegate;
-            PutDisguise needed = PutDisguise.neededBy(delegate.getHttpMethod(), customization);
+            PutDisguise needed = PutDisguise.neededBy(delegate.getHttpMethod(), customization).orElse(null);
             this.modifiedInput = new HalFormsInputPayloadMetadata(delegate.getInput(), customization, needed,
                     fieldAuthorization);
             // Without a property to carry the marker a template built as PUT would stay a PUT
