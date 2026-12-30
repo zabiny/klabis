@@ -28,7 +28,7 @@ import java.util.Set;
  * SyncOutcomeWriter} persists the outcome (record and attempt, atomically) in a second
  * short transaction. Both collaborators are separate beans — a self-invoked
  * {@code @Transactional} method on this class would silently skip its transaction
- * boundary. Failures are classified by {@link FailureClassifier} and scheduled by
+ * boundary. Failures are classified by {@link SyncFailurePolicy} and scheduled by
  * {@link RetryScheduler} (design.md D10, D11).
  */
 @Service
@@ -488,7 +488,7 @@ class SynchronizationService implements SynchronizationPort {
      * record on the spot.
      */
     private SyncRecord handleFailure(SyncRecord record, Instant now, SyncTriggerKind trigger, String actingUser, RuntimeException failure) {
-        FailureCategory category = FailureClassifier.classify(failure);
+        FailureCategory category = SyncFailurePolicy.categorise(failure);
         String reason = failure.getMessage();
 
         return switch (category) {

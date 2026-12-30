@@ -15,9 +15,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
+import org.springframework.web.client.ResourceAccessException;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.net.ConnectException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -61,7 +63,7 @@ class SynchronizationServiceInAttemptRetryIntegrationTest {
     @Test
     @DisplayName("a retryable failure is attempted 3 times, each counted by the circuit breaker, then the original exception reaches the caller")
     void retryableFailureAttemptedThreeTimesThenOriginalExceptionReachesCaller() {
-        RetryableSyncFailureException failure = new RetryableSyncFailureException("HTTP 503");
+        RetryableSyncFailureException failure = new RetryableSyncFailureException("external system asked to try again");
         adapter.failNextReadExternalWith(4, failure);
 
         assertThatThrownBy(this::pullAndEnroll).isSameAs(failure);
@@ -71,25 +73,54 @@ class SynchronizationServiceInAttemptRetryIntegrationTest {
     }
 
     @Test
-    @DisplayName("a terminal failure is attempted once")
-    void terminalFailureAttemptedOnce() {
-        IllegalArgumentException failure = new IllegalArgumentException("malformed projection");
-        adapter.failNextReadExternalWith(3, failure);
+    @DisplayName("an exception only wrapping an IOException is attempted 3 times")
+    void wrappedIoExceptionAttemptedThreeTimes() {
+        UncheckedIOException failure = new UncheckedIOException(new IOException("connection reset"));
+        adapter.failNextReadExternalWith(4, failure);
 
         assertThatThrownBy(this::pullAndEnroll).isSameAs(failure);
 
-        assertThat(adapter.externalReadCount()).isEqualTo(1);
+        assertThat(adapter.externalReadCount()).isEqualTo(3);
     }
 
     @Test
-    @DisplayName("an exception only wrapping an IOException is attempted once")
-    void wrappedIoExceptionAttemptedOnce() {
-        UncheckedIOException failure = new UncheckedIOException(new IOException("connection reset"));
+    @DisplayName("a dependency-not-ready failure is attempted once and not counted by the circuit breaker")
+    void dependencyNotReadyFailureAttemptedOnce() {
+        DependencyNotReadyException failure = new DependencyNotReadyException("category not synchronised yet");
         adapter.failNextReadExternalWith(3, failure);
 
         assertThatThrownBy(this::pullAndEnroll).isSameAs(failure);
 
         assertThat(adapter.externalReadCount()).isEqualTo(1);
+        assertThat(circuitBreaker.getMetrics().getNumberOfFailedCalls()).isZero();
+    }
+
+    @Test
+    @DisplayName("a terminal failure is attempted once, and repeated ones leave the circuit breaker closed")
+    void repeatedTerminalFailuresLeaveBreakerClosed() {
+        IllegalArgumentException failure = new IllegalArgumentException("malformed projection");
+        adapter.failNextReadExternalWith(10, failure);
+
+        for (int i = 0; i < 10; i++) {
+            assertThatThrownBy(this::pullAndEnroll).isSameAs(failure);
+        }
+
+        assertThat(adapter.externalReadCount()).isEqualTo(10);
+        assertThat(circuitBreaker.getState()).isEqualTo(CircuitBreaker.State.CLOSED);
+        assertThat(circuitBreaker.getMetrics().getNumberOfBufferedCalls()).isZero();
+    }
+
+    @Test
+    @DisplayName("repeated connection failures open the circuit breaker")
+    void repeatedConnectionFailuresOpenBreaker() {
+        adapter.failNextReadExternalWith(6,
+                new ResourceAccessException("request failed", new ConnectException("refused")));
+
+        assertThatThrownBy(this::pullAndEnroll).isInstanceOf(ResourceAccessException.class);
+        // the breaker opens during the second call's retries
+        assertThatThrownBy(this::pullAndEnroll).isInstanceOf(CallNotPermittedException.class);
+
+        assertThat(circuitBreaker.getState()).isEqualTo(CircuitBreaker.State.OPEN);
     }
 
     @Test

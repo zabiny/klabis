@@ -129,7 +129,7 @@ class SynchronizationServicePullAndEnrollIntegrationTest {
         // in-attempt retry budget (design.md D10; klabis.sync.in-attempt-retry.max-attempts)
         // — so the queue is fully drained by the failed pass, leaving the external system
         // healthy again for the scheduled pass that follows. RetryableSyncFailureException
-        // is both retried in-attempt and FailureClassifier-retryable, so the pass ends in
+        // is both retried in-attempt and SyncFailurePolicy-retryable, so the pass ends in
         // RETRYING rather than FAILED.
         adapter.failReadExternalFromCallNumber(2, 3,
                 new RetryableSyncFailureException("external system unreachable during initial pass"));

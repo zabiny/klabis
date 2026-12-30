@@ -372,7 +372,7 @@ class EventSynchronizationScenarioIntegrationTest {
         @DisplayName("skips and reports a terminally failed event without attempting it")
         void skipsTerminallyFailedEvent() {
             // Force a terminal failure: the mapper throws on a malformed ORIS payload
-            // (a client/data-shaped error is TERMINAL per FailureClassifier), which the
+            // (a client/data-shaped error is TERMINAL per SyncFailurePolicy), which the
             // engine records without the retry ladder ever getting a chance to recover.
             when(orisApiClient.getEventDetails(orisId)).thenThrow(new IllegalStateException("malformed ORIS payload"));
             SyncRecord failed = synchronizationPort.synchronizeNow(enrolled.getId(), "test-user");

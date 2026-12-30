@@ -26,7 +26,6 @@ import com.klabis.sync.domain.SyncTarget;
 import com.klabis.sync.domain.SynchronizationAdapter;
 import org.jmolecules.architecture.hexagonal.Application;
 import org.springframework.context.annotation.Lazy;
-import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
@@ -200,11 +199,7 @@ class EventRegistrationSynchronization implements SynchronizationAdapter {
             synchronizationPort.markDirty(new SyncTarget(SyncEntityType.EVENT, eventId.value().toString()));
             throw e;
         }
-        try {
-            eventRepository.save(event);
-        } catch (OptimisticLockingFailureException e) {
-            throw new RetryableSyncFailureException("Event " + eventId + " was changed concurrently", e);
-        }
+        eventRepository.save(event);
     }
 
     private static Event.SyncRegistrationFromOris command(OrisEventRegistrationProjection projection) {

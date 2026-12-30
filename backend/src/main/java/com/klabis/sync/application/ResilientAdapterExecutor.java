@@ -1,14 +1,11 @@
 package com.klabis.sync.application;
 
-import com.klabis.sync.domain.RetryableSyncFailureException;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import org.springframework.core.retry.RetryPolicy;
 import org.springframework.core.retry.RetryTemplate;
 import org.springframework.stereotype.Component;
 
-import java.io.IOException;
-import java.util.concurrent.TimeoutException;
 import java.util.function.Supplier;
 
 /**
@@ -21,7 +18,7 @@ import java.util.function.Supplier;
  * after repeated failures so the rest of a pass's records are left untouched
  * (design.md D11). The original exception propagates on final failure — classifying
  * it (outage / retryable / terminal) is
- * {@link com.klabis.sync.domain.FailureClassifier}'s job, not this executor's.
+ * {@link SyncFailurePolicy}'s job, not this executor's.
  */
 @Component
 class ResilientAdapterExecutor {
@@ -34,10 +31,7 @@ class ResilientAdapterExecutor {
     ResilientAdapterExecutor(CircuitBreakerRegistry circuitBreakerRegistry, SyncProperties properties) {
         this.circuitBreaker = circuitBreakerRegistry.circuitBreaker(INSTANCE_NAME);
         this.retryTemplate = new RetryTemplate(RetryPolicy.builder()
-                // not includes(): it matches nested causes too
-                .predicate(failure -> failure instanceof IOException
-                        || failure instanceof TimeoutException
-                        || failure instanceof RetryableSyncFailureException)
+                .predicate(SyncFailurePolicy::retryWithinAttempt)
                 .maxRetries(properties.getInAttemptRetry().getMaxAttempts() - 1)
                 .delay(properties.getInAttemptRetry().getDelay())
                 .build());

@@ -2,9 +2,8 @@ package com.klabis.sync.domain;
 
 /**
  * An adapter throws this to mark a failure explicitly retryable (design.md D10) when
- * the underlying exception type does not already say so — e.g. an HTTP client
- * exception for a 5xx response, which is a server-side error that may pass, but is
- * not an {@link java.io.IOException}.
+ * the underlying exception type does not already say so — e.g. an external system that
+ * reports "try again" in the body of an otherwise successful answer.
  */
 public class RetryableSyncFailureException extends RuntimeException {
 
