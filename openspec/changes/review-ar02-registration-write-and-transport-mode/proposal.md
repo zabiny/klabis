@@ -1,28 +1,43 @@
 ## Why
 
-The frontend's registration write rules and transport-mode rules are spread across shallow call sites. Two places decide which shared services a registration write offers (the registration dialog and the "Správa přihlášek" table), and they use different signals for the same question — "may this caller change a driver's car offer?" — so a driver's car survives an edit for different reasons in each. The transport-mode module (`utils/transportMode.ts`) holds only one-line predicates; the wording of a transport status per (mode, status) is written twice, the bus / cars / members-without-a-place grouping lives inline in `EventTransportTab`, and two call sites bypass the predicates with inline mode comparisons — one of which (`hasBus`) disagrees with `transportModeHasBus` for the mode NONE.
+The registration templates (`registerForEvent`, `editRegistration`, `unregisterFromEvent`) always carry every field. The frontend then decides on its own which fields an event offers, who may change a driver's car offer, whether SI is required and whether an unregister reason is asked for. It repeats rules the backend already holds: the dialog (`RegistrationForm`, `UnregisterConfirmation`) and the "Správa přihlášek" table (`useRegistrationDrafts`, `RegistrationManagementPage`, `RegistrationRow`) each repeat them in a different shape. The backend knows the event, the member and the acting user, so it should tailor each template per instance and per actor, and the frontend should only render what the template carries. Separately, `utils/transportMode.ts` is a shallow list of predicates, while the mode-dependent wording and grouping live in components, and one of those components gets `hasBus` wrong for mode NONE.
 
 ## What Changes
 
-**Phase A — one registration-write module** (`components/events/registrationWrite.ts`, pure TS)
-- New deep module: given a write template and the event's service offer it answers which registration fields the write offers, whether a driver's car offer is changeable, and builds the request body (only offered fields; a kept car offer re-sent unchanged).
-- `RegistrationForm` drops its six ad-hoc `template.properties.find/some` lookups, the `show*` flags for shared services/SI/rental and `stripHiddenSharedServices`.
-- `useRegistrationDrafts` drops `hasProperty` and `buildPayload`; `RegistrationManagementPage` derives its columns from the module; `RegistrationRow` asks the module instead of calling `hasProperty` eight times.
-- The dialog stops omitting a kept driver choice and sends it back unchanged, like the table (same server outcome, one shape).
+**Phase 0: one per-request template customisation in `common.ui`** (no behaviour change)
+- New value `HalFormsCustomization`: hidden, read-only and required properties, options per property, and a delete-body flag. One entry point, `klabisAfford(invocation, customization)`.
+- `klabisAffordWithOptions` and `klabisAffordWithDeleteBody` are removed. Their 29 production call sites in 15 files (plus 8 in tests) are migrated mechanically.
 
-**Phase B — transport-mode module owns predicates, wording and grouping** (`utils/transportMode.ts`)
-- Adds `transportStatusText(mode, status)` (replaces `statusText` in `EventTransportTab` and `carModeStatusLabel`/`seatStatusLabel` in `TransportChoiceValue`), `transportHintText(hint, mode)` (replaces the wording in `RegistrationForm`'s `TransportHint`) and `transportLayout(mode, members, …)` (replaces the inline grouping in `EventTransportTab`).
-- `EventTransportTab` and `TransportListPage` use the predicates instead of inline mode comparisons; the duplicate `transportTab.status.clubBus*` labels and the href-splitting `idOf` go away.
+**Phase A: the backend tailors the registration templates, the frontend renders what it gets** (vertical slices; each slice changes backend and frontend together)
+- A1 shared services and car offer: `transportChoice` and `offeredCarSeats` are hidden when the event offers no transport. `accommodationChoice` is hidden when accommodation is off. Only the member gets `OFFERS_CAR`, and only in their own registration. A driver's car offer is `readOnly` for everyone else and in the table.
+- A2 SI: `wantsToRentSi` is hidden when rental is not allowed. In the registration dialog, `siCardNumber` is hidden when the event does not use SI. It is required when SI is required and rental is not allowed.
+- A3 category: `categoryId` is hidden in the registration dialog when the event has no categories.
+- A4 unregister reason: `reason` is in the template only when it is required for this actor. A DELETE whose properties are all hidden stays a plain DELETE.
+- Frontend: the form engine sends only template properties, and custom layouts ask `hasField`. The following are deleted: `stripHiddenSharedServices`, `driverChoiceKept`, the `show*` flags, `filteredTemplate`, `keepReasonOnly`, the driver branch of `buildPayload`, and the event-setting checks on the table columns.
+
+**Phase B: the transport-mode module owns predicates, wording and grouping** (`utils/transportMode.ts`, unchanged from the earlier draft)
+- New: `transportStatusText`, `transportHintText` and `transportLayout`. Inline mode comparisons go away, as do the duplicate `transportTab.status.clubBus*` labels and `idOf`.
 
 **Fixes included**
-- `EventTransportTab` `hasBus = transportMode !== 'CARPOOL'` is true for NONE while `transportModeHasBus('NONE')` is false. Latent: the tab is only reachable through the `transport` link, which the backend adds only for modes other than NONE (`EventController.java:721-725`). Fixed by using `transportModeHasBus`; aligns with `event-carpooling` → "Transport Tab Lists The Bus, The Cars And The Members Without A Place" (bus only in "Společná" and "Kombinovaná").
+- "Správa přihlášek" offers an optional reason field when someone unregisters their own row or a ward's row. The spec says the reason field is "required in that case and not shown otherwise" (`event-registrations` → "Reason When Unregistering Another Member"). The field is no longer shown in that case.
+- `EventTransportTab` `hasBus` is true for NONE. This is latent, because the tab is unreachable for NONE. It is fixed by using `transportModeHasBus`, which aligns with `event-carpooling` → "Transport Tab Lists The Bus, The Cars And The Members Without A Place".
 
 ## No Behavior Change Justification
 
-Rendering, wording, column visibility and server outcomes stay identical. The only wire-level change is that the dialog sends a kept driver's `transportChoice: OFFERS_CAR` + original `offeredCarSeats` instead of omitting them; the backend keeps the car and choice in both cases (`Event.editRegistration`: `keepsCar` when the editor is not the driver or cars are hidden). The `hasBus` fix concerns a state the UI cannot reach. Specs reviewed and unaffected: `event-registrations/spec.md` (form fields, "Správa přihlášek" table, driver "nabízí auto" rules, transport status display), `event-carpooling/spec.md` (status wording, tab layout), `events/spec.md`.
+**Specs reviewed:**
+- `openspec/specs/event-registrations/spec.md` is unaffected. The fields that are hidden today stay hidden, and the fields that are shown stay shown:
+  - The table keeps its category and SI columns, as its requirement lists them unconditionally.
+  - "nabízí auto" stays read-only.
+  - The dialog keeps the transport widget it shows today.
+  - The only visible difference is the table reason fix, which aligns the table with the spec.
+- `openspec/specs/event-carpooling/spec.md` is unaffected: the wording and tab layout are identical, and the `hasBus` fix covers a state that cannot be reached.
+- `openspec/specs/events/spec.md` is unaffected.
+
+**Why no spec update is needed:** templates are runtime hypermedia. The OpenAPI `x-hal-templates` describe the maximal variant (`docs/openapi/spec/README.md`), and field security already omits properties per user. The request schemas do not change. Only the descriptions in `events.yaml` that say "Always part of the template; the dialog hides it" are reworded. The server outcomes stay the same, because the backend already ignores or keeps every value a hidden field would have carried.
 
 ## Impact
 
-- Frontend only, events area: `components/events/{RegistrationForm.tsx, registrationWrite.ts (new), EventTransportTab.tsx, TransportChoiceValue.tsx}`, `pages/events/{useRegistrationDrafts.ts, RegistrationManagementPage.tsx, RegistrationRow.tsx, TransportListPage.tsx}`, `utils/transportMode.ts`, `localization/labels.ts` (duplicate labels removed).
-- Tests: new `registrationWrite.test.ts` and `transportMode.test.ts`; payload/visibility cases move out of `EventRegistrationDialog.test.tsx` and `RegistrationManagementPage.test.tsx`; wording cases move out of `EventTransportTab.test.tsx` and `TransportChoiceValue.test.tsx`.
-- No backend, API or spec change. Related: review-ar01 (backend shared-service view), review-ar03 (server field errors in `RegistrationForm`).
+- Backend: `common/ui/HalFormsSupport.java` and the new `HalFormsCustomization`, plus 15 call-site files across the membershipfees, common/users, events, sync, members, groups and calendar modules. In events: `EventController.java` (`EventAffordanceSupport`), `EventRegistrationController.java` (three postprocessors), and the new package-private `RegistrationTemplates`.
+- Frontend: `HalNavigator2/halforms/HalFormsForm.tsx` (send only template properties, `hasField`); `components/events/{RegistrationForm, registrationFieldsFactory, UnregisterConfirmation, EventTransportTab, TransportChoiceValue}.tsx`; `pages/events/{useRegistrationDrafts.ts, RegistrationManagementPage.tsx, RegistrationRow.tsx, TransportListPage.tsx}`; `hooks/useRegistrationDialogData.ts`; `utils/transportMode.ts`; `localization/labels.ts`.
+- Docs (in the implementation, not in this draft): a new ADR-023 (text proposed in design.md); `docs/developerManual/05-rest-api.html` and `11-frontend.html`; the `.claude/skills/backend-patterns` (`references/hateoas.md`) and `.claude/skills/hal-navigator-patterns` skills; descriptions in `docs/openapi/spec/events.yaml` and a sentence in its README.
+- Related: review-ar01 (`offered()`, Phase 0 create fixes, Phase B `choose`), review-ar03, ar07, ar08 and the new review-ar10 (groups' client-side DELETE reason and member-picker filtering).
