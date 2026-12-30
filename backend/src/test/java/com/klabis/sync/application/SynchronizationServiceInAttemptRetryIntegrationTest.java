@@ -63,24 +63,13 @@ class SynchronizationServiceInAttemptRetryIntegrationTest {
     @Test
     @DisplayName("a retryable failure is attempted 3 times, each counted by the circuit breaker, then the original exception reaches the caller")
     void retryableFailureAttemptedThreeTimesThenOriginalExceptionReachesCaller() {
-        RetryableSyncFailureException failure = new RetryableSyncFailureException("HTTP 503");
+        RetryableSyncFailureException failure = new RetryableSyncFailureException("external system asked to try again");
         adapter.failNextReadExternalWith(4, failure);
 
         assertThatThrownBy(this::pullAndEnroll).isSameAs(failure);
 
         assertThat(adapter.externalReadCount()).isEqualTo(3);
         assertThat(circuitBreaker.getMetrics().getNumberOfFailedCalls()).isEqualTo(3);
-    }
-
-    @Test
-    @DisplayName("a terminal failure is attempted once")
-    void terminalFailureAttemptedOnce() {
-        IllegalArgumentException failure = new IllegalArgumentException("malformed projection");
-        adapter.failNextReadExternalWith(3, failure);
-
-        assertThatThrownBy(this::pullAndEnroll).isSameAs(failure);
-
-        assertThat(adapter.externalReadCount()).isEqualTo(1);
     }
 
     @Test
@@ -107,14 +96,16 @@ class SynchronizationServiceInAttemptRetryIntegrationTest {
     }
 
     @Test
-    @DisplayName("repeated terminal failures leave the circuit breaker closed")
+    @DisplayName("a terminal failure is attempted once, and repeated ones leave the circuit breaker closed")
     void repeatedTerminalFailuresLeaveBreakerClosed() {
-        adapter.failNextReadExternalWith(10, new IllegalArgumentException("malformed projection"));
+        IllegalArgumentException failure = new IllegalArgumentException("malformed projection");
+        adapter.failNextReadExternalWith(10, failure);
 
         for (int i = 0; i < 10; i++) {
-            assertThatThrownBy(this::pullAndEnroll).isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(this::pullAndEnroll).isSameAs(failure);
         }
 
+        assertThat(adapter.externalReadCount()).isEqualTo(10);
         assertThat(circuitBreaker.getState()).isEqualTo(CircuitBreaker.State.CLOSED);
         assertThat(circuitBreaker.getMetrics().getNumberOfBufferedCalls()).isZero();
     }
@@ -125,9 +116,9 @@ class SynchronizationServiceInAttemptRetryIntegrationTest {
         adapter.failNextReadExternalWith(6,
                 new ResourceAccessException("request failed", new ConnectException("refused")));
 
-        for (int i = 0; i < 2; i++) {
-            assertThatThrownBy(this::pullAndEnroll).isInstanceOf(RuntimeException.class);
-        }
+        assertThatThrownBy(this::pullAndEnroll).isInstanceOf(ResourceAccessException.class);
+        // the breaker opens during the second call's retries
+        assertThatThrownBy(this::pullAndEnroll).isInstanceOf(CallNotPermittedException.class);
 
         assertThat(circuitBreaker.getState()).isEqualTo(CircuitBreaker.State.OPEN);
     }

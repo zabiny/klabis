@@ -12,8 +12,13 @@ import java.io.IOException;
 import java.net.ConnectException;
 import java.net.SocketTimeoutException;
 import java.net.UnknownHostException;
+import java.util.Arrays;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Predicate;
+
+import static com.klabis.sync.domain.FailureCategory.OUTAGE;
+import static com.klabis.sync.domain.FailureCategory.RETRYABLE;
+import static com.klabis.sync.domain.FailureCategory.TERMINAL;
 
 /**
  * Decides what a failed adapter call means, by exception type (sync-engine design D10, D11).
@@ -30,29 +35,14 @@ final class SyncFailurePolicy {
     }
 
     static FailureCategory categorise(Throwable failure) {
-        if (anyInChain(failure, SyncFailurePolicy::isOutageShaped)) {
-            return FailureCategory.OUTAGE;
-        }
-        if (anyInChain(failure, SyncFailurePolicy::isRetryable)) {
-            return FailureCategory.RETRYABLE;
-        }
-        return FailureCategory.TERMINAL;
+        return shapeOf(failure).category;
     }
 
     /**
-     * Whether another call a second later can plausibly succeed. An open breaker will still refuse it.
+     * Whether another call a second later can plausibly succeed.
      */
     static boolean retryWithinAttempt(Throwable failure) {
-        if (anyInChain(failure, CallNotPermittedException.class::isInstance)) {
-            return false;
-        }
-        if (anyInChain(failure, SyncFailurePolicy::isOutageShaped)) {
-            return true;
-        }
-        if (anyInChain(failure, SyncFailurePolicy::needsNextPass)) {
-            return false;
-        }
-        return anyInChain(failure, SyncFailurePolicy::isRetryable);
+        return shapeOf(failure).retryWithinAttempt;
     }
 
     /**
@@ -60,13 +50,14 @@ final class SyncFailurePolicy {
      * count it as neither a failure nor a success.
      */
     static boolean ignoredByBreaker(Throwable failure) {
-        if (anyInChain(failure, SyncFailurePolicy::isOutageShaped)) {
-            return false;
-        }
-        if (anyInChain(failure, SyncFailurePolicy::needsNextPass)) {
-            return true;
-        }
-        return !anyInChain(failure, SyncFailurePolicy::isRetryable);
+        return shapeOf(failure).ignoredByBreaker;
+    }
+
+    private static Shape shapeOf(Throwable failure) {
+        return Arrays.stream(Shape.values())
+                .filter(shape -> anyInChain(failure, shape.recognises))
+                .findFirst()
+                .orElse(Shape.OTHER);
     }
 
     private static boolean anyInChain(Throwable failure, Predicate<Throwable> test) {
@@ -79,33 +70,41 @@ final class SyncFailurePolicy {
         return false;
     }
 
-    private static boolean isOutageShaped(Throwable failure) {
-        return failure instanceof CallNotPermittedException
-                || failure instanceof ConnectException
-                || failure instanceof UnknownHostException
-                || failure instanceof SocketTimeoutException
-                || failure instanceof TimeoutException;
-    }
-
     /**
-     * A missing dependency cannot arrive while the current pass is waiting. After a concurrent local change,
-     * only a new pass re-reads both sides; repeating the call would skip the concurrent-edit guard.
+     * Declared in precedence order: the first shape found anywhere in the cause chain wins.
      */
-    private static boolean needsNextPass(Throwable failure) {
-        return failure instanceof DependencyNotReadyException
-                || failure instanceof ConcurrencyFailureException;
-    }
+    private enum Shape {
+        BREAKER_REFUSAL(OUTAGE, false, false,
+                CallNotPermittedException.class::isInstance),
+        UNREACHABLE(OUTAGE, true, false,
+                anyOf(ConnectException.class, UnknownHostException.class, SocketTimeoutException.class,
+                        TimeoutException.class)),
+        // A missing dependency cannot arrive while the current pass is waiting. After a concurrent local change,
+        // only a new pass re-reads both sides; repeating the call would skip the concurrent-edit guard.
+        NEXT_PASS(RETRYABLE, false, true,
+                anyOf(DependencyNotReadyException.class, ConcurrencyFailureException.class)),
+        // 5xx and 429: the external system answered, but not about this request's content; other 4xx would repeat.
+        TRANSIENT(RETRYABLE, true, false,
+                anyOf(IOException.class, RetryableSyncFailureException.class, HttpServerErrorException.class,
+                        HttpClientErrorException.TooManyRequests.class)),
+        OTHER(TERMINAL, false, true,
+                failure -> true);
 
-    private static boolean isRetryable(Throwable failure) {
-        return failure instanceof IOException
-                || failure instanceof RetryableSyncFailureException
-                || failure instanceof ConcurrencyFailureException
-                || isServerErrorOrThrottling(failure);
-    }
+        private final FailureCategory category;
+        private final boolean retryWithinAttempt;
+        private final boolean ignoredByBreaker;
+        private final Predicate<Throwable> recognises;
 
-    /** The external system answered, but not about this request's content; other 4xx would repeat. */
-    private static boolean isServerErrorOrThrottling(Throwable failure) {
-        return failure instanceof HttpServerErrorException
-                || failure instanceof HttpClientErrorException.TooManyRequests;
+        Shape(FailureCategory category, boolean retryWithinAttempt, boolean ignoredByBreaker,
+              Predicate<Throwable> recognises) {
+            this.category = category;
+            this.retryWithinAttempt = retryWithinAttempt;
+            this.ignoredByBreaker = ignoredByBreaker;
+            this.recognises = recognises;
+        }
+
+        private static Predicate<Throwable> anyOf(Class<?>... types) {
+            return failure -> Arrays.stream(types).anyMatch(type -> type.isInstance(failure));
+        }
     }
 }

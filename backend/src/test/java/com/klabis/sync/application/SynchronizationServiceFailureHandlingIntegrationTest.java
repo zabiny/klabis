@@ -179,6 +179,7 @@ class SynchronizationServiceFailureHandlingIntegrationTest {
             SyncRecord record = enrollAndSync("event-204", "8204");
 
             for (int i = 0; i < 10; i++) {
+                // otherwise the breaker opens after iteration 2 and the record stays untouched
                 resetCircuitBreaker();
                 adapter.failNextReadExternalWith(3, new java.io.UncheckedIOException(new java.net.SocketTimeoutException("read timed out")));
                 record = synchronizationPort.synchronizeNow(record.getId(), "test-user");

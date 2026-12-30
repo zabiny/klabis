@@ -28,7 +28,7 @@
 - [x] 6.1 Add the amendment line to ADR-022 in `docs/design-decisions.md` (in-attempt retry uses the policy and walks the cause chain), and describe the policy in `.claude/rules/backend-sync.md` and the `backend-patterns` synchronization-adapter reference ("do not translate concurrency failures; throw `DependencyNotReadyException` for missing references"); verify the texts name `SyncFailurePolicy`.
 - [x] 6.2 Add the glossary terms "Outage failure", "Retryable failure" and "Terminal failure" from design.md to `GLOSSARY.md` under Synchronisation.
 - [x] 6.3 Run the full backend test suite; verify it passes and `grep -rn "instanceof IOException" backend/src/main/java/com/klabis/sync` shows only `SyncFailurePolicy`.
-- [ ] 6.4 Run code review over the whole branch and put its fixes into a follow-up commit.
+- [x] 6.4 Run code review over the whole branch and put its fixes into a follow-up commit.
 
 ## Workflow follow-up
 

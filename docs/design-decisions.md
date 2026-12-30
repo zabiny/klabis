@@ -746,7 +746,7 @@ One mechanism per concern:
 **Alternatives considered:**
 
 - Limiters in a Spring cache, so that they expire: needs own code again.
-- `includes` in the Spring retry policy of `sync`: it also matches nested causes, so more kinds of failures would be retried. A predicate is used.
+- `includes` in the Spring retry policy of `sync`: it cannot exclude failures whose cause chain shows that a repeat cannot help (a dependency not ready yet, a concurrent local change). A predicate from `SyncFailurePolicy` is used.
 
 **Amendment (2026-12-30, `review-ar05-sync-failure-policy`):** The in-attempt retry and the `sync-adapter` breaker ignore rule both come from `SyncFailurePolicy` (`com.klabis.sync.application`), which walks the cause chain; the earlier top-level-only choice made the retry dead code for `RestClient` failures. HTTP 5xx and 429 are retryable, and terminal failures are ignored by the breaker.
 

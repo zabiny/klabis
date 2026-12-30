@@ -42,9 +42,6 @@ class SyncFailurePolicyTest {
         assertThat(SyncFailurePolicy.categorise(failure)).isEqualTo(category);
         assertThat(SyncFailurePolicy.retryWithinAttempt(failure)).isEqualTo(retriedWithinAttempt);
         assertThat(SyncFailurePolicy.ignoredByBreaker(failure)).isEqualTo(ignoredByBreaker);
-        if (SyncFailurePolicy.retryWithinAttempt(failure)) {
-            assertThat(SyncFailurePolicy.categorise(failure)).isNotEqualTo(TERMINAL);
-        }
     }
 
     static Stream<Arguments> failures() {
@@ -56,7 +53,7 @@ class SyncFailurePolicyTest {
                 argumentSet("socket timeout", new SocketTimeoutException("read timed out"), OUTAGE, true, false),
                 argumentSet("general timeout", new TimeoutException("timed out"), OUTAGE, true, false),
                 argumentSet("other IOException", new IOException("malformed response body"), RETRYABLE, true, false),
-                argumentSet("explicitly marked retryable", new RetryableSyncFailureException("HTTP 503"), RETRYABLE, true, false),
+                argumentSet("explicitly marked retryable", new RetryableSyncFailureException("external system asked to try again"), RETRYABLE, true, false),
                 argumentSet("wrapped IOException",
                         new UncheckedIOException(new IOException("connection reset")), RETRYABLE, true, false),
                 argumentSet("RestClient wrapping connection failure",
@@ -99,8 +96,26 @@ class SyncFailurePolicyTest {
                 argumentSet("outage anywhere in chain wins over retryable wrapper",
                         new IOException("request failed", new ConnectException("refused")), OUTAGE, true, false),
                 argumentSet("retryable cause beats terminal wrapper",
-                        new IllegalStateException("mapping failed", new IOException("malformed body")), RETRYABLE, true, false)
+                        new IllegalStateException("mapping failed", new IOException("malformed body")), RETRYABLE, true, false),
+                argumentSet("cause beyond the inspected depth is not seen",
+                        wrapped(new ConnectException("refused"), 10), TERMINAL, false, true),
+                argumentSet("cyclic cause chain", cyclicFailure(), TERMINAL, false, true)
         );
+    }
+
+    private static Throwable wrapped(Throwable cause, int times) {
+        Throwable failure = cause;
+        for (int i = 0; i < times; i++) {
+            failure = new IllegalStateException("wrapper", failure);
+        }
+        return failure;
+    }
+
+    private static Throwable cyclicFailure() {
+        Throwable first = new IllegalStateException("first");
+        Throwable second = new IllegalStateException("second", first);
+        first.initCause(second);
+        return first;
     }
 
     private static HttpServerErrorException serverError() {
