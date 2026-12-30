@@ -67,3 +67,15 @@ _Avoid_: enrolled, live pairing
 **Retired pairing**:
 A sync pairing that is no longer kept in step, for example after an event finished or a discipline was archived. Its synchronisation history stays available.
 _Avoid_: deleted pairing, unpaired
+
+**Outage failure**:
+A failed synchronisation attempt caused by the external system being unreachable; it never brings a sync pairing closer to stopping.
+_Avoid_: network error, downtime error
+
+**Retryable failure**:
+A failure that may pass by itself (external hiccup, a dependency not synchronised yet, a concurrent local change); tried again later with a growing delay.
+_Avoid_: soft failure, transient error
+
+**Terminal failure**:
+A failure that will not pass without someone looking at it (bad data, rejected write); the record stops immediately.
+_Avoid_: hard failure, fatal error

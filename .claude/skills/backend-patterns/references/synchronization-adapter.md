@@ -10,7 +10,7 @@ The reference implementation is `EventSynchronization` (`com.klabis.events.appli
 - Before starting
 - 1. Add the entity type
 - 2. Write the projection
-- 3. Write the adapter (application side, source port and reader; traps: dependency direction, bean-construction cycle)
+- 3. Write the adapter (application side, source port and reader; failures; traps: dependency direction, bean-construction cycle)
 - 4. Enrol and retire
 - 5. Mark dirty on update
 - 6. Expose it over REST
@@ -95,6 +95,24 @@ class MemberSynchronization implements SynchronizationAdapter {
 - **Declare `SyncCapabilities` honestly** — the engine decides which directions to attempt from them. A wrong `writesExternal` silently drops a write path or triggers a call the adapter cannot perform.
 - **`containsSensitiveData = true` for any personal data.** Projection columns are encrypted regardless (D13), but the flag keeps the access-audit obligation visible. Event data is public, so `EventSynchronization` declares `false`.
 - **External version token.** Return a cheap per-record version when the external API has one; the engine then skips the full read while it is unchanged and the record is not dirty. Verify availability against the client library JAR, not the design doc. When none exists, return `Optional.empty()` with a comment stating why (see `EventSynchronization`) — a bare `empty()` reads as unfinished.
+
+### Failures
+
+Let exceptions propagate. `SyncFailurePolicy` (`com.klabis.sync.application`) is the only place that inspects exception types; it walks the cause chain (a `ConnectException` or `IOException` wrapped in Spring's `ResourceAccessException` counts as itself, also for the in-attempt retry) and decides the category, the retry within the attempt and whether the `sync-adapter` circuit breaker ignores the failure:
+
+| Failure | Category | Retried in-attempt | Breaker |
+|---|---|---|---|
+| Open circuit breaker | outage | no | not reached |
+| Connection failure, unknown host, timeout | outage | yes | counts |
+| `DependencyNotReadyException` | retryable | no | ignored |
+| Spring `ConcurrencyFailureException` (optimistic lock) | retryable | no | ignored |
+| Other `IOException`, `RetryableSyncFailureException`, HTTP 5xx and 429 | retryable | yes | counts |
+| Anything else, including other 4xx | terminal | no | ignored |
+
+- **Do not translate concurrency failures.** The next pass re-reads both sides and re-runs the concurrent-edit guard.
+- **Throw `DependencyNotReadyException` for missing references** (or a subclass, e.g. `OrisCategoryNotYetSynchronisedException`), when another synchronisation has to bring the referenced record in first.
+- **`RetryableSyncFailureException` only for what the exception type cannot say**, e.g. `EventRegistrationSynchronization.readExternal` translating ORIS's non-OK answer (`IllegalStateException`).
+- A new kind of failure is a change to the policy and `SyncFailurePolicyTest`, not a `catch` in an adapter.
 
 ### Trap: dependency direction
 

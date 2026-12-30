@@ -10,6 +10,8 @@ paths:
 
 Architecture of the `sync` module and its adapters: `backend/CLAUDE.md` → Modules.
 
+What a failed adapter call means (retry, category, circuit breaker) is decided only by `SyncFailurePolicy`. Before throwing or catching exceptions in an adapter, read the `backend-patterns` skill, `references/synchronization-adapter.md` → Failures.
+
 ## Synchronisation engine (`sync` module)
 
 `SyncProperties` (`com.klabis.sync.application`, `@ConfigurationProperties(prefix = "klabis.sync")`) — operational limits, all with coded defaults per `docs/design-decisions.md` ADR-005 / D19:

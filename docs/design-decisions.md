@@ -748,7 +748,9 @@ One mechanism per concern:
 - Limiters in a Spring cache, so that they expire: needs own code again.
 - `includes` in the Spring retry policy of `sync`: it also matches nested causes, so more kinds of failures would be retried. A predicate is used.
 
-**References:** OpenSpec change `unify-resilience-mechanisms` (`design.md` D1-D4), ADR-019.
+**Amendment (2026-12-30, `review-ar05-sync-failure-policy`):** The in-attempt retry and the `sync-adapter` breaker ignore rule both come from `SyncFailurePolicy` (`com.klabis.sync.application`), which walks the cause chain; the earlier top-level-only choice made the retry dead code for `RestClient` failures. HTTP 5xx and 429 are retryable, and terminal failures are ignored by the breaker.
+
+**References:** OpenSpec changes `unify-resilience-mechanisms` (`design.md` D1-D4) and `review-ar05-sync-failure-policy` (`design.md` D1-D2), ADR-019.
 
 ## ADR-023: A notification listener calls its handler directly unless the rule needs another module's data
 
