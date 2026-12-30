@@ -230,6 +230,54 @@ Not counted: Playwright E2E scenarios and the tests of `tools/openapi-bundle`.
 | DeadlinesOrderedValidatorTest#OnCreateEventRequest#acceptsNonDecreasingDeadlines | B03-C11 | EventControllerTest#shouldCreateEventWithThreeDeadlines |
 | DeadlinesOrderedValidatorTest#OnCreateEventRequest#acceptsNullDeadlines | B03-C11 | EventControllerTest#shouldCreateEventWithValidData |
 | DashboardUpcomingRegistrationsLinkProcessorTest#shouldNotAddUpcomingRegistrationsLinkWhenUnauthenticated | B03-C12 | none: unauthenticated callers never reach the dashboard response |
+| EventRegistrationCrossModuleTest#shouldReturn409ForDuplicateRegistration | B04-P1 | EventRegistrationControllerTest#shouldReturn409ForDuplicateRegistration; EventTest#shouldPreventDuplicateRegistrationForSameMember |
+| EventRegistrationCrossModuleTest#shouldRejectRegistrationForNonActiveEvents | B04-P1 | EventTest#shouldFailToRegisterMemberWhenEventIsNotActive (DRAFT row); EventRegistrationControllerTest#registerReturnsRequiredError (business rule to 400) |
+| EventRegistrationCrossModuleTest#shouldProtectPrivacyInRegistrationList | B04-P1 | EventRegistrationControllerTest#shouldListRegistrationsWithoutSiCardNumbers (names of both rows added), #shouldReturn200WithSiCardForOwner |
+| EventRegistrationCrossModuleTest#shouldFailUnregistrationOnOrAfterEventDate | B04-P1 | EventTest#shouldFailToUnregisterMemberOnEventDate, #shouldFailToUnregisterMemberAfterEventDate |
+| EventRegistrationCrossModuleTest#shouldReturn404WhenNotRegistered | B04-P1 | EventRegistrationControllerTest#shouldReturn404WhenMemberNotRegistered; EventRegistrationServiceTest#notRegistered |
+| EventRegistrationCrossModuleTest#shouldNotResolveMeAsRegistrationEndpoint | B04-P1 | none: framework UUID path-variable conversion of a removed endpoint |
+| EventRegistrationCrossModuleTest#shouldUpdateSiCardNumberAndPreserveRegisteredAt | B04-P1 | EventTest#shouldUpdateSiCardPreservingIdAndRegisteredAt; EventRegistrationControllerTest#shouldAllowOwnerToEditOwnRegistrationWithoutSpecialAuthority (command SI number added) |
+| EventRegistrationCrossModuleTest#shouldUpdateCategoryAndShowInRegistrationList | B04-P1 | EventTest#shouldUpdateCategoryForEventWithCategories; EventRegistrationControllerTest#shouldIncludeCategoryInRegistrationList, #shouldAllowOwnerToEditOwnRegistrationWithoutSpecialAuthority (command category added) |
+| EventRegistrationCrossModuleTest#shouldReturn403WhenEditingAnotherMembersRegistration | B04-P1 | EventRegistrationControllerTest#shouldReturn403WhenActingUserIsNotOwner (self grants added) |
+| EventRegistrationCrossModuleTest#shouldAllowSecondMemberToEditOwnRegistration | B04-P1 | EventRegistrationControllerTest#shouldAllowOwnerToEditOwnRegistrationWithoutSpecialAuthority |
+| EventRegistrationCrossModuleTest#shouldReturn400WhenEditingRegistrationAfterDeadline | B04-P1 | EventTest#shouldThrowWhenDeadlinePassed (unchanged registration asserted, added); EventRegistrationControllerTest#editReturnsRequiredError (business rule to 400) |
+| EventRegistrationCrossModuleTest#shouldRetainSharedChoicesWhenOffersDisabled | B04-P1 | EventTest#editRegistrationRetainsStoredChoicesWhenOffersDisabled; EventJdbcRepositoryTest shared-service choices round trip |
+| EventManagementCrossModuleTest#shouldCompleteEventLifecycleFromCreateToFinish | B04-P2 | EventTest#shouldFinishEventFromActive; EventManagementServiceTest#shouldFinishActiveEventsWithPastDates; EventJdbcRepositoryTest#shouldFindActiveEventsWithDateBefore |
+| EventManagementCrossModuleTest#shouldCompleteEventLifecycleFromCreateToCancel | B04-P2 | EventTest#shouldCancelEventFromDraft; EventManagementServiceTest#shouldCancelDraftEvent |
+| EventManagementCrossModuleTest#shouldListEventsWithPaginationAndStatusFilter | B04-P2 | EventControllerTest#shouldListEventsWithPaginationForManager (page size and total added), #shouldFilterEventsByStatus; EventJdbcRepositoryTest.FilterByStatus |
+| EventManagementCrossModuleTest#shouldListEventsWithOrganizerAndDateRangeFilter | B04-P2 | EventControllerTest#organizerParamIsPassedToFilter, #dateFromAndDateToParamsArePassedToFilter; EventJdbcRepositoryTest#shouldFilterEventsByOrganizer, #shouldFilterEventsByDateRange |
+| EventManagementCrossModuleTest#shouldShowStatusAppropriateHateoasLinks | B04-P2 | EventControllerTest#shouldGetEventWithHateoasLinks, #shouldNotIncludeRegistrationsLinkForDraftEvent, #shouldIncludeRegisterAffordanceForActiveEvent, #activeEventDetailShouldNotContainFinishEventAffordance (manager templates added) |
+| EventManagementCrossModuleTest#shouldReturn404ForNonExistentEventId | B04-P2 | EventControllerTest#shouldReturn404ForNonExistentEvent |
+| EventManagementCrossModuleTest#shouldRejectUpdateForFinishedEvent | B04-P2 | EventTest#shouldFailToUpdateEventInFinishedStatus; EventsErrorTypesTest#businessRules |
+| EventManagementCrossModuleTest#shouldStoreBaseEntryFeeOnCreate | B04-P2 | EventControllerTest#shouldPassBaseEntryFeeOnCreate (row 250 without currency added), #shouldIncludeBaseEntryFeeInEventDetail |
+| EventManagementCrossModuleTest#shouldCreateEventWithOptionalWebsiteUrl | B04-P3 | EventControllerTest#shouldPassWebsiteUrlAndEventTypeOnCreate, #shouldPassBasicFieldsOnUpdate, #shouldReturnWebsiteUrlAndEventTypeOnEventDetail (all added) |
+| EventManagementCrossModuleTest#shouldRejectCategoryIdFromAnotherEvent | B04-P3 | EventTest#rejectsUnknownCategoryId; EventsErrorTypesTest#businessRules (unknown-event-category added) |
+| EventManagementCrossModuleTest#shouldCreateEventWithoutLocation | B04-P3 | EventControllerTest#shouldCreateEventWithoutLocation (command assertion added), #shouldOmitLocationAndEventTypeWhenNotSet (added) |
+| EventManagementCrossModuleTest#shouldCreateEventWithEventTypeAndExposeItInResponse | B04-P3 | EventControllerTest#shouldPassWebsiteUrlAndEventTypeOnCreate, #shouldReturnWebsiteUrlAndEventTypeOnEventDetail (added) |
+| EventManagementCrossModuleTest#shouldCreateEventWithoutEventTypeAndOmitFieldFromResponse | B04-P3 | EventControllerTest#shouldOmitLocationAndEventTypeWhenNotSet (added) |
+| EventManagementCrossModuleTest#shouldUpdateEventTypeId | B04-P3 | EventControllerTest#shouldPatchOnlyEventTypeId; EventTest#shouldSetChangeAndClearEventTypeOnUpdate (added) |
+| EventManagementCrossModuleTest#shouldClearEventTypeIdOnUpdate | B04-P3 | EventControllerTest#shouldClearEventTypeOnUpdate, EventTest#shouldSetChangeAndClearEventTypeOnUpdate (added) |
+| EventManagementCrossModuleTest#shouldExposeSharedOfferFlagsInEventList | B04-P3 | EventControllerTest#shouldIncludeSharedOfferFlagsInListItem (added) |
+| EventRegistrationControllerTest#shouldRegisterMemberForEvent | B04-P4 | EventRegistrationControllerTest#memberRegistersThemselfAndLocationPointsToTheirRegistration |
+| EventRegistrationControllerTest#shouldReturnLocationHeaderWithMemberIdNotMe | B04-P4 | EventRegistrationControllerTest#memberRegistersThemselfAndLocationPointsToTheirRegistration |
+| EventRegistrationControllerTest#shouldEditRegistrationAndReturn204WhenActingUserIsOwner | B04-P4 | EventRegistrationControllerTest#shouldAllowOwnerToEditOwnRegistrationWithoutSpecialAuthority |
+| EventRegistrationControllerTest#shouldReturn403ForNonOwnerWithoutEventsRegistrations | B04-P4 | EventRegistrationControllerTest#shouldReturn403WhenActingUserIsNotOwner |
+| EventRegistrationControllerTest#shouldReturn404WhenNewFalseAndNoRegistration | B04-P4 | EventRegistrationControllerTest#shouldReturn404WhenMemberNotRegistered |
+| EventRegistrationControllerTest#shouldOfferEditAndUnregisterToCoordinatorOnDetail | B04-P4 | EventRegistrationControllerTest#shouldReturn200ForCoordinatorWithEditTemplates |
+| EventRegistrationControllerTest#shouldGetOwnDefaultsWithRegisterTemplate | B04-P4 | EventRegistrationControllerTest#shouldReturn200WithNullSiCardWhenMemberHasNoSiCard (register template added) |
+| EventRegistrationControllerTest#shouldReturn400WhenRegistrationDeadlinePassed | B04-C2 | EventRegistrationControllerTest#registerReturnsRequiredError; EventTest#refusesChange |
+| EventRegistrationControllerTest#shouldReturn400WhenUnregistrationDeadlinePassed | B04-C2 | EventRegistrationControllerTest#editReturnsRequiredError (same advice mapping); EventTest#refusesChange |
+| EventRegistrationControllerTest#shouldReturn400WhenCategoryIsNotInEventList | B04-C2 | EventRegistrationControllerTest#editReturnsRequiredError; EventTest#shouldThrowWhenCategoryNotInEventList |
+| EventRegistrationExcuseControllerTest#trainerExcusesTrainee | B04-P5 | EventRegistrationExcuseControllerTest#guardianExcusesChild |
+| OrisEventControllerTest#shouldReturn201OnRepeatedImport | B04-C3 | OrisEventControllerTest#shouldImportEventSuccessfully |
+| OrisEventControllerTest#shouldIncludeImportAffordanceWhenOrisActiveAndManager | B04-C3 | OrisEventControllerTest#shouldKeepImportEventAffordanceAlongsideImportBatch |
+| OrisEventControllerTest#shouldIncludeImportBatchAffordanceWhenOrisActiveAndManager | B04-C3 | OrisEventControllerTest#shouldKeepImportEventAffordanceAlongsideImportBatch |
+| RegisteredListCsvRendererTest#shouldLeaveOrdinaryCellsUntouched | B04-C4 | EventListsControllerTest.RegisteredListEndpoint#managerReadsCsv |
+| TransportListCsvRendererTest#shouldNameTheCarByItsDriverAndLeaveNotSeatedMembersWithoutVehicle | B04-C4 | EventListsControllerTest.TransportListEndpoint#managerReadsCsv |
+| EventTypesRootPostprocessorTest#shouldNotAddLinkWhenNotAuthenticated | B04-C5 | EventTypeControllerTest#shouldNotExposeLinkForEventsReadOnlyUser (same lacks-authority branch) |
+| RegistrationRecordTransactionLinkProcessorTest#shouldNotAddLinkWhenUnauthenticated | B04-C5 | EventRegistrationControllerTest#shouldNotExposeRecordTransactionLinkWithoutFinanceManage (same lacks-authority branch) |
+| RegistrationRecordTransactionLinkProcessorTest#shouldNotAddLinkWhenRegisteredMemberIdIsNull | B04-C5 | none: a null member id cannot occur |
+| EventTypeControllerTest#shouldReturn403WhenMissingAuthority (list, get, create, update, delete) | B04-C6 | EventTypeControllerTest.AuthorizationTests#shouldReturn403WhenMissingAuthority (same rows) |
 
 ## Findings not carried out
 

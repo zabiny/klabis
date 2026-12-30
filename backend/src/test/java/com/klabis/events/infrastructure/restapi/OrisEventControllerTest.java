@@ -131,23 +131,6 @@ class OrisEventControllerTest {
         }
 
         @Test
-        @DisplayName("should return 201 with Location header on repeated import instead of 409")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
-        void shouldReturn201OnRepeatedImport() throws Exception {
-            Event existingEvent = EventTestDataBuilder.anEvent().withName("Already Imported Race").build();
-            when(orisEventImportPort.importEventFromOris(9876)).thenReturn(existingEvent);
-
-            mockMvc.perform(
-                            post("/api/events/import")
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content("{\"orisId\": 9876}")
-                    )
-                    .andExpect(status().isCreated())
-                    .andExpect(header().exists("Location"));
-        }
-
-        @Test
         @DisplayName("should return 409 pointing at the synchronisation resource when the event awaits a decision")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
         void shouldReturn409WhenImportedEventNeedsResolution() throws Exception {
@@ -183,22 +166,6 @@ class OrisEventControllerTest {
     @Nested
     @DisplayName("GET /api/events — importFromOris affordance visibility")
     class ImportAffordanceTests {
-
-        @Test
-        @DisplayName("should include importFromOris affordance when oris profile is active and user has EVENTS:MANAGE")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ, Authority.EVENTS_MANAGE})
-        void shouldIncludeImportAffordanceWhenOrisActiveAndManager() throws Exception {
-            when(eventManagementService.listEvents(any(EventFilter.class), anyBoolean(), anyBoolean(), any(), any()))
-                    .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 10), 0));
-
-            mockMvc.perform(
-                            get("/api/events")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._templates.importEvent.target").exists());
-        }
-
         @Test
         @DisplayName("should NOT include importEvent affordance when user lacks EVENTS:MANAGE")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
@@ -433,19 +400,6 @@ class OrisEventControllerTest {
     @Nested
     @DisplayName("GET /api/events — importEventsBatch affordance visibility")
     class ImportBatchAffordanceTests {
-
-        @Test
-        @DisplayName("should include importEventsBatch affordance when oris profile active and user has EVENTS:MANAGE")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ, Authority.EVENTS_MANAGE})
-        void shouldIncludeImportBatchAffordanceWhenOrisActiveAndManager() throws Exception {
-            when(eventManagementService.listEvents(any(EventFilter.class), anyBoolean(), anyBoolean(), any(), any()))
-                    .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 10), 0));
-
-            mockMvc.perform(get("/api/events").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._templates.importEventsBatch.target").exists());
-        }
-
         @Test
         @DisplayName("should NOT include importEventsBatch affordance when user lacks EVENTS:MANAGE")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})

@@ -292,9 +292,11 @@ class EventTransportControllerTest {
         @DisplayName("offers no car templates to a viewer who may do nothing with cars")
         @WithKlabisMockUser(authorities = {})
         void noTemplates() throws Exception {
-            stubEventWithCar(false, false);
+            Car car = stubEventWithCar(false, false);
 
             getTransport()
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.cars[0].id").value(car.id().value().toString()))
                     .andExpect(jsonPath("$._templates.offerCar").doesNotExist())
                     .andExpect(jsonPath("$.cars[0]._templates").doesNotExist());
         }
@@ -409,6 +411,9 @@ class EventTransportControllerTest {
             stubSeating(car, false, false);
 
             getTransport()
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.cars[0].id").value(car.id().value().toString()))
+                    .andExpect(jsonPath("$.cars[0].passengers[0]").exists())
                     .andExpect(jsonPath("$.cars[0]._templates").doesNotExist())
                     .andExpect(jsonPath("$.cars[0].passengers[0]._templates").doesNotExist());
         }

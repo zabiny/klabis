@@ -381,6 +381,25 @@ class EventTest {
     class UpdateMethod {
 
         @Test
+        @DisplayName("should set, change and clear the event type on update")
+        void shouldSetChangeAndClearEventTypeOnUpdate() {
+            Event event = Event.create(defaultCreateEvent());
+            var change = EventUpdateEventBuilder.builder()
+                    .name("Race").eventDate(LocalDate.of(2026, 10, 5)).organizer("OOB");
+            EventTypeId first = new EventTypeId(UUID.randomUUID());
+            EventTypeId second = new EventTypeId(UUID.randomUUID());
+
+            event.update(change.eventTypeId(first).build());
+            EventAssert.assertThat(event).hasEventTypeId(first);
+
+            event.update(change.eventTypeId(second).build());
+            EventAssert.assertThat(event).hasEventTypeId(second);
+
+            event.update(change.eventTypeId(null).build());
+            EventAssert.assertThat(event).hasEventTypeId(null);
+        }
+
+        @Test
         @DisplayName("should update event in DRAFT status")
         void shouldUpdateEventInDraftStatus() {
             Event event = Event.create(EventCreateEventBuilder.builder()
@@ -2227,6 +2246,7 @@ class EventTest {
                     .build()))
                     .isInstanceOf(BusinessRuleViolationException.class)
                     .hasMessageContaining("deadline");
+            assertThat(event.findRegistration(memberId).orElseThrow().siCardNumber()).isEqualTo(siCard);
         }
 
         @Test

@@ -71,20 +71,20 @@ Details: `findings/B03-events-event-rest-api.md`
 
 Details: `findings/B04-events-registration-rest-api.md`
 
-- [ ] 5.1 **B04-P1** `EventRegistrationCrossModuleTest.java`: remove, each duplicate of: 409: EventRegistrationControllerTest#shouldReturn409ForDuplicateRegistration (l.229) + EventRegistrationServiceTest 'should throw exception when member already registered' (l.145) DRAFT 400: …
-- [ ] 5.2 **B04-P2** `EventManagementCrossModuleTest.java`: remove, each duplicate of: finish: EventTest 'should finish event: ACTIVE -> FINISHED' (l.343) + EventManagementServiceTest 'finishExpiredActiveEvents()' (l.1028) + EventJdbcRepositoryTest (l.672) cancel: EventTest 'should cancel event: DRAFT -> CANCELLED' …
-- [ ] 5.3 **B04-P3** `EventManagementCrossModuleTest.java`: move (write the replacements first; then delete the class, and the mocked TrainingGroup/LegalGuardianGroup repositories with it)
-- [ ] 5.4 **B04-C1** `EventManagementCrossModuleTest.java`: remove together with B04-P2 (same method, same replacements)
-- [ ] 5.5 **B04-P4** `EventRegistrationControllerTest.java`: remove, each duplicate of: l.118, l.134: #memberRegistersThemselfAndLocationPointsToTheirRegistration (l.152) l.806: #shouldAllowOwnerToEditOwnRegistrationWithoutSpecialAuthority (l.926) l.908: #shouldReturn403WhenActingUserIsNotOwner (l.826) l.1620: …
-- [ ] 5.6 **B04-C2** `EventRegistrationControllerTest.java`: remove (duplicate of those two for the 400 mapping; rules are in EventRegistrationServiceTest l.227 'registration deadline has passed', l.400 'unregistration ... deadline has passed', EventTest 'should throw when category is not in the event's category list' …
-- [ ] 5.7 **B04-P5** `EventRegistrationExcuseControllerTest.java`: remove (duplicate of guardianExcusesChild)
-- [ ] 5.8 **B04-C3** `OrisEventControllerTest.java`: remove (duplicates as listed)
-- [ ] 5.9 **B04-C4** `RegisteredListCsvRendererTest.java`, `TransportListCsvRendererTest.java`: split: remove #shouldLeaveOrdinaryCellsUntouched and #shouldNameTheCarByItsDriverAndLeaveNotSeatedMembersWithoutVehicle (duplicates of EventListsControllerTest#managerReadsCsv for registered-list l.135ff and transport-list l.217ff); keep the formula-escaping …
-- [ ] 5.10 **B04-C5** `EventTypesRootPostprocessorTest.java`, `RegistrationRecordTransactionLinkProcessorTest.java`: remove (the authority branch is covered by the cited WebMvc tests; a null member id cannot occur: no replacement). Supersedes the choice of the archived change module-sliced-rest-adapter-tests to keep these branches as small unit tests.
-- [ ] 5.11 **B04-C6** `EventTypeControllerTest.java`: rewrite
-- [ ] 5.12 **B04-C7** `EventTransportControllerTest.java`, `EventRegistrationControllerTest.java`: rewrite (add status().isOk() and one positive assertion on the body)
-- [ ] 5.13 **B04-C8** `EventRegistrationControllerTest.java`: rewrite (assert $.fieldErrors.siCardNumber if the response carries it, else rename)
-- [ ] 5.14 Run the affected module tests, check that `removal-log.md` lists every removed method of this section, and commit
+- [x] 5.1 **B04-P1** `EventRegistrationCrossModuleTest.java`: keep only #shouldCompleteRegistrationFlow, moved to `com.klabis.events`; remove the other 12 (the named EventRegistrationServiceTest replacements were already gone, so EventTest covers the rules; assertions on the owner edit command, list names, a 403 with self grants and the unchanged registration added first); delete the two past-event SQL scripts
+- [x] 5.2 **B04-P2** `EventManagementCrossModuleTest.java`: remove the duplicates (service test for the finished-event rejection was already gone, EventTest covers it; page totals, manager templates on ACTIVE detail and a base fee without currency added to EventControllerTest first)
+- [x] 5.3 **B04-P3** `EventManagementCrossModuleTest.java`: move (replacements written first; then the class, its mocked repositories and `SecurityTestBase`, which only it used, deleted)
+- [x] 5.4 **B04-C1** `EventManagementCrossModuleTest.java`: remove together with B04-P2 (same method, same replacements)
+- [x] 5.5 **B04-P4** `EventRegistrationControllerTest.java`: remove the duplicates; #shouldGetOwnDefaultsWithRegisterTemplate is replaced by #shouldReturn200WithNullSiCardWhenMemberHasNoSiCard with a register template assertion, because #shouldReturn200WithPrefillWhenPrincipalMatchesMemberId needs EVENTS_READ for its event link
+- [x] 5.6 **B04-C2** `EventRegistrationControllerTest.java`: remove (400 mapping: #registerReturnsRequiredError, #editReturnsRequiredError; rules: EventTest#refusesChange, #shouldThrowWhenCategoryNotInEventList)
+- [x] 5.7 **B04-P5** `EventRegistrationExcuseControllerTest.java`: remove (duplicate of guardianExcusesChild)
+- [x] 5.8 **B04-C3** `OrisEventControllerTest.java`: remove (duplicates as listed)
+- [x] 5.9 **B04-C4** `RegisteredListCsvRendererTest.java`, `TransportListCsvRendererTest.java`: split: remove #shouldLeaveOrdinaryCellsUntouched and #shouldNameTheCarByItsDriverAndLeaveNotSeatedMembersWithoutVehicle (duplicates of EventListsControllerTest#managerReadsCsv for registered-list l.135ff and transport-list l.217ff); keep the formula-escaping …
+- [x] 5.10 **B04-C5** `EventTypesRootPostprocessorTest.java`, `RegistrationRecordTransactionLinkProcessorTest.java`: remove (the authority branch is covered by the cited WebMvc tests; a null member id cannot occur: no replacement). Supersedes the choice of the archived change module-sliced-rest-adapter-tests to keep these branches as small unit tests.
+- [x] 5.11 **B04-C6** `EventTypeControllerTest.java`: rewrite
+- [x] 5.12 **B04-C7** `EventTransportControllerTest.java`, `EventRegistrationControllerTest.java`: rewrite (add status().isOk() and one positive assertion on the body)
+- [x] 5.13 **B04-C8** `EventRegistrationControllerTest.java`: rewrite (assert $.fieldErrors.siCardNumber if the response carries it, else rename)
+- [x] 5.14 Run the affected module tests, check that `removal-log.md` lists every removed method of this section, and commit
 
 ## 6. Events: persistence, ORIS sync, module tests
 

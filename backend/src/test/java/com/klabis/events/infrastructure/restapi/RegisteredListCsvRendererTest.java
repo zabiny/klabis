@@ -23,14 +23,4 @@ class RegisteredListCsvRendererTest {
         assertThat(dataRow).contains("'=HYPERLINK(");
         assertThat(dataRow).endsWith("'\tpoznámka");
     }
-
-    @Test
-    void shouldLeaveOrdinaryCellsUntouched() {
-        var item = new RegisteredListItemDto("Jan", "Novák", "ZBM0001", "M21", "8000123", false,
-                RegisteredListItemDtoParticipationState.PRESENT, null, "Odvoz");
-
-        String csv = new String(renderer.renderToBytes(List.of(item)), StandardCharsets.UTF_8);
-
-        assertThat(csv.lines().skip(1).findFirst().orElseThrow()).isEqualTo("Jan;Novák;ZBM0001;M21;8000123;přítomen;;Odvoz");
-    }
 }

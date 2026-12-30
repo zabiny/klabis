@@ -13,13 +13,18 @@ import com.klabis.events.domain.OrisDisciplineAlreadyMappedException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.RequestBuilder;
 
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
@@ -107,14 +112,6 @@ class EventTypeControllerTest {
             mockMvc.perform(get("/api/event-types").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isUnauthorized());
         }
-
-        @Test
-        @DisplayName("should return 403 when user has no event authorities at all")
-        @WithKlabisMockUser(authorities = {})
-        void shouldReturn403WhenMissingAuthority() throws Exception {
-            mockMvc.perform(get("/api/event-types").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isForbidden());
-        }
     }
 
     @Nested
@@ -191,16 +188,6 @@ class EventTypeControllerTest {
                     .andExpect(jsonPath("$._templates.updateEventType.properties[?(@.name=='disciplineIds')].options.link.href").value("http://localhost/api/disciplines/options"))
                     .andExpect(jsonPath("$._templates.updateEventType.properties[?(@.name=='disciplineIds')].options.inline").doesNotExist());
         }
-
-        @Test
-        @DisplayName("should return 403 when user has no event authorities at all")
-        @WithKlabisMockUser(authorities = {})
-        void shouldReturn403WhenMissingAuthority() throws Exception {
-            when(eventTypeManagementService.getEventType(any(EventTypeId.class))).thenReturn(EventType.create(new EventType.CreateEventType("Závod", "#00ff00", 2, null), 2));
-
-            mockMvc.perform(get("/api/event-types/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isForbidden());
-        }
     }
 
     @Nested
@@ -269,20 +256,6 @@ class EventTypeControllerTest {
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.type").value("/errors/oris-discipline-already-mapped"))
                     .andExpect(jsonPath("$.eventTypeName").value("Závod"));
-        }
-
-        @Test
-        @DisplayName("should return 403 when missing authority")
-        @WithKlabisMockUser(authorities = {})
-        void shouldReturn403WhenMissingAuthority() throws Exception {
-            when(eventTypeManagementService.createEventType(any())).thenReturn(EventType.create(new EventType.CreateEventType("Trénink", "#ff0000", 1, null), 1));
-
-            mockMvc.perform(post("/api/event-types")
-                            .contentType("application/json")
-                            .content("""
-                                    {"name": "Trénink"}
-                                    """))
-                    .andExpect(status().isForbidden());
         }
     }
 
@@ -357,18 +330,6 @@ class EventTypeControllerTest {
                                     """))
                     .andExpect(status().isNotFound());
         }
-
-        @Test
-        @DisplayName("should return 403 when missing authority")
-        @WithKlabisMockUser(authorities = {})
-        void shouldReturn403WhenMissingAuthority() throws Exception {
-            mockMvc.perform(put("/api/event-types/{id}", UUID.randomUUID())
-                            .contentType("application/json")
-                            .content("""
-                                    {"name": "Updated Name"}
-                                    """))
-                    .andExpect(status().isForbidden());
-        }
     }
 
     @Nested
@@ -413,13 +374,32 @@ class EventTypeControllerTest {
                     .andExpect(jsonPath("$.eventNames[0]").value("Krajský přebor"))
                     .andExpect(jsonPath("$.detail", containsString("Krajský přebor")));
         }
+    }
 
-        @Test
-        @DisplayName("should return 403 when missing authority")
+    @Nested
+    @DisplayName("Authorization")
+    class AuthorizationTests {
+
+        private static Stream<Arguments> eventTypeRequests() {
+            UUID id = UUID.randomUUID();
+            String body = "{\"name\": \"Trénink\"}";
+            return Stream.of(
+                    Arguments.of("list", get("/api/event-types").accept(MediaTypes.HAL_FORMS_JSON_VALUE)),
+                    Arguments.of("detail", get("/api/event-types/{id}", id).accept(MediaTypes.HAL_FORMS_JSON_VALUE)),
+                    Arguments.of("create", post("/api/event-types").contentType("application/json").content(body)),
+                    Arguments.of("update", put("/api/event-types/{id}", id).contentType("application/json").content(body)),
+                    Arguments.of("delete", delete("/api/event-types/{id}", id)));
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("eventTypeRequests")
+        @DisplayName("should return 403 when user has no event authorities at all")
         @WithKlabisMockUser(authorities = {})
-        void shouldReturn403WhenMissingAuthority() throws Exception {
-            mockMvc.perform(delete("/api/event-types/{id}", UUID.randomUUID()))
+        void shouldReturn403WhenMissingAuthority(String endpoint, RequestBuilder request) throws Exception {
+            mockMvc.perform(request)
                     .andExpect(status().isForbidden());
+
+            verifyNoInteractions(eventTypeManagementService);
         }
     }
 

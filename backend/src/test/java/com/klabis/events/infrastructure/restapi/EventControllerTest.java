@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -467,10 +468,11 @@ class EventControllerTest {
                     SiPolicy.of(SiUsage.REQUIRED, true).equals(cmd.siPolicy())));
         }
 
-        @Test
+        @ParameterizedTest
+        @CsvSource({"20 EUR, 20, EUR", "250, 250, CZK"})
         @DisplayName("should pass the base entry fee with its currency to the service on create")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
-        void shouldPassBaseEntryFeeOnCreate() throws Exception {
+        void shouldPassBaseEntryFeeOnCreate(String fee, String amount, String currency) throws Exception {
             when(eventManagementService.createEvent(any(Event.CreateEvent.class)))
                     .thenReturn(EventTestDataBuilder.anEvent().build());
 
@@ -479,12 +481,12 @@ class EventControllerTest {
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("{\"name\":\"Spring Cup 2026\",\"eventDate\":\"2026-03-15\",\"organizer\":\"OOB\",\"siUsage\":\"REQUIRED\","
-                                             + "\"baseEntryFee\":\"20 EUR\"}")
+                                             + "\"baseEntryFee\":\"" + fee + "\"}")
                     )
                     .andExpect(status().isCreated());
 
             verify(eventManagementService).createEvent(argThat((Event.CreateEvent cmd) ->
-                    Money.of(new java.math.BigDecimal("20"), java.util.Currency.getInstance("EUR")).equals(cmd.baseEntryFee())));
+                    Money.of(new java.math.BigDecimal(amount), java.util.Currency.getInstance(currency)).equals(cmd.baseEntryFee())));
         }
 
         @ParameterizedTest
@@ -535,6 +537,30 @@ class EventControllerTest {
                     )
                     .andExpect(status().isCreated())
                     .andExpect(header().exists("Location"));
+
+            verify(eventManagementService).createEvent(argThat((Event.CreateEvent cmd) ->
+                    cmd.location() == null && cmd.websiteUrl() == null && cmd.eventTypeId() == null));
+        }
+
+        @Test
+        @DisplayName("should pass website URL and event type to the create command")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldPassWebsiteUrlAndEventTypeOnCreate() throws Exception {
+            UUID typeId = UUID.randomUUID();
+            when(eventManagementService.createEvent(any(Event.CreateEvent.class)))
+                    .thenReturn(EventTestDataBuilder.anEvent().build());
+
+            mockMvc.perform(
+                            post("/api/events")
+                                    .contentType("application/json")
+                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                                    .content("{\"name\":\"Summer Championship\",\"eventDate\":\"2026-07-20\",\"organizer\":\"BRN\",\"siUsage\":\"REQUIRED\","
+                                             + "\"websiteUrl\":\"https://example.com/summer-champ\",\"eventTypeId\":\"" + typeId + "\"}"))
+                    .andExpect(status().isCreated());
+
+            verify(eventManagementService).createEvent(argThat((Event.CreateEvent cmd) ->
+                    "https://example.com/summer-champ".equals(cmd.websiteUrl())
+                    && new com.klabis.events.EventTypeId(typeId).equals(cmd.eventTypeId())));
         }
 
         @Test
@@ -668,6 +694,34 @@ class EventControllerTest {
                                     .content("{\"name\":\"Updated Event\",\"eventDate\":\"2026-05-15\",\"location\":\"Updated Location\",\"organizer\":\"PRG\",\"websiteUrl\":\"https://updated.com\"}")
                     )
                     .andExpect(status().isNoContent());
+        }
+
+        @Test
+        @DisplayName("should pass the submitted basic fields including website URL to the update command")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldPassBasicFieldsOnUpdate() throws Exception {
+            patchEvent("{\"name\":\"Updated Event\",\"eventDate\":\"2026-05-15\",\"location\":\"Updated Location\",\"organizer\":\"PRG\",\"websiteUrl\":\"https://updated.com\"}")
+                    .andExpect(status().isNoContent());
+
+            Event.UpdateEvent command = updatedEventCommand();
+            org.assertj.core.api.Assertions.assertThat(command.name()).isEqualTo("Updated Event");
+            org.assertj.core.api.Assertions.assertThat(command.eventDate()).isEqualTo(LocalDate.of(2026, 5, 15));
+            org.assertj.core.api.Assertions.assertThat(command.location()).isEqualTo("Updated Location");
+            org.assertj.core.api.Assertions.assertThat(command.organizer()).isEqualTo("PRG");
+            org.assertj.core.api.Assertions.assertThat(command.websiteUrl()).isEqualTo("https://updated.com");
+        }
+
+        @Test
+        @DisplayName("should pass a null event type to the update command when the event type is cleared")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldClearEventTypeOnUpdate() throws Exception {
+            when(eventManagementService.getEvent(any(), eq(true))).thenReturn(EventTestDataBuilder.anEvent()
+                    .withEventTypeId(new com.klabis.events.EventTypeId(UUID.randomUUID()))
+                    .build());
+
+            patchEvent("{\"eventTypeId\":null}").andExpect(status().isNoContent());
+
+            org.assertj.core.api.Assertions.assertThat(updatedEventCommand().eventTypeId()).isNull();
         }
 
         @Test
@@ -1557,7 +1611,8 @@ class EventControllerTest {
                     )
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._embedded.eventSummaryDtoList").isArray())
-                    .andExpect(jsonPath("$.page").exists());
+                    .andExpect(jsonPath("$.page.size").exists())
+                    .andExpect(jsonPath("$.page.totalElements").value(2));
         }
 
         @Test
@@ -1773,6 +1828,39 @@ class EventControllerTest {
                     )
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.status").value("DRAFT"));
+        }
+
+        @Test
+        @DisplayName("event detail returns website URL and event type with its link")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ, Authority.EVENTS_MANAGE})
+        void shouldReturnWebsiteUrlAndEventTypeOnEventDetail() throws Exception {
+            com.klabis.events.EventTypeId typeId = new com.klabis.events.EventTypeId(UUID.randomUUID());
+            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(EventTestDataBuilder.anEvent()
+                    .withWebsiteUrl("https://example.com/event")
+                    .withEventTypeId(typeId)
+                    .build());
+
+            mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.websiteUrl").value("https://example.com/event"))
+                    .andExpect(jsonPath("$.eventTypeId").value(typeId.value().toString()))
+                    .andExpect(jsonPath("$._links.event-type.href",
+                            org.hamcrest.Matchers.endsWith("/api/event-types/" + typeId.value())));
+        }
+
+        @Test
+        @DisplayName("event detail omits location, event type and its link when the event has none")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ, Authority.EVENTS_MANAGE})
+        void shouldOmitLocationAndEventTypeWhenNotSet() throws Exception {
+            when(eventManagementService.getEvent(any(), anyBoolean()))
+                    .thenReturn(EventTestDataBuilder.anEvent().withLocation(null).build());
+
+            mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.name").exists())
+                    .andExpect(jsonPath("$.location").doesNotExist())
+                    .andExpect(jsonPath("$.eventTypeId").doesNotExist())
+                    .andExpect(jsonPath("$._links.event-type").doesNotExist());
         }
 
         @Test
@@ -2534,6 +2622,9 @@ class EventControllerTest {
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                     )
                     .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._links.self.href").exists())
+                    .andExpect(jsonPath("$._templates.updateEvent.method").value("PATCH"))
+                    .andExpect(jsonPath("$._templates.cancelEvent").exists())
                     .andExpect(jsonPath("$._templates.finishEvent").doesNotExist());
         }
 
@@ -3173,6 +3264,24 @@ class EventControllerTest {
     @Nested
     @DisplayName("GET /api/events — list item extended fields and links")
     class ListEventsExtendedFieldsTests {
+
+        @Test
+        @DisplayName("list item carries the shared-service offer flags")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ, Authority.EVENTS_MANAGE})
+        void shouldIncludeSharedOfferFlagsInListItem() throws Exception {
+            Event event = EventTestDataBuilder.anEvent()
+                    .withSharedTransportEnabled(true)
+                    .withSharedAccommodationEnabled(false)
+                    .buildPublished();
+
+            when(eventManagementService.listEvents(any(EventFilter.class), anyBoolean(), anyBoolean(), any(), any()))
+                    .thenReturn(new PageImpl<>(List.of(event), PageRequest.of(0, 10), 1));
+
+            mockMvc.perform(get("/api/events").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._embedded.eventSummaryDtoList[0].transportMode").value("CLUB_BUS"))
+                    .andExpect(jsonPath("$._embedded.eventSummaryDtoList[0].sharedAccommodationEnabled").value(false));
+        }
 
         @Test
         @DisplayName("list item includes websiteUrl and deadlines array")
