@@ -11,6 +11,10 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
 
 import java.io.IOException;
@@ -60,6 +64,16 @@ class SyncFailurePolicyTest {
                 // another call a second later cannot bring the missing dependency in
                 argumentSet("dependency not ready",
                         new DependencyNotReadyException("category not synchronised yet"), RETRYABLE, false),
+                argumentSet("server error", serverError(), RETRYABLE, true),
+                argumentSet("throttling", clientError(HttpStatus.TOO_MANY_REQUESTS), RETRYABLE, true),
+                argumentSet("wrapped server error",
+                        new IllegalStateException("mapping failed", serverError()), RETRYABLE, true),
+                argumentSet("wrapped throttling",
+                        new IllegalStateException("mapping failed", clientError(HttpStatus.TOO_MANY_REQUESTS)),
+                        RETRYABLE, true),
+                argumentSet("other client error", clientError(HttpStatus.NOT_FOUND), TERMINAL, false),
+                argumentSet("wrapped other client error",
+                        new IllegalStateException("mapping failed", clientError(HttpStatus.NOT_FOUND)), TERMINAL, false),
                 argumentSet("illegal argument", new IllegalArgumentException("bad data"), TERMINAL, false),
                 argumentSet("null pointer", new NullPointerException(), TERMINAL, false),
                 argumentSet("illegal state", new IllegalStateException("unexpected state"), TERMINAL, false),
@@ -78,5 +92,14 @@ class SyncFailurePolicyTest {
                 argumentSet("retryable cause beats terminal wrapper",
                         new IllegalStateException("mapping failed", new IOException("malformed body")), RETRYABLE, true)
         );
+    }
+
+    private static HttpServerErrorException serverError() {
+        return HttpServerErrorException.create(HttpStatus.SERVICE_UNAVAILABLE, "Service Unavailable",
+                HttpHeaders.EMPTY, new byte[0], null);
+    }
+
+    private static HttpClientErrorException clientError(HttpStatus status) {
+        return HttpClientErrorException.create(status, status.getReasonPhrase(), HttpHeaders.EMPTY, new byte[0], null);
     }
 }

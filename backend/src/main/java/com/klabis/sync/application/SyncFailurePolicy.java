@@ -4,6 +4,8 @@ import com.klabis.sync.domain.DependencyNotReadyException;
 import com.klabis.sync.domain.FailureCategory;
 import com.klabis.sync.domain.RetryableSyncFailureException;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
 
 import java.io.IOException;
 import java.net.ConnectException;
@@ -72,6 +74,14 @@ final class SyncFailurePolicy {
     }
 
     private static boolean isRetryable(Throwable failure) {
-        return failure instanceof IOException || failure instanceof RetryableSyncFailureException;
+        return failure instanceof IOException
+                || failure instanceof RetryableSyncFailureException
+                || isServerErrorOrThrottling(failure);
+    }
+
+    /** The external system answered, but not about this request's content; other 4xx would repeat. */
+    private static boolean isServerErrorOrThrottling(Throwable failure) {
+        return failure instanceof HttpServerErrorException
+                || failure instanceof HttpClientErrorException.TooManyRequests;
     }
 }

@@ -10,8 +10,8 @@
 
 ## 3. HTTP 5xx and 429
 
-- [ ] 3.1 Add failing rows: `HttpServerErrorException` 503 and `HttpClientErrorException.TooManyRequests` → RETRYABLE, retried in-attempt, counted by the breaker; `HttpClientErrorException` 404 → TERMINAL; verify they fail (5xx is TERMINAL today).
-- [ ] 3.2 Add the "server error / throttling" shape to the policy; verify `SyncFailurePolicyTest` passes.
+- [x] 3.1 Add failing rows: `HttpServerErrorException` 503 and `HttpClientErrorException.TooManyRequests` → RETRYABLE, retried in-attempt, counted by the breaker; `HttpClientErrorException` 404 → TERMINAL; verify they fail (5xx is TERMINAL today).
+- [x] 3.2 Add the "server error / throttling" shape to the policy; verify `SyncFailurePolicyTest` passes.
 
 ## 4. Breaker ignore from the policy
 
