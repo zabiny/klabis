@@ -1,4 +1,5 @@
 import '@testing-library/jest-dom';
+import {useState} from 'react';
 import {fireEvent, render, screen, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {MemoryRouter} from 'react-router-dom';
@@ -49,6 +50,11 @@ const submit = vi.fn();
 
 const failWith = (error: ApiError) => vi.mocked(useAuthorizedMutation)
     .mockReturnValue({mutate: submit, isPending: false, error} as unknown as ReturnType<typeof useAuthorizedMutation>);
+
+const useRejectingMutation = (rejection: ApiError) => {
+    const [error, setError] = useState<ApiError | null>(null);
+    return {mutate: () => setError(rejection), isPending: false, error} as unknown as ReturnType<typeof useAuthorizedMutation>;
+};
 
 const openForm = async () => {
     vi.mocked(useHalPageData).mockReturnValue(makePageData({
@@ -156,13 +162,20 @@ describe('Event creation form', () => {
     });
 
     it('shows the error of a category, sent as "categories[0].name", at its row only', async () => {
-        failWith(new ApiError(400, {
+        const rejection = new ApiError(400, {
             type: '/errors/validation-failed',
             fieldErrors: {'categories[0].name': 'Název kategorie je povinný'},
-        }));
+        });
+        vi.mocked(useAuthorizedMutation).mockImplementation(() => useRejectingMutation(rejection));
         const user = await openForm();
-
+        fill('Název akce', 'Závod');
+        fill('Datum konání', '2027-03-14');
+        fill('Pořadatel (kód)', 'ZBM');
+        await user.click(within(section('Čipy SI')).getByRole('button', {name: 'Volitelný'}));
         await user.click(screen.getByRole('button', {name: 'Přidat kategorii'}));
+
+        await user.click(screen.getByRole('button', {name: 'Vytvořit akci'}));
+        await screen.findByText('Název kategorie je povinný');
 
         const row = screen.getByRole('textbox', {name: /^Kategorie/}).closest('tr') as HTMLElement;
         expect(within(row).getByText('Název kategorie je povinný')).toBeInTheDocument();

@@ -1,7 +1,7 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {completePasswordSetup, type SetPasswordRequest} from '../api/passwordSetup';
 import {ApiError} from '../api/apiError';
-import {describeError} from '../localization';
+import {describeError, fieldMessages} from '../localization';
 
 export interface UsePasswordSetupOptions {
     onSuccess: (registrationNumber: string) => void;
@@ -53,10 +53,9 @@ export function usePasswordSetup(
                     options.onSuccess(response.registrationNumber || '');
                 }, 2000);
             } catch (error) {
-                if (error instanceof ApiError && error.field) {
-                    setServerFieldErrors({[error.field]: describeError(error)});
-                } else if (error instanceof ApiError && Object.keys(error.fieldErrors).length > 0) {
-                    setServerFieldErrors(error.fieldErrors);
+                const fieldErrors = error instanceof ApiError ? fieldMessages(error) : {};
+                if (Object.keys(fieldErrors).length > 0) {
+                    setServerFieldErrors(fieldErrors);
                 } else {
                     setServerError(describeError(error));
                 }

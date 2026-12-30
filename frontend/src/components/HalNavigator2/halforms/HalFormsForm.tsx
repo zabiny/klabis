@@ -1,13 +1,13 @@
 import type * as Yup from "yup";
 import {Form, Formik, getIn, useFormikContext} from "formik";
-import React, {type ReactElement, type ReactNode, type RefObject, useContext, useMemo, useRef} from "react";
+import React, {type ReactElement, type ReactNode, useContext, useMemo} from "react";
 import {type HalFormsProperty, type HalFormsTemplate} from "../../../api";
 import {type HalFormFieldFactory, type HalFormsInputProps, type RenderMode, SIMPLE_FIELD_TYPES, type SubElementConfiguration} from "./types.ts";
 import {halFormsFieldsFactory} from "./HalFormsFieldFactory.tsx";
 import {isMultipleProperty, sanitizeFormValues} from "./utils.ts";
 import {createValidationSchema} from "./validationSchema.ts";
 import {ReadOnlyField} from "./ReadOnlyDisplay.tsx";
-import {type RejectedValue, toFormErrors, useApplyServerError} from "./useApplyServerError.ts";
+import {ServerFieldErrorsScope, useServerFieldErrors} from "./serverFieldErrors.tsx";
 import {Alert, Button, Spinner} from "../../UI";
 import {Box} from "../../UI/layout";
 import type {ApiError} from "../../../api/apiError.ts";
@@ -145,8 +145,7 @@ interface HalFormsFormContentProps {
     fieldsFactory: HalFormFieldFactory,
     externalIsSubmitting: boolean,
     renderForm?: RenderFormCallback,
-    serverError?: ApiError | null,
-    rejectedValues: RefObject<RejectedValue[]>,
+    onSubmitCapture: () => void,
     children?: ReactNode,
 }
 
@@ -158,11 +157,9 @@ const HalFormsFormContent: React.FC<HalFormsFormContentProps> = ({
     fieldsFactory,
     externalIsSubmitting,
     renderForm,
-    serverError,
-    rejectedValues,
+    onSubmitCapture,
     children,
 }) => {
-    useApplyServerError(template, rejectedValues, serverError);
     const {isSubmitting: formikIsSubmitting, errors, touched, submitCount} = useFormikContext<Record<string, unknown>>();
     const isFormProcessing = formikIsSubmitting || externalIsSubmitting;
     const submitted = submitCount > 0;
@@ -247,14 +244,7 @@ const HalFormsFormContent: React.FC<HalFormsFormContentProps> = ({
     }
 
     return (
-        <Form
-            className="space-y-4"
-            noValidate
-            // Only the server can tell whether a rejected value is still wrong, so its errors must not block a new submit
-            onSubmitCapture={() => {
-                rejectedValues.current = [];
-            }}
-        >
+        <Form className="space-y-4" noValidate onSubmitCapture={onSubmitCapture}>
             {formContent}
         </Form>
     );
@@ -288,16 +278,14 @@ const HalFormsForm: React.FC<React.PropsWithChildren<HalFormsFormProps>> = ({
         [template, refineValidationSchema]
     );
 
-    const rejectedValues = useRef<RejectedValue[]>([]);
+    const serverErrors = useServerFieldErrors();
 
     return (
         <Formik
             initialValues={initialValues}
             validationSchema={validationSchema}
             // Formik replaces all errors on every validation; server errors stay until their value changes
-            validate={(values) => toFormErrors(
-                rejectedValues.current.filter(({path, value}) => Object.is(getIn(values, path), value))
-            )}
+            validate={serverErrors.validate}
             validateOnChange={false}
             validateOnBlur={true}
             onSubmit={async (values, {setSubmitting}) => {
@@ -309,19 +297,20 @@ const HalFormsForm: React.FC<React.PropsWithChildren<HalFormsFormProps>> = ({
                     setSubmitting(false)
                 }
             }}>
-            <HalFormsFormContent
-                template={template}
-                onCancel={onCancel}
-                submitButtonLabel={submitButtonLabel}
-                submitIcon={submitIcon}
-                fieldsFactory={fieldsFactory}
-                externalIsSubmitting={externalIsSubmitting}
-                renderForm={renderForm}
-                serverError={serverError}
-                rejectedValues={rejectedValues}
-            >
-                {children}
-            </HalFormsFormContent>
+            <ServerFieldErrorsScope errors={serverErrors} template={template} serverError={serverError}>
+                <HalFormsFormContent
+                    template={template}
+                    onCancel={onCancel}
+                    submitButtonLabel={submitButtonLabel}
+                    submitIcon={submitIcon}
+                    fieldsFactory={fieldsFactory}
+                    externalIsSubmitting={externalIsSubmitting}
+                    renderForm={renderForm}
+                    onSubmitCapture={serverErrors.forget}
+                >
+                    {children}
+                </HalFormsFormContent>
+            </ServerFieldErrorsScope>
         </Formik>
     );
 };

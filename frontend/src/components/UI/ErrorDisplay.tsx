@@ -1,9 +1,7 @@
-import {rootFieldName} from '../HalNavigator2/halforms/rootFieldName.ts'
 import type {ReactElement} from 'react'
 import {Alert} from './Alert'
 import {Button} from './Button'
-import {ApiError, VALIDATION_FAILED} from '../../api/apiError'
-import {describeError, labels} from '../../localization'
+import {describeFormError, labels} from '../../localization'
 import {errorStyles, layoutStyles} from '../../theme/designTokens'
 
 /**
@@ -30,31 +28,6 @@ export interface ErrorDisplayProps {
     className?: string
     /** Prompts of the form's template properties by name; errors bound to these are introduced by the prompt */
     fieldPrompts?: Record<string, string>
-}
-
-interface FormErrorContent {
-    message?: string
-    errors: string[]
-    fieldErrors: Array<{key: string, text: string}>
-    hasFieldErrors: boolean
-}
-
-function describeFormError(error: ApiError, fieldPrompts: Record<string, string>): FormErrorContent {
-    const withPrompt = (key: string, text: string) => {
-        const name = rootFieldName(key)
-        return Object.hasOwn(fieldPrompts, name) ? `${fieldPrompts[name]}: ${text}` : text
-    }
-    const hasFieldErrors = Object.keys(error.fieldErrors).length > 0
-    const detailsShown = hasFieldErrors || error.errors.length > 0
-    const hidesGenericMessage = error.type === VALIDATION_FAILED && detailsShown
-    const description = describeError(error)
-    return {
-        message: hidesGenericMessage ? undefined
-            : error.field === undefined ? description : withPrompt(error.field, description),
-        errors: error.errors,
-        fieldErrors: Object.entries(error.fieldErrors).map(([key, text]) => ({key, text: withPrompt(key, text)})),
-        hasFieldErrors,
-    }
 }
 
 /**
@@ -95,19 +68,17 @@ export function ErrorDisplay({
                                  cancelText = labels.buttons.cancel,
                                  subtitle,
                                  className,
-                                 fieldPrompts = {},
+                                 fieldPrompts,
                              }: ErrorDisplayProps): ReactElement | null {
     if (!error) {
         return null
     }
 
-    const apiError = error instanceof ApiError ? error : undefined
-    const content = apiError ? describeFormError(apiError, fieldPrompts) : undefined
-    const errorMessage = customMessage || (content ? content.message : describeError(error))
-    const heading = !errorMessage && content?.hasFieldErrors ? labels.errors.formValidationErrors : undefined
+    const {message, details, hasFieldErrors} = describeFormError(error, fieldPrompts)
+    const errorMessage = customMessage || message
+    const heading = !errorMessage && hasFieldErrors ? labels.errors.formValidationErrors : undefined
     const hasContent = Boolean(
-        title || errorMessage || heading || subtitle || onRetry || onCancel
-        || content?.errors.length || content?.fieldErrors.length
+        title || errorMessage || heading || subtitle || onRetry || onCancel || details.length
     )
 
     if (!hasContent) {
@@ -128,13 +99,10 @@ export function ErrorDisplay({
                     </p>
                 )}
 
-                {content && (content.errors.length > 0 || content.fieldErrors.length > 0) && (
+                {details.length > 0 && (
                     <ul className={errorStyles.listItem}>
-                        {content.errors.map((text, index) => (
-                            <li key={`error-${index}`}>{text}</li>
-                        ))}
-                        {content.fieldErrors.map(({key, text}) => (
-                            <li key={key}>{text}</li>
+                        {details.map((text, index) => (
+                            <li key={index}>{text}</li>
                         ))}
                     </ul>
                 )}
