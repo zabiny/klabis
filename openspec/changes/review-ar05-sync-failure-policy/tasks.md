@@ -1,7 +1,7 @@
 ## 1. Policy module, behaviour-preserving
 
-- [ ] 1.1 Move `sync/domain/FailureClassifierTest` to `sync/application/SyncFailurePolicyTest` as a parameterised test of `SyncFailurePolicy.categorise` with today's expectations (the current 15 cases); verify it fails for the missing class.
-- [ ] 1.2 Implement `SyncFailurePolicy.categorise` (package-private, pure) with today's rules; switch `SynchronizationService.handleFailure` to it and delete `FailureClassifier` from `sync.domain`; verify `SyncFailurePolicyTest`, `SynchronizationServiceFailureHandlingIntegrationTest` pass and `grep -r "resilience4j" backend/src/main/java/com/klabis/sync/domain` finds nothing.
+- [x] 1.1 Move `sync/domain/FailureClassifierTest` to `sync/application/SyncFailurePolicyTest` as a parameterised test of `SyncFailurePolicy.categorise` with today's expectations (the current 15 cases); verify it fails for the missing class.
+- [x] 1.2 Implement `SyncFailurePolicy.categorise` (package-private, pure) with today's rules; switch `SynchronizationService.handleFailure` to it and delete `FailureClassifier` from `sync.domain`; verify `SyncFailurePolicyTest`, `SynchronizationServiceFailureHandlingIntegrationTest` pass and `grep -r "resilience4j" backend/src/main/java/com/klabis/sync/domain` finds nothing.
 
 ## 2. In-attempt retry from the policy
 

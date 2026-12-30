@@ -21,7 +21,7 @@ import java.util.function.Supplier;
  * after repeated failures so the rest of a pass's records are left untouched
  * (design.md D11). The original exception propagates on final failure — classifying
  * it (outage / retryable / terminal) is
- * {@link com.klabis.sync.domain.FailureClassifier}'s job, not this executor's.
+ * {@link SyncFailurePolicy}'s job, not this executor's.
  */
 @Component
 class ResilientAdapterExecutor {
