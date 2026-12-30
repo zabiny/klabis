@@ -5,7 +5,7 @@
 ## 2. Users: permissions
 
 - [x] 2.1 Delete `CannotRemoveLastPermissionManagerException` with `CannotRemoveLastPermissionManagerExceptionTest` and `PermissionControllerTest#shouldReturn409WhenRemovingLastPermissionManager`; reduce `UsersErrorTypesTest#permissionLockouts` to `AdminLockoutException`; check that `PermissionServiceTest` and `PermissionControllerTest` still assert the admin lockout
-- [x] 2.2 Delete `UserPermissions#grantAuthority` and `#revokeAuthority` with their six tests in `UserPermissionsTest` (`shouldGrantAuthority`, `shouldGrantAuthorityIdempotently`, `shouldFailToGrantNullAuthority`, `shouldRevokeAuthority`, `shouldRevokeAuthorityIdempotently`, `shouldFailToRevokeNullAuthority`)
+- [x] 2.2 Delete `UserPermissions#grantAuthority` and `#revokeAuthority` with their six tests in `UserPermissionsTest` (`shouldGrantAuthority`, `shouldGrantAuthorityIdempotently`, `shouldFailToGrantNullAuthority`, `shouldRevokeAuthority`, `shouldRevokeAuthorityIdempotently`, `shouldFailToRevokeNullAuthority`); remove the `grantAuthority` call from `UserPermissionsGrantFormTest` and keep the test
 - [x] 2.3 Delete `AuthorityValidator#validate(Set<String>)` and `InvalidAuthorityException` with the eight string cases in `AuthorityValidatorTest`, `PermissionControllerTest#shouldReturn400ForInvalidAuthority` and `UsersErrorTypesTest#invalidAuthority`; keep `validateAuthorityEnums`
 - [x] 2.4 Delete `AuthorityToDtoConverter` with `AuthorityToDtoConverterTest`; check that the MapStruct conversion adapter regenerates and compiles
 - [x] 2.5 Run the `common.users` tests and commit
@@ -31,7 +31,7 @@
 
 ## 6. Final verification
 
-- [x] 6.1 Search the repository for the names of all removed items and for both error types; only archived changes may still mention them
+- [x] 6.1 Search the repository for the names of all removed items and for both error types; only OpenSpec changes and the committed frontend build may still mention them
 - [ ] 6.2 Run the full backend and frontend suites
 - [ ] 6.3 Run code review over the whole branch and put its fixes into a follow-up commit
 
