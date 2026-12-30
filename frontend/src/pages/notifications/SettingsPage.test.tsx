@@ -182,9 +182,10 @@ describe('SettingsPage root link resolution', () => {
         const {container} = render(<MemoryRouter><SettingsPage/></MemoryRouter>);
 
         if (message) {
-            expect(screen.getByText(message)).toBeInTheDocument();
+            expect(screen.getByRole('alert')).toHaveTextContent(message);
         } else {
             expect(container).not.toBeEmptyDOMElement();
+            expect(screen.queryByRole('alert')).not.toBeInTheDocument();
         }
     });
 });

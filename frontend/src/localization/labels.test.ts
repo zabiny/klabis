@@ -524,3 +524,15 @@ describe('fieldPromptsOf', () => {
             .toEqual({reason: 'Důvod', note: 'Vlastní', internalNote: labels.fields.internalNote});
     });
 });
+
+describe('scheduled job texts', () => {
+    it.each([
+        'password-token-cleanup', 'minor-age-out', 'event-completion', 'fee-selection-deadline',
+        'sync-history-retention', 'notification-retention', 'sync-full-pass', 'sync-due-scan',
+        'discipline-discovery', 'member-discovery', 'event-registration-discovery',
+    ] as const)('has a Czech name for the job %s', (id) => {
+        expect(labels.scheduledJobs.jobs[id].name).toEqual(expect.any(String));
+        expect(labels.scheduledJobs.jobs[id].name).not.toBe('');
+        expect(labels.scheduledJobs.jobs[id].name).not.toBe(id);
+    });
+});

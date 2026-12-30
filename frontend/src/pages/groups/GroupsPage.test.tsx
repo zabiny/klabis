@@ -172,11 +172,6 @@ describe('GroupsPage', () => {
     });
 
     describe('pending invitations', () => {
-        it('shows pending invitations section heading when invitations exist', () => {
-            renderPageWithInvitations([buildPendingInvitation()]);
-            expect(screen.getByText('ČEKAJÍCÍ POZVÁNKY')).toBeInTheDocument();
-        });
-
         it('does not show pending invitations section when no invitations', () => {
             renderPageWithInvitations([]);
             expect(screen.queryByText('ČEKAJÍCÍ POZVÁNKY')).not.toBeInTheDocument();
@@ -184,6 +179,7 @@ describe('GroupsPage', () => {
 
         it('shows group name for each pending invitation', () => {
             renderPageWithInvitations([buildPendingInvitation({groupName: 'Závoďáci'})]);
+            expect(screen.getByText('ČEKAJÍCÍ POZVÁNKY')).toBeInTheDocument();
             expect(screen.getByText('Závoďáci')).toBeInTheDocument();
         });
 
@@ -194,20 +190,10 @@ describe('GroupsPage', () => {
             )).toBeInTheDocument();
         });
 
-        it('tells the invitee that owners gain nothing when the group delegates no permission', () => {
-            renderPageWithInvitations([buildPendingInvitation({delegatedAuthorities: []})]);
-            expect(screen.getByText('Přijetím pozvánky nezískají správci skupiny nad vámi žádná oprávnění.')).toBeInTheDocument();
-        });
-
         it('lists each invitation as a table row with a cell naming the group', () => {
             renderPageWithInvitations([buildPendingInvitation()]);
 
             expect(screen.getByRole('cell', {name: /Závoďáci/})).toBeInTheDocument();
-        });
-
-        it('shows "Přijmout" button for each pending invitation', () => {
-            renderPageWithInvitations([buildPendingInvitation()]);
-            expect(screen.getByRole('button', {name: /přijmout/i})).toBeInTheDocument();
         });
 
         it('shows "Odmítnout" button for each pending invitation', () => {

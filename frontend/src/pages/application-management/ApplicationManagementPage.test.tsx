@@ -106,20 +106,6 @@ describe('ApplicationManagementPage', () => {
         expect(within(row).getByText(labels.scheduledJobs.noNextRun)).toBeInTheDocument();
     });
 
-    it.each([
-        'password-token-cleanup', 'minor-age-out', 'event-completion', 'fee-selection-deadline',
-        'sync-history-retention', 'notification-retention', 'sync-full-pass', 'sync-due-scan',
-        'discipline-discovery', 'member-discovery', 'event-registration-discovery',
-    ])('has Czech texts for the job %s', async (id) => {
-        serve([job({id})]);
-        renderPage();
-
-        await screen.findByRole('tab');
-
-        expect(await screen.findByText(jobName(id))).toBeInTheDocument();
-        expect(screen.queryByText(id)).not.toBeInTheDocument();
-    });
-
     it('shows the id of a job without texts', async () => {
         serve([job({id: 'brand-new-job'})]);
         renderPage();

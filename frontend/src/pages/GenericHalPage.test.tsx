@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom';
 import {fireEvent, render, screen} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import {MemoryRouter} from 'react-router-dom';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import React from 'react';
@@ -128,23 +129,6 @@ describe('GenericHalPage Component', () => {
             renderWithRouter(<GenericHalPage/>);
             expect(screen.getByTestId('spinner')).toBeInTheDocument();
         });
-
-        it('should center the spinner', () => {
-            useHalRoute.mockReturnValue({
-                resourceData: null,
-                isLoading: true,
-                error: null,
-                pathname: '/api/items',
-                refetch: vi.fn(),
-                queryState: 'pending',
-                navigateToResource: vi.fn(),
-                getResourceLink: vi.fn(),
-            });
-
-            const {container} = renderWithRouter(<GenericHalPage/>);
-            const spinnerContainer = container.querySelector('.flex');
-            expect(spinnerContainer).toHaveClass('items-center', 'justify-center', 'py-12');
-        });
     });
 
     describe('Error Handling', () => {
@@ -166,23 +150,6 @@ describe('GenericHalPage Component', () => {
     });
 
     describe('Single Item Display', () => {
-        it('should render GenericItemDisplay for single items', () => {
-            const itemData = mockHalResponse({name: 'Test Item', id: 1});
-            useHalRoute.mockReturnValue({
-                resourceData: itemData,
-                isLoading: false,
-                error: null,
-                pathname: '/api/items/1',
-                refetch: vi.fn(),
-                queryState: 'success',
-                navigateToResource: vi.fn(),
-                getResourceLink: vi.fn(),
-            });
-
-            const {container} = renderWithRouter(<GenericHalPage/>);
-            expect(container.querySelector('.p-4')).toBeInTheDocument();
-        });
-
         it('should display properties table for single item', () => {
             const itemData = mockHalResponse({
                 name: 'Test Item',
@@ -289,24 +256,6 @@ describe('GenericHalPage Component', () => {
     });
 
     describe('Collection Display', () => {
-        it('should render GenericCollectionDisplay for collections', () => {
-            const collectionData = mockHalCollectionResponse(3);
-            useHalRoute.mockReturnValue({
-                resourceData: collectionData,
-                isLoading: false,
-                error: null,
-                pathname: '/api/items',
-                refetch: vi.fn(),
-                queryState: 'success',
-                navigateToResource: vi.fn(),
-                getResourceLink: vi.fn(),
-            });
-
-            const {container} = renderWithRouter(<GenericHalPage/>);
-            // Check for collection-specific elements
-            expect(container.querySelectorAll('table')).toBeTruthy();
-        });
-
         it('should display items table for collections', () => {
             const collectionData = mockHalCollectionResponse(2);
             useHalRoute.mockReturnValue({
@@ -421,70 +370,6 @@ describe('GenericHalPage Component', () => {
         });
     });
 
-    describe('HAL Detection', () => {
-        it('should detect single item HAL response', () => {
-            const itemData = mockHalResponse({
-                _links: {self: {href: '/api/items/1'}},
-                name: 'Item',
-            });
-            useHalRoute.mockReturnValue({
-                resourceData: itemData,
-                isLoading: false,
-                error: null,
-                pathname: '/api/items/1',
-                refetch: vi.fn(),
-                queryState: 'success',
-                navigateToResource: vi.fn(),
-                getResourceLink: vi.fn(),
-            });
-
-            const {container} = renderWithRouter(<GenericHalPage/>);
-            // Should render as single item (not collection)
-            expect(container.querySelector('.p-4')).toBeInTheDocument();
-        });
-
-        it('should detect collection with _embedded', () => {
-            const collectionData: HalCollectionResponse = {
-                _links: {self: {href: '/api/items'}},
-                _embedded: {items: [{id: 1}]},
-                page: {totalElements: 1, totalPages: 1, size: 10, number: 0},
-            };
-
-            useHalRoute.mockReturnValue({
-                resourceData: collectionData,
-                isLoading: false,
-                error: null,
-                pathname: '/api/items',
-                refetch: vi.fn(),
-                queryState: 'success',
-                navigateToResource: vi.fn(),
-                getResourceLink: vi.fn(),
-            });
-
-            const {container} = renderWithRouter(<GenericHalPage/>);
-            // Should render as collection
-            expect(container.querySelectorAll('table').length).toBeGreaterThan(0);
-        });
-
-        it('should detect collection with page metadata', () => {
-            const collectionData = mockHalCollectionResponse(2);
-            useHalRoute.mockReturnValue({
-                resourceData: collectionData,
-                isLoading: false,
-                error: null,
-                pathname: '/api/items',
-                refetch: vi.fn(),
-                queryState: 'success',
-                navigateToResource: vi.fn(),
-                getResourceLink: vi.fn(),
-            });
-
-            const {container} = renderWithRouter(<GenericHalPage/>);
-            // Should render as collection
-            expect(container.querySelectorAll('table').length).toBeGreaterThan(0);
-        });
-    });
-
     describe('Navigation', () => {
         it('should navigate to the link href through navigateToResource', async () => {
             const navigateToResource = vi.fn();
@@ -525,11 +410,10 @@ describe('GenericHalPage Component', () => {
         });
     });
 
-    describe('Form Handling', () => {
+    describe('Full JSON modal', () => {
         it('should display modal for viewing full JSON', async () => {
-            const collectionData = mockHalCollectionResponse(2);
             useHalRoute.mockReturnValue({
-                resourceData: collectionData,
+                resourceData: mockHalCollectionResponse(2),
                 isLoading: false,
                 error: null,
                 pathname: '/api/items',
@@ -540,45 +424,12 @@ describe('GenericHalPage Component', () => {
             });
 
             renderWithRouter(<GenericHalPage/>);
-            // The modal testing is complex and depends on internal state
-            // This is a smoke test to ensure the component renders
-            expect(screen.getByTestId('hal-links')).toBeInTheDocument();
-        });
-    });
+            expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+            await userEvent.click(screen.getAllByRole('button', {name: 'Zobrazit celý JSON'})[1]);
 
-    describe('Data Flow', () => {
-        it('should pass correct props to useHalRoute', () => {
-            useHalRoute.mockReturnValue({
-                resourceData: mockHalResponse(),
-                isLoading: false,
-                error: null,
-                pathname: '/api/items/1',
-                refetch: vi.fn(),
-                queryState: 'success',
-                navigateToResource: vi.fn(),
-                getResourceLink: vi.fn(),
-            });
-
-            renderWithRouter(<GenericHalPage/>);
-
-            expect(useHalRoute).toHaveBeenCalled();
-        });
-
-        it('should pass form submission handler to HAL forms', () => {
-            const itemData = mockHalResponseWithForms();
-            useHalRoute.mockReturnValue({
-                resourceData: itemData,
-                isLoading: false,
-                error: null,
-                pathname: '/api/items/1',
-                refetch: vi.fn(),
-                queryState: 'success',
-                navigateToResource: vi.fn(),
-                getResourceLink: vi.fn(),
-            });
-
-            renderWithRouter(<GenericHalPage/>);
-            expect(screen.getByTestId('hal-forms')).toBeInTheDocument();
+            const dialog = screen.getByRole('dialog');
+            expect(dialog).toHaveTextContent('"name": "Item 2"');
+            expect(dialog).not.toHaveTextContent('_links');
         });
     });
 
@@ -602,8 +453,7 @@ describe('GenericHalPage Component', () => {
             });
 
             renderWithRouter(<GenericHalPage/>);
-            // Should still render as collection view
-            expect(screen.getByTestId('hal-links')).toBeInTheDocument();
+            expect(screen.getByText(/Kolekce je prázdná/)).toBeInTheDocument();
         });
 
         it('should handle response with null _links', () => {
@@ -645,26 +495,6 @@ describe('GenericHalPage Component', () => {
             renderWithRouter(<GenericHalPage/>);
             // Should still render without errors
             expect(screen.getByTestId('json-preview')).toBeInTheDocument();
-        });
-    });
-
-    describe('Styling', () => {
-        it('should have correct container padding', () => {
-            const itemData = mockHalResponse();
-            useHalRoute.mockReturnValue({
-                resourceData: itemData,
-                isLoading: false,
-                error: null,
-                pathname: '/api/items/1',
-                refetch: vi.fn(),
-                queryState: 'success',
-                navigateToResource: vi.fn(),
-                getResourceLink: vi.fn(),
-            });
-
-            const {container} = renderWithRouter(<GenericHalPage/>);
-            const mainContainer = container.querySelector('.p-4');
-            expect(mainContainer).toHaveClass('p-4');
         });
     });
 

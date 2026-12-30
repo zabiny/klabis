@@ -356,32 +356,32 @@ Details: `findings/F01-frontend-events.md`
 
 Details: `findings/F02-frontend-other-pages.md`
 
-- [ ] 17.1 **F02-C1** `GenericHalPage.test.tsx`: remove 9 (GenericItemDisplay, GenericCollectionDisplay, detect single, detect _embedded, detect page, useHalRoute, form submission handler, padding, center spinner); rewrite "display modal" (click "Zobrazit celý JSON", assert the dialog) and "empty _embedded" …
-- [ ] 17.2 **F02-P1** `CalendarPage.test.tsx`: remove six (duplicate of CalendarPage.test.tsx#"should default to the month of the application time" (:154); CalendarPage.test.tsx#"should display November 2025 when referenceDate=2025-11-26" (:175)); move "invalid-date" and "2025-13-01" to parseDate it.each, …
-- [ ] 17.3 **F02-P2** `Layout.test.tsx`: move (all seven, same menu inputs)
-- [ ] 17.4 **F02-C2** `HomePage.test.tsx`: remove (no replacement: asserts absence of removed features) for five; remove (duplicate of HomePage.test.tsx#"should display my profile quick link" (:189)) for the sixth
-- [ ] 17.5 **F02-P3** `Layout.test.tsx`: remove (duplicate of Layout.test.tsx#"should render menu items from useRootNavigation" (:269); Layout.test.tsx#"should render bottom navigation on small screens" (:205); BottomNavigation.test.tsx#"shows the everyday destinations in a fixed order" (:56); …
-- [ ] 17.6 **F02-C3** `MemberAccountManagePage.test.tsx`: remove (duplicate of MemberAccountManagePage.test.tsx#"should open FinanceTransactionDialog with account self link" (:316); MemberAccountManagePage.test.tsx#"offers no transaction dialog button and no reverse action" (:469); …
-- [ ] 17.7 **F02-P4** `MembersPage.test.tsx`, `MemberDetailPage.test.tsx`: move the three MembersPage tests (same inputs); remove the MemberDetailPage one (duplicate of the moved MembersPage test). Pages keep open + save wiring
-- [ ] 17.8 **F02-C4** `BirthNumberConditionalField.test.tsx`: rewrite: one component it.each over CZ, CZE, SK, "", null, undefined; remove the helper it.each and the four single tests
-- [ ] 17.9 **F02-P5** `GroupDetailPage.test.tsx`, `GroupsPage.test.tsx`: remove (duplicate of DelegatedAuthorities.test.tsx#"states that owners gain nothing" (:12); DelegatedAuthorities.test.tsx#"tells the invitee that owners gain nothing" (:26); DelegatedAuthorities.test.tsx#"names inviting as a right of members" (:32)); pages …
-- [ ] 17.10 **F02-P6** `LegalGuardianGroupDetailPage.test.tsx`: remove the first (duplicate of LegalGuardiansSection.test.tsx#"links the guardian name to the guardian resource" (:121)); move the legalGuardian-link and empty-guardians cases to the component test
-- [ ] 17.11 **F02-C5** `CalendarFeedSection.test.tsx`: remove (duplicate of CalendarFeedSection.test.tsx#"shows "Vytvořit odkaz pro kalendář" button when no token exists" (:77); CalendarFeedSection.test.tsx#"copies the full URL to the clipboard" (:308); CalendarFeedSection.test.tsx#"does not show the full URL …
-- [ ] 17.12 **F02-P7** `MemberAccountManagePage.test.tsx`: move (render TransactionsTable with onReverseRequest, same two rows). Page keeps "open reverse confirm modal" and the non-manager case
-- [ ] 17.13 **F02-C6** `GroupsPage.test.tsx`: remove (duplicate of GroupsPage.test.tsx#"calls mutate with accept URL" (:218); GroupsPage.test.tsx#"shows group name for each pending invitation" (:185)); move the heading assertion into "shows group name for each pending invitation"
-- [ ] 17.14 **F02-C7** `GroupDetailPage.leaveGroup.test.tsx`: remove (duplicate of GroupDetailPage.owners.test.tsx#"opens a confirmation dialog that submits to the owner self link" (:134); GroupDetailPage.leaveGroup.test.tsx#"stays on the group page after stepping back" (:144); GroupDetailPage.leaveGroup.test.tsx#"when …
-- [ ] 17.15 **F02-C8** `MemberDetailPage.groups.test.tsx`: remove (duplicate of MemberDetailPage.groups.test.tsx#"clicking "Tréninková skupina" button" (:151); MemberDetailPage.groups.test.tsx#"clicking "Zákonní zástupci" button" (:188))
-- [ ] 17.16 **F02-C9** `NotificationFeedPage.test.tsx`: remove (duplicate of NotificationFeedPage.test.tsx#"shows title, text and time of each notification" (:98); NotificationFeedPage.test.tsx#"marks an unread notification read and then opens its target" (:388); NotificationFeedPage.test.tsx#"requests the size …
-- [ ] 17.17 **F02-C10** `CalendarPage.test.tsx`: remove (duplicate of CalendarPage.test.tsx#"should display weekday headers" (:238))
-- [ ] 17.18 **F02-P8** `MemberDetailPage.test.tsx`: move (both rows "900515/0123" and "9005150123"); page keeps "shows birth number masked"
-- [ ] 17.19 **F02-C11** `MemberDetailPage.test.tsx`, `BirthNumberConditionalField.test.tsx`: remove the page test (duplicate of the component test); rewrite the component test to assert the cleared value (switch back to CZ and expect an empty input)
-- [ ] 17.20 **F02-P9** `ApplicationManagementPage.test.tsx`: move (it.each of the 11 ids over labels.scheduledJobs.jobs[id].name)
-- [ ] 17.21 **F02-P10** `SyncOverviewPage.test.tsx`: move: add "abc" / "2026-13-45x" to "ignores invalid dates", then remove the page test
-- [ ] 17.22 **F02-C12** `TrainingGroupDetailPage.trainers.test.tsx`: remove (no replacement: removed feature)
-- [ ] 17.23 **F02-C13** `MemberAccountManagePage.test.tsx`: rewrite: await the balance, then assert absence
-- [ ] 17.24 **F02-C15** `SettingsPage.test.tsx`: rewrite: assert the alert is absent in the loading row
-- [ ] 17.25 **F02-C19** `MemberRegistration.integration.test.tsx`: rewrite with getByRole/getByLabelText
-- [ ] 17.26 Run the affected frontend tests, check that `removal-log.md` lists every removed method of this section, and commit
+- [x] 17.1 **F02-C1** `GenericHalPage.test.tsx`: remove 9 (GenericItemDisplay, GenericCollectionDisplay, detect single, detect _embedded, detect page, useHalRoute, form submission handler, padding, center spinner); rewrite "display modal" (click "Zobrazit celý JSON", assert the dialog) and "empty _embedded" …
+- [x] 17.2 **F02-P1** `CalendarPage.test.tsx`: remove six (duplicate of CalendarPage.test.tsx#"should default to the month of the application time" (:154); CalendarPage.test.tsx#"should display November 2025 when referenceDate=2025-11-26" (:175)); move "invalid-date" and "2025-13-01" to parseDate it.each, …
+- [x] 17.3 **F02-P2** `Layout.test.tsx`: move (all seven, same menu inputs)
+- [x] 17.4 **F02-C2** `HomePage.test.tsx`: remove (no replacement: asserts absence of removed features) for five; remove (duplicate of HomePage.test.tsx#"should display my profile quick link" (:189)) for the sixth
+- [x] 17.5 **F02-P3** `Layout.test.tsx`: remove (duplicate of Layout.test.tsx#"should render menu items from useRootNavigation" (:269); Layout.test.tsx#"should render bottom navigation on small screens" (:205); BottomNavigation.test.tsx#"shows the everyday destinations in a fixed order" (:56); …
+- [x] 17.6 **F02-C3** `MemberAccountManagePage.test.tsx`: remove (duplicate of MemberAccountManagePage.test.tsx#"should open FinanceTransactionDialog with account self link" (:316); MemberAccountManagePage.test.tsx#"offers no transaction dialog button and no reverse action" (:469); …
+- [x] 17.7 **F02-P4** `MembersPage.test.tsx`, `MemberDetailPage.test.tsx`: move the three MembersPage tests (same inputs) to `MemberPermissionsDialog.test.tsx`; replace the MemberDetailPage one (duplicate of the moved test) with an open/close wiring test, the only one that opens the dialog on that page. Pages keep open (+ save on MembersPage) wiring
+- [x] 17.8 **F02-C4** `BirthNumberConditionalField.test.tsx`: rewrite: one component it.each over CZ, CZE, SK, "", null, undefined; remove the helper it.each and the four single tests
+- [x] 17.9 **F02-P5** `GroupDetailPage.test.tsx`, `GroupsPage.test.tsx`: remove (duplicate of DelegatedAuthorities.test.tsx#"states that owners gain nothing" (:12); DelegatedAuthorities.test.tsx#"tells the invitee that owners gain nothing" (:26); DelegatedAuthorities.test.tsx#"names inviting as a right of members" (:32)); pages …
+- [x] 17.10 **F02-P6** `LegalGuardianGroupDetailPage.test.tsx`: remove the first (duplicate of LegalGuardiansSection.test.tsx#"links the guardian name to the guardian resource" (:121)); move the legalGuardian-link and empty-guardians cases to the component test
+- [x] 17.11 **F02-C5** `CalendarFeedSection.test.tsx`: remove (duplicate of CalendarFeedSection.test.tsx#"shows "Vytvořit odkaz pro kalendář" button when no token exists" (:77); CalendarFeedSection.test.tsx#"copies the full URL to the clipboard" (:308); CalendarFeedSection.test.tsx#"does not show the full URL …
+- [x] 17.12 **F02-P7** `MemberAccountManagePage.test.tsx`: move (render TransactionsTable with onReverseRequest, same two rows). Page keeps "open reverse confirm modal" and the non-manager case
+- [x] 17.13 **F02-C6** `GroupsPage.test.tsx`: remove (duplicate of GroupsPage.test.tsx#"calls mutate with accept URL" (:218); GroupsPage.test.tsx#"shows group name for each pending invitation" (:185)); move the heading assertion into "shows group name for each pending invitation"
+- [x] 17.14 **F02-C7** `GroupDetailPage.leaveGroup.test.tsx`: remove (duplicate of GroupDetailPage.owners.test.tsx#"opens a confirmation dialog that submits to the owner self link" (:134); GroupDetailPage.leaveGroup.test.tsx#"stays on the group page after stepping back" (:144); GroupDetailPage.leaveGroup.test.tsx#"when …
+- [x] 17.15 **F02-C8** `MemberDetailPage.groups.test.tsx`: remove (duplicate of MemberDetailPage.groups.test.tsx#"clicking "Tréninková skupina" button" (:151); MemberDetailPage.groups.test.tsx#"clicking "Zákonní zástupci" button" (:188))
+- [x] 17.16 **F02-C9** `NotificationFeedPage.test.tsx`: remove (duplicate of NotificationFeedPage.test.tsx#"shows title, text and time of each notification" (:98); NotificationFeedPage.test.tsx#"marks an unread notification read and then opens its target" (:388); NotificationFeedPage.test.tsx#"requests the size …
+- [x] 17.17 **F02-C10** `CalendarPage.test.tsx`: remove (duplicate of CalendarPage.test.tsx#"should display weekday headers" (:238))
+- [x] 17.18 **F02-P8** `MemberDetailPage.test.tsx`: move (both rows "900515/0123" and "9005150123"); page keeps "shows birth number masked"
+- [x] 17.19 **F02-C11** `MemberDetailPage.test.tsx`, `BirthNumberConditionalField.test.tsx`: remove the page test (duplicate of the component test); rewrite the component test to assert the cleared value (switch back to CZ and expect an empty input)
+- [x] 17.20 **F02-P9** `ApplicationManagementPage.test.tsx`: move (it.each of the 11 ids over labels.scheduledJobs.jobs[id].name)
+- [x] 17.21 **F02-P10** `SyncOverviewPage.test.tsx`: move: add "abc" / "2026-13-45x" to "ignores invalid dates", then remove the page test
+- [x] 17.22 **F02-C12** `TrainingGroupDetailPage.trainers.test.tsx`: remove (no replacement: removed feature)
+- [x] 17.23 **F02-C13** `MemberAccountManagePage.test.tsx`: rewrite: await the balance, then assert absence
+- [x] 17.24 **F02-C15** `SettingsPage.test.tsx`: rewrite: assert the alert is absent in the loading row
+- [x] 17.25 **F02-C19** `MemberRegistration.integration.test.tsx`: rewrite with getByRole/getByLabelText
+- [x] 17.26 Run the affected frontend tests, check that `removal-log.md` lists every removed method of this section, and commit
 
 ## 18. Frontend: other components
 

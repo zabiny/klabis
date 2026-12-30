@@ -136,18 +136,6 @@ describe('MemberDetailPage — group navigation buttons', () => {
         vi.clearAllMocks();
     });
 
-    it('renders "Tréninková skupina" button when trainingGroup link is present', () => {
-        const data = mockMemberDetailData({
-            _links: {
-                self: {href: '/api/members/123'},
-                trainingGroup: {href: '/api/training-groups/tg-uuid'},
-            },
-            _templates: {updateMember: adminEditTemplate},
-        });
-        renderPage(createMockPageData(data));
-        expect(screen.getByRole('button', {name: /tréninková skupina/i})).toBeInTheDocument();
-    });
-
     it('clicking "Tréninková skupina" button calls navigateToResource with the trainingGroup link', async () => {
         const user = userEvent.setup();
         const navigateToResource = vi.fn();
@@ -171,18 +159,6 @@ describe('MemberDetailPage — group navigation buttons', () => {
         await user.click(screen.getByRole('button', {name: /tréninková skupina/i}));
 
         expect(navigateToResource).toHaveBeenCalledWith(trainingGroupLink);
-    });
-
-    it('renders "Zákonní zástupci" button when legalGuardianGroup link is present', () => {
-        const data = mockMemberDetailData({
-            _links: {
-                self: {href: '/api/members/123'},
-                legalGuardianGroup: {href: '/api/legal-guardian-groups/lg-uuid'},
-            },
-            _templates: {updateMember: adminEditTemplate},
-        });
-        renderPage(createMockPageData(data));
-        expect(screen.getByRole('button', {name: /zákonní zástupci/i})).toBeInTheDocument();
     });
 
     it('clicking "Zákonní zástupci" button calls navigateToResource with the legalGuardianGroup link', async () => {

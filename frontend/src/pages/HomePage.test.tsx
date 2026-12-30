@@ -106,52 +106,6 @@ const renderHomePage = () => {
     );
 };
 
-describe('HomePage - Admin/SYSTEM:ADMINISTRATOR user gets standard dashboard', () => {
-    const adminNavItems: NavigationItem[] = [
-        {rel: 'members', href: '/members', label: 'Členové', section: 'main'},
-        {rel: 'events', href: '/events', label: 'Akce', section: 'main'},
-        {rel: 'groups', href: '/groups', label: 'Skupiny', section: 'main'},
-    ];
-
-    beforeEach(() => {
-        vi.clearAllMocks()
-        useRootNavigation.mockReturnValue(createMockQueryResult([
-            ...adminNavItems,
-            {rel: 'profile', href: '/members/member-uuid-admin', label: 'profile', section: 'personal'},
-        ]))
-        useAuth.mockReturnValue({
-            isAuthenticated: true,
-            login: vi.fn(),
-            isLoading: false,
-            getUser: vi.fn().mockReturnValue({
-                firstName: 'Karel',
-                lastName: 'Novák',
-                id: 1,
-                userName: 'knovak',
-                memberId: 'member-uuid-admin',
-            }),
-            logout: vi.fn(),
-        })
-        useDashboard.mockReturnValue(createMockQueryResult({upcomingRegistrationsHref: undefined, upcomingDeadlinesHref: undefined}))
-        mockRegistrations([])
-    })
-
-    it('does not render the admin dashboard welcome heading on home page', () => {
-        renderHomePage()
-        expect(screen.queryByText(/Vítejte v Klabis/)).not.toBeInTheDocument()
-    })
-
-    it('does not render admin statistics on home page', () => {
-        renderHomePage()
-        expect(screen.queryByText('42')).not.toBeInTheDocument()
-    })
-
-    it('renders the standard user dashboard (my profile quick link)', () => {
-        renderHomePage()
-        expect(screen.getByText('Můj profil')).toBeInTheDocument()
-    })
-})
-
 describe('HomePage - Regular User Dashboard', () => {
     beforeEach(() => {
         vi.clearAllMocks()
@@ -174,16 +128,6 @@ describe('HomePage - Regular User Dashboard', () => {
         })
         useDashboard.mockReturnValue(createMockQueryResult({upcomingRegistrationsHref: undefined, upcomingDeadlinesHref: undefined}))
         mockRegistrations([])
-    })
-
-    it('should not display welcome message heading', () => {
-        renderHomePage()
-        expect(screen.queryByText(/Vítejte v Klabis/)).not.toBeInTheDocument()
-    })
-
-    it('should not display subtitle', () => {
-        renderHomePage()
-        expect(screen.queryByText(/Moderní systém pro správu/)).not.toBeInTheDocument()
     })
 
     it('should display my profile quick link', () => {
@@ -214,11 +158,6 @@ describe('HomePage - Regular User Dashboard', () => {
         useRootNavigation.mockReturnValue(createMockQueryResult(regularNavItems))
         renderHomePage()
         expect(screen.queryByText('Můj profil')).not.toBeInTheDocument()
-    })
-
-    it('should not show admin statistics', () => {
-        renderHomePage()
-        expect(screen.queryByText('42')).not.toBeInTheDocument()
     })
 })
 

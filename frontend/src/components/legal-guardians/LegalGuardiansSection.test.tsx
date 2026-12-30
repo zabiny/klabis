@@ -122,4 +122,22 @@ describe('LegalGuardiansSection', () => {
         render(<LegalGuardiansSection guardiansLink={{href: '/api/x/guardians'}}/>);
         expect(screen.getByRole('link', {name: 'Jana Nováková'})).toHaveAttribute('href', '/members/u-1');
     });
+
+    it('links a non-member guardian to the profile via the legalGuardian link', () => {
+        vi.mocked(useLegalGuardians).mockReturnValue({
+            guardians: [{
+                userId: 'u-2', firstName: 'Jana', lastName: 'Nováková',
+                _links: {legalGuardian: {href: '/api/legal-guardians/u-2'}},
+            }],
+            isLoading: false,
+        });
+        render(<LegalGuardiansSection guardiansLink={{href: '/api/x/guardians'}}/>);
+        expect(screen.getByRole('link', {name: /Jana Nováková/})).toHaveAttribute('href', '/legal-guardians/u-2');
+    });
+
+    it('shows an empty state without guardians', () => {
+        vi.mocked(useLegalGuardians).mockReturnValue({guardians: [], isLoading: false});
+        render(<LegalGuardiansSection guardiansLink={{href: '/api/x/guardians'}}/>);
+        expect(screen.getByText('Bez zákonného zástupce')).toBeInTheDocument();
+    });
 });

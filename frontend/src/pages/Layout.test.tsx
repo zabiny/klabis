@@ -164,15 +164,6 @@ describe('Layout - Responsive Sidebar', () => {
             const bottomNav = screen.queryByRole('navigation', {name: /navigace/i})
             expect(bottomNav).not.toBeInTheDocument()
         })
-
-        it('should render sidebar with menu items', async () => {
-            renderLayout()
-
-            await waitFor(() => {
-                expect(screen.getByText('Members')).toBeInTheDocument()
-                expect(screen.getByText('Events')).toBeInTheDocument()
-            })
-        })
     })
 
     describe('Notification bell', () => {
@@ -224,20 +215,6 @@ describe('Layout - Responsive Sidebar', () => {
             expect(sidebar).not.toBeInTheDocument()
         })
 
-        it('leaves administration entries out of the bottom navigation', () => {
-            useRootNavigation.mockReturnValue(
-                createMockQueryResult([
-                    {rel: 'members', href: '/members', label: 'Members', section: 'main'},
-                    {rel: 'application-management', href: '/application-management', label: 'Správa aplikace', section: 'admin'},
-                ])
-            )
-
-            renderLayout(PAGE_WITHOUT_DESTINATION)
-
-            expect(screen.getByRole('link', {name: 'Members'})).toBeInTheDocument()
-            expect(screen.queryByRole('link', {name: 'Správa aplikace'})).not.toBeInTheDocument()
-        })
-
         it('has the theme switch and logout in "Více", not in the top bar', () => {
             renderLayout(PAGE_WITHOUT_DESTINATION)
 
@@ -249,15 +226,6 @@ describe('Layout - Responsive Sidebar', () => {
             const panel = within(screen.getByRole('dialog', {name: 'Více'}))
             expect(panel.getByTestId('theme-toggle')).toBeInTheDocument()
             expect(panel.getByRole('button', {name: 'Odhlásit'})).toBeInTheDocument()
-        })
-
-        it('should render menu items in bottom navigation', async () => {
-            renderLayout(PAGE_WITHOUT_DESTINATION)
-
-            await waitFor(() => {
-                expect(screen.getByText('Members')).toBeInTheDocument()
-                expect(screen.getByText('Events')).toBeInTheDocument()
-            })
         })
     })
 
@@ -272,43 +240,6 @@ describe('Layout - Responsive Sidebar', () => {
             await waitFor(() => {
                 expect(screen.getByText('Members')).toBeInTheDocument()
                 expect(screen.getByText('Events')).toBeInTheDocument()
-            })
-        })
-
-        it('should display loading state when menu is loading', async () => {
-            useRootNavigation.mockReturnValue(
-                createMockQueryResult([], {isLoading: true, status: 'pending', isPending: true})
-            )
-
-            renderLayout()
-
-            await waitFor(() => {
-                expect(screen.getByText('Načítání menu...')).toBeInTheDocument()
-            })
-        })
-
-        it('should display error state when menu fails to load', async () => {
-            const error = new Error('Failed to load menu')
-            useRootNavigation.mockReturnValue(
-                createMockQueryResult([], {isLoading: false, error: error, status: 'error', isError: true})
-            )
-
-            renderLayout()
-
-            await waitFor(() => {
-                expect(screen.getByText('Chyba při načítání menu: Došlo k neočekávané chybě. Zkuste to prosím znovu.')).toBeInTheDocument()
-            })
-        })
-
-        it('should display no menu items message when list is empty', async () => {
-            useRootNavigation.mockReturnValue(
-                createMockQueryResult([])
-            )
-
-            renderLayout()
-
-            await waitFor(() => {
-                expect(screen.getByText('Žádné položky menu nejsou dostupné')).toBeInTheDocument()
             })
         })
     })
@@ -383,98 +314,6 @@ describe('Layout - Responsive Sidebar', () => {
         })
     })
 
-    describe('Desktop sidebar — two-section rendering', () => {
-        beforeEach(() => {
-            mockMatchMedia(true)
-        })
-
-        it('renders both main heading and Administrace heading when both sections are present, and groups items correctly', async () => {
-            useRootNavigation.mockReturnValue(
-                createMockQueryResult([
-                    {rel: 'events', href: '/events', label: 'Akce', section: 'main'},
-                    {rel: 'training-groups', href: '/training-groups', label: 'Tréninkové skupiny', section: 'admin'},
-                    {rel: 'category-presets', href: '/category-presets', label: 'Šablony', section: 'admin'},
-                    {rel: 'legalGuardianGroups', href: '/legal-guardian-groups', label: 'Zákonní zástupci', section: 'admin'},
-                ])
-            )
-
-            renderLayout()
-
-            await waitFor(() => {
-                expect(screen.getByText('Akce')).toBeInTheDocument()
-            })
-
-            expect(screen.getByText('Administrace')).toBeInTheDocument()
-            expect(screen.getByText('Akce')).toBeInTheDocument()
-            expect(screen.getByText('Tréninkové skupiny')).toBeInTheDocument()
-            expect(screen.getByText('Šablony')).toBeInTheDocument()
-            expect(screen.getByText('Zákonní zástupci')).toBeInTheDocument()
-        })
-
-        it('renders only the main heading and no Administrace heading when there are no admin items', async () => {
-            useRootNavigation.mockReturnValue(
-                createMockQueryResult([
-                    {rel: 'events', href: '/events', label: 'Akce', section: 'main'},
-                    {rel: 'members', href: '/members', label: 'Členové', section: 'main'},
-                ])
-            )
-
-            renderLayout()
-
-            await waitFor(() => {
-                expect(screen.getByText('Akce')).toBeInTheDocument()
-            })
-
-            expect(screen.queryByText('Administrace')).not.toBeInTheDocument()
-        })
-
-        it('renders both main heading (empty) and Administrace heading when only admin items are present', async () => {
-            useRootNavigation.mockReturnValue(
-                createMockQueryResult([
-                    {rel: 'training-groups', href: '/training-groups', label: 'Tréninkové skupiny', section: 'admin'},
-                ])
-            )
-
-            renderLayout()
-
-            await waitFor(() => {
-                expect(screen.getByText('Tréninkové skupiny')).toBeInTheDocument()
-            })
-
-            expect(screen.getByText('Administrace')).toBeInTheDocument()
-        })
-
-        it('renders items within each section in the order they came from the hook', async () => {
-            useRootNavigation.mockReturnValue(
-                createMockQueryResult([
-                    {rel: 'members', href: '/members', label: 'Členové', section: 'main'},
-                    {rel: 'events', href: '/events', label: 'Akce', section: 'main'},
-                    {rel: 'legalGuardianGroups', href: '/legal-guardian-groups', label: 'Zákonní zástupci', section: 'admin'},
-                    {rel: 'training-groups', href: '/training-groups', label: 'Tréninkové skupiny', section: 'admin'},
-                ])
-            )
-
-            renderLayout()
-
-            await waitFor(() => {
-                expect(screen.getByText('Členové')).toBeInTheDocument()
-            })
-
-            const sidebar = screen.getByRole('complementary')
-            const navLinks = sidebar.querySelectorAll('a')
-            const linkTexts = Array.from(navLinks).map(a => a.textContent?.trim())
-
-            const membersIdx = linkTexts.findIndex(t => t === 'Členové')
-            const eventsIdx = linkTexts.findIndex(t => t === 'Akce')
-            const familyIdx = linkTexts.findIndex(t => t === 'Zákonní zástupci')
-            const trainingIdx = linkTexts.findIndex(t => t === 'Tréninkové skupiny')
-
-            expect(membersIdx).toBeLessThan(eventsIdx)
-            expect(familyIdx).toBeLessThan(trainingIdx)
-            expect(eventsIdx).toBeLessThan(familyIdx)
-        })
-    })
-
     describe('Settings menu entry', () => {
         const settingsItems = () => createMockQueryResult<NavigationItem[]>([
             {rel: 'events', href: '/events', label: 'Akce', section: 'main'},
@@ -496,60 +335,6 @@ describe('Layout - Responsive Sidebar', () => {
 
             await screen.findByRole('link', {name: 'Nastavení'})
             expect(screen.queryByRole('link', {name: 'Domů'})).not.toBeInTheDocument()
-        })
-
-        it('is not shown in the mobile bottom navigation', async () => {
-            mockMatchMedia(false)
-            useRootNavigation.mockReturnValue(settingsItems())
-            renderLayout(PAGE_WITHOUT_DESTINATION)
-
-            await screen.findByText('Akce')
-            expect(screen.queryByRole('link', {name: 'Nastavení'})).not.toBeInTheDocument()
-        })
-    })
-
-    describe('Mobile bottom nav — main-only filtering', () => {
-        beforeEach(() => {
-            mockMatchMedia(false)
-        })
-
-        it('does not render admin items in the bottom nav when admin items are present', async () => {
-            useRootNavigation.mockReturnValue(
-                createMockQueryResult([
-                    {rel: 'events', href: '/events', label: 'Akce', section: 'main'},
-                    {rel: 'training-groups', href: '/training-groups', label: 'Tréninkové skupiny', section: 'admin'},
-                    {rel: 'category-presets', href: '/category-presets', label: 'Šablony', section: 'admin'},
-                ])
-            )
-
-            renderLayout(PAGE_WITHOUT_DESTINATION)
-
-            await waitFor(() => {
-                expect(screen.getByText('Akce')).toBeInTheDocument()
-            })
-
-            const bottomNav = screen.getByRole('navigation', {name: /navigace/i})
-            expect(bottomNav).not.toHaveTextContent('Tréninkové skupiny')
-            expect(bottomNav).not.toHaveTextContent('Šablony')
-        })
-
-        it('renders main items exactly in the bottom nav when only main items are present', async () => {
-            useRootNavigation.mockReturnValue(
-                createMockQueryResult([
-                    {rel: 'events', href: '/events', label: 'Akce', section: 'main'},
-                    {rel: 'members', href: '/members', label: 'Členové', section: 'main'},
-                ])
-            )
-
-            renderLayout(PAGE_WITHOUT_DESTINATION)
-
-            await waitFor(() => {
-                expect(screen.getByText('Akce')).toBeInTheDocument()
-            })
-
-            const bottomNav = screen.getByRole('navigation', {name: /navigace/i})
-            expect(bottomNav).toHaveTextContent('Akce')
-            expect(bottomNav).toHaveTextContent('Členové')
         })
     })
 

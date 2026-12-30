@@ -151,3 +151,79 @@ Test paths are under `frontend/src/` (`pages/events/`, `components/events/`, `ho
 | CategoryPresetPickerButton.test.tsx#no button for empty list / undefined / no _embedded (3 tests) | F01-C12 | it.each "does not show the button when %s" |
 | not removed: EventDetailPage.test.tsx#drops the bottom cancellation banner and shows the reason exactly once | F01-P2 | kept on the page: it asserts that the page has no second copy of the reason and no banner, which a header test cannot see |
 | not removed: AccommodationListPage.test.tsx#disables "Stáhnout CSV" button while download is in flight | F01-P12 | kept: the only test of disabled={isDownloading} in PrintListHeader; a hook test cannot assert it |
+| GenericHalPage.test.tsx#should render GenericItemDisplay for single items | F02-C1 | GenericHalPage.test.tsx#should display properties table for single item |
+| GenericHalPage.test.tsx#should render GenericCollectionDisplay for collections | F02-C1 | GenericHalPage.test.tsx#should display items table for collections |
+| GenericHalPage.test.tsx#should detect single item HAL response | F02-C1 | GenericHalPage.test.tsx#should display properties table for single item |
+| GenericHalPage.test.tsx#should detect collection with _embedded | F02-C1 | GenericHalPage.test.tsx#should display items table for collections; _embedded without page: GenericHalPage.test.tsx#localizes known attribute names of an %s and keeps the unknown ones |
+| GenericHalPage.test.tsx#should detect collection with page metadata | F02-C1 | GenericHalPage.test.tsx#should display items table for collections; GenericHalPage.test.tsx#should display pagination info for collections |
+| GenericHalPage.test.tsx#should pass correct props to useHalRoute | F02-C1 | GenericHalPage.test.tsx#should render HAL sections for single item |
+| GenericHalPage.test.tsx#should pass form submission handler to HAL forms | F02-C1 | GenericHalPage.test.tsx#should render HAL sections for single item |
+| GenericHalPage.test.tsx#should have correct container padding | F02-C1 | none: layout class only |
+| GenericHalPage.test.tsx#should center the spinner | F02-C1 | GenericHalPage.test.tsx#should display spinner when loading; layout classes: none |
+| CalendarPage.test.tsx#should use current date when no referenceDate parameter is provided | F02-P1 | CalendarPage.test.tsx#should default to the month of the application time, not the browser time |
+| CalendarPage.test.tsx#should use referenceDate when provided in yyyy-mm-dd format | F02-P1 | CalendarPage.test.tsx#should display November 2025 when referenceDate=2025-11-26 |
+| CalendarPage.test.tsx#should display correct month for different reference dates | F02-P1 | CalendarPage.test.tsx#should display November 2025 when referenceDate=2025-11-26 |
+| CalendarPage.test.tsx#should update calendar when referenceDate changes via URL navigation | F02-P1 | CalendarPage.test.tsx#should display November 2025 when referenceDate=2025-11-26 |
+| CalendarPage.test.tsx#should correctly display November when referenceDate=2025-11-15 | F02-P1 | CalendarPage.test.tsx#should display November 2025 when referenceDate=2025-11-26 |
+| CalendarPage.test.tsx#should display different months for different referenceDate values | F02-P1 | CalendarPage.test.tsx#should display November 2025 when referenceDate=2025-11-26 |
+| CalendarPage.test.tsx#should fall back to current date for invalid referenceDate format | F02-P1 | calendarDate.test.ts#returns undefined for "invalid-date"; fallback: CalendarPage.test.tsx#should default to the month of the application time, not the browser time |
+| CalendarPage.test.tsx#should fall back to current date for malformed dates | F02-P1 | calendarDate.test.ts#returns undefined for "2025-13-01"; fallback: CalendarPage.test.tsx#should default to the month of the application time, not the browser time |
+| Layout.test.tsx#should display loading state when menu is loading | F02-P2 | Sidebar.test.tsx#same title (moved) |
+| Layout.test.tsx#should display error state when menu fails to load | F02-P2 | Sidebar.test.tsx#same title (moved) |
+| Layout.test.tsx#should display no menu items message when list is empty | F02-P2 | Sidebar.test.tsx#same title (moved) |
+| Layout.test.tsx#renders both main heading and Administrace heading when both sections are present, and groups items correctly | F02-P2 | Sidebar.test.tsx#same title (moved) |
+| Layout.test.tsx#renders only the main heading and no Administrace heading when there are no admin items | F02-P2 | Sidebar.test.tsx#same title (moved) |
+| Layout.test.tsx#renders both main heading (empty) and Administrace heading when only admin items are present | F02-P2 | Sidebar.test.tsx#same title (moved) |
+| Layout.test.tsx#renders items within each section in the order they came from the hook | F02-P2 | Sidebar.test.tsx#same title (moved) |
+| HomePage.test.tsx#does not render the admin dashboard welcome heading on home page | F02-C2 | none: asserts absence of a removed feature |
+| HomePage.test.tsx#does not render admin statistics on home page | F02-C2 | none: asserts absence of a removed feature |
+| HomePage.test.tsx#should not display welcome message heading | F02-C2 | none: asserts absence of a removed feature |
+| HomePage.test.tsx#should not display subtitle | F02-C2 | none: asserts absence of a removed feature |
+| HomePage.test.tsx#should not show admin statistics | F02-C2 | none: asserts absence of a removed feature |
+| HomePage.test.tsx#renders the standard user dashboard (my profile quick link) | F02-C2 | HomePage.test.tsx#should display my profile quick link |
+| Layout.test.tsx#should render sidebar with menu items | F02-P3 | Layout.test.tsx#should render menu items from useRootNavigation |
+| Layout.test.tsx#should render menu items in bottom navigation | F02-P3 | Layout.test.tsx#should render bottom navigation on small screens; BottomNavigation.test.tsx#shows the everyday destinations in a fixed order, followed by "Více" |
+| Layout.test.tsx#leaves administration entries out of the bottom navigation | F02-P3 | BottomNavigation.test.tsx#leaves the open administrative page to the bar |
+| Layout.test.tsx#does not render admin items in the bottom nav when admin items are present | F02-P3 | BottomNavigation.test.tsx#leaves the open administrative page to the bar |
+| Layout.test.tsx#renders main items exactly in the bottom nav when only main items are present | F02-P3 | BottomNavigation.test.tsx#shows the everyday destinations in a fixed order, followed by "Více" |
+| Layout.test.tsx#is not shown in the mobile bottom navigation | F02-P3 | BottomNavigation.test.tsx#shows the everyday destinations in a fixed order, followed by "Více" |
+| MemberAccountManagePage.test.tsx#should render a single "Vklad / Platba" action button when manager affordances are present | F02-C3 | MemberAccountManagePage.test.tsx#should open FinanceTransactionDialog with account self link when action button is clicked |
+| MemberAccountManagePage.test.tsx#should render action button with visible label text "Vklad / Platba" | F02-C3 | MemberAccountManagePage.test.tsx#should open FinanceTransactionDialog with account self link when action button is clicked (text assertion added there) |
+| MemberAccountManagePage.test.tsx#should render action button with correct aria-label | F02-C3 | MemberAccountManagePage.test.tsx#should open FinanceTransactionDialog with account self link when action button is clicked (finds the button by that name) |
+| MemberAccountManagePage.test.tsx#should NOT render separate Deposit or Charge buttons | F02-C3 | none: such buttons do not exist |
+| MemberAccountManagePage.test.tsx#should display account owner name and registration number above balance card | F02-C3 | MemberAccountManagePage.test.tsx#shows the owner name with the registration number as plain text |
+| MemberAccountManagePage.test.tsx#should NOT render "Vklad / Platba" button when no manager affordances are present | F02-C3 | MemberAccountManagePage.test.tsx#offers no transaction dialog button and no reverse action |
+| MemberAccountManagePage.test.tsx#should render reverse action button when transaction exposes a reverse affordance | F02-P7 | TransactionsTable.test.tsx#renders the reverse action button iff the transaction %s the reverse affordance (row "exposes") |
+| MemberAccountManagePage.test.tsx#should NOT render reverse action button when transaction lacks a reverse affordance | F02-P7 | TransactionsTable.test.tsx#renders the reverse action button iff the transaction %s the reverse affordance (row "lacks") |
+| MembersPage.test.tsx#reopening the permissions dialog does not show the error of the previous attempt to save | F02-P4 | MemberPermissionsDialog.test.tsx#same title (moved) |
+| MembersPage.test.tsx#shows why the permissions failed to load and does not let them be saved | F02-P4 | MemberPermissionsDialog.test.tsx#same title (moved) |
+| MembersPage.test.tsx#a save still running for a closed dialog neither blocks nor closes the dialog of another member | F02-P4 | MemberPermissionsDialog.test.tsx#same title (moved) |
+| MemberDetailPage.test.tsx#reopening the permissions dialog does not show the error of the previous attempt to save | F02-P4 | MemberPermissionsDialog.test.tsx#same title; page wiring: MemberDetailPage.test.tsx#opens the permissions dialog of the member and closes it again (new) |
+| BirthNumberConditionalField.test.tsx#isCzNationality: returns %s for %s (6 rows) | F02-C4 | BirthNumberConditionalField.test.tsx#shows the birth number field for nationality %j: %s (same six inputs) |
+| BirthNumberConditionalField.test.tsx#shows birth number field when nationality is CZ | F02-C4 | BirthNumberConditionalField.test.tsx#shows the birth number field for nationality %j: %s |
+| BirthNumberConditionalField.test.tsx#shows birth number field when nationality is CZE | F02-C4 | BirthNumberConditionalField.test.tsx#shows the birth number field for nationality %j: %s |
+| BirthNumberConditionalField.test.tsx#hides birth number field when nationality is non-CZ | F02-C4 | BirthNumberConditionalField.test.tsx#shows the birth number field for nationality %j: %s |
+| BirthNumberConditionalField.test.tsx#hides birth number field when nationality is empty | F02-C4 | BirthNumberConditionalField.test.tsx#shows the birth number field for nationality %j: %s |
+| GroupDetailPage.test.tsx#states that owners gain nothing when no permission is delegated | F02-P5 | DelegatedAuthorities.test.tsx#states that owners gain nothing when no permission is delegated |
+| GroupDetailPage.test.tsx#renders the delegated-authorities notice when the group delegates GROUPS:INVITATIONS | F02-P5 | DelegatedAuthorities.test.tsx#names inviting as a right of members, not of owners over members; wiring: GroupDetailPage.test.tsx#shows the permissions owners hold over members |
+| GroupsPage.test.tsx#tells the invitee that owners gain nothing when the group delegates no permission | F02-P5 | DelegatedAuthorities.test.tsx#tells the invitee that owners gain nothing when no permission is delegated |
+| LegalGuardianGroupDetailPage.test.tsx#links the guardian name to the guardian member | F02-P6 | LegalGuardiansSection.test.tsx#links the guardian name to the guardian resource |
+| LegalGuardianGroupDetailPage.test.tsx#links a non-member guardian to the profile via the legalGuardian link | F02-P6 | LegalGuardiansSection.test.tsx#same title (moved) |
+| LegalGuardianGroupDetailPage.test.tsx#shows an empty state without guardians | F02-P6 | LegalGuardiansSection.test.tsx#same title (moved) |
+| CalendarFeedSection.test.tsx#does not show masked URL when no token exists | F02-C5 | CalendarFeedSection.test.tsx#shows "Vytvořit odkaz pro kalendář" button when no token exists (the removed test could not fail: no URL in the data) |
+| CalendarFeedSection.test.tsx#shows full URL after successful POST | F02-C5 | CalendarFeedSection.test.tsx#does not show the full URL again after the section is unmounted and mounted again |
+| CalendarFeedSection.test.tsx#shows "Kopírovat" button after POST success | F02-C5 | CalendarFeedSection.test.tsx#copies the full URL to the clipboard |
+| GroupsPage.test.tsx#shows "Přijmout" button for each pending invitation | F02-C6 | GroupsPage.test.tsx#calls mutate with accept URL |
+| GroupsPage.test.tsx#shows pending invitations section heading when invitations exist | F02-C6 | GroupsPage.test.tsx#shows group name for each pending invitation (heading assertion moved there) |
+| GroupDetailPage.leaveGroup.test.tsx#explains that the returned owner stays in the group, and stays on the page | F02-C7 | GroupDetailPage.owners.test.tsx#clicking "Vrátit mezi členy" opens a confirmation dialog that submits to the owner self link; GroupDetailPage.leaveGroup.test.tsx#stays on the group page after stepping back |
+| GroupDetailPage.leaveGroup.test.tsx#offers "Opustit skupinu" once the refetched group lists the former owner as a member | F02-C7 | GroupDetailPage.leaveGroup.test.tsx#offers "Opustit skupinu" when the backend sends removeGroupMember on the self link; GroupDetailPage.leaveGroup.test.tsx#offers nothing to leave with when the self link has no removeGroupMember (owners) |
+| MemberDetailPage.groups.test.tsx#renders "Tréninková skupina" button when trainingGroup link is present | F02-C8 | MemberDetailPage.groups.test.tsx#clicking "Tréninková skupina" button calls navigateToResource with the trainingGroup link |
+| MemberDetailPage.groups.test.tsx#renders "Zákonní zástupci" button when legalGuardianGroup link is present | F02-C8 | MemberDetailPage.groups.test.tsx#clicking "Zákonní zástupci" button calls navigateToResource with the legalGuardianGroup link |
+| NotificationFeedPage.test.tsx#renders a capacity-reached notification with its event detail target | F02-C9 | NotificationFeedPage.test.tsx#shows title, text and time of each notification in server order; NotificationFeedPage.test.tsx#marks an unread notification read and then opens its target |
+| NotificationFeedPage.test.tsx#is on by default and requests only unread | F02-C9 | NotificationFeedPage.test.tsx#requests the size for %s as %i (row "/notifications", 20) |
+| CalendarPage.test.tsx#should display calendar grid | F02-C10 | CalendarPage.test.tsx#should display weekday headers |
+| MemberDetailPage.test.tsx#reveals birth number as 900515/0123 when %s (2 rows) | F02-P8 | MaskedBirthNumber.test.tsx#same title (moved, same two inputs) |
+| MemberDetailPage.test.tsx#hides birth number field and clears value when nationality changes from CZ to non-CZ | F02-C11 | BirthNumberConditionalField.test.tsx#clears birth number value and hides field when nationality changes from CZ to non-CZ (now asserts the cleared value) |
+| ApplicationManagementPage.test.tsx#has Czech texts for the job %s (11 rows) | F02-P9 | labels.test.ts#has a Czech name for the job %s (same 11 ids); lookup: ApplicationManagementPage.test.tsx#lists a job with its name, description, schedule and next planned run |
+| SyncOverviewPage.test.tsx#ignores invalid dates from a hand-edited URL | F02-P10 | syncAttemptsQuery.test.ts#ignores invalid dates %s / %s (row "abc" / "2026-13-45x" added) |
+| TrainingGroupDetailPage.trainers.test.tsx#does NOT show separate "Změnit věkové rozmezí" button (merged into single edit) | F02-C12 | none: asserts absence of a removed feature |

@@ -136,21 +136,6 @@ describe('CalendarPage Component', () => {
     });
 
     describe('Reference Date Handling', () => {
-        it('should use current date when no referenceDate parameter is provided', () => {
-            mockUseHalPageData.mockReturnValue(createMockContext(mockCalendarData()));
-
-            renderWithRouter(<CalendarPage/>);
-
-            // Check that current month is displayed
-            const today = new Date();
-            const monthName = new Intl.DateTimeFormat('cs-CZ', {
-                month: 'long',
-                year: 'numeric',
-            }).format(today);
-
-            expect(screen.getByText(monthName)).toBeInTheDocument();
-        });
-
         it('should default to the month of the application time, not the browser time', () => {
             vi.useFakeTimers({toFake: ['Date']});
             vi.setSystemTime(new Date(2031, 2, 10, 12, 0));
@@ -161,15 +146,6 @@ describe('CalendarPage Component', () => {
             const monthName = new Intl.DateTimeFormat('cs-CZ', {month: 'long', year: 'numeric'})
                 .format(new Date(2031, 2, 1));
             expect(screen.getByText(monthName)).toBeInTheDocument();
-        });
-
-        it('should use referenceDate when provided in yyyy-mm-dd format', () => {
-            mockUseHalPageData.mockReturnValue(createMockContext(mockCalendarData()));
-
-            renderWithRouter(<CalendarPage/>, '/calendar?referenceDate=2025-06-15');
-
-            // Should display June 2025
-            expect(screen.getByText(/červen 2025/i)).toBeInTheDocument();
         });
 
         it('should display November 2025 when referenceDate=2025-11-26', () => {
@@ -183,58 +159,9 @@ describe('CalendarPage Component', () => {
             const dayCells = screen.getAllByText('1');
             expect(dayCells.length).toBeGreaterThan(0);
         });
-
-        it('should display correct month for different reference dates', () => {
-            mockUseHalPageData.mockReturnValue(createMockContext(mockCalendarData()));
-
-            renderWithRouter(<CalendarPage/>, '/calendar?referenceDate=2025-12-25');
-
-            // Should display December 2025
-            expect(screen.getByText(/prosinec 2025/i)).toBeInTheDocument();
-        });
-
-        it('should fall back to current date for invalid referenceDate format', () => {
-            mockUseHalPageData.mockReturnValue(createMockContext(mockCalendarData()));
-
-            renderWithRouter(<CalendarPage/>, '/calendar?referenceDate=invalid-date');
-
-            // Check that current month is displayed
-            const today = new Date();
-            const monthName = new Intl.DateTimeFormat('cs-CZ', {
-                month: 'long',
-                year: 'numeric',
-            }).format(today);
-
-            expect(screen.getByText(monthName)).toBeInTheDocument();
-        });
-
-        it('should fall back to current date for malformed dates', () => {
-            mockUseHalPageData.mockReturnValue(createMockContext(mockCalendarData()));
-
-            renderWithRouter(<CalendarPage/>, '/calendar?referenceDate=2025-13-01');
-
-            // Check that current month is displayed (invalid month should be ignored)
-            const today = new Date();
-            const monthName = new Intl.DateTimeFormat('cs-CZ', {
-                month: 'long',
-                year: 'numeric',
-            }).format(today);
-
-            expect(screen.getByText(monthName)).toBeInTheDocument();
-        });
     });
 
     describe('Calendar Display', () => {
-        it('should display calendar grid', () => {
-            mockUseHalPageData.mockReturnValue(createMockContext(mockCalendarData()));
-
-            const {container} = renderWithRouter(<CalendarPage/>);
-
-            // Check for calendar grid with 7 columns (days of week)
-            const grids = container.querySelectorAll('.grid-cols-7');
-            expect(grids.length).toBeGreaterThan(0);
-        });
-
         it('should display weekday headers', () => {
             mockUseHalPageData.mockReturnValue(createMockContext(mockCalendarData()));
 
@@ -336,49 +263,6 @@ describe('CalendarPage Component', () => {
             renderWithRouter(<CalendarPage/>, '/calendar?referenceDate=2025-06-15');
 
             expect(screen.queryByTestId('calendar-item-tags')).not.toBeInTheDocument();
-        });
-    });
-
-    describe('Navigation via HalLinks', () => {
-        it('should update calendar when referenceDate changes via URL navigation', () => {
-            mockUseHalPageData.mockReturnValue(createMockContext(mockCalendarData()));
-
-            // Render with December reference date
-            const {unmount} = renderWithRouter(<CalendarPage/>, '/calendar?referenceDate=2025-12-15');
-
-            // Should show December 2025
-            expect(screen.getByText(/prosinec 2025/i)).toBeInTheDocument();
-
-            unmount();
-        });
-
-        it('should correctly display November when referenceDate=2025-11-15', () => {
-            mockUseHalPageData.mockReturnValue(createMockContext(mockCalendarData()));
-
-            // Render with November reference date
-            renderWithRouter(<CalendarPage/>, '/calendar?referenceDate=2025-11-15');
-
-            // Should show November 2025
-            expect(screen.getByText(/listopadu 2025|listopad 2025/i)).toBeInTheDocument();
-        });
-
-        it('should display different months for different referenceDate values', () => {
-            mockUseHalPageData.mockReturnValue(createMockContext(mockCalendarData()));
-
-            // Test January
-            const {unmount: unmountJan} = renderWithRouter(<CalendarPage/>, '/calendar?referenceDate=2025-01-15');
-            expect(screen.getByText(/leden 2025/i)).toBeInTheDocument();
-            unmountJan();
-
-            // Test March
-            const {unmount: unmountMar} = renderWithRouter(<CalendarPage/>, '/calendar?referenceDate=2025-03-15');
-            expect(screen.getByText(/březen 2025/i)).toBeInTheDocument();
-            unmountMar();
-
-            // Test September
-            const {unmount: unmountSep} = renderWithRouter(<CalendarPage/>, '/calendar?referenceDate=2025-09-15');
-            expect(screen.getByText(/září 2025/i)).toBeInTheDocument();
-            unmountSep();
         });
     });
 

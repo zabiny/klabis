@@ -129,14 +129,6 @@ describe('SyncOverviewPage filters', () => {
         expect(lastUrl().searchParams.get('page')).toBe('0');
     });
 
-    it('ignores invalid dates from a hand-edited URL', () => {
-        renderPage([attempt()], pagedPage, '/sync/attempts?dateFrom=abc&dateTo=2026-13-45x');
-
-        const params = lastUrl().searchParams;
-        expect(params.has('from')).toBe(false);
-        expect(params.has('to')).toBe(false);
-    });
-
     it('clears a filter parameter when the selection is reset', () => {
         renderPage([attempt()], pagedPage);
         fireEvent.change(screen.getByLabelText('Výsledek'), {target: {value: 'FAILED'}});

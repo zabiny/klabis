@@ -84,12 +84,10 @@ const ownerWithRemoveTemplate = () => buildOwner({
 });
 
 describe('GroupDetailPage — owners and members are disjoint', () => {
-    let writeCalls: ReturnType<typeof stubFetch>['writeCalls'];
-
     beforeEach(() => {
         vi.clearAllMocks();
         currentMemberId.value = 'owner-1';
-        ({writeCalls} = stubFetch(memberResponse));
+        stubFetch(memberResponse);
     });
 
     afterEach(() => {
@@ -110,21 +108,6 @@ describe('GroupDetailPage — owners and members are disjoint', () => {
 
         expect(screen.getByText('Skupina nemá žádné členy.')).toBeInTheDocument();
         expect(await screen.findAllByText('Jana Nováková')).toHaveLength(1);
-    });
-
-    it('explains that the returned owner stays in the group, and stays on the page', async () => {
-        const user = userEvent.setup();
-        currentMemberId.value = 'someone-else';
-        renderPage(buildGroupDetail({owners: [ownerWithRemoveTemplate()]}));
-        await user.click(screen.getByRole('button', {name: /vrátit mezi členy/i}));
-
-        expect(await screen.findByTestId('modal-title')).toHaveTextContent('Vrátit mezi členy');
-        expect(screen.getByTestId('modal-context')).toHaveTextContent('Správce zůstane ve skupině jako člen.');
-
-        await user.click(within(screen.getByRole('dialog')).getByRole('button', {name: 'Vrátit mezi členy'}));
-        await waitFor(() => expect(writeCalls()).toHaveLength(1));
-        await waitFor(() => expect(screen.queryByTestId('modal-title')).not.toBeInTheDocument());
-        expect(screen.getByTestId('location')).toHaveTextContent('/groups/group-1');
     });
 });
 
@@ -151,20 +134,6 @@ describe('GroupDetailPage — an owner returning themselves to the members', () 
         expect(writeCalls()[0][0]).toBe('/api/groups/group-1/owners/owner-1');
         await waitFor(() => expect(screen.queryByTestId('modal-title')).not.toBeInTheDocument());
         expect(screen.getByTestId('location')).toHaveTextContent('/groups/group-1');
-    });
-
-    it('offers "Opustit skupinu" once the refetched group lists the former owner as a member', () => {
-        const {unmount} = renderPage(buildGroupDetail({owners: [ownerWithRemoveTemplate()]}));
-        expect(screen.queryByRole('button', {name: /opustit skupinu/i})).not.toBeInTheDocument();
-
-        unmount();
-        renderPage(buildGroupDetail({
-            owners: [buildOwner({memberId: 'owner-2'})],
-            members: [buildMember({memberId: 'owner-1'})],
-            _templates: {removeGroupMember: leaveTemplate()},
-        }));
-
-        expect(screen.getByRole('button', {name: /opustit skupinu/i})).toBeInTheDocument();
     });
 });
 
