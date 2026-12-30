@@ -37,7 +37,7 @@ const renderWithError = (serverError: ApiError) => {
 };
 
 describe('country picker server field errors', () => {
-    it('drops a default field error as soon as its value changes and keeps the others', async () => {
+    it('drops the error of the nested address.street path as soon as its value changes and keeps the others', async () => {
         renderWithError(new ApiError(400, {
             type: '/errors/validation-failed',
             fieldErrors: {'address.street': 'chyba ulice', nationality: 'chyba státu'},

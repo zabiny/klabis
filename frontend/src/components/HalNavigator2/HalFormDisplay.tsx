@@ -3,7 +3,6 @@ import type * as Yup from 'yup';
 import type {HalFormsTemplate} from '../../api';
 import {ErrorDisplay, Spinner} from '../UI';
 import {type HalFormFieldFactory, HalFormsForm, type RenderFormCallback} from './halforms';
-import {fieldLabel} from './halforms/fields/fieldLabel.ts';
 import {selfHref} from '../../api/hateoas.ts';
 import {UI_MESSAGES} from '../../constants/messages.ts';
 import {klabisFieldsFactory} from '../KlabisFieldsFactory.tsx';
@@ -13,7 +12,7 @@ import {containerStyles} from '../../theme/designTokens';
 import {useToast} from '../../contexts/toastContext';
 import {useNavigate} from 'react-router-dom';
 import {toRoutePath} from '../../api/apiPath';
-import {getConfirmLabel, savedMessage, withTemplateFieldPrompts} from '../../localization';
+import {fieldPromptsOf, getConfirmLabel, savedMessage, withTemplateFieldPrompts} from '../../localization';
 import {HalRouteContext} from '../../contexts/halRouteContext';
 
 export interface SubmittedRequest {
@@ -122,8 +121,8 @@ export const HalFormDisplay = ({
     }, [rawError]);
 
     const fieldPrompts = useMemo(
-        () => Object.fromEntries(template.properties.map(p => [p.name, fieldLabel(p)])),
-        [template]
+        () => fieldPromptsOf(template, templateName),
+        [template, templateName]
     );
 
     // The form reads fields by the template's property names, so it needs the resource keyed by string.

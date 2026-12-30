@@ -5,8 +5,7 @@ import {useToast} from '../../contexts/toastContext.ts';
 import {authorizedFetch} from '../../api/authorizedFetch.ts';
 import {halResource, type HalTemplateAction} from '../../api/halResource.ts';
 import type {GetRegistrationManagementRowsItemResource} from '../../api';
-import {describeFormErrorInline, labels, withTemplateFieldPrompts} from '../../localization';
-import {fieldLabel} from '../../components/HalNavigator2/halforms/fields/fieldLabel.ts';
+import {describeFormErrorInline, fieldPromptsOf, labels} from '../../localization';
 import type {AccommodationChoice} from '../../utils/accommodationChoice';
 import {offersCar, type TransportChoice} from '../../utils/transportMode';
 
@@ -78,9 +77,6 @@ const buildPayload = (action: HalTemplateAction, draft: RowDraft, original: RowD
     return payload;
 };
 
-const fieldPrompts = ({name, template}: HalTemplateAction): Record<string, string> =>
-    Object.fromEntries(withTemplateFieldPrompts(template, name).properties.map(p => [p.name, fieldLabel(p)]));
-
 /** Edited values per row and their saving one by one; a failed row keeps its values and shows its error. */
 export const useRegistrationDrafts = (rows: Row[], onSaved: () => void) => {
     const queryClient = useQueryClient();
@@ -139,7 +135,7 @@ export const useRegistrationDrafts = (rows: Row[], onSaved: () => void) => {
                 }, true);
                 succeeded.push(row.memberId);
             } catch (error) {
-                errors[row.memberId] = describeFormErrorInline(error, fieldPrompts(request.action));
+                errors[row.memberId] = describeFormErrorInline(error, fieldPromptsOf(request.action.template, request.action.name));
             }
         }
         setRowErrors(errors);

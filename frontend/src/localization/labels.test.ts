@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {czechPlural, getPermissionInfo, getEnumLabel, getFieldLabel, getTemplateLabel, labels, t,} from './labels';
+import {czechPlural, fieldPromptsOf, getPermissionInfo, getEnumLabel, getFieldLabel, getTemplateLabel, labels, t,} from './labels';
 
 describe('labels', () => {
     it('has nav labels', () => {
@@ -513,5 +513,14 @@ describe('labels.errorTypes finance, groups, users, sync and notifications', () 
         ['/errors/unsupported-resolution', {}, 'Zvolený způsob řešení není pro tento záznam podporován.'],
     ] as const)('renders %s with params %j', (type, params, expected) => {
         expect(text(type, params)).toBe(expected);
+    });
+});
+
+describe('fieldPromptsOf', () => {
+    it('takes the prompt of the template, then of the named template, then the generic label of the field', () => {
+        const template = {properties: [{name: 'reason'}, {name: 'note', prompt: 'Vlastní'}, {name: 'internalNote'}]};
+
+        expect(fieldPromptsOf(template, 'suspendMember'))
+            .toEqual({reason: 'Důvod', note: 'Vlastní', internalNote: labels.fields.internalNote});
     });
 });

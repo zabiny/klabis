@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {ApiError} from '../api/apiError';
 import {describeError} from './describeError';
-import {describeFormError, describeFormErrorInline, fieldMessages, fieldOfPath} from './formErrors';
+import {describeFormError, describeFormErrorInline, fieldMessages} from './formErrors';
 import {labels} from './labels';
 
 const validationFailed = (details: ConstructorParameters<typeof ApiError>[1]) =>
@@ -91,7 +91,7 @@ describe('describeFormErrorInline', () => {
 
 describe('fieldMessages', () => {
     it('returns the field errors by request path', () => {
-        const error = validationFailed({fieldErrors: {'categories[0].name': 'chyba'}});
+        const error = validationFailed({fieldErrors: {'categories.0.name': 'chyba'}});
 
         expect(fieldMessages(error)).toEqual({'categories.0.name': 'chyba'});
     });
@@ -105,15 +105,5 @@ describe('fieldMessages', () => {
         const error = validationFailed({field: 'name', fieldErrors: {name: 'chyba'}});
 
         expect(fieldMessages(error)).toEqual({name: 'chyba'});
-    });
-});
-
-describe('fieldOfPath', () => {
-    it.each([
-        ['name', 'name'],
-        ['address.city', 'address'],
-        ['rules[0].fixedAmount', 'rules'],
-    ])('returns the template property of %s', (path, property) => {
-        expect(fieldOfPath(path)).toBe(property);
     });
 });

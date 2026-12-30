@@ -75,7 +75,7 @@ Invariants: never returns a raw field key or English `detail` (ADR-012 §6, spec
 
 Callers: `ErrorDisplay` (renders `FormErrorSummary`; its private `describeFormError` is deleted), `useRegistrationDrafts` (`describeRowError` is replaced by `describeFormErrorInline(error, promptsOf(action.template))`), `usePasswordSetup` (`fieldMessages` replaces the `if field / else if fieldErrors` branch), and Module 2.
 
-#### Module 2: `halforms/serverFieldErrors.ts` — lifecycle of server field errors in a HAL form
+#### Module 2: `halforms/serverFieldErrors.tsx` — lifecycle of server field errors in a HAL form
 
 Replaces `useApplyServerError.ts`; absorbs the ref, the `validate` filter, the submit clearing and the item shift that today sit in `HalFormsForm.tsx`, `useApplyServerError.ts` and `errorsWithoutItem.ts`.
 
@@ -87,11 +87,11 @@ export interface ServerFieldErrors {
     forget(): void;
 }
 
-/** Owned by HalFormsForm. Keeps errors of `serverError` that belong to template properties. */
-export function useServerFieldErrors(template: HalFormsTemplate, serverError?: ApiError | null): ServerFieldErrors;
+/** Owned by HalFormsForm. The rejected values sit behind a private handle that only the scope's context carries. */
+export function useServerFieldErrors(): ServerFieldErrors;
 
-/** Rendered inside <Formik>: applies a newly arrived server error (errors + touched) and provides the context below. */
-export function ServerFieldErrorsScope(props: {errors: ServerFieldErrors; children: ReactNode}): ReactElement;
+/** Rendered inside <Formik>: applies a newly arrived `serverError` (errors + touched) for template properties and provides the context below. */
+export function ServerFieldErrorsScope(props: {errors: ServerFieldErrors; template: HalFormsTemplate; serverError?: ApiError | null; children: ReactNode}): ReactElement;
 
 /** Live server message of a path: present while the value at the path is the rejected one. For fields that word client errors themselves. */
 export function useServerFieldError(path: string): string | undefined;

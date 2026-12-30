@@ -10,6 +10,7 @@ export {
     savedMessage,
     getLinkLabel,
     withTemplateFieldPrompts,
+    fieldPromptsOf,
     getEnumLabel,
     getPermissionInfo,
 } from './labels';
