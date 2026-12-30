@@ -4,8 +4,8 @@ Frontend only. Every group ends with green lint, build and frontend tests.
 
 ## 1. Active entry known on every page of a destination
 
-- [ ] 1.1 Write failing tests for the sidebar: "Nastavení akcí" is active on every tab of event settings, "Členské příspěvky" on a campaign and on a fee group, "Zákonní zástupci" on a legal guardian; nothing is active there for a user without the entry, nor on "Notifikace". Verify: the first four fail.
-- [ ] 1.2 Add the table of further addresses to `useActiveMenuHref` (D7). Verify: tests from 1.1 and the existing tests of the active entry pass.
+- [x] 1.1 Write failing tests for the sidebar: "Nastavení akcí" is active on every tab of event settings, "Členské příspěvky" on a campaign and on a fee group, "Zákonní zástupci" on a legal guardian; nothing is active there for a user without the entry, nor on "Notifikace". Verify: the first four fail.
+- [x] 1.2 Add the table of further addresses to `useActiveMenuHref` (D7). Verify: tests from 1.1 and the existing tests of the active entry pass.
 
 ## 2. "Více" with everyday destinations
 

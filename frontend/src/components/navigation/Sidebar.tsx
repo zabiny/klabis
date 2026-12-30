@@ -34,11 +34,11 @@ export const Sidebar = ({menuItems, isLoading, error}: NavigationMenuProps) => {
                     </Alert>
                 ) : menuItems.length > 0 ? (
                     <>
-                        {mainItems.map((item) => <SidebarLink key={item.rel} item={item} end={item.href !== activeHref}/>)}
+                        {mainItems.map((item) => <SidebarLink key={item.rel} item={item} isActive={item.href === activeHref}/>)}
                         {adminItems.length > 0 && (
                             <>
                                 <p className="px-3 pt-4 pb-2 text-xs font-semibold text-text-muted uppercase tracking-wide">{labels.ui.navAdminSection}</p>
-                                {adminItems.map((item) => <SidebarLink key={item.rel} item={item} end={item.href !== activeHref}/>)}
+                                {adminItems.map((item) => <SidebarLink key={item.rel} item={item} isActive={item.href === activeHref}/>)}
                             </>
                         )}
                     </>
