@@ -362,6 +362,21 @@ describe('FinanceTransactionDialog', () => {
         expect(JSON.parse(postCalls[0][1]!.body as string)).toEqual({amount: '100 CZK'});
     });
 
+    it('submits to the self link of the account when the template has no target', async () => {
+        const deposit = {...mockAccountBothTemplates._templates.deposit, target: undefined};
+        setupFetch({...mockAccountDepositOnly, _templates: {deposit}});
+        const onClose = vi.fn();
+        renderDialog({onClose});
+        await userEvent.type(await screen.findByLabelText(/Částka/i), '100');
+
+        await userEvent.click(screen.getByRole('button', {name: /^Vklad$/}));
+
+        await waitFor(() => expect(onClose).toHaveBeenCalled());
+        const postCalls = (fetchSpy.mock.calls as [string, RequestInit?][])
+            .filter(([, options]) => options?.method === 'POST');
+        expect(postCalls.map(([url]) => url)).toEqual([expect.stringMatching(/\/api\/members\/456\/account$/)]);
+    });
+
     it('3.4b: submits POST to charge template target when charge tab is active', async () => {
         fetchSpy.mockImplementation((url: string, options?: RequestInit) => {
             if (url.includes('/members/456/account') && !url.includes('/transactions') && !options?.method) {

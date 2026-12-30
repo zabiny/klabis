@@ -19,8 +19,8 @@ import {OrisSyncDialog} from "../../components/sync/OrisSyncDialog.tsx";
 import {eventFormFieldsFactory} from "../../components/events/eventFormFieldsFactory.tsx";
 import {Badge, Button, PageHeader, Tooltip, RowActionButton} from "../../components/UI";
 import {EVENT_STATUS_VARIANT} from "./eventStatusVariant.ts";
-import {HalFormButton} from "../../components/HalNavigator2/HalFormButton.tsx";
-import type {HalFormPanelRenderHelpers} from "../../components/HalNavigator2/HalFormPanel.tsx";
+import {HalFormTemplateButton} from "../../components/HalNavigator2/HalFormTemplateButton.tsx";
+import {type InlineFormLayout, useInlineCreate} from "../../hooks/useInlineCreate.tsx";
 import {MemberDisplay} from "../../components/members/MemberDisplay.tsx";
 import {ExternalLink, Globe, Pencil, UserMinus, UserPen, UserPlus, XCircle} from "lucide-react";
 import {type CoordinatorOption, EventsFilterBar, type TagOption} from "../../components/events/EventsFilterBar.tsx";
@@ -60,7 +60,13 @@ const CoordinatorCellContent = ({coordinatorLinks}: CoordinatorCellProps): React
     );
 };
 
-const EventsPageContent = ({resourceData}: {resourceData: HalResponse}): ReactElement => {
+const renderEventForm: InlineFormLayout = (helpers) => (
+    <div className="max-w-[720px]">
+        <EventFormLayout {...helpers} intro={labels.eventForm.draftNotice}/>
+    </div>
+);
+
+const EventsPageContent = ({resourceData}: {resourceData: HalResponse}): ReactElement | null => {
     usePageTitle(labels.sections.events);
     const today = useTodayIso();
     const {navigateToResource, refetch} = useHalPageData();
@@ -69,6 +75,11 @@ const EventsPageContent = ({resourceData}: {resourceData: HalResponse}): ReactEl
     const [isBulkSyncDialogOpen, setIsBulkSyncDialogOpen] = useState(false);
     const bulkSync = useAuthorizedMutation({method: 'POST'});
     const actionDialog = useTemplateDialog({size: '2xl'});
+    const create = useInlineCreate(resourceData, 'createEvent', {
+        layout: renderEventForm,
+        fieldsFactory: eventFormFieldsFactory,
+        submitButtonLabel: labels.eventForm.createSubmit,
+    });
     const [registrationTarget, setRegistrationTarget] = useState<Link | null>(null);
     const {filterValue, extraParams, defaultSort, handleFilterChange} = useEventsFilterState();
     const coordinatorOptionsLink = resourceData._links?.coordinatorOptions;
@@ -83,14 +94,14 @@ const EventsPageContent = ({resourceData}: {resourceData: HalResponse}): ReactEl
         {staleTime: 5 * 60 * 1000},
     );
 
-    const bulkSyncTemplate = resourceData._templates?.syncAllUpcomingFromOris;
-    // `status` is returned to everyone; `_templates.createEvent` is present exactly for EVENTS:MANAGE.
-    const canManageEvents = Boolean(resourceData._templates?.createEvent);
+    const bulkSyncAction = halResource(resourceData).template('syncAllUpcomingFromOris');
+    // `status` is returned to everyone; the createEvent template is present exactly for EVENTS:MANAGE.
+    const canManageEvents = create.action !== undefined;
     const showRegisteredByMeToggle = Boolean(getUser()?.memberId);
 
     const startBulkSync = () => {
         setIsBulkSyncDialogOpen(true);
-        const url = bulkSyncTemplate?.target;
+        const url = bulkSyncAction?.href;
         if (url) {
             bulkSync.mutate({url}, {onSuccess: () => refetch()});
         }
@@ -240,25 +251,28 @@ const EventsPageContent = ({resourceData}: {resourceData: HalResponse}): ReactEl
         );
     };
 
+    if (create.isOpen) {
+        return create.form();
+    }
+
     return <div className="flex flex-col gap-4">
         <PageHeader
                 title={labels.sections.events}
                 actions={
                     <>
-                        {bulkSyncTemplate && (
+                        {bulkSyncAction && (
                             <Button variant="secondary" size="sm" onClick={startBulkSync}>
                                 {labels.templates.syncAllUpcomingFromOris}
                             </Button>
                         )}
                         <ImportOrisEventsButton resource={resourceData}/>
-                        <HalFormButton name="createEvent" modal={false} fieldsFactory={eventFormFieldsFactory}
-                                       submitButtonLabel={labels.eventForm.createSubmit}>
-                            {(helpers: HalFormPanelRenderHelpers) => (
-                                <div className="max-w-[720px]">
-                                    <EventFormLayout {...helpers} intro={labels.eventForm.draftNotice}/>
-                                </div>
-                            )}
-                        </HalFormButton>
+                        {create.action && (
+                            <HalFormTemplateButton
+                                template={create.action.template}
+                                templateName={create.action.name}
+                                onClick={() => create.open()}
+                            />
+                        )}
                     </>
                 }
             />

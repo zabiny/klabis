@@ -6,7 +6,6 @@ import {QueryClientProvider} from '@tanstack/react-query';
 import {vi} from 'vitest';
 import {GroupsPage} from './GroupsPage';
 import {useHalPageData} from '../../hooks/useHalPageData';
-import {HalFormProvider} from '../../contexts/HalFormContext.tsx';
 import {ToastProvider} from '../../contexts/ToastContext.tsx';
 import {createTestQueryClient, stubFetch} from '../../__mocks__/halDialogTest';
 import {mockHalFormsTemplate} from '../../__mocks__/halData';
@@ -62,7 +61,7 @@ const renderPage = (invitations: unknown[]) => {
     render(
         <QueryClientProvider client={createTestQueryClient()}>
             <MemoryRouter initialEntries={['/groups']}>
-                <ToastProvider><HalFormProvider><GroupsPage/></HalFormProvider></ToastProvider>
+                <ToastProvider><GroupsPage/></ToastProvider>
             </MemoryRouter>
         </QueryClientProvider>
     );

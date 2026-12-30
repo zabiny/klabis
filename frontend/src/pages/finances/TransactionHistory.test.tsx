@@ -7,7 +7,6 @@ import React from 'react';
 import {type Mock, vi} from 'vitest';
 import {createMockResponse} from '../../__mocks__/mockFetch.ts';
 import {HalRouteProvider} from '../../contexts/HalRouteContext.tsx';
-import {HalFormProvider} from '../../contexts/HalFormContext.tsx';
 import {TransactionsTable} from '../../components/finance/TransactionsTable.tsx';
 import {TransactionFilterBar} from './TransactionFilterBar.tsx';
 import {MemberAccountManagePage} from './MemberAccountManagePage.tsx';
@@ -60,11 +59,9 @@ describe('transaction history table', () => {
         return render(
             <QueryClientProvider client={queryClient}>
                 <MemoryRouter initialEntries={['/members/456/account/transactions']}>
-                    <HalFormProvider>
-                        <HalRouteProvider>
-                            <TransactionsTable {...props}/>
-                        </HalRouteProvider>
-                    </HalFormProvider>
+                    <HalRouteProvider>
+                        <TransactionsTable {...props}/>
+                    </HalRouteProvider>
                 </MemoryRouter>
             </QueryClientProvider>
         );
@@ -230,12 +227,10 @@ describe('transaction filters on the member account page', () => {
         return render(
             <QueryClientProvider client={queryClient}>
                 <MemoryRouter initialEntries={[initialUrl]}>
-                    <HalFormProvider>
-                        <HalRouteProvider>
-                            <MemberAccountManagePage/>
-                            <LocationProbe/>
-                        </HalRouteProvider>
-                    </HalFormProvider>
+                    <HalRouteProvider>
+                        <MemberAccountManagePage/>
+                        <LocationProbe/>
+                    </HalRouteProvider>
                 </MemoryRouter>
             </QueryClientProvider>
         );

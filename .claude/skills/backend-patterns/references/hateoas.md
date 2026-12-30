@@ -183,6 +183,12 @@ Rules:
 - Every name must be a property of the request body: an unknown name throws `IllegalStateException`
   when the affordance is built, so a MockMvc test catches typos.
 - `withDeleteBody()` with every property hidden yields a plain `DELETE` without properties.
+- `require(...)` works on `PATCH` templates too. Spring HATEOAS forces every PATCH property optional, so
+  a PATCH template with required properties is built as a PUT and written back as PATCH
+  (`HalFormsSupport.PutDisguise`, the same trick `withDeleteBody()` uses for DELETE). Only the named
+  properties come out `required`; the others stay optional instead of picking up the PUT's bean-validation
+  constraints. It describes the form only: the PATCH handler still accepts a partial body. Example:
+  `EventController`'s `updateEvent` requires `name`, `eventDate`, `organizer`, `siUsage`.
 - Decide what to hide/lock from **domain predicates**; the customisation only maps them to property names
   (ADR-017 keeps that mapping in infrastructure).
 - The request handler must still accept a body without a hidden property — ignore it or keep the recorded

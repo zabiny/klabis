@@ -22,7 +22,7 @@ export const TypeCatalogSection = (): ReactElement => {
         <SectionCard
             flush
             title={labels.sections.membershipFeeTypesList}
-            actions={<HalFormButton name="createFeeType" modal={true} icon={<Plus size={16}/>}/>}
+            actions={<HalFormButton name="createFeeType" icon={<Plus size={16}/>}/>}
         >
             <HalEmbeddedTable<FeeTypeSummary>
                 tableId="membership-fee-types"

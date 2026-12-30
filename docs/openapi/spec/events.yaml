@@ -979,6 +979,8 @@ paths:
       # EVENTS_MANAGE over all events. Changing the coordinators themselves is EVENTS_MANAGE only
       # (see UpdateEventRequest.coordinators).
       x-klabis-authority: [EVENTS_MANAGE, EVENTS_EDIT]
+      # Form-required: the updateEvent template marks name, eventDate, organizer and siUsage required. That is a
+      # rule of the edit form only, the request does not have to carry them.
       parameters:
         - $ref: '#/components/parameters/EventIdParam'
       requestBody:

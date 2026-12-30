@@ -58,25 +58,16 @@ vi.mock('../components/HalNavigator2/HalLinksSection.tsx', () => ({
 }));
 
 vi.mock('../components/HalNavigator2/HalFormsSection.tsx', () => ({
-    HalFormsSection: ({templates}: {templates: Record<string, {title?: string}> | undefined}) =>
-        templates ? (
+    HalFormsSection: ({resource}: {resource?: {_templates?: Record<string, {title?: string}>}}) =>
+        resource?._templates ? (
             <div data-testid="hal-forms">
-                {templates &&
-                    Object.entries(templates).map(([key, template]) => (
-                        <button key={key} data-testid={`form-button-${key}`}>
-                            {template.title || key}
-                        </button>
-                    ))}
+                {Object.entries(resource._templates).map(([key, template]) => (
+                    <button key={key} data-testid={`form-button-${key}`}>
+                        {template.title || key}
+                    </button>
+                ))}
             </div>
         ) : null,
-}));
-
-vi.mock('../components/HalNavigator2/HalFormsPageLayout.tsx', () => ({
-    HalFormsPageLayout: ({children}: {children: React.ReactNode}) => (
-        <div data-testid="hal-forms-page-layout">
-            {children}
-        </div>
-    ),
 }));
 
 vi.mock('../hooks/useIsAdmin', () => ({

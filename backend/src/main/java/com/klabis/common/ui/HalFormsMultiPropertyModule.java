@@ -1,5 +1,6 @@
 package com.klabis.common.ui;
 
+import com.klabis.common.ui.HalFormsSupport.PutDisguise;
 import org.springframework.boot.jackson.JacksonComponent;
 import org.springframework.hateoas.AffordanceModel;
 import org.springframework.hateoas.mediatype.hal.forms.HalFormsOptions;
@@ -12,6 +13,7 @@ import tools.jackson.databind.ser.BeanPropertyWriter;
 import tools.jackson.databind.ser.ValueSerializerModifier;
 
 import java.util.List;
+import java.util.Optional;
 
 @JacksonComponent
 class HalFormsMultiPropertyModule extends SimpleModule {
@@ -90,20 +92,21 @@ class HalFormsMultiPropertyModule extends SimpleModule {
 
         @Override
         public void serializeAsProperty(Object bean, JsonGenerator gen, SerializationContext prov) throws Exception {
-            if (propertiesWriter.get(bean) instanceof List<?> properties
-                    && properties.stream().anyMatch(this::carriesDeleteBodyMarker)) {
-                gen.writeStringProperty("method", "DELETE");
+            Optional<PutDisguise> disguise = propertiesWriter.get(bean) instanceof List<?> properties
+                    ? properties.stream().map(this::disguiseOf).flatMap(Optional::stream).findFirst()
+                    : Optional.empty();
+            if (disguise.isPresent()) {
+                gen.writeStringProperty("method", disguise.get().methodName());
                 return;
             }
             super.serializeAsProperty(bean, gen, prov);
         }
 
-        private boolean carriesDeleteBodyMarker(Object property) {
+        private Optional<PutDisguise> disguiseOf(Object property) {
             try {
                 java.lang.reflect.Field field = property.getClass().getDeclaredField("type");
                 field.setAccessible(true);
-                return field.get(property) instanceof String type
-                        && type.indexOf(HalFormsSupport.DELETE_BODY_MARKER) >= 0;
+                return field.get(property) instanceof String type ? PutDisguise.markedIn(type) : Optional.empty();
             } catch (ReflectiveOperationException e) {
                 throw new IllegalStateException("Cannot read the type of a HAL-FORMS property", e);
             }
@@ -120,8 +123,8 @@ class HalFormsMultiPropertyModule extends SimpleModule {
         public void serializeAsProperty(Object bean, JsonGenerator gen, SerializationContext prov) throws Exception {
             Object type = get(bean);
             if (type instanceof String text && (text.indexOf(HalFormsSupport.OPTIONS_TOKEN_SEPARATOR) >= 0
-                    || text.indexOf(HalFormsSupport.DELETE_BODY_MARKER) >= 0)) {
-                String plain = HalFormsSupport.stripDeleteBodyMarker(HalFormsSupport.stripOptionsToken(text));
+                    || PutDisguise.markedIn(text).isPresent())) {
+                String plain = PutDisguise.stripMarkers(HalFormsSupport.stripOptionsToken(text));
                 if (!plain.isEmpty()) {
                     gen.writeStringProperty("type", plain);
                 }

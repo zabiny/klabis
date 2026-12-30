@@ -7,7 +7,6 @@ import React from 'react';
 import {createMockResponse} from '../../__mocks__/mockFetch.ts';
 import {HalRouteProvider} from '../../contexts/HalRouteContext.tsx';
 import {type Mock, vi} from 'vitest';
-import {HalFormProvider} from '../../contexts/HalFormContext.tsx';
 import {TransactionsTable} from './TransactionsTable.tsx';
 import {labels} from '../../localization';
 
@@ -89,11 +88,9 @@ describe('TransactionsTable - Zaznamenal column', () => {
         return render(
             <QueryClientProvider client={queryClient}>
                 <MemoryRouter initialEntries={[initialRoute]}>
-                    <HalFormProvider>
-                        <HalRouteProvider>
-                            {ui}
-                        </HalRouteProvider>
-                    </HalFormProvider>
+                    <HalRouteProvider>
+                        {ui}
+                    </HalRouteProvider>
                 </MemoryRouter>
             </QueryClientProvider>
         );
@@ -198,11 +195,9 @@ describe('TransactionsTable - reversal links', () => {
         render(
             <QueryClientProvider client={new QueryClient({defaultOptions: {queries: {retry: false}}})}>
                 <MemoryRouter initialEntries={['/members/456/account/transactions']}>
-                    <HalFormProvider>
-                        <HalRouteProvider>
-                            <TransactionsTable/>
-                        </HalRouteProvider>
-                    </HalFormProvider>
+                    <HalRouteProvider>
+                        <TransactionsTable/>
+                    </HalRouteProvider>
                 </MemoryRouter>
             </QueryClientProvider>
         );

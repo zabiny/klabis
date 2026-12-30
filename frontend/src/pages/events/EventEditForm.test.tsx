@@ -6,8 +6,6 @@ import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import {vi} from 'vitest';
 import type {HalResponse} from '../../api';
 import {ApiError} from '../../api/apiError';
-import {HalFormsPageLayout} from '../../components/HalNavigator2/HalFormsPageLayout';
-import {HalFormProvider} from '../../contexts/HalFormContext';
 import {useAuthorizedMutation, useAuthorizedQuery} from '../../hooks/useAuthorizedFetch';
 import {useHalPageData} from '../../hooks/useHalPageData';
 import {eventFormQueries, inline, input, section, sectionTitles, submittedData} from '../../__mocks__/eventForm';
@@ -22,11 +20,11 @@ vi.mock('../../contexts/halRouteContext', async (importOriginal) => ({
     useHalRoute: () => ({resourceData: {_links: {categoryPresets: {href: '/api/category-presets'}}}}),
 }));
 
-// Like the real PATCH template, it marks nothing as required.
+// Like the real template, it marks the form-required fields although the update is a PATCH.
 const updateProperties = [
-    {name: 'name', type: 'text'},
-    {name: 'eventDate', type: 'date'},
-    {name: 'organizer', type: 'text'},
+    {name: 'name', type: 'text', required: true},
+    {name: 'eventDate', type: 'date', required: true},
+    {name: 'organizer', type: 'text', required: true},
     {name: 'location', type: 'text'},
     {name: 'websiteUrl', type: 'url'},
     {name: 'eventTypeId', type: 'text'},
@@ -36,7 +34,7 @@ const updateProperties = [
     {name: 'deadlines', type: 'date', multi: true},
     {name: 'categories', type: 'CategoryRequest', multi: true},
     {name: 'transportMode', type: 'TransportMode', options: inline(['NONE', 'CLUB_BUS'])},
-    {name: 'siUsage', type: 'SiUsage', options: inline(['NOT_USED', 'OPTIONAL'])},
+    {name: 'siUsage', type: 'SiUsage', options: inline(['NOT_USED', 'OPTIONAL']), required: true},
     {name: 'memberInfo', type: 'textarea'},
 ];
 
@@ -72,11 +70,7 @@ const renderPage = (data: HalResponse, initialEntry: string | {pathname: string;
     render(
         <QueryClientProvider client={new QueryClient()}>
             <MemoryRouter initialEntries={[initialEntry]}>
-                <HalFormProvider>
-                    <HalFormsPageLayout>
-                        <EventDetailPage/>
-                    </HalFormsPageLayout>
-                </HalFormProvider>
+                <EventDetailPage/>
             </MemoryRouter>
         </QueryClientProvider>,
     );
@@ -126,6 +120,15 @@ describe('Event edit form', () => {
         expect(screen.getByText('Úprava akce · Aktivní')).toBeInTheDocument();
         expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
         expect(screen.queryByRole('table', {name: /přihlášky/i})).not.toBeInTheDocument();
+    });
+
+    it('falls back to the read view when the edit entered from the list is cancelled', async () => {
+        const user = renderPage(event(), {pathname: '/events/1', state: {editing: true}});
+
+        await user.click(screen.getByRole('button', {name: 'Zrušit'}));
+
+        expect(screen.queryByText('Úprava akce · Aktivní')).not.toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Upravit'})).toBeInTheDocument();
     });
 
     it('saves a changed name and keeps the stored ranking and the fee in EUR', async () => {

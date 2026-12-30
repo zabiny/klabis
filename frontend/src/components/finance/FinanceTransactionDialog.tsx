@@ -4,8 +4,9 @@ import {Check, CircleArrowDown, CircleArrowUp} from 'lucide-react';
 import {describeError, labels} from '../../localization';
 import {Alert, Button, Modal, Skeleton, TabButton} from '../UI';
 import {useAuthorizedMutation, useAuthorizedQuery, type UseAuthorizedQueryOptions} from '../../hooks/useAuthorizedFetch';
-import type {HalFormsTemplate, Link} from '../../api/types';
+import type {Link} from '../../api/types';
 import {toHref} from '../../api/hateoas';
+import {halResource} from '../../api/halResource';
 import type {GetAccountResource} from '../../api';
 import type {components} from '../../api/klabisApi';
 import {formatMoney} from '../../utils/money';
@@ -75,10 +76,9 @@ export const FinanceTransactionDialog = ({
     const {data: memberData, isLoading: isMemberLoading} =
         useAuthorizedQuery<MemberData>(accountOwnerHref, FRESH_QUERY);
 
-    const depositTemplate = accountData?._templates?.deposit as HalFormsTemplate | undefined;
-    const chargeTemplate = accountData?._templates?.charge as HalFormsTemplate | undefined;
-    const hasDeposit = !!depositTemplate;
-    const hasCharge = !!chargeTemplate;
+    const accountActions = halResource(accountData);
+    const hasDeposit = accountActions.template('deposit') !== undefined;
+    const hasCharge = accountActions.template('charge') !== undefined;
     const hasBothTemplates = hasDeposit && hasCharge;
     const hasAnyTemplate = hasDeposit || hasCharge;
     const activeTab = resolveTab(preferredTab, hasDeposit, hasCharge);
@@ -97,8 +97,8 @@ export const FinanceTransactionDialog = ({
         {amount, occurredAt, note}: TransactionValues,
         {setStatus}: {setStatus: (errors: ServerErrors) => void},
     ) => {
-        const template = activeTab === 'deposit' ? depositTemplate : chargeTemplate;
-        if (!template?.target) return;
+        const url = accountActions.template(activeTab)?.href;
+        if (!url) return;
 
         setStatus({});
         const data: Record<string, unknown> = {amount};
@@ -106,7 +106,7 @@ export const FinanceTransactionDialog = ({
         if (note.trim()) data.note = note.trim();
 
         submitTransaction(
-            {url: template.target, data},
+            {url, data},
             {
                 onSuccess: () => {
                     onClose();

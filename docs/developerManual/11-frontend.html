@@ -39,7 +39,7 @@
         <tr><td>API klient</td><td><code>src/api/authorizedFetch.ts</code>, <code>klabisUserManager.ts</code>, <code>halTypes.ts</code></td><td>Fetch s Bearer tokenem, OIDC auth, typy generované z OpenAPI.</td></tr>
         <tr><td>HAL utils</td><td><code>src/api/hateoas.ts</code>, <code>halResource.ts</code>, <code>apiPath.ts</code></td><td>Práce s linky a hrefy, resolvování akcí z <code>_templates</code>/<code>_links</code>.</td></tr>
         <tr><td>Route context</td><td><code>src/contexts/HalRouteContext.tsx</code></td><td>Resource data pro aktuální URL, navigace přes <code>self</code> link.</td></tr>
-        <tr><td>Form context</td><td><code>src/contexts/HalFormContext.tsx</code></td><td>Modal form requests (ephemeral state).</td></tr>
+        <tr><td>Inline formuláře</td><td><code>src/hooks/useInlineEditing.tsx</code>, <code>useInlineCreate.tsx</code></td><td>Úprava záznamu a vytvoření záznamu na místě obsahu stránky.</td></tr>
         <tr><td>Page hook</td><td><code>src/hooks/useHalPageData.ts</code></td><td>Resource aktuální route pro stránky.</td></tr>
         <tr><td>HAL Forms komponenty</td><td><code>src/components/HalNavigator2/</code></td><td>Buttony, formuláře, sekce, layout pro HAL+FORMS.</td></tr>
         <tr><td>Page gate</td><td><code>src/pages/HalPageGate.tsx</code></td><td>Jednotné loading / error / idle chování stránky.</td></tr>
@@ -60,12 +60,22 @@
 </p>
 
 <pre class="signature"><code>halResource(item).template('updateDiscipline');  // HalTemplateAction | undefined
+halResource(item).templates();                   // HalTemplateAction[] — všechny šablony
 halResource(item).link('sync');                  // HalLinkAction | undefined
 
 // src/api/hateoas.ts
 toHref(link);                 // href z Link / pole linků
 selfHref(resource);           // href self linku nebo undefined
 expandHref(href, params);     // odstraní URI template a doplní query parametry</code></pre>
+
+<p>
+    <strong>Každé čtení šablony a každé odeslání jde přes <code>halResource()</code>, včetně kontrol
+    existence.</strong> Mimo <code>src/api/</code> kód <code>_templates</code> nečte (ani
+    <code>!!resource._templates?.x</code>) a neodesílá přímo na <code>template.target</code>, ale na
+    <code>action.href</code> (<code>template.target</code>, jinak self link resource). Hlídá to ESLint
+    pravidlo <code>no-restricted-syntax</code> (výjimkou jsou <code>src/api/</code>, testy a
+    <code>__mocks__</code>).
+</p>
 
 <aside class="note warn">
     <strong>Nikdy nehardcodujte URL.</strong> Všechna navigace probíhá přes <code>_links</code>
@@ -177,108 +187,121 @@ expandHref(href, params);     // odstraní URI template a doplní query parametr
 <h2>Formuláře přes HAL+FORMS</h2>
 
 <p>
-    Formuláře se generují z <code>_templates</code> v resource odpovědi. Klíčové komponenty v
-    <code>src/components/HalNavigator2/</code>:
+    Formuláře se generují ze šablon resource. Nejde o žádný globální kontext ani wrapper kolem
+    routes — každá stránka si formulář vykreslí sama. Mechanismus se volí podle toho, kde se
+    formulář zobrazí:
+</p>
+
+<table class="ref-table">
+    <thead><tr><th>Kde se formulář zobrazí</th><th>Mechanismus</th><th>Typický use-case</th></tr></thead>
+    <tbody>
+        <tr><td>Modal, šablona aktuálního resource</td><td><code>&lt;HalFormButton name="…"/&gt;</code></td><td>Krátké akce na detailu (potvrzení, jednoduchá editace)</td></tr>
+        <tr><td>Modal, šablona jiného resource</td><td><code>useTemplateDialog</code> + <code>halResource(item).template(name)</code></td><td>Akce řádku tabulky, embedded položky</td></tr>
+        <tr><td>Na místě read view detailu</td><td><code>useInlineEditing(resource, templateName, options?)</code></td><td>Úprava záznamu na jeho detailní stránce</td></tr>
+        <tr><td>Na místě obsahu seznamu</td><td><code>useInlineCreate(resource, templateName, {layout, …})</code></td><td>Vytvoření entity ze seznamu — formulář převezme stránku, cancel vrátí seznam</td></tr>
+    </tbody>
+</table>
+
+<p>
+    Ve všech případech <code>undefined</code> akce znamená, že ji server nenabízí — tlačítko se
+    nevykreslí. Komponenty v <code>src/components/HalNavigator2/</code>:
 </p>
 
 <dl class="api-list">
     <dt>HalFormButton</dt>
-    <dd>Tlačítko pro otevření formuláře. Vrací <code>null</code>, pokud šablona neexistuje
-        v <code>_templates</code> (= uživatel nemá oprávnění). Vlastní layout se předává přes
-        <code>children</code> render-props (totožné API jako <code>HalFormPanel</code>).
-        Modal nebo inline režim.</dd>
+    <dd>Tlačítko, které otevře šablonu aktuálního resource v modalu (přes
+        <code>useTemplateDialog</code>). Vrací <code>null</code>, pokud
+        <code>halResource(resourceData).template(name)</code> je <code>undefined</code>. Inline režim
+        nemá — props <code>modal</code>, <code>children</code> ani <code>submitButtonLabel</code>
+        neexistují.</dd>
 
     <dt>HalFormsSection</dt>
-    <dd>Vyrendruje tlačítka pro <strong>všechny</strong> dostupné šablony. Ideální když chcete
-        zobrazit "všechny dostupné akce" bez explicitního výčtu.</dd>
-
-    <dt>HalFormsPageLayout</dt>
-    <dd>Page wrapper, který orchestruje zobrazení formulářů z <code>HalFormContext</code>.
-        Pro modal požadavek vyrendruje overlay s formulářem; pro inline požadavek nahradí svůj
-        <code>children</code> obsah za formulář (přes <code>HalFormPanel</code>).</dd>
-
-    <dt>HalFormPanel</dt>
-    <dd>Standalone HAL formulář jako kus stránky. Sám si načte <code>_templates</code>
-        z <code>collectionUrl</code>, vyřeší loading/error stavy a vyrendruje formulář přes
-        <code>children</code> render-props. Použij na stránkách, které chtějí formulář mimo
-        button-driven flow (typicky to ale není potřeba — pro inline form přes button už to
-        řeší <code>HalFormsPageLayout</code> sám).</dd>
+    <dd>Vyrendruje tlačítka (modal) pro <strong>všechny</strong> dostupné šablony. Používá ji
+        <code>GenericHalPage</code>.</dd>
 
     <dt>HalFormDisplay</dt>
-    <dd>Skutečný renderer formuláře. Přímo se používá jen pro inline editaci a v dialozích se
-        specifickým obsahem; pro modal použijte <code>useTemplateDialog</code>.</dd>
+    <dd>Skutečný renderer formuláře. Přímo se používá jen v dialozích se specifickým obsahem
+        (registrační dialog); pro modal použijte <code>useTemplateDialog</code>, pro formulář
+        na stránce inline hooky.</dd>
 
     <dt>HalFormTemplateButton</dt>
-    <dd>Submit/cancel tlačítko uvnitř formuláře. Label se taháne přes <code>getTemplateLabel</code>.</dd>
-
+    <dd>Prezentační tlačítko šablony. Label se taháne přes <code>getTemplateLabel</code>.</dd>
 </dl>
 
-<h3>Modal vs inline formulář</h3>
+<h3>Úprava na místě: useInlineEditing</h3>
 
-<table class="ref-table">
-    <thead><tr><th></th><th>Modal (<code>modal=true</code>)</th><th>Inline (<code>modal=false</code>)</th></tr></thead>
-    <tbody>
-        <tr><td>State</td><td>Ephemeral (<code>HalFormContext</code>)</td><td>Ephemeral (<code>HalFormContext</code>)</td></tr>
-        <tr><td>Sdílitelná URL</td><td>Ne</td><td>Ne</td></tr>
-        <tr><td>Render</td><td>Modal overlay nad stránkou</td><td>Místo <code>children</code> v <code>HalFormsPageLayout</code> (stránka zmizí)</td></tr>
-        <tr><td>Typický use-case</td><td>Krátké akce na detail stránce (potvrzení, jednoduchá editace)</td><td>Vytvoření entity ze seznamu — formulář "převezme" celou stránku, cancel se vrátí na seznam</td></tr>
-    </tbody>
-</table>
+<p>
+    Hook vyřeší akci přes <code>halResource()</code> a vlastní stav editace, tlačítko „Uložit změny“,
+    toast po uložení, oříznutí payloadu na editovatelná pole šablony a pravidlo, že po uložení se
+    nenaviguje. Stránka vykreslí trigger a místo read view <code>edit.form()</code>:
+</p>
 
-<aside class="note">
-    Dříve šel inline form zobrazit i přes URL parametr <code>?form=…</code>; ten byl odstraněn.
-    Inline form je dnes čistě ephemeral state v <code>HalFormContext</code>.
-</aside>
+<pre class="signature"><code>interface InlineEditOptions {
+    formData?: object;            // z čeho se předvyplní (default resource)
+    postprocessPayload?: (payload) =&gt; Record&lt;string, unknown&gt;;
+    fieldsFactory?: HalFormFieldFactory;
+    submitIcon?: ReactNode;
+    initialEditing?: boolean;     // otevřít rovnou v editaci
+    onClose?: () =&gt; void;         // místo „zpět na read view“
+}
+// → {action, isEditing, start, cancel, isEditable(name), form(layout?)}</code></pre>
 
-<h3>Základní použití</h3>
+<pre class="signature"><code>const edit = useInlineEditing(resourceData, 'editFeeType');
 
-<pre class="signature"><code>// Modal — krátká akce nad existujícím zdrojem
-&lt;HalFormsPageLayout&gt;
-    &lt;h1&gt;Detail člena&lt;/h1&gt;
-    &lt;HalFormButton name="updateMember" modal={true} /&gt;
-    &lt;HalFormButton name="suspendMember" modal={true} /&gt;
-&lt;/HalFormsPageLayout&gt;</code></pre>
+{edit.action &amp;&amp; !edit.isEditing &amp;&amp; &lt;Button onClick={edit.start}&gt;{labels.buttons.edit}&lt;/Button&gt;}
+{edit.isEditing ? edit.form() : &lt;ReadView/&gt;}</code></pre>
+
+<p>
+    S vlastním layoutem (<code>edit.form(layout)</code>) se šablona obohatí o ostatní skalární pole
+    resource jako read-only, takže layout ukáže i pole, která uživatel vidí, ale nemění
+    (<code>EventDetailPage</code>, <code>MemberDetailPage</code>).
+</p>
+
+<h3>Vytvoření na místě: useInlineCreate</h3>
+
+<p>
+    Formulář převezme obsah stránky seznamu; nad ním je nadpis z titulku akce. Po úspěchu se
+    naviguje na nový resource, cancel vrátí seznam.
+</p>
+
+<pre class="signature"><code>const create = useInlineCreate(resourceData, 'createEvent', {
+    layout: renderEventForm,
+    fieldsFactory: eventFormFieldsFactory,
+    submitButtonLabel: labels.eventForm.createSubmit,
+});
+
+if (create.isOpen) return create.form();
+{create.action &amp;&amp; &lt;Button onClick={() =&gt; create.open()}&gt;{create.action.label}&lt;/Button&gt;}</code></pre>
+
+<p>
+    <code>open({layout, onCancel})</code> nahradí layout pro jedno otevření; <code>onCancel</code>
+    se zavolá jen po zrušení uživatelem, ne po úspěchu (převzetí registrace zákonným zástupcem,
+    <code>useTakeOverRegistration</code>).
+</p>
 
 <h3>Vlastní layout formuláře</h3>
 
 <p>
-    Layout formuláře se předává jako <code>children</code> render-props — funkce přijímá
-    <code>helpers</code> objekt a vrací JSX. Helpers jsou stejné pro <code>HalFormButton</code>
-    i <code>HalFormPanel</code>:
+    Oba inline hooky stojí na privátním jádru <code>src/hooks/inlineForm.tsx</code>. Layout je funkce
+    typu <code>InlineFormLayout</code>, která dostane helpers a vrátí JSX:
 </p>
 
-<pre class="signature"><code>interface HalFormPanelRenderHelpers {
-    renderInput: (fieldName: string) =&gt; ReactElement;   // jen input (bez labelu)
-    renderField: (fieldName: string) =&gt; ReactElement;   // celé pole vč. labelu/erroru
-    renderLabel: (fieldName: string) =&gt; string | undefined;
-    hasField: (fieldName: string) =&gt; boolean;            // je property v šabloně? (viz kontrakt níže)
-    hasType:  (typeName: string) =&gt; boolean;             // existuje property tohoto type?
+<pre class="signature"><code>type InlineFormLayout = (helpers: InlineFormHelpers) =&gt; ReactElement;
+
+interface InlineFormHelpers extends FormRenderHelpers {
+    // z FormRenderHelpers: renderInput, renderField, renderLabel, …
+    hasField: (fieldName: string) =&gt; boolean;   // je property v šabloně? (viz kontrakt níže)
+    hasType:  (typeName: string) =&gt; boolean;    // existuje property tohoto type?
 }</code></pre>
 
-<pre class="signature"><code>// Inline create form — nahradí seznam událostí formulářem
-&lt;HalFormButton name="createEvent" modal={false} fieldsFactory={eventFormFieldsFactory}&gt;
-    {({renderInput, renderField, hasField}) =&gt; (
-        &lt;&gt;
-            {hasField('name') &amp;&amp; renderInput('name')}
-            {hasField('eventDate') &amp;&amp; renderInput('eventDate')}
-            {renderField('cancel')}
-            {renderField('submit')}
-        &lt;/&gt;
-    )}
-&lt;/HalFormButton&gt;</code></pre>
-
-<p>
-    <code>HalFormPanel</code> má identické API — používá se, když chcete vyrenderovat formulář
-    bez button-driven flow (např. dedikovaná stránka). V projektu se preferuje varianta s
-    <code>HalFormButton modal={false}</code> + <code>HalFormsPageLayout</code> — odpadá nutnost
-    samostatné routy.
-</p>
-
-<aside class="note">
-    <strong>Pozn. k cancel tlačítku:</strong> v inline režimu volá <code>renderField('cancel')</code>
-    <code>closeForm()</code> z <code>HalFormContext</code> — vrátí zobrazení původního obsahu
-    stránky (seznam). Žádná navigace, žádné <code>useNavigate</code>.
-</aside>
+<pre class="signature"><code>const renderEventForm: InlineFormLayout = ({renderInput, renderField, hasField}) =&gt; (
+    &lt;&gt;
+        {hasField('name') &amp;&amp; renderInput('name')}
+        {hasField('eventDate') &amp;&amp; renderInput('eventDate')}
+        {renderField('cancel')}
+        {renderField('submit')}
+    &lt;/&gt;
+);</code></pre>
 
 <h3>Kontrakt: co v šabloně chybí, se nevykreslí ani neodešle</h3>
 
@@ -418,7 +441,7 @@ actionDialog.open(inviteAction, {
         <tr><td><code>PrintTable</code> (<code>src/pages/events/</code>)</td><td>Tisknutelná tabulka (hlavičky a řádky) pro seznamy akce.</td></tr>
         <tr><td><code>OrisSyncDialog</code> (<code>src/components/sync/</code>)</td><td>Průběh, chyba a výsledek hromadné synchronizace z ORIS; mutaci vlastní stránka, výsledek vykresluje render prop.</td></tr>
         <tr><td><code>EventRegistrationDialog</code> (<code>src/components/events/</code>)</td><td>Načte data a vybere obsah: <code>RegistrationForm</code>, <code>ReadOnlyRegistration</code>, <code>UnregisterConfirmation</code> nebo <code>ExcuseForm</code>.</td></tr>
-        <tr><td><code>src/components/groups/</code></td><td><code>GroupDetailHeader</code>, <code>GroupEditCard</code>, <code>GroupLeadersCard</code>, <code>GroupMembersSection</code> — sdílí detail skupiny a tréninkové skupiny.</td></tr>
+        <tr><td><code>src/components/groups/</code></td><td><code>GroupDetailHeader</code>, <code>GroupLeadersCard</code>, <code>GroupMembersSection</code> — sdílí detail skupiny a tréninkové skupiny.</td></tr>
     </tbody>
 </table>
 
@@ -433,7 +456,7 @@ actionDialog.open(inviteAction, {
     <dt>EventDetailPage</dt>
     <dd><code>EventDetailHeader</code>, <code>EventInfoCard</code>, <code>EventDeadlinesCard</code>,
         <code>EventSharedServicesCard</code>, <code>EventDetailTabs</code>; editační režim je
-        <code>EventDetailEditForm</code>.</dd>
+        <code>useInlineEditing</code> s layoutem z <code>EventDetailEditForm</code>.</dd>
 
     <dt>MemberDetailPage</dt>
     <dd>Jedna komponenta na sekci (<code>MemberPersonalInfoSection</code>,
@@ -458,7 +481,8 @@ actionDialog.open(inviteAction, {
 
     <dt>Přizpůsobená stránka</dt>
     <dd>Vlastní layout, vlastní text, mix HAL komponent a vlastního kódu. Začíná
-        <code>HalPageGate</code>; inline formuláře vyžadují <code>HalFormsPageLayout</code>.
+        <code>HalPageGate</code>; formuláře na místě obsahu řeší <code>useInlineEditing</code> /
+        <code>useInlineCreate</code>.
         Detailům HAL komponent se věnuje <code>COMPONENTS.md</code> v
         <code>src/components/HalNavigator2/</code>.</dd>
 </dl>
@@ -468,13 +492,13 @@ actionDialog.open(inviteAction, {
 <pre class="signature"><code>export const EventDetailsPage = () =&gt; (
     &lt;HalPageGate&lt;GetEventResource&gt;&gt;
         {(event) =&gt; (
-            &lt;HalFormsPageLayout&gt;
+            &lt;&gt;
                 &lt;h1&gt;{event.name}&lt;/h1&gt;
                 &lt;HalLinksSection/&gt;
 
                 {/* Tlačítko se zobrazí, jen pokud backend šablonu poslal */}
-                &lt;HalFormButton name="cancelEvent" modal={true}/&gt;
-            &lt;/HalFormsPageLayout&gt;
+                &lt;HalFormButton name="cancelEvent"/&gt;
+            &lt;/&gt;
         )}
     &lt;/HalPageGate&gt;
 );</code></pre>
@@ -546,7 +570,7 @@ getEnumLabel('memberStatus', 'ACTIVE')                     // "Aktivní"</code><
 <ul>
     <li><code>frontend/CLAUDE.md</code> — build, test, OAuth2 konfigurace, deployment.</li>
     <li><code>frontend/DESIGN.md</code> — design tokeny a UI knihovna.</li>
-    <li><code>src/components/HalNavigator2/COMPONENTS.md</code> — detailní popis HAL komponent (modal/inline orchestrace, vlastní layouty).</li>
+    <li><code>src/components/HalNavigator2/COMPONENTS.md</code> — detailní popis HAL komponent (modal, inline hooky, vlastní layouty).</li>
     <li>Skill <code>hal-navigator-patterns</code> — auto-load v <code>frontend-developer</code> agentu, kompletní vzory pro HAL+FORMS práci.</li>
 </ul>
 

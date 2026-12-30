@@ -1,14 +1,13 @@
 import '@testing-library/jest-dom';
 import React from 'react';
-import {fireEvent, render, screen, waitFor, within} from '@testing-library/react';
+import {act, fireEvent, render, screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {MemoryRouter} from 'react-router-dom';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
-import {HalFormProvider} from '../../contexts/HalFormContext';
-import {HalFormsPageLayout} from '../../components/HalNavigator2/HalFormsPageLayout';
 import {useHalPageData} from '../../hooks/useHalPageData';
 import {mockHalFormsTemplate} from '../../__mocks__/halData';
 import {makePageData} from '../../__mocks__/pageData';
+import {createTestQueryClient, LocationProbe} from '../../__mocks__/halDialogTest.tsx';
 import {MemberDetailPage} from './MemberDetailPage';
 import {vi} from 'vitest';
 import type {HalFormsTemplate, HalResponse} from '../../api';
@@ -174,11 +173,7 @@ const renderPage = (pageData: ReturnType<typeof createMockPageData>) => {
     return render(
         <QueryClientProvider client={queryClient}>
             <MemoryRouter initialEntries={['/members/123e4567-e89b-12d3-a456-426614174000']}>
-                <HalFormProvider>
-                    <HalFormsPageLayout>
-                        <MemberDetailPage/>
-                    </HalFormsPageLayout>
-                </HalFormProvider>
+                <MemberDetailPage/>
             </MemoryRouter>
         </QueryClientProvider>
     );
@@ -187,6 +182,76 @@ const renderPage = (pageData: ReturnType<typeof createMockPageData>) => {
 describe('MemberDetailPage', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+    });
+
+    describe('opened from the list in edit mode', () => {
+        const defaultMutation = vi.mocked(useAuthorizedMutation).getMockImplementation()!;
+        const mutate = vi.fn((_: unknown, options?: {onSuccess?: (...args: unknown[]) => void}) =>
+            options?.onSuccess?.({data: null}, undefined, undefined));
+
+        beforeEach(() => {
+            vi.mocked(useAuthorizedMutation).mockImplementation(() => ({
+                mutate,
+                isPending: false,
+                error: null,
+            }) as unknown as ReturnType<typeof useAuthorizedMutation>);
+        });
+
+        afterEach(() => {
+            vi.mocked(useAuthorizedMutation).mockImplementation(defaultMutation);
+        });
+
+        const renderFromList = (templates: Record<string, HalFormsTemplate> = {updateMember: adminEditTemplate}) => {
+            vi.mocked(useHalPageData).mockReturnValue(createMockPageData(
+                mockMemberDetailData({_templates: templates})));
+            return render(
+                <QueryClientProvider client={createTestQueryClient()}>
+                    <MemoryRouter initialIndex={1} initialEntries={[
+                        '/members',
+                        {pathname: '/members/123e4567-e89b-12d3-a456-426614174000', state: {editing: true}},
+                    ]}>
+                        <MemberDetailPage/>
+                        <LocationProbe/>
+                    </MemoryRouter>
+                </QueryClientProvider>
+            );
+        };
+
+        it.each(['Zrušit', 'Uložit změny'])('returns to the list after "%s"', async (buttonName) => {
+            const user = userEvent.setup();
+            renderFromList();
+
+            await user.click(await screen.findByRole('button', {name: buttonName}));
+
+            await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/members$/));
+        });
+
+        // Form validation is asynchronous, so a submit would only show up after a tick.
+        const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+
+        it('saves nothing on "Zrušit"', async () => {
+            const user = userEvent.setup();
+            renderFromList();
+
+            await user.click(await screen.findByRole('button', {name: 'Zrušit'}));
+            await settle();
+
+            expect(mutate).not.toHaveBeenCalled();
+        });
+
+        it('saves nothing when the guardians dialog is opened while editing', async () => {
+            const user = userEvent.setup();
+            renderFromList({
+                updateMember: adminEditTemplate,
+                setMemberLegalGuardians: mockHalFormsTemplate({method: 'PUT', target: '/api/members/1/legal-guardians'}),
+            });
+
+            await user.click(await screen.findByRole('button', {name: 'Upravit zástupce'}));
+            await settle();
+
+            expect(screen.getByRole('dialog')).toBeInTheDocument();
+            expect(mutate).not.toHaveBeenCalled();
+        });
     });
 
     it('renders back link to members list', () => {

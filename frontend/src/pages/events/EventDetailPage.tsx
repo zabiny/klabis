@@ -1,4 +1,5 @@
 import {type ReactElement, useMemo, useState} from 'react';
+import {Check} from 'lucide-react';
 import {useLocation} from 'react-router-dom';
 import {useHalPageData} from '../../hooks/useHalPageData.ts';
 import {EventRegistrationDialog} from '../../components/events/EventRegistrationDialog.tsx';
@@ -6,9 +7,10 @@ import {OwnRegistrationColumn} from '../../components/events/OwnRegistrationColu
 import {FinanceTransactionDialog} from '../../components/finance/FinanceTransactionDialog.tsx';
 import {HalPageGate} from '../HalPageGate.tsx';
 import {useEventTypes} from '../../hooks/useEventTypes.ts';
-import {useInlineEditing} from '../../hooks/useInlineEditing.ts';
+import {useInlineEditing} from '../../hooks/useInlineEditing.tsx';
 import {usePageTitle} from '../../hooks/usePageTitle.ts';
-import type {GetEventResource, HalFormsTemplate, Link as HalLink} from '../../api';
+import type {GetEventResource, Link as HalLink} from '../../api';
+import {eventFormFieldsFactory} from '../../components/events/eventFormFieldsFactory.tsx';
 import {EventDeadlinesCard} from './EventDeadlinesCard.tsx';
 import {EventDetailEditForm} from './EventDetailEditForm.tsx';
 import {EventDetailHeader} from './EventDetailHeader.tsx';
@@ -23,9 +25,6 @@ export const EventDetailPage = (): ReactElement => (
         {(resourceData) => <EventDetailContent resourceData={resourceData}/>}
     </HalPageGate>
 );
-
-// The update is a PATCH, so its template marks nothing required, but the event cannot be saved without these.
-const REQUIRED_EDIT_FIELDS = new Set(['name', 'eventDate', 'organizer', 'siUsage']);
 
 interface EventDetailContentProps {
     resourceData: EventDetail;
@@ -44,16 +43,15 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
     const event = resourceData;
     usePageTitle(event.name);
     const ownRegistrationLink = event._links?.ownRegistration;
-    const template: HalFormsTemplate | null = event._templates?.updateEvent ?? null;
+    // The ranking choice takes the short name, the resource carries the whole ranking.
+    const editFormData = useMemo(() => ({...event, ranking: event.ranking?.shortName}), [event]);
 
-    const {isEditing, enrichedTemplate, enrichedFieldNames, startEditing, cancelEditing, postprocessPayload} =
-        useInlineEditing(template, resourceData as Record<string, unknown>, {initialEditing});
-
-    const editTemplate = useMemo(() => enrichedTemplate && {
-        ...enrichedTemplate,
-        properties: enrichedTemplate.properties.map(
-            (property) => REQUIRED_EDIT_FIELDS.has(property.name) ? {...property, required: true} : property),
-    }, [enrichedTemplate]);
+    const edit = useInlineEditing(event, 'updateEvent', {
+        initialEditing,
+        formData: editFormData,
+        fieldsFactory: eventFormFieldsFactory,
+        submitIcon: <Check className="w-4 h-4"/>,
+    });
 
     const renderView = (): ReactElement => {
         const showOwnRegistration = ownRegistrationLink !== undefined;
@@ -63,7 +61,8 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                 <EventDetailHeader
                     event={event}
                     eventType={event.eventTypeId ? getEventTypeById(event.eventTypeId) : undefined}
-                    onEdit={startEditing}
+                    canEdit={edit.action !== undefined}
+                    onEdit={edit.start}
                     onRegister={openRegistrationDialog}
                 />
 
@@ -103,15 +102,7 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
 
     return (
         <>
-            {isEditing && editTemplate ? (
-                <EventDetailEditForm
-                    event={event}
-                    template={editTemplate}
-                    fieldNames={enrichedFieldNames}
-                    postprocessPayload={postprocessPayload}
-                    onClose={cancelEditing}
-                />
-            ) : renderView()}
+            {edit.form((helpers) => <EventDetailEditForm {...helpers} event={event}/>) ?? renderView()}
             {registrationDialog && (
                 <EventRegistrationDialog
                     key={registrationDialog.link.href}

@@ -94,6 +94,7 @@ describe('HalFormDisplay Component', () => {
         template = mockHalFormsTemplate({title: 'Test Form'}),
         onClose = vi.fn(),
         onSubmitSuccess = vi.fn(),
+        onCancel?: () => void,
     ) => {
         const resourceData: HalResponse = {
             id: 1,
@@ -109,6 +110,7 @@ describe('HalFormDisplay Component', () => {
                     resourceData={resourceData}
                     resourceUrl="/test/123"
                     onClose={onClose}
+                    onCancel={onCancel}
                     onSubmitSuccess={onSubmitSuccess}
                 />
             </Wrapper>
@@ -130,6 +132,24 @@ describe('HalFormDisplay Component', () => {
         it('should not render a close button', () => {
             renderComponent();
             expect(screen.queryByTestId('close-form-button')).not.toBeInTheDocument();
+        });
+    });
+
+    describe('Cancel', () => {
+        it.each([
+            ['the form', 200],
+            ['the load error', 500],
+        ])('calls onCancel instead of onClose from %s', async (_title, status) => {
+            const user = userEvent.setup();
+            fetchSpy.mockResolvedValue(createMockResponse({}, status));
+            const onClose = vi.fn();
+            const onCancel = vi.fn();
+            renderComponent(mockHalFormsTemplate({target: '/api/events', method: 'POST'}), onClose, vi.fn(), onCancel);
+
+            await user.click(await screen.findByRole('button', {name: 'Zrušit'}));
+
+            expect(onCancel).toHaveBeenCalledTimes(1);
+            expect(onClose).not.toHaveBeenCalled();
         });
     });
 
@@ -299,7 +319,7 @@ describe('HalFormDisplay Component', () => {
             const user = userEvent.setup();
 
             // Bare-submit fallback path: template.target empty, resourceUrl missing.
-            // HalFormsPageLayout forwards an effective pathname that already includes /api
+            // The effective pathname can already include /api
             // (because the sync sub-resource's self-link is what feeds HalRouteProvider).
             // The handler must normalize it, otherwise duplicate /api/api/ breaks submit.
             const template = mockHalFormsTemplate({

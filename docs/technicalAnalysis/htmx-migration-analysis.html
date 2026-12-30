@@ -171,10 +171,10 @@
   <li><strong>KlabisTable + KlabisTableWithQuery</strong> — tabulka/karty s HAL embedded daty, řazení, pagination, card-view na mobilu.</li>
   <li><strong>HalNavigator2</strong>:
     <ul>
-      <li><code>HalFormButton</code> — tlačítko spouštějící formulář (modal nebo inline dle URL).</li>
+      <li><code>HalFormButton</code> — tlačítko otevírající formulář šablony v modalu.</li>
       <li><code>HalFormDisplay</code> — render HAL+FORMS template, customLayout pro inline editing.</li>
       <li><code>HalFormsForm</code> / <code>HalFormsFieldFactory</code> — generují form fields z HAL+FORMS <code>properties</code>.</li>
-      <li><code>HalFormsPageLayout</code> — orchestruje modal vs. URL-based form state.</li>
+      <li><code>useInlineEditing</code> / <code>useInlineCreate</code> (<code>src/hooks/</code>) — formulář na místě obsahu stránky (úprava detailu, vytvoření ze seznamu).</li>
       <li><code>MultiStepFormModal</code> — wizardy (např. registrace člena).</li>
       <li><code>HalEmbeddedTable</code>, <code>HalLinksSection</code>, <code>HalFormsSection</code>.</li>
     </ul>

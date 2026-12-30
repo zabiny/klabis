@@ -12,6 +12,7 @@ import {useHalPageData} from '../hooks/useHalPageData';
 import {useIsAdmin} from '../hooks/useIsAdmin';
 import {TABLE_HEADERS, UI_MESSAGES} from '../constants/messages';
 import {getFieldLabel} from '../localization';
+import {withoutHalEnvelope} from '../api/halResource.ts';
 import {HalPageGate} from './HalPageGate.tsx';
 
 /**
@@ -19,8 +20,6 @@ import {HalPageGate} from './HalPageGate.tsx';
  * Automatically detects whether the resource is a collection or item
  * and renders the appropriate display component
  *
- * Supports inline form display via query parameter (e.g., /resource?form=templateName)
- * Inline form display is automatically handled by HalFormsPageLayout wrapper
  * Used as a fallback for routes that don't have specialized pages
  */
 const GenericHalPageContent = ({resourceData}: {resourceData: HalResponse}): ReactElement => {
@@ -49,17 +48,6 @@ export const GenericHalPage = (): ReactElement => (
         {(resourceData) => <GenericHalPageContent resourceData={resourceData}/>}
     </HalPageGate>
 );
-
-/**
- * Strip HAL/HAL+JSON meta attributes from an object
- */
-function stripHalMetadata(obj: HalResponse): Record<string, unknown> {
-    const cleaned = {...obj};
-    delete (cleaned as Record<string, unknown>)['_links'];
-    delete (cleaned as Record<string, unknown>)['_templates'];
-    delete (cleaned as Record<string, unknown>)['_embedded'];
-    return cleaned as Record<string, unknown>;
-}
 
 /**
  * Extract attribute names from collection items (excluding HAL metadata)
@@ -172,7 +160,7 @@ const GenericCollectionDisplay = ({data}: GenericCollectionDisplayProps): ReactE
                 onNavigate={(href) => navigateToResource({href})}
             />
 
-            <HalFormsSection templates={data._templates}/>
+            <HalFormsSection resource={data}/>
 
             {/* Full JSON preview for advanced users - admin only */}
             {isAdmin && (
@@ -192,7 +180,7 @@ const GenericCollectionDisplay = ({data}: GenericCollectionDisplayProps): ReactE
                 {selectedItemForJsonView && (
                     <div className="max-h-96 overflow-y-auto">
                         <JsonPreview
-                            data={stripHalMetadata(selectedItemForJsonView)}
+                            data={withoutHalEnvelope(selectedItemForJsonView)}
                             label=""
                         />
                     </div>
@@ -252,7 +240,7 @@ const GenericItemDisplay = ({data}: GenericItemDisplayProps): ReactElement => {
                 onNavigate={(href) => navigateToResource({href})}
             />
 
-            <HalFormsSection templates={data._templates}/>
+            <HalFormsSection resource={data}/>
 
             {/* Full JSON preview - admin only */}
             {isAdmin && (

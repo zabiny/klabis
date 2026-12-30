@@ -109,20 +109,19 @@ Row typing: see SKILL.md "Collections".
 
 Location: `frontend/src/components/HalNavigator2/HalFormButton.tsx`
 
-Renders a button for a HAL-FORMS template. Returns `null` if template doesn't exist in current resource.
+Renders a button for a HAL-FORMS template of the current resource and opens it in a modal through
+`useTemplateDialog`. Returns `null` if `halResource(resourceData).template(name)` is undefined.
+It has no inline mode: edit in place with `useInlineEditing`, create in place with `useInlineCreate`.
 
 **Props:**
 ```typescript
 interface HalFormButtonProps {
-  name: string                     // template name in _templates
-  modal?: boolean                  // true = dialog, false = inline form (HalFormsPageLayout)
+  name: string                     // template name
   label?: string                   // overrides template.title / localized label
   dialogTitle?: string
-  children?: HalFormPanelChildren  // inline-mode render prop: {renderInput, renderField, renderLabel, hasField, hasType}
   fieldsFactory?: HalFormFieldFactory
   navigateOnSuccess?: boolean      // false suppresses navigation after POST + Location
-  submitButtonLabel?: string       // inline form only
-  variant?: 'primary' | 'secondary' | 'danger' | 'ghost'
+  variant?: ButtonVariant
   icon?: ReactNode
   hideLabel?: boolean              // icon-only button
   className?: string
@@ -130,16 +129,80 @@ interface HalFormButtonProps {
 ```
 
 **Form flow:**
-1. Checks `resourceData._templates[name]` exists
-2. Modal mode: opens the dialog locally through `useTemplateDialog`. Inline mode (`modal={false}`): calls `requestForm()` from `HalFormContext` and `HalFormsPageLayout` renders `HalFormDisplay`
-3. `HalFormDisplay` fetches initial values from `template.target`, submits to same URL. Without `template.target` it falls back to its `resourceUrl` prop, then the resource's self link, then the current route; it has no `pathname` prop
+1. Resolves the action with `halResource(resourceData).template(name)`
+2. Opens the dialog locally through `useTemplateDialog`; the dialog renders `HalFormDisplay`
+3. `HalFormDisplay` fetches initial values from the action's `href` and submits to it
 4. On success: invalidates all query caches, refetches current resource, closes form
+
+## useInlineEditing
+
+Location: `frontend/src/hooks/useInlineEditing.tsx`
+
+Edit-in-place of a record on its detail page. Resolves the action through `halResource()`.
+
+```typescript
+const edit = useInlineEditing(resource: object, templateName: string, options?: InlineEditOptions)
+
+interface InlineEditOptions {
+  formData?: object                 // prefill source; default the resource itself (keep `_links`)
+  postprocessPayload?: (payload) => Record<string, unknown>  // after the cut to editable fields
+  fieldsFactory?: HalFormFieldFactory
+  submitIcon?: ReactNode
+  initialEditing?: boolean          // open in edit mode
+  onClose?: () => void              // replaces "back to read view" after cancel and save
+}
+
+interface InlineEdit {
+  action: HalTemplateAction | undefined   // undefined = no edit offered, render no trigger
+  isEditing: boolean
+  start(): void
+  cancel(): void
+  isEditable(fieldName): boolean    // while editing: field is in the template and not readOnly
+  form(layout?: InlineFormLayout): ReactElement | null   // null unless editing
+}
+```
+
+Fixed for every page: submit label "Uložit změny", toast `labels.ui.savedSuccessfully`, no navigation
+after save, payload cut down to the editable fields. With a `layout` the template is enriched with the
+resource's other scalar fields as read-only properties.
+
+## useInlineCreate
+
+Location: `frontend/src/hooks/useInlineCreate.tsx`
+
+Create-in-place on a list page. Renders the action's dialog title as `PageHeader` above the form.
+
+```typescript
+const create = useInlineCreate(resource: object, templateName: string, options: InlineCreateOptions)
+
+interface InlineCreateOptions {
+  layout: InlineFormLayout
+  fieldsFactory?: HalFormFieldFactory
+  submitButtonLabel?: string
+}
+
+interface InlineCreate {
+  action: HalTemplateAction | undefined
+  isOpen: boolean
+  open(request?: {layout?: InlineFormLayout, onCancel?: () => void}): void   // no-op without action
+  form(): ReactElement | null       // heading + form while open
+}
+```
+
+`onCancel` runs after the user's cancel only, not after a successful submit.
+
+## InlineFormLayout
+
+Location: `frontend/src/hooks/inlineForm.tsx` (private core of both inline hooks; only the type is used
+by pages). `type InlineFormLayout = (helpers: InlineFormHelpers) => ReactElement`, where
+`InlineFormHelpers` = `FormRenderHelpers` (`renderField`, `renderInput`, `renderLabel`, …) plus
+`hasField(name)` and `hasType(typeName)` over the template the form renders.
 
 ## useTemplateDialog
 
 Location: `frontend/src/components/HalNavigator2/useTemplateDialog.tsx`
 
-The way to open a HAL-FORMS template in a modal (row actions, embedded items, member pickers, confirm-style dialogs — any template not tied to a plain `HalFormButton`). Do not hand-roll `Modal` + `HalFormDisplay` for modals; `HalFormDisplay` is rendered directly only for inline editing.
+The way to open a HAL-FORMS template in a modal (row actions, embedded items, member pickers, confirm-style dialogs — any template not tied to a plain `HalFormButton`). Do not hand-roll `Modal` + `HalFormDisplay` for modals; inline forms go through `useInlineEditing` / `useInlineCreate`.
 
 The caller resolves the action with `halResource(resource).template(name)` (`frontend/src/api/halResource.ts`); the hook needs no resource or template name of its own.
 
@@ -187,7 +250,7 @@ const inviteAction = halResource(group).template('inviteMember');
 
 Location: `frontend/src/components/HalNavigator2/HalFormDisplay.tsx`
 
-Loads prefill data, submits and shows errors; no modal around it. Required: `template`, `templateName`, `resourceData: object` (pass the typed resource as is, no cast), `onClose`. Optional: `href`, `resourceUrl`, `onSubmitSuccess`, `onSubmitError`, `customLayout`, `fieldsFactory`, `postprocessPayload`, `successMessage`, `submitButtonLabel`, `submitIcon`, `navigateOnSuccess`, `refineValidationSchema`, `reportSuccessAfterClose` (toast and `onSubmitSuccess` even when the form is closed before the response arrives).
+Loads prefill data, submits and shows errors; no modal around it. Required: `template`, `templateName`, `resourceData: object` (pass the typed resource as is, no cast), `onClose`. Optional: `onCancel` (user cancel; defaults to `onClose`), `href`, `resourceUrl`, `onSubmitSuccess`, `onSubmitError`, `customLayout`, `fieldsFactory`, `postprocessPayload`, `successMessage`, `submitButtonLabel`, `submitIcon`, `navigateOnSuccess`, `refineValidationSchema`, `reportSuccessAfterClose` (toast and `onSubmitSuccess` even when the form is closed before the response arrives).
 
 ## HalFormsForm
 
@@ -276,6 +339,20 @@ const combinedCustomFactory: CustomFieldFactory = (fieldType, conf) =>
 
 export const combinedFieldsFactory = expandHalFormsFieldFactory(combinedCustomFactory);
 ```
+
+## halResource
+
+Location: `frontend/src/api/halResource.ts`
+
+No code outside `src/api/` reads `_templates`, presence checks included: every template read goes
+through `halResource()` (enforced by an ESLint `no-restricted-syntax` rule). `halResource(resource)` is a pure factory:
+
+- `template(name): HalTemplateAction | undefined` — `{name, template, resource, href, label, dialogTitle, successMessage}`;
+  `href` is `template.target`, falling back to the resource's self link. Presence check: `template(name) !== undefined`.
+- `templates(): HalTemplateAction[]` — every template of the resource, in server order (generic pages, "is any action offered").
+- `link(rel): HalLinkAction | undefined` — `{rel, link, href, label}`.
+
+Submit to `action.href`, never to `template.target` directly.
 
 ## HATEOAS Utility Functions
 

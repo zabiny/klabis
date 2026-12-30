@@ -1,21 +1,12 @@
 /**
- * Component for rendering a single HAL Forms template button
- * Shows a button that opens a form either in modal or inline on the current page.
- *
- * - Modal mode: opens the dialog locally through useTemplateDialog
- * - Inline mode: Requests inline form via HalFormContext; HalFormsPageLayout replaces page content
- *   with HalFormPanel, which receives the children render-props for custom layout
- *
- * Inline form rendering is delegated to HalFormsPageLayout
+ * Button for a single HAL Forms template of the current resource; opens the form in a modal.
  */
 
 import {type ReactElement, type ReactNode} from 'react';
 import {useHalPageData} from '../../hooks/useHalPageData';
-import {useHalForm} from '../../contexts/halFormContext.ts';
 import {useTemplateDialog} from './useTemplateDialog.tsx';
 import {HalFormTemplateButton} from './HalFormTemplateButton.tsx';
 import type {HalFormFieldFactory} from './halforms';
-import type {HalFormPanelChildren} from './HalFormPanel';
 import {halResource} from '../../api/halResource';
 import type {ButtonVariant} from '../UI/Button';
 
@@ -26,27 +17,8 @@ export interface HalFormButtonProps {
     /** Name of the HAL Forms template to display */
     name: string;
 
-    /** If true, opens form in modal overlay. If false, displays form inline on current page */
-    modal?: boolean;
-
     /** Optional explicit button label — overrides template.title and templateName */
     label?: string;
-
-    /**
-     * Children render-props for custom form layout (inline mode).
-     * Receives helpers: renderInput, renderField, renderLabel, hasField, hasType.
-     *
-     * @example
-     * <HalFormButton name="createEvent" modal={false} fieldsFactory={eventFormFieldsFactory}>
-     *   {({renderInput, hasField}) => (
-     *     <div>
-     *       {hasField('name') && renderInput('name')}
-     *       {renderField('submit')}
-     *     </div>
-     *   )}
-     * </HalFormButton>
-     */
-    children?: HalFormPanelChildren;
 
     /** Optional custom field factory for overriding individual field rendering */
     fieldsFactory?: HalFormFieldFactory;
@@ -66,39 +38,19 @@ export interface HalFormButtonProps {
     /** When false, suppresses auto-navigation after POST+Location response */
     navigateOnSuccess?: boolean;
 
-    /** Submit button label of the inline form */
-    submitButtonLabel?: string;
-
     /** Hide the label text — use with icon for icon-only buttons */
     hideLabel?: boolean;
 }
 
 /**
- * Component to display a button for a specific HAL Forms template
- *
- * Checks if a template with the given name exists in the current resource.
- * If it exists, renders a button. In modal mode the dialog is rendered by the button itself
- * (so it sees the nearest HalRouteProvider resource); inline mode requests the form via
- * HalFormContext and HalFormsPageLayout renders it with HalFormPanel.
+ * Renders nothing when the current resource has no template of that name. The button renders the dialog
+ * itself, so the dialog sees the nearest HalRouteProvider resource.
  *
  * @example
- * // Modal mode
- * <HalFormButton name="create" modal={true} />
- *
- * @example
- * // Inline mode with render-props children
- * <HalFormButton name="edit" modal={false}>
- *   {({renderInput, renderField}) => (
- *     <div>
- *       {renderInput('name')}
- *       {renderField('submit')}
- *     </div>
- *   )}
- * </HalFormButton>
+ * <HalFormButton name="create" />
  */
-export function HalFormButton({name, modal = true, label, children, fieldsFactory, className, variant, icon, dialogTitle, navigateOnSuccess, hideLabel, submitButtonLabel}: HalFormButtonProps): ReactElement | null {
+export function HalFormButton({name, label, fieldsFactory, className, variant, icon, dialogTitle, navigateOnSuccess, hideLabel}: HalFormButtonProps): ReactElement | null {
     const {resourceData} = useHalPageData();
-    const {displayHalForm} = useHalForm();
     const templateDialog = useTemplateDialog({
         title: dialogTitle,
         size: '2xl',
@@ -111,34 +63,19 @@ export function HalFormButton({name, modal = true, label, children, fieldsFactor
         return null;
     }
 
-    const handleButtonClick = () => {
-        if (modal) {
-            templateDialog.open(action);
-            return;
-        }
-        displayHalForm({
-            templateName: name,
-            children,
-            fieldsFactory,
-            dialogTitle: dialogTitle ?? action.dialogTitle,
-            navigateOnSuccess,
-            submitButtonLabel,
-        });
-    };
-
     return (
         <>
             <HalFormTemplateButton
                 template={action.template}
                 templateName={name}
                 label={label}
-                onClick={handleButtonClick}
+                onClick={() => templateDialog.open(action)}
                 className={className}
                 variant={variant}
                 icon={icon}
                 hideLabel={hideLabel}
             />
-            {modal && templateDialog.dialog}
+            {templateDialog.dialog}
         </>
     );
 }

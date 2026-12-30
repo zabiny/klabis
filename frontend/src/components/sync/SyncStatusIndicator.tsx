@@ -5,6 +5,7 @@ import {HalRouteProvider} from '../../contexts/HalRouteContext';
 import {useHalRoute} from '../../contexts/halRouteContext';
 import {formatDateTimeSeconds} from '../../utils/dateUtils';
 import {getEnumLabel, labels} from '../../localization';
+import {halResource} from '../../api/halResource';
 import {SyncStatusOverlay} from './SyncStatusOverlay';
 import {SYNC_STATUS_MAP} from './syncStatusMap';
 import type {GetSyncStateResource, HalResourceLinks} from '../../api';
@@ -59,8 +60,7 @@ const SyncStatusIndicatorContent = ({mode}: {mode: 'icon' | 'icon+date'}): React
     const statusLabel = getEnumLabel('syncStatus', syncState.status);
     const ariaLabel = lastDate ? `${statusLabel} — ${dateText}` : statusLabel;
     const showDateInline = mode === 'icon+date';
-    const hasTemplates = syncState._templates !== undefined
-        && Object.keys(syncState._templates).length > 0;
+    const hasTemplates = halResource(syncState).templates().length > 0;
 
     const badge = (
         <Badge

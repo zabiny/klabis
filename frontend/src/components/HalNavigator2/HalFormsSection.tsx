@@ -1,11 +1,11 @@
 /**
  * Reusable component for displaying HAL form templates as modal buttons
  * Shows available forms using HalFormButton components with modal overlays
- * Automatically uses resourceData._templates if templates prop is not provided
+ * Automatically uses the current page resource if the resource prop is not provided
  */
 
 import {type ReactElement} from 'react';
-import type {HalFormsTemplate} from '../../api';
+import {halResource} from '../../api/halResource';
 import {useHalPageData} from '../../hooks/useHalPageData';
 import {UI_MESSAGES} from '../../constants/messages.ts';
 import {HalFormButton} from './HalFormButton.tsx';
@@ -15,36 +15,28 @@ import {formsSectionStyles} from '../../theme/designTokens';
  * Props for HalFormsSection component
  */
 interface HalFormsSectionProps {
-    /** Templates object from HAL resource. If not provided, uses resourceData._templates */
-    templates?: Record<string, HalFormsTemplate>;
-    /** Whether to open forms in modal (default: true). If false, displays inline */
-    modal?: boolean;
+    /** HAL resource whose templates are offered. Defaults to the current page resource. */
+    resource?: object;
 }
 
 /**
  * Component to display available form templates from a HAL resource
- * Shows all available templates as buttons that open forms in modal overlays or inline
- *
- * If `templates` is not provided, automatically fetches from useHalRoute()._templates
+ * Shows all available templates as buttons that open forms in modal overlays
  *
  * @example
- * // Automatic - uses resourceData._templates
+ * // Automatic - templates of the current page resource
  * <HalFormsSection />
  *
  * @example
- * // Manual - provides explicit templates
- * <HalFormsSection templates={customTemplates} modal={false} />
+ * // Explicit resource
+ * <HalFormsSection resource={item} />
  */
-export function HalFormsSection({
-    templates: propsTemplates,
-    modal = true,
-}: HalFormsSectionProps): ReactElement | null {
+export function HalFormsSection({resource}: HalFormsSectionProps): ReactElement | null {
     const {resourceData} = useHalPageData();
 
-    // Use provided templates or fallback to resourceData._templates
-    const templates = propsTemplates || resourceData?._templates;
+    const actions = halResource(resource ?? resourceData).templates();
 
-    if (!templates || Object.keys(templates).length === 0) {
+    if (actions.length === 0) {
         return null;
     }
 
@@ -52,11 +44,10 @@ export function HalFormsSection({
         <div className={formsSectionStyles.container}>
             <h3 className={formsSectionStyles.heading}>{UI_MESSAGES.AVAILABLE_FORMS}</h3>
             <div className={formsSectionStyles.buttonContainer}>
-                {Object.keys(templates).map((templateName) => (
+                {actions.map(({name}) => (
                     <HalFormButton
-                        key={templateName}
-                        name={templateName}
-                        modal={modal}
+                        key={name}
+                        name={name}
                         variant="secondary"
                     />
                 ))}

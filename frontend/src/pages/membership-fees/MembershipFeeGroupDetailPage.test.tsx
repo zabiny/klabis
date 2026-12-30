@@ -162,7 +162,7 @@ describe('MembershipFeeGroupDetailPage', () => {
         expect(screen.getByText(/žádní členové ve skupině/i)).toBeInTheDocument();
     });
 
-    it('renders edit snapshot button when editSnapshot template exists and status is EDITABLE', () => {
+    it('renders edit snapshot button when editSnapshot template exists', () => {
         const resourceData = buildGroupDetail({
             _templates: {
                 editSnapshot: mockHalFormsTemplate({title: 'Upravit skupinu', method: 'PATCH'}),
@@ -172,15 +172,17 @@ describe('MembershipFeeGroupDetailPage', () => {
         expect(screen.getByRole('button', {name: /upravit/i})).toBeInTheDocument();
     });
 
-    it('does not render edit button when status is FROZEN', () => {
-        const resourceData = buildGroupDetail({
-            status: 'FROZEN',
-            _templates: {
-                editSnapshot: mockHalFormsTemplate({title: 'Upravit skupinu', method: 'PATCH'}),
-            },
-        });
-        renderPage(createMockPageData(resourceData));
+    it('does not render edit button when the server offers no editSnapshot', () => {
+        renderPage(createMockPageData(buildGroupDetail({status: 'EDITABLE'})));
         expect(screen.queryByRole('button', {name: /upravit/i})).not.toBeInTheDocument();
+    });
+
+    it('offers the edit whenever the server sends editSnapshot, whatever the status says', () => {
+        renderPage(createMockPageData(buildGroupDetail({
+            status: 'FROZEN',
+            _templates: {editSnapshot: mockHalFormsTemplate({title: 'Upravit skupinu', method: 'PATCH'})},
+        })));
+        expect(screen.getByRole('button', {name: 'Upravit'})).toBeInTheDocument();
     });
 
     describe('assign member dialog', () => {

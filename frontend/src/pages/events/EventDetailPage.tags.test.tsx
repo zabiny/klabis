@@ -6,7 +6,6 @@ import {MemoryRouter} from 'react-router-dom';
 import {vi} from 'vitest';
 import {HalRouteContext} from '../../contexts/halRouteContext.ts';
 import {ToastProvider} from '../../contexts/ToastContext.tsx';
-import {HalFormProvider} from '../../contexts/HalFormContext';
 import {createTestQueryClient, halRouteValue} from '../../__mocks__/halDialogTest.tsx';
 import {createMockResponse} from '../../__mocks__/mockFetch.ts';
 import type {HalResponse} from '../../api';
@@ -62,11 +61,9 @@ const renderPage = (resource: HalResponse, refetch = vi.fn().mockResolvedValue(u
         <QueryClientProvider client={queryClient}>
             <MemoryRouter initialEntries={['/events/1']}>
                 <ToastProvider>
-                    <HalFormProvider>
-                        <HalRouteContext.Provider value={{...halRouteValue(resource, '/events/1'), refetch}}>
-                            <EventDetailPage/>
-                        </HalRouteContext.Provider>
-                    </HalFormProvider>
+                    <HalRouteContext.Provider value={{...halRouteValue(resource, '/events/1'), refetch}}>
+                        <EventDetailPage/>
+                    </HalRouteContext.Provider>
                 </ToastProvider>
             </MemoryRouter>
         </QueryClientProvider>

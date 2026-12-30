@@ -1,6 +1,5 @@
-import {type ReactElement, useState} from 'react';
+import type {ReactElement} from 'react';
 import {useNavigate} from 'react-router-dom';
-import {HalFormDisplay} from '../../components/HalNavigator2/HalFormDisplay.tsx';
 import {useTemplateDialog} from '../../components/HalNavigator2/useTemplateDialog.tsx';
 import {halResource} from '../../api/halResource';
 import type {GetFeeTypeResource} from '../../api';
@@ -13,32 +12,31 @@ import {RulesTable} from '../../components/membership-fees/RulesTable.tsx';
 import {HalPageGate} from '../HalPageGate.tsx';
 import {BackLink} from '../../components/navigation/BackLink.tsx';
 import {usePageTitle} from '../../hooks/usePageTitle.ts';
+import {useInlineEditing} from '../../hooks/useInlineEditing.tsx';
 
 type FeeTypeDetail = GetFeeTypeResource;
 
 const FeeTypeDetailContent = ({resourceData}: {resourceData: FeeTypeDetail}): ReactElement => {
     usePageTitle(resourceData.name);
     const navigate = useNavigate();
-    const [isEditing, setIsEditing] = useState(false);
+    const edit = useInlineEditing(resourceData, 'editFeeType', {submitIcon: <Save className="w-4 h-4"/>});
     const deleteFeeTypeAction = halResource(resourceData).template('deleteFeeType');
     const deleteDialog = useTemplateDialog({
         onSubmitSuccess: () => navigate('/membership-fee-types', {replace: true}),
     });
-
-    const editTemplate = resourceData._templates?.editFeeType ?? null;
 
     return (
         <div className="flex flex-col gap-4">
             <PageHeader
                 breadcrumbs={<BackLink parent={{path: '/membership-fee-types', title: labels.nav['membership-fees']}}/>}
                 title={resourceData.name}
-                actions={!isEditing && (editTemplate || deleteFeeTypeAction) && (
+                actions={!edit.isEditing && (edit.action || deleteFeeTypeAction) && (
                     <>
-                        {editTemplate && (
+                        {edit.action && (
                             <Button
                                 type="button"
                                 variant="secondary"
-                                onClick={() => setIsEditing(true)}
+                                onClick={edit.start}
                                 startIcon={<Pencil className="w-4 h-4"/>}
                             >
                                 {labels.buttons.edit}
@@ -61,26 +59,13 @@ const FeeTypeDetailContent = ({resourceData}: {resourceData: FeeTypeDetail}): Re
             />
 
             <SectionCard title={labels.sections.basicInfo}>
-                {!isEditing ? (
+                {edit.form() ?? (
                     <dl className="grid grid-cols-1 gap-x-5 sm:grid-cols-2">
                         <DetailRow label={labels.membershipFees.feeTypeName}>{resourceData.name}</DetailRow>
                         <DetailRow label={labels.fields.yearlyFee}>
                             <span className="num">{formatMoney(resourceData.yearlyFee)}</span>
                         </DetailRow>
                     </dl>
-                ) : (
-                    editTemplate && (
-                        <HalFormDisplay
-                            template={editTemplate}
-                            templateName="editFeeType"
-                            resourceData={resourceData}
-                            onClose={() => setIsEditing(false)}
-                            successMessage={labels.ui.savedSuccessfully}
-                            submitButtonLabel={labels.buttons.saveChanges}
-                            submitIcon={<Save className="w-4 h-4"/>}
-                            navigateOnSuccess={false}
-                        />
-                    )
                 )}
             </SectionCard>
 

@@ -521,23 +521,22 @@ class EventAffordanceSupport {
     static Link addManagementAffordances(Link selfLink, Event event, MemberLinks memberLinks) {
         UUID eventId = event.getId().value();
 
-        Map<String, HalFormsOptionsDef> updateOptions = Map.of(
-                "coordinators", memberLinks.memberOptions(),
-                "ranking", HalFormsOptionsDef.remote(methodOn(EventsApi.class).listRankingOptions()));
+        HalFormsCustomization updateForm = HalFormsCustomization.options(Map.of(
+                        "coordinators", memberLinks.memberOptions(),
+                        "ranking", HalFormsOptionsDef.remote(methodOn(EventsApi.class).listRankingOptions())))
+                .require("name", "eventDate", "organizer", "siUsage");
 
         switch (event.getStatus()) {
             case DRAFT:
                 selfLink = selfLink.andAffordances(klabisAfford(
-                        methodOn(EventsApi.class).updateEvent(eventId, null),
-                                HalFormsCustomization.options(updateOptions)));
+                        methodOn(EventsApi.class).updateEvent(eventId, null), updateForm));
                 selfLink = selfLink.andAffordances(klabisAfford(methodOn(EventsApi.class).publishEvent(eventId)));
                 selfLink = selfLink.andAffordances(klabisAfford(methodOn(EventsApi.class).cancelEvent(eventId, null)));
                 break;
 
             case ACTIVE:
                 selfLink = selfLink.andAffordances(klabisAfford(
-                        methodOn(EventsApi.class).updateEvent(eventId, null),
-                                HalFormsCustomization.options(updateOptions)));
+                        methodOn(EventsApi.class).updateEvent(eventId, null), updateForm));
                 selfLink = selfLink.andAffordances(klabisAfford(methodOn(EventsApi.class).cancelEvent(eventId, null)));
                 break;
 

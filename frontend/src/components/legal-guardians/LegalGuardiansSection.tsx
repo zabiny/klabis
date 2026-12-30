@@ -43,6 +43,7 @@ export const LegalGuardiansSection = ({
             title={labels.sections.legalGuardians}
             actions={editAction && (
                 <Button
+                    type="button"
                     variant="secondary"
                     size="sm"
                     disabled={isLoading}

@@ -1,7 +1,6 @@
 import {useEffect, useRef} from 'react';
 import {useLocation, useNavigate} from 'react-router-dom';
-import {halResource} from '../../api/halResource';
-import {useHalForm} from '../../contexts/halFormContext.ts';
+import type {InlineCreate} from '../../hooks/useInlineCreate.tsx';
 import {renderRegistrationForm} from './RegistrationForm.tsx';
 
 export interface TakeOverState {
@@ -9,25 +8,21 @@ export interface TakeOverState {
     returnTo?: string;
 }
 
-export const useTakeOverRegistration = (resource: object | null | undefined): void => {
+export const useTakeOverRegistration = (create: InlineCreate): void => {
     const location = useLocation();
     const navigate = useNavigate();
-    const {displayHalForm} = useHalForm();
     const takeOverHandled = useRef(false);
 
     useEffect(() => {
-        const action = halResource(resource).template('registerMember');
         const {takeOverLegalGuardianId, returnTo} = (location.state ?? {}) as TakeOverState;
-        if (takeOverHandled.current || !takeOverLegalGuardianId || !action) return;
+        if (takeOverHandled.current || !takeOverLegalGuardianId || !create.action) return;
         takeOverHandled.current = true;
-        displayHalForm({
-            templateName: 'registerMember',
-            children: renderRegistrationForm(takeOverLegalGuardianId),
-            dialogTitle: action.dialogTitle,
+        create.open({
+            layout: renderRegistrationForm(takeOverLegalGuardianId),
             onCancel: returnTo ? () => navigate(returnTo, {replace: true}) : undefined,
         });
         navigate(location.pathname + location.search, {replace: true, state: null});
         // Consumed once (takeOverHandled); re-running on every render's new callbacks would only be noise.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [location.state, resource]);
+    }, [location.state, create.action?.template]);
 };
