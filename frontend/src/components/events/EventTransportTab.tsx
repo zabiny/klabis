@@ -6,31 +6,15 @@ import {useHalRoute} from '../../contexts/halRouteContext.ts';
 import {asLinkArray} from '../../api/hateoas.ts';
 import {labels} from '../../localization';
 import {halResource} from '../../api/halResource';
+import {transportLayout, transportStatusText} from '../../utils/transportMode.ts';
 import {MemberDisplay} from '../members/MemberDisplay.tsx';
 import {Button, SectionCard} from '../UI';
 import {useTemplateDialog, type TemplateDialog} from '../HalNavigator2/useTemplateDialog.tsx';
 
 const transportLabels = labels.events.transportTab;
-const statusLabels = transportLabels.status;
-
-const statusText = (mode: string | undefined, member: GetEventTransportMembersItemResource): string => {
-    const status = member.transportStatus;
-    if (mode === 'CLUB_BUS') {
-        if (status === 'PLACE') return statusLabels.clubBusPlace;
-        if (status === 'SUBSTITUTE') return statusLabels.clubBusSubstitute;
-        return statusLabels.clubBusNone;
-    }
-    if (mode === 'COMBINED') {
-        if (status === 'PLACE') return statusLabels.busPlace;
-        if (status === 'SUBSTITUTE') return statusLabels.busSubstitute;
-    }
-    return statusLabels.notSeated;
-};
 
 const memberKey = (links: GetEventTransportMembersItemResource['_links']): string =>
     asLinkArray(links?.member)[0]?.href ?? '';
-
-const idOf = (href: string): string => href.split('/').filter(Boolean).pop() ?? href;
 
 const CarCard = ({car, dialog}: { car: GetEventTransportCarsItemResource; dialog: TemplateDialog }): ReactElement => {
     const actions = halResource(car);
@@ -129,17 +113,11 @@ const TransportOverview = ({busCapacity}: { busCapacity: number | undefined }): 
     const missing = totals.missing ?? 0;
     const cars = transport.cars ?? [];
     const offerAction = halResource(transport).template('offerCar');
-    const hasBus = transportMode !== 'CARPOOL';
-    const hasLimit = totals.capacity !== undefined;
-    const busMembers: GetEventTransportMembersItemResource[] = [];
-    const unplaced: GetEventTransportMembersItemResource[] = [];
-    members.forEach(member => {
-        if (member.carId) return;
-        const onBus = hasBus && (!hasLimit || member.transportStatus === 'PLACE');
-        (onBus ? busMembers : unplaced).push(member);
+    const {bus, unplaced, carsShown} = transportLayout(transportMode, members, {
+        limited: totals.capacity !== undefined,
+        hasCarsOrOffer: cars.length > 0 || offerAction !== undefined,
     });
-    const busFree = busCapacity === undefined ? undefined : Math.max(0, busCapacity - busMembers.length);
-    const showCars = cars.length > 0 || offerAction !== undefined || transportMode === 'CARPOOL' || transportMode === 'COMBINED';
+    const busFree = busCapacity === undefined || !bus ? undefined : Math.max(0, busCapacity - bus.length);
 
     return (
         <div className="flex flex-col gap-4">
@@ -150,10 +128,10 @@ const TransportOverview = ({busCapacity}: { busCapacity: number | undefined }): 
                 )}
                 {missing > 0 && <span className="text-danger">{labels.events.transportTab.missing(missing)}</span>}
             </div>
-            {hasBus && (
-                <BusCard members={busMembers} capacity={busCapacity} free={busFree}/>
+            {bus && (
+                <BusCard members={bus} capacity={busCapacity} free={busFree}/>
             )}
-            {showCars && (
+            {carsShown && (
                 <section className="flex flex-col gap-2">
                     <div className="flex items-center justify-between">
                         <h3 className="text-lg font-semibold text-text">{transportLabels.cars}</h3>
@@ -171,15 +149,12 @@ const TransportOverview = ({busCapacity}: { busCapacity: number | undefined }): 
             {unplaced.length > 0 && (
                 <SectionCard data-testid="transport-unplaced" title={transportLabels.unplaced}>
                     <ul className="divide-y divide-border">
-                        {unplaced.map(member => {
-                            const memberHref = memberKey(member._links);
-                            return (
-                                <li key={memberHref} data-testid={`transport-member-${idOf(memberHref)}`} className="flex items-center justify-between py-2">
-                                    <MemberDisplay link={asLinkArray(member._links?.member)[0]}/>
-                                    <span className="text-sm text-text-muted">{statusText(transportMode, member)}</span>
-                                </li>
-                            );
-                        })}
+                        {unplaced.map(member => (
+                            <li key={memberKey(member._links)} className="flex items-center justify-between py-2">
+                                <MemberDisplay link={asLinkArray(member._links?.member)[0]}/>
+                                <span className="text-sm text-text-muted">{transportStatusText(transportMode, member.transportStatus)}</span>
+                            </li>
+                        ))}
                     </ul>
                 </SectionCard>
             )}

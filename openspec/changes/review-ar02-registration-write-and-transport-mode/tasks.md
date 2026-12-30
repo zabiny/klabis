@@ -41,10 +41,10 @@
 
 ## 7. Phase B — transport-mode module
 
-- [ ] 7.1 Write failing `utils/transportMode.test.ts` cases for `transportStatusText` and `transportHintText` (4 modes × statuses, hints with and without cars).
-- [ ] 7.2 Implement both and switch `TransportChoiceValue`/`TransportStatusDetail`, `EventTransportTab` and `RegistrationForm`'s `TransportHint`; delete `statusText`, `carModeStatusLabel`, `seatStatusLabel` and the `transportTab.status.clubBus*` labels; verify the wording cases moved out of `EventTransportTab.test.tsx` and `TransportChoiceValue.test.tsx` and the suite passes.
-- [ ] 7.3 Write failing `transportLayout` tests (members in a car in neither list; bus list absent unless `transportModeHasBus`, incl. mode NONE; limited vs unlimited).
-- [ ] 7.4 Implement `transportLayout`, switch `EventTransportTab` (fixes `hasBus` for NONE) and `TransportListPage`; delete the inline grouping, inline mode comparisons and `idOf`; verify the grouping cases moved out of `EventTransportTab.test.tsx` and the suite passes.
+- [x] 7.1 Write failing `utils/transportMode.test.ts` cases for `transportStatusText` and `transportHintText` (4 modes × statuses, hints with and without cars).
+- [x] 7.2 Implement both and switch `TransportChoiceValue`/`TransportStatusDetail`, `EventTransportTab` and `RegistrationForm`'s `TransportHint`; delete `statusText`, `carModeStatusLabel`, `seatStatusLabel` and the `transportTab.status.clubBus*` labels; verify the wording cases moved out of `EventTransportTab.test.tsx` and `TransportChoiceValue.test.tsx` and the suite passes.
+- [x] 7.3 Write failing `transportLayout` tests (members in a car in neither list; bus list absent unless `transportModeHasBus`, incl. mode NONE; limited vs unlimited).
+- [x] 7.4 Implement `transportLayout`, switch `EventTransportTab` (fixes `hasBus` for NONE) and `TransportListPage`; delete the inline grouping, inline mode comparisons and `idOf` (with it the unused `transport-member-<id>` test id); `EventPillGroupField`'s `COMBINED` label shortening stays, it is an event-form concern; verify the grouping cases moved out of `EventTransportTab.test.tsx` and the suite passes.
 
 ## 8. Integration
 
