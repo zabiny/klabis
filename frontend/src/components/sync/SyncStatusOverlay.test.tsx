@@ -278,14 +278,14 @@ describe('SyncStatusOverlay', () => {
                     error: null,
                     data: buildSyncState({
                         status: 'IN_SYNC',
-                        _templates: undefined,
+                        _templates: {synchronizeNow: buildTemplate('Synchronize')},
                     }),
                 },
             });
 
-            await user.click(await screen.findByTestId('sync-status-IN_SYNC'));
-            // click affordance absent ⇒ overlay never opens; sanity-assert no overlay rendered
-            expect(screen.queryByTestId('sync-overlay-modal')).not.toBeInTheDocument();
+            const overlay = await openOverlay(user);
+
+            expect(within(overlay).queryByTestId('sync-overlay-manager-details')).not.toBeInTheDocument();
         });
 
         it('falls back to raw enum value for unknown lastDirection', async () => {
@@ -481,56 +481,9 @@ describe('SyncStatusOverlay', () => {
             await user.click(closeButton);
             expect(screen.queryByTestId('sync-overlay-modal')).not.toBeInTheDocument();
         });
-
-        it('keeps the overlay open when the backdrop is clicked', async () => {
-            const user = userEvent.setup();
-            renderIndicator({
-                syncLink: buildSyncLink(),
-                mode: 'icon',
-                queryState: {
-                    isLoading: false,
-                    error: null,
-                    data: buildSyncState({
-                        status: 'IN_SYNC',
-                        _templates: {synchronizeNow: buildTemplate('Synchronize')},
-                    }),
-                },
-            });
-
-            await openOverlay(user);
-            const backdrop = screen.getByRole('dialog');
-            await user.click(backdrop);
-            expect(screen.getByTestId('sync-overlay-modal')).toBeInTheDocument();
-        });
     });
 
     describe('HalFormButton integration (I9 regression)', () => {
-        it('opens the inner HalFormDisplay modal when synchronizeNow button is clicked', async () => {
-            const user = userEvent.setup();
-            renderIndicator({
-                syncLink: buildSyncLink(),
-                mode: 'icon',
-                queryState: {
-                    isLoading: false,
-                    error: null,
-                    data: buildSyncState({
-                        status: 'IN_SYNC',
-                        _templates: {synchronizeNow: buildTemplate('Synchronize')},
-                    }),
-                },
-            });
-
-            const overlay = await openOverlay(user);
-            const button = within(overlay).getByTestId('form-template-button-synchronizeNow');
-            await user.click(button);
-
-            // Inner modal rendered by the button using the sync resource context.
-            await waitFor(() => {
-                const titles = screen.getAllByTestId('modal-title');
-                expect(titles.map(t => t.textContent)).toContain('Synchronizovat');
-            });
-        });
-
         it('resolves the template name from the sync resource, not from the page-level resource', async () => {
             const user = userEvent.setup();
             // Page-level resource has no templates; sync sub-resource has synchronizeNow.
@@ -556,7 +509,7 @@ describe('SyncStatusOverlay', () => {
             await user.click(button);
             await waitFor(() => {
                 const titles = screen.getAllByTestId('modal-title');
-                expect(titles.some(t => /Synchronizovat/.test(t.textContent ?? ''))).toBe(true);
+                expect(titles.map(t => t.textContent)).toContain('Synchronizovat');
             });
         });
     });

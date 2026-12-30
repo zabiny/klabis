@@ -102,23 +102,6 @@ describe('KlabisTable - Pure UI Component', () => {
     })
 
     describe('User Interactions - Row Clicks', () => {
-        it('calls onRowClick when row is clicked', async () => {
-            const onRowClick = vi.fn()
-            const user = userEvent.setup()
-
-            render(
-                <KlabisTable data={mockStaticData} page={mockPageData} onRowClick={onRowClick}>
-                    <TableCell column="name">Name</TableCell>
-                </KlabisTable>
-            )
-
-            const firstRow = screen.getByText('Alice').closest('tr')
-            if (firstRow) {
-                await user.click(firstRow)
-                expect(onRowClick).toHaveBeenCalledWith(mockStaticData[0])
-            }
-        })
-
         it('does not show row click styling when onRowClick is not provided', () => {
             const {container} = render(
                 <KlabisTable data={mockStaticData} page={mockPageData}>

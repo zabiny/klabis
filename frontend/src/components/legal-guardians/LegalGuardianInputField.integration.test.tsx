@@ -37,7 +37,7 @@ const template: HalFormsTemplate = {
     } as HalFormsTemplate['properties'][number]],
 };
 
-const input = (name: string) => document.querySelector(`input[name="${name}"]`) as HTMLInputElement;
+const input = (label: string) => screen.getByRole('textbox', {name: new RegExp(`^${label}`)});
 
 const renderForm = (data: Record<string, unknown>, onSubmit = vi.fn().mockResolvedValue(undefined)) => {
     render(<HalFormsForm data={data} template={template} onSubmit={onSubmit} fieldsFactory={klabisFieldsFactory}/>);
@@ -90,10 +90,10 @@ describe('legalGuardians collection in HAL-FORMS (integration)', () => {
 
         await userEvent.click(screen.getByRole('button', {name: 'Přidat'}));
         await userEvent.click(screen.getByRole('button', {name: 'Založit nového zástupce'}));
-        await userEvent.type(input('legalGuardians.0.firstName'), 'Eva');
-        await userEvent.type(input('legalGuardians.0.lastName'), 'Nová');
-        await userEvent.type(input('legalGuardians.0.email'), 'eva@example.com');
-        await userEvent.type(input('legalGuardians.0.phone'), '+420777111222');
+        await userEvent.type(input(labels.fields.firstName), 'Eva');
+        await userEvent.type(input(labels.fields.lastName), 'Nová');
+        await userEvent.type(input(labels.fields.email), 'eva@example.com');
+        await userEvent.type(input(labels.fields.phone), '+420777111222');
         await userEvent.click(screen.getByRole('button', {name: 'Odeslat'}));
 
         await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({
@@ -108,10 +108,10 @@ describe('legalGuardians collection in HAL-FORMS (integration)', () => {
         await userEvent.click(screen.getAllByRole('button', {name: 'Odebrat'})[1]);
         await userEvent.click(screen.getByRole('button', {name: 'Přidat'}));
         await userEvent.click(screen.getAllByRole('button', {name: 'Založit nového zástupce'})[1]);
-        await userEvent.type(input('legalGuardians.1.firstName'), 'Eva');
-        await userEvent.type(input('legalGuardians.1.lastName'), 'Nová');
-        await userEvent.type(input('legalGuardians.1.email'), 'eva@example.com');
-        await userEvent.type(input('legalGuardians.1.phone'), '+420777111222');
+        await userEvent.type(input(labels.fields.firstName), 'Eva');
+        await userEvent.type(input(labels.fields.lastName), 'Nová');
+        await userEvent.type(input(labels.fields.email), 'eva@example.com');
+        await userEvent.type(input(labels.fields.phone), '+420777111222');
         await userEvent.click(screen.getByRole('button', {name: 'Odeslat'}));
 
         await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({

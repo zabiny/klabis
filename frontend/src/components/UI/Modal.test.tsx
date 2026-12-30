@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {type ComponentProps, useState} from 'react';
 import {render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {Modal} from './Modal';
@@ -24,17 +24,6 @@ describe('Modal Component', () => {
                 </Modal>,
             );
             expect(screen.getByText('Modal content')).toBeInTheDocument();
-        });
-
-        it('should render dialog role when open', () => {
-            const {container} = render(
-                <Modal isOpen={true} onClose={() => {
-                }}>
-                    Content
-                </Modal>,
-            );
-            const dialog = container.querySelector('dialog');
-            expect(dialog).toBeInTheDocument();
         });
     });
 
@@ -95,18 +84,6 @@ describe('Modal Component', () => {
             );
             const titleElement = screen.queryByRole('heading');
             expect(titleElement).not.toBeInTheDocument();
-        });
-
-        it('should render the title element', () => {
-            render(
-                <Modal isOpen={true} onClose={() => {
-                }} title="Test">
-                    Content
-                </Modal>,
-            );
-            const title = screen.getByTestId('modal-title');
-            expect(title).toBeInTheDocument();
-            expect(title?.textContent).toBe('Test');
         });
     });
 
@@ -179,63 +156,24 @@ describe('Modal Component', () => {
             );
             expect(container.querySelector('dialog')).toHaveClass('bg-overlay');
         });
-
-        it('should not call onClose when the backdrop is clicked', async () => {
-            const user = userEvent.setup();
-            const mockOnClose = vi.fn();
-            render(
-                <Modal isOpen={true} onClose={mockOnClose}>
-                    Content
-                </Modal>,
-            );
-            await user.click(screen.getByRole('dialog'));
-            expect(mockOnClose).not.toHaveBeenCalled();
-        });
     });
 
     describe('Size Variants', () => {
-        it('should apply sm size class', () => {
+        it.each<[ComponentProps<typeof Modal>['size'], string]>([
+            [undefined, 'md'],
+            ['sm', 'sm'],
+            ['lg', 'lg'],
+            ['xl', 'xl'],
+            ['2xl', '2xl'],
+            ['4xl', '4xl'],
+        ])('applies the width class for size %s', (size, width) => {
             const {container} = render(
                 <Modal isOpen={true} onClose={() => {
-                }} size="sm">
+                }} size={size}>
                     Content
                 </Modal>,
             );
-            const modal = container.querySelector('.md\\:max-w-sm');
-            expect(modal).toBeInTheDocument();
-        });
-
-        it('should apply md size class by default', () => {
-            const {container} = render(
-                <Modal isOpen={true} onClose={() => {
-                }}>
-                    Content
-                </Modal>,
-            );
-            const modal = container.querySelector('.md\\:max-w-md');
-            expect(modal).toBeInTheDocument();
-        });
-
-        it('should apply lg size class', () => {
-            const {container} = render(
-                <Modal isOpen={true} onClose={() => {
-                }} size="lg">
-                    Content
-                </Modal>,
-            );
-            const modal = container.querySelector('.md\\:max-w-lg');
-            expect(modal).toBeInTheDocument();
-        });
-
-        it('should apply xl size class', () => {
-            const {container} = render(
-                <Modal isOpen={true} onClose={() => {
-                }} size="xl">
-                    Content
-                </Modal>,
-            );
-            const modal = container.querySelector('.md\\:max-w-xl');
-            expect(modal).toBeInTheDocument();
+            expect(container.querySelector(`.md\\:max-w-${width}`)).toBeInTheDocument();
         });
     });
 
@@ -260,26 +198,6 @@ describe('Modal Component', () => {
             );
             const footerButton = screen.getByText('OK');
             expect(footerButton).toBeInTheDocument();
-        });
-
-        it('should render footer content correctly', () => {
-            render(
-                <Modal
-                    isOpen={true}
-                    onClose={() => {
-                    }}
-                    footer={
-                        <div>
-                            <button>Cancel</button>
-                            <button>Confirm</button>
-                        </div>
-                    }
-                >
-                    Content
-                </Modal>,
-            );
-            expect(screen.getByText('Cancel')).toBeInTheDocument();
-            expect(screen.getByText('Confirm')).toBeInTheDocument();
         });
     });
 
@@ -363,26 +281,6 @@ describe('Modal Component', () => {
             const modal = container.querySelector('.custom-modal');
             expect(modal).toBeInTheDocument();
         });
-    });
-
-    describe('Extended Size Variants', () => {
-        it('should apply max-w-2xl when size is 2xl', () => {
-            const {container} = render(
-                <Modal isOpen={true} onClose={() => {}} size="2xl">
-                    Content
-                </Modal>
-            )
-            expect(container.querySelector('.md\\:max-w-2xl')).toBeInTheDocument()
-        })
-
-        it('should apply max-w-4xl when size is 4xl', () => {
-            const {container} = render(
-                <Modal isOpen={true} onClose={() => {}} size="4xl">
-                    Content
-                </Modal>
-            )
-            expect(container.querySelector('.md\\:max-w-4xl')).toBeInTheDocument()
-        })
     });
 
     describe('Header Icon Prop', () => {

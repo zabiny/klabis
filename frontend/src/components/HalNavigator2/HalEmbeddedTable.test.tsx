@@ -86,19 +86,6 @@ describe('HalEmbeddedTable', () => {
         expect(table).toHaveAttribute('data-empty-message', 'No items available');
     });
 
-    it('displays custom empty message', () => {
-        render(
-            <HalEmbeddedTable
-                emptyMessage="Custom empty state"
-            >
-                {mockTableCell}
-            </HalEmbeddedTable>
-        );
-
-        const table = screen.getByTestId('klabis-table-with-query');
-        expect(table).toHaveAttribute('data-empty-message', 'Custom empty state');
-    });
-
     it('handles sorting when defaultOrderBy is provided', () => {
         render(
             <HalEmbeddedTable
@@ -126,19 +113,6 @@ describe('HalEmbeddedTable', () => {
         const errorBox = screen.getByText('Data se nepodařilo načíst.');
         expect(errorBox).toBeInTheDocument();
         expect(screen.queryByText(/Self link not found/)).not.toBeInTheDocument();
-    });
-
-    it('fetches with pagination parameters', () => {
-        render(
-            <HalEmbeddedTable>
-                {mockTableCell}
-            </HalEmbeddedTable>
-        );
-
-        // Verify that the link is passed to KlabisTableWithQuery
-        // KlabisTableWithQuery handles pagination internally
-        const table = screen.getByTestId('klabis-table-with-query');
-        expect(table).toHaveAttribute('data-link', '/api/test/resource');
     });
 
     it('appends extraParams to a relative self link without throwing (regression: Invalid URL)', () => {

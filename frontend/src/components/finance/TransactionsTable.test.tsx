@@ -130,41 +130,6 @@ describe('TransactionsTable - Zaznamenal column', () => {
             expect(screen.getByText('Pavel Procházka')).toBeInTheDocument();
         });
     });
-
-    it('should render dash "—" when recordedBy link is missing', async () => {
-        fetchSpy.mockImplementation((url: string) => {
-            const baseUrl = url.split('?')[0];
-            if (baseUrl.includes('/transactions')) {
-                return Promise.resolve(createMockResponse(mockTransactionWithoutRecordedBy));
-            }
-            return Promise.resolve(createMockResponse(mockAccountData));
-        });
-
-        renderTable(<TransactionsTable />);
-
-        await waitFor(() => {
-            expect(screen.getByText('—')).toBeInTheDocument();
-        });
-    });
-
-    it('should render dash "—" when recordedBy lookup fails with 404', async () => {
-        fetchSpy.mockImplementation((url: string) => {
-            const baseUrl = url.split('?')[0];
-            if (baseUrl.endsWith('/members/99')) {
-                return Promise.resolve(createMockResponse(null, 404));
-            }
-            if (baseUrl.includes('/transactions')) {
-                return Promise.resolve(createMockResponse(mockTransactionWithRecordedBy));
-            }
-            return Promise.resolve(createMockResponse(mockAccountData));
-        });
-
-        renderTable(<TransactionsTable />);
-
-        await waitFor(() => {
-            expect(screen.getByText('—')).toBeInTheDocument();
-        });
-    });
 });
 
 describe('TransactionsTable - reversal links', () => {

@@ -227,3 +227,133 @@ Test paths are under `frontend/src/` (`pages/events/`, `components/events/`, `ho
 | ApplicationManagementPage.test.tsx#has Czech texts for the job %s (11 rows) | F02-P9 | labels.test.ts#has a Czech name for the job %s (same 11 ids); lookup: ApplicationManagementPage.test.tsx#lists a job with its name, description, schedule and next planned run |
 | SyncOverviewPage.test.tsx#ignores invalid dates from a hand-edited URL | F02-P10 | syncAttemptsQuery.test.ts#ignores invalid dates %s / %s (row "abc" / "2026-13-45x" added) |
 | TrainingGroupDetailPage.trainers.test.tsx#does NOT show separate "Změnit věkové rozmezí" button (merged into single edit) | F02-C12 | none: asserts absence of a removed feature |
+| HalFormDisplay.test.tsx#should not double-prefix /api when pathname already contains /api (sync sub-resource fallback) | F03-P1 | HalFormDisplay.test.tsx#submits to the %s resourceUrl path when template.target is absent (row "absolute") |
+| HalFormDisplay.test.tsx#should normalize /api prefix on pathname when resourceUrl is missing | F03-P1 | HalFormDisplay.test.tsx#submits to the %s resourceUrl path when template.target is absent (row "relative") |
+| HalFormDisplay.test.tsx#uses resourceUrl path when template.target is absent and resourceUrl is absolute | F03-P1 | HalFormDisplay.test.tsx#submits to the %s resourceUrl path when template.target is absent (row "absolute", now asserts the whole URL) |
+| HalFormDisplay.test.tsx#navigates after POST+Location when navigateOnSuccess is true (default) | F03-P2 | HalFormDisplay.test.tsx#navigates to location path after POST with Location header |
+| HalFormDisplay.test.tsx#navigates after POST+Location when navigateOnSuccess is undefined (backward compat) | F03-P2 | HalFormDisplay.test.tsx#navigates to location path after POST with Location header |
+| HalFormDisplay.test.tsx#does NOT call onClose after POST+Location (navigation supersedes close) | F03-P2 | HalFormDisplay.test.tsx#navigates to location path after POST with Location header (onClose assertion merged in) |
+| HalFormDisplay.test.tsx#should display error alert when form data fetch fails with HTTP 500 | F03-P3 | HalFormDisplay.test.tsx#should display error for other HTTP errors |
+| HalFormDisplay.test.tsx#should maintain backward compatibility when no customLayout provided | F03-P3 | HalFormDisplay.test.tsx#should render with automatic layout by default (backward compatibility) |
+| HalFormDisplay.test.tsx#should display validation errors when submission fails with 400 | F03-C1 | HalFormsForm.test.tsx#HalFormsForm server errors (the removed test never submitted) |
+| HalFormDisplay.test.tsx#should display generic error when submission fails with 500 | F03-C1 | HalFormsForm.test.tsx#HalFormsForm server errors (the removed test never submitted) |
+| HalFormDisplay.test.tsx#should display the form | F03-C3 | none: asserted the unconditional wrapper; every submit test renders the form |
+| HalFormDisplay.test.tsx#should not render a title header | F03-C3 | none: asserts absence of a removed feature |
+| HalFormDisplay.test.tsx#should not render a close button | F03-C3 | none: asserts absence of a removed feature |
+| HalFormDisplay.test.tsx#should display form with empty data when target returns HTTP 404 | F03-C2 | useHalFormData.test.tsx#should not fire GET when OPTIONS returns 404 (endpoint does not support OPTIONS); the removed test passed before the fetch resolved, the component shows the load error |
+| HalFormDisplay.test.tsx#should display form with empty data when target returns HTTP 405 | F03-C2 | useHalFormData.test.tsx#should return currentResourceData when OPTIONS says GET is not allowed; the removed test passed before the fetch resolved, the component shows the load error for a 405 response |
+| HalFormDisplay.test.tsx#does NOT navigate after PUT even when Location header is present | F03-C15 | HalFormDisplay.test.tsx#does NOT navigate after %s |
+| HalFormDisplay.test.tsx#does NOT navigate after DELETE | F03-C15 | HalFormDisplay.test.tsx#does NOT navigate after %s |
+| HalFormDisplay.test.tsx#does NOT navigate after POST when Location header is null | F03-C15 | HalFormDisplay.test.tsx#does NOT navigate after %s |
+| KlabisTableWithQuery.test.tsx#infers the embedded collection from the single _embedded key | F03-P4 | KlabisTableWithQuery.test.tsx#fetches data from link href on mount |
+| not removed: KlabisTableWithQuery.test.tsx#passes sort callbacks to KlabisTable | F03-P4 | the finding is wrong: the test clicks the header and asserts the reversed sort request |
+| KlabisTable.test.tsx#calls onRowClick when row is clicked | F03-P5 | KlabisTableKeyboard.test.tsx#opens the row on click of its content |
+| TransactionsTable.test.tsx#should render dash "—" when recordedBy link is missing | F03-P6 | MemberDisplay.test.tsx#shows "—" without any request when it has neither data nor link |
+| TransactionsTable.test.tsx#should render dash "—" when recordedBy lookup fails with 404 | F03-P6 | MemberDisplay.test.tsx#shows "—" without a detail link when the member cannot be loaded (%s) |
+| HalFormButton.test.tsx#should open the form when button is clicked | F03-P7 | HalFormButton.test.tsx#should render modal overlay when form is requested |
+| HalFormButton.test.tsx#should open form when button clicked | F03-P7 | HalFormButton.test.tsx#should render modal overlay when form is requested |
+| HalFormButton.test.tsx#should not use custom layout by default | F03-P7 | HalFormButton.test.tsx#should render modal overlay when form is requested |
+| HalFormButton.test.tsx#should render button when template with given name exists | F03-P7 | HalFormButton.test.tsx#should display template title as button text |
+| HalFormButton.test.tsx#should fall back to template title when label is not provided | F03-P7 | HalFormButton.test.tsx#should display template title as button text |
+| HalFormButton.test.tsx#should fall back to template name when neither label nor title is provided | F03-P7 | HalFormButton.test.tsx#should display template name when title is not provided |
+| HalFormButton.test.tsx#should have proper button role | F03-P7 | HalFormButton.test.tsx#should display template title as button text (every getByRole query) |
+| HalFormButton.test.tsx#should auto-derive dialogTitle from labels.dialogTitles when available | F03-P8 | halResource.test.ts#takes the dialog title from labels.dialogTitles |
+| HalFormButton.test.tsx#should auto-derive dialogTitle from labels.templates when no dialogTitles entry | F03-P8 | halResource.test.ts#falls back to the label when the name has no dialog title |
+| HalFormButton.test.tsx#should fall back to template title when dialogTitle is not provided | F03-P8 | useTemplateDialog.test.tsx#falls back to the action label, then the template title |
+| HalFormButton.test.tsx#should render nothing when resourceData is null | F03-C15 | HalFormButton.test.tsx#should render nothing when %s |
+| HalFormButton.test.tsx#should render nothing when _templates is undefined | F03-C15 | HalFormButton.test.tsx#should render nothing when %s |
+| HalFormButton.test.tsx#should render nothing when template with given name does not exist | F03-C15 | HalFormButton.test.tsx#should render nothing when %s |
+| HalFormsSection.test.tsx#should handle single template | F03-P9 | HalFormsSection.test.tsx#should render HalFormButton for each template |
+| HalFormsSection.test.tsx#should handle multiple templates | F03-P9 | HalFormsSection.test.tsx#should render HalFormButton for each template |
+| HalFormsSection.test.tsx#should render section with proper structure and styling | F03-P9 | none: styling classes only |
+| HalFormsSection.test.tsx#should render buttons in a flex wrap gap layout | F03-P9 | none: styling classes only |
+| HalFormsSection.test.tsx#should have proper heading structure | F03-P9 | none: styling classes only |
+| HalLinksSection.test.tsx#should render section when links are provided | F03-P10 | HalLinksSection.test.tsx#should render only non-self links |
+| HalLinksSection.test.tsx#should render heading with available actions text | F03-P10 | HalLinksSection.test.tsx#should render only non-self links (heading assertion added there) |
+| HalLinksSection.test.tsx#should filter out self links | F03-P10 | HalLinksSection.test.tsx#should render only non-self links |
+| HalLinksSection.test.tsx#should render button for each link | F03-P10 | HalLinksSection.test.tsx#should render only non-self links |
+| HalLinksSection.test.tsx#should handle array of links | F03-P10 | HalLinksSection.test.tsx#should call onNavigate with correct href for array links |
+| HalLinksSection.test.tsx#should call onNavigate with href when link is clicked | F03-P10 | HalLinksSection.test.tsx#should call onNavigate with correct href for array links |
+| HalLinksSection.test.tsx#should handle multiple navigations | F03-P10 | HalLinksSection.test.tsx#should call onNavigate with correct href for array links |
+| HalLinksSection.test.tsx#should handle links with complex hrefs | F03-P10 | HalLinksSection.test.tsx#should call onNavigate with correct href for array links (the href is passed through untouched) |
+| HalLinksSection.test.tsx#should have title attribute on buttons | F03-P10 | HalLinksSection.test.tsx#should call onNavigate with correct href for array links (title assertion added there) |
+| HalLinksSection.test.tsx#should have proper button styling | F03-P10 | none: styling classes only |
+| HalLinksSection.test.tsx#should have container styling | F03-P10 | none: styling classes only |
+| HalLinksSection.test.tsx#should have button hover effects | F03-P10 | none: styling classes only |
+| HalEmbeddedTable.test.tsx#fetches with pagination parameters | F03-P11 | HalEmbeddedTable.test.tsx#renders the table for the resource self link |
+| HalEmbeddedTable.test.tsx#displays custom empty message | F03-P11 | HalEmbeddedTable.test.tsx#displays empty message when collection has no data |
+| HalFormsFieldFactory.test.tsx#renders select when options.inline has items | F03-P12 | HalFormsFieldFactory.test.tsx#renders select when type is "text" but options are present |
+| HalFormsFieldFactory.test.tsx#branch 1 - custom widget exists for the type -> HalFormsCollectionField renders it per row | F03-P12 | HalFormsFieldFactory.test.tsx#renders the custom widget per row via HalFormsCollectionField when multi=true, options.link is set, and the field type has a custom widget |
+| HalFormsFieldFactory.test.tsx#branch 2 - no custom widget, options present -> generic multi-select | F03-P12 | HalFormsFieldFactory.test.tsx#renders the multi-select combobox when multiple=true and options.inline has items |
+| HalFormsFieldFactory.test.tsx#branch 3 - no custom widget, no options -> HalFormsCollectionField of the basic type | F03-P12 | HalFormsFieldFactory.test.tsx#still renders a collection of a built-in element type when customFactory is provided (no-combobox assertion added there) |
+| KlabisFieldsFactory.test.tsx#should populate eventTypeId select with options from event types API | F03-P13 | KlabisFieldsFactory.test.tsx#should render eventTypeId as a select with event type options |
+| KlabisFieldsFactory.test.tsx#should pass through other HalFormsInputProps to HalFormsMemberId | F03-P13 | KlabisFieldsFactory.test.tsx#should pass through the backend-provided options.link untouched (name assertion added there) |
+| KlabisFieldsFactory.test.tsx#should be registered under "IdentityCardDto" type name | F03-P13 | KlabisFieldsFactory.test.tsx#should call subElementProps with "cardNumber" and "validityDate" |
+| KlabisFieldsFactory.test.tsx#should not be registered under old "IdentityCardApiDto" type name | F03-P13 | none: asserts absence of a removed feature |
+| JsonPreview.test.tsx#should format JSON with proper indentation | F03-P14 | none: tests JSON.stringify or React; the component is covered by the kept tests |
+| JsonPreview.test.tsx#should handle nested objects | F03-P14 | none: tests JSON.stringify or React; the component is covered by the kept tests |
+| JsonPreview.test.tsx#should handle arrays | F03-P14 | none: tests JSON.stringify or React; the component is covered by the kept tests |
+| JsonPreview.test.tsx#should handle empty objects | F03-P14 | none: tests JSON.stringify or React; the component is covered by the kept tests |
+| JsonPreview.test.tsx#should handle null data | F03-P14 | none: tests JSON.stringify or React; the component is covered by the kept tests |
+| JsonPreview.test.tsx#should handle undefined data | F03-P14 | none: tests JSON.stringify or React; the component is covered by the kept tests |
+| JsonPreview.test.tsx#should handle strings | F03-P14 | none: tests JSON.stringify or React; the component is covered by the kept tests |
+| JsonPreview.test.tsx#should handle numbers | F03-P14 | none: tests JSON.stringify or React; the component is covered by the kept tests |
+| JsonPreview.test.tsx#should handle booleans | F03-P14 | none: tests JSON.stringify or React; the component is covered by the kept tests |
+| JsonPreview.test.tsx#should handle mixed types | F03-P14 | none: tests JSON.stringify or React; the component is covered by the kept tests |
+| JsonPreview.test.tsx#should handle objects with special characters in keys | F03-P14 | none: tests JSON.stringify or React; the component is covered by the kept tests |
+| JsonPreview.test.tsx#should handle large nested structures | F03-P14 | none: tests JSON.stringify or React; the component is covered by the kept tests |
+| JsonPreview.test.tsx#should render empty array | F03-P14 | none: tests JSON.stringify or React; the component is covered by the kept tests |
+| JsonPreview.test.tsx#should render array with objects | F03-P14 | none: tests JSON.stringify or React; the component is covered by the kept tests |
+| JsonPreview.test.tsx#should use pre element for code block | F03-P14 | none: tests JSON.stringify or React; the component is covered by the kept tests |
+| JsonPreview.test.tsx#should preserve whitespace in pre element | F03-P14 | none: tests JSON.stringify or React; the component is covered by the kept tests |
+| JsonPreview.test.tsx#should render empty string label | F03-P14 | none: tests JSON.stringify or React; the component is covered by the kept tests |
+| JsonPreview.test.tsx#should update label when prop changes | F03-P14 | none: tests JSON.stringify or React; the component is covered by the kept tests |
+| Modal.test.tsx#should not call onClose when the backdrop is clicked | F03-P15 | Modal.test.tsx#keeps the dialog open by default |
+| Modal.test.tsx#should render dialog role when open | F03-P15 | Modal.test.tsx#should render when isOpen is true; leaves the dialog semantics to the native element |
+| Modal.test.tsx#should render the title element | F03-P15 | Modal.test.tsx#should render title when provided; names each of two stacked dialogs by its own title |
+| Modal.test.tsx#should render footer content correctly | F03-P15 | Modal.test.tsx#should render footer when provided |
+| Modal.test.tsx#should apply sm size class | F03-C15 | Modal.test.tsx#applies the width class for size %s |
+| Modal.test.tsx#should apply md size class by default | F03-C15 | Modal.test.tsx#applies the width class for size %s |
+| Modal.test.tsx#should apply lg size class | F03-C15 | Modal.test.tsx#applies the width class for size %s |
+| Modal.test.tsx#should apply xl size class | F03-C15 | Modal.test.tsx#applies the width class for size %s |
+| Modal.test.tsx#should apply max-w-2xl when size is 2xl | F03-C15 | Modal.test.tsx#applies the width class for size %s |
+| Modal.test.tsx#should apply max-w-4xl when size is 4xl | F03-C15 | Modal.test.tsx#applies the width class for size %s |
+| SyncStatusOverlay.test.tsx#keeps the overlay open when the backdrop is clicked | F03-P16 | Modal.test.tsx#keeps the dialog open by default |
+| SyncStatusOverlay.test.tsx#opens the inner HalFormDisplay modal when synchronizeNow button is clicked | F03-P16 | SyncStatusOverlay.test.tsx#resolves the template name from the sync resource, not from the page-level resource (now asserts the exact title) |
+| HalFormsForm.test.tsx#submits null instead of empty string for object-type field | F03-P17 | utils.test.ts#maps an empty string; wiring: HalFormsForm.test.tsx#submits null instead of empty string for unfilled text field |
+| HalFormsForm.test.tsx#preserves non-empty string values on submit | F03-P17 | utils.test.ts#maps a non-empty string |
+| utils.test.ts#converts empty string to null for simple optional text field | F03-P18 | utils.test.ts#maps %s (row "an empty string"; the key name is not an input) |
+| utils.test.ts#converts empty string to null for simple optional select/enum field | F03-P18 | utils.test.ts#maps %s (row "an empty string"; the key name is not an input) |
+| utils.test.ts#converts empty string to null for complex object type field (GuardianDTO) | F03-P18 | utils.test.ts#maps %s (row "an empty string"; the key name is not an input) |
+| utils.test.ts#converts empty string to null for complex object type field (IdentityCardDto) | F03-P18 | utils.test.ts#maps %s (row "an empty string"; the key name is not an input) |
+| utils.test.ts#converts empty string to null for complex object type field (MedicalCourseDto) | F03-P18 | utils.test.ts#maps %s (row "an empty string"; the key name is not an input) |
+| utils.test.ts#converts empty string to null for birthNumber optional field | F03-P18 | utils.test.ts#maps %s (row "an empty string"; the key name is not an input) |
+| utils.test.ts#preserves non-empty string values unchanged | F03-P18 | utils.test.ts#maps %s |
+| utils.test.ts#preserves null values unchanged | F03-P18 | utils.test.ts#maps %s |
+| utils.test.ts#preserves object values unchanged | F03-P18 | utils.test.ts#maps %s |
+| utils.test.ts#preserves boolean values unchanged | F03-P18 | utils.test.ts#maps %s |
+| utils.test.ts#preserves array values unchanged | F03-P18 | utils.test.ts#maps %s |
+| UpcomingDeadlinesWidget.test.tsx#renders deadline with prefix for each event | F03-P19 | UpcomingDeadlinesWidget.test.tsx#formats deadline as "DD. MM." with Uzávěrka: prefix |
+| UpcomingDeadlinesWidget.test.tsx#renders widget with 2 events | F03-P19 | UpcomingDeadlinesWidget.test.tsx#renders all 5 event names |
+| UpcomingDeadlinesWidget.test.tsx#renders 2 "Přihlásit se" buttons | F03-P19 | UpcomingDeadlinesWidget.test.tsx#renders "Přihlásit se" buttons for each event with a new-registration link |
+| Spinner.test.tsx#should have status role for accessibility | F03-P20 | Spinner.test.tsx#should render spinner element |
+| Spinner.test.tsx#should have correct displayName | F03-P20 | none: displayName is not behaviour |
+| Alert.test.tsx#should have alert role for semantics | F03-P20 | Alert.test.tsx#should render alert with info severity by default |
+| Alert.test.tsx#should have accessible close button label | F03-P20 | Alert.test.tsx#should render close button when onClose is provided |
+| ErrorDisplay.test.tsx#should have alert role for semantic meaning | F03-P20 | ErrorDisplay.test.tsx#should apply custom className |
+| ErrorDisplay.test.tsx#should have proper button text for screen readers | F03-P20 | ErrorDisplay.test.tsx#should use custom button texts (now queries by role and name) |
+| TokenRenewalOverlay.test.tsx#should block user interaction via pointer-events overlay | F03-P20 | TokenRenewalOverlay.test.tsx#should have accessible label during renewal |
+| Spinner.test.tsx#should render with md size by default | F03-C15 | Spinner.test.tsx#renders size %s |
+| Spinner.test.tsx#should render with sm size | F03-C15 | Spinner.test.tsx#renders size %s |
+| Spinner.test.tsx#should render with lg size | F03-C15 | Spinner.test.tsx#renders size %s |
+| HalFormsCheckboxGroup.disciplineLinkOptions.test.tsx#fetches options from the absolute link href and renders them as checkboxes | F03-P21 | eventTypeDisciplinesMultiPicker.test.tsx#renders the searchable multi-select fetched from the link, not checkboxes or a single dropdown (fetched-URL assertion added there) |
+| TokenRenewalOverlay.test.tsx#should remove event listeners on unmount | F03-C6 | none: had no assertion; the unsubscribe has no observable effect |
+| PermissionsDialog.test.tsx#does not offer MEMBERS:EDIT_PROFILE because the backend options never include relationship-granted authorities | F03-C8 | PermissionsDialog.test.tsx#renders authorities in the order provided by the backend, including unknown ones (asserts the exact list) |
+| PermissionsDialog.test.tsx#does not show TAGS:ASSIGN as enabled for a member holding it only over the tag of their own group | F03-C8 | PermissionsDialog.test.tsx#shows %s as "%s" with its description and reflects assigned and unassigned state (row TAGS:ASSIGN, unassigned) |
+| PermissionsDialog.test.tsx#does not render a toggle for an authority missing from the backend catalogue | F03-C8 | PermissionsDialog.test.tsx#renders authorities in the order provided by the backend, including unknown ones |
+| PermissionsDialog.test.tsx#shows all available permissions as toggle switches | F03-C8 | PermissionsDialog.test.tsx#renders authorities in the order provided by the backend, including unknown ones |
+| HalFormsDateTime.test.tsx#should convert ISO datetime with timezone offset to datetime-local format | F03-C15 | HalFormsDateTime.test.tsx#converts an ISO datetime with %s to datetime-local format |
+| HalFormsDateTime.test.tsx#should convert ISO datetime with negative timezone offset | F03-C15 | HalFormsDateTime.test.tsx#converts an ISO datetime with %s to datetime-local format |
+| HalFormsDateTime.test.tsx#should handle ISO datetime with Z timezone indicator | F03-C15 | HalFormsDateTime.test.tsx#converts an ISO datetime with %s to datetime-local format |
+| HalFormsDateTime.test.tsx#should handle ISO datetime with seconds | F03-C15 | HalFormsDateTime.test.tsx#converts an ISO datetime with %s to datetime-local format |
+| HalFormsDateTime.test.tsx#should handle ISO datetime with milliseconds | F03-C15 | HalFormsDateTime.test.tsx#converts an ISO datetime with %s to datetime-local format |

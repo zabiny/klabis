@@ -86,17 +86,4 @@ describe('Alert Component', () => {
             expect(strongElement.tagName).toBe('STRONG');
         });
     });
-
-    describe('Accessibility', () => {
-        it('should have alert role for semantics', () => {
-            const {container} = render(<Alert>Test</Alert>);
-            expect(container.querySelector('[role="alert"]')).toBeInTheDocument();
-        });
-
-        it('should have accessible close button label', () => {
-            render(<Alert onClose={() => {
-            }}>Test</Alert>);
-            expect(screen.getByLabelText('Zavřít upozornění')).toBeInTheDocument();
-        });
-    });
 });

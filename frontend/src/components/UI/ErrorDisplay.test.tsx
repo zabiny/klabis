@@ -194,8 +194,8 @@ describe('ErrorDisplay Component', () => {
                     cancelText="Dismiss"
                 />
             )
-            expect(screen.getByText('Try Again')).toBeInTheDocument()
-            expect(screen.getByText('Dismiss')).toBeInTheDocument()
+            expect(screen.getByRole('button', {name: 'Try Again'})).toBeInTheDocument()
+            expect(screen.getByRole('button', {name: 'Dismiss'})).toBeInTheDocument()
         })
     })
 
@@ -215,30 +215,6 @@ describe('ErrorDisplay Component', () => {
             expect(container.textContent).toContain('nesmí být prázdné')
             expect(screen.getByTestId('error-display-retry-button')).toBeInTheDocument()
             expect(screen.getByTestId('error-display-cancel-button')).toBeInTheDocument()
-        })
-    })
-
-    describe('Accessibility', () => {
-        it('should have alert role for semantic meaning', () => {
-            const {container} = render(<ErrorDisplay error={mockFetchError}/>)
-            const alertElement = container.querySelector('[role="alert"]')
-            expect(alertElement).toBeInTheDocument()
-        })
-
-        it('should have proper button text for screen readers', () => {
-            const mockOnRetry = vi.fn()
-            const mockOnCancel = vi.fn()
-            render(
-                <ErrorDisplay
-                    error={mockFetchError}
-                    onRetry={mockOnRetry}
-                    onCancel={mockOnCancel}
-                    retryText="Retry Loading"
-                    cancelText="Cancel Operation"
-                />
-            )
-            expect(screen.getByRole('button', {name: 'Retry Loading'})).toBeInTheDocument()
-            expect(screen.getByRole('button', {name: 'Cancel Operation'})).toBeInTheDocument()
         })
     })
 })

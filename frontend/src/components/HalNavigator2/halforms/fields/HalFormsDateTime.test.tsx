@@ -120,54 +120,18 @@ describe('HalFormsDateTime Component', () => {
             expect(input.value).toBe(isoDateTime);
         });
 
-        it('should convert ISO datetime with timezone offset to datetime-local format', () => {
+        it.each([
+            ['a positive timezone offset', '2025-12-05T00:00:00+01:00', '2025-12-05T00:00'],
+            ['a negative timezone offset', '2025-12-05T00:00:00-05:00', '2025-12-05T00:00'],
+            ['the Z indicator', '2025-12-05T14:30:00Z', '2025-12-05T14:30'],
+            ['seconds', '2025-12-05T14:30:45+01:00', '2025-12-05T14:30'],
+            ['milliseconds', '2025-12-05T14:30:45.123+01:00', '2025-12-05T14:30'],
+        ])('converts an ISO datetime with %s to datetime-local format', (_case, isoDateTime, expected) => {
             const prop = createHalFormsProperty();
-            const isoDateTimeWithTz = '2025-12-05T00:00:00+01:00';
-            const expectedValue = '2025-12-05T00:00';
-            renderWithFormik(prop, isoDateTimeWithTz);
+            renderWithFormik(prop, isoDateTime);
 
             const input = document.querySelector('input[type="datetime-local"]') as HTMLInputElement;
-            expect(input.value).toBe(expectedValue);
-        });
-
-        it('should convert ISO datetime with negative timezone offset', () => {
-            const prop = createHalFormsProperty();
-            const isoDateTimeWithTz = '2025-12-05T00:00:00-05:00';
-            const expectedValue = '2025-12-05T00:00';
-            renderWithFormik(prop, isoDateTimeWithTz);
-
-            const input = document.querySelector('input[type="datetime-local"]') as HTMLInputElement;
-            expect(input.value).toBe(expectedValue);
-        });
-
-        it('should handle ISO datetime with Z timezone indicator', () => {
-            const prop = createHalFormsProperty();
-            const isoDateTimeWithZ = '2025-12-05T14:30:00Z';
-            const expectedValue = '2025-12-05T14:30';
-            renderWithFormik(prop, isoDateTimeWithZ);
-
-            const input = document.querySelector('input[type="datetime-local"]') as HTMLInputElement;
-            expect(input.value).toBe(expectedValue);
-        });
-
-        it('should handle ISO datetime with seconds', () => {
-            const prop = createHalFormsProperty();
-            const isoDateTimeWithSeconds = '2025-12-05T14:30:45+01:00';
-            const expectedValue = '2025-12-05T14:30';
-            renderWithFormik(prop, isoDateTimeWithSeconds);
-
-            const input = document.querySelector('input[type="datetime-local"]') as HTMLInputElement;
-            expect(input.value).toBe(expectedValue);
-        });
-
-        it('should handle ISO datetime with milliseconds', () => {
-            const prop = createHalFormsProperty();
-            const isoDateTimeWithMs = '2025-12-05T14:30:45.123+01:00';
-            const expectedValue = '2025-12-05T14:30';
-            renderWithFormik(prop, isoDateTimeWithMs);
-
-            const input = document.querySelector('input[type="datetime-local"]') as HTMLInputElement;
-            expect(input.value).toBe(expectedValue);
+            expect(input.value).toBe(expected);
         });
     });
 

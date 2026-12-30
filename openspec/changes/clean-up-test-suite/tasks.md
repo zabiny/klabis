@@ -387,38 +387,38 @@ Details: `findings/F02-frontend-other-pages.md`
 
 Details: `findings/F03-frontend-other-components.md`
 
-- [ ] 18.1 **F03-P1** `HalFormDisplay.test.tsx`: rewrite
-- [ ] 18.2 **F03-P2** `HalFormDisplay.test.tsx`: remove (duplicate of L437)
-- [ ] 18.3 **F03-P3** `HalFormDisplay.test.tsx`: remove (duplicate of L702 and L743)
-- [ ] 18.4 **F03-P4** `KlabisTableWithQuery.test.tsx`: remove (duplicate of those)
-- [ ] 18.5 **F03-P5** `KlabisTable.test.tsx`: remove (duplicate of KlabisTableKeyboard L64)
-- [ ] 18.6 **F03-P6** `TransactionsTable.test.tsx`: remove (duplicate of MemberDisplay L67 and L77)
-- [ ] 18.7 **F03-P7** `HalFormButton.test.tsx`: remove (duplicate of L260, L160, L174)
-- [ ] 18.8 **F03-P8** `HalFormButton.test.tsx`: remove (duplicate of halResource.test L78/L83 and useTemplateDialog L171)
-- [ ] 18.9 **F03-P9** `HalFormsSection.test.tsx`: remove (duplicate of L83; class tests: no replacement, styling only)
-- [ ] 18.10 **F03-P10** `HalLinksSection.test.tsx`: remove (duplicate of L53, L118, L212; class tests: no replacement, styling only)
-- [ ] 18.11 **F03-P11** `HalEmbeddedTable.test.tsx`: remove (duplicate of L49 and L76)
-- [ ] 18.12 **F03-P12** `HalFormsFieldFactory.test.tsx`: remove (duplicate of L49, L201, L141, L307)
-- [ ] 18.13 **F03-P13** `KlabisFieldsFactory.test.tsx`: remove (duplicate of L509, L123, L314; L305 no replacement: removed feature)
-- [ ] 18.14 **F03-P14** `JsonPreview.test.tsx`: remove (no replacement: tests JSON.stringify; the three kept tests cover the component)
-- [ ] 18.15 **F03-P15** `Modal.test.tsx`: remove (duplicate of L52, L19, L79, L254)
-- [ ] 18.16 **F03-P16** `SyncStatusOverlay.test.tsx`: remove (duplicate of Modal L52 and SyncStatusOverlay L534)
-- [ ] 18.17 **F03-P17** `HalFormsForm.test.tsx`: remove (duplicate of utils.test L44 and L59)
-- [ ] 18.18 **F03-P18** `utils.test.ts`: rewrite
-- [ ] 18.19 **F03-P19** `UpcomingDeadlinesWidget.test.tsx`: remove (duplicate of the five-item tests and L191)
-- [ ] 18.20 **F03-P20** `Spinner.test.tsx`, `Alert.test.tsx`, `ErrorDisplay.test.tsx` …: remove (duplicate of those; displayName: no replacement, not behaviour)
-- [ ] 18.21 **F03-P21** `HalFormsCheckboxGroup.disciplineLinkOptions.test.tsx`: remove (duplicate of eventTypeDisciplinesMultiPicker.test.tsx#"renders the searchable multi-select fetched from the link..." L79)
-- [ ] 18.22 **F03-C1** `HalFormDisplay.test.tsx`: remove (duplicate of the HalFormsForm server-error tests)
-- [ ] 18.23 **F03-C2** `HalFormDisplay.test.tsx`: rewrite
-- [ ] 18.24 **F03-C3** `HalFormDisplay.test.tsx`: remove (no replacement: removed feature / always true; every submit test renders the form)
-- [ ] 18.25 **F03-C4** `HalFormsForm.test.tsx`: rewrite (`findByText` / length exactly 1)
-- [ ] 18.26 **F03-C5** `KlabisTableWithQuery.test.tsx`: rewrite (assert the error text, as the "embedded collection is not an array" test does)
-- [ ] 18.27 **F03-C6** `TokenRenewalOverlay.test.tsx`: remove (no replacement: unsubscribe is a useEffect cleanup with no observable effect here)
-- [ ] 18.28 **F03-C7** `SyncStatusOverlay.test.tsx`: rewrite (give a template, omit the manager fields, open, assert `sync-overlay-manager-details` absent)
-- [ ] 18.29 **F03-C8** `PermissionsDialog.test.tsx`: remove (duplicate of L70 and L98)
-- [ ] 18.30 **F03-C14** `ChangePasswordDialog.test.tsx`, `LegalGuardianInputField.integration.test.tsx`: rewrite
-- [ ] 18.31 **F03-C15** `Modal.test.tsx`, `HalFormsDateTime.test.tsx`, `HalFormDisplay.test.tsx` …: rewrite
-- [ ] 18.32 Run the affected frontend tests, check that `removal-log.md` lists every removed method of this section, and commit
+- [x] 18.1 **F03-P1** `HalFormDisplay.test.tsx`: rewrite
+- [x] 18.2 **F03-P2** `HalFormDisplay.test.tsx`: remove (duplicate of L437)
+- [x] 18.3 **F03-P3** `HalFormDisplay.test.tsx`: remove (duplicate of L702 and L743)
+- [x] 18.4 **F03-P4** `KlabisTableWithQuery.test.tsx`: remove the `_embedded` key test; "passes sort callbacks to KlabisTable" is kept because it does click the header and asserts the reversed sort
+- [x] 18.5 **F03-P5** `KlabisTable.test.tsx`: remove (duplicate of KlabisTableKeyboard L64)
+- [x] 18.6 **F03-P6** `TransactionsTable.test.tsx`: remove (duplicate of MemberDisplay L67 and L77)
+- [x] 18.7 **F03-P7** `HalFormButton.test.tsx`: remove (duplicate of L260, L160, L174)
+- [x] 18.8 **F03-P8** `HalFormButton.test.tsx`: remove (duplicate of halResource.test L78/L83 and useTemplateDialog L171)
+- [x] 18.9 **F03-P9** `HalFormsSection.test.tsx`: remove (duplicate of L83; class tests: no replacement, styling only)
+- [x] 18.10 **F03-P10** `HalLinksSection.test.tsx`: remove (duplicate of L53, L118, L212; class tests: no replacement, styling only)
+- [x] 18.11 **F03-P11** `HalEmbeddedTable.test.tsx`: remove (duplicate of L49 and L76)
+- [x] 18.12 **F03-P12** `HalFormsFieldFactory.test.tsx`: remove (duplicate of L49, L201, L141, L307)
+- [x] 18.13 **F03-P13** `KlabisFieldsFactory.test.tsx`: remove (duplicate of L509, L123, L314; L305 no replacement: removed feature)
+- [x] 18.14 **F03-P14** `JsonPreview.test.tsx`: remove (no replacement: tests JSON.stringify); the three render tests and "should render custom label", which the finding excludes, stay
+- [x] 18.15 **F03-P15** `Modal.test.tsx`: remove (duplicate of L52, L19, L79, L254)
+- [x] 18.16 **F03-P16** `SyncStatusOverlay.test.tsx`: remove (duplicate of Modal L52 and SyncStatusOverlay L534)
+- [x] 18.17 **F03-P17** `HalFormsForm.test.tsx`: remove (duplicate of utils.test L44 and L59)
+- [x] 18.18 **F03-P18** `utils.test.ts`: rewrite
+- [x] 18.19 **F03-P19** `UpcomingDeadlinesWidget.test.tsx`: remove (duplicate of the five-item tests and L191)
+- [x] 18.20 **F03-P20** `Spinner.test.tsx`, `Alert.test.tsx`, `ErrorDisplay.test.tsx` …: remove (duplicate of those; displayName: no replacement, not behaviour)
+- [x] 18.21 **F03-P21** `HalFormsCheckboxGroup.disciplineLinkOptions.test.tsx`: remove (duplicate of eventTypeDisciplinesMultiPicker.test.tsx#"renders the searchable multi-select fetched from the link..." L79)
+- [x] 18.22 **F03-C1** `HalFormDisplay.test.tsx`: remove (duplicate of the HalFormsForm server-error tests)
+- [x] 18.23 **F03-C2** `HalFormDisplay.test.tsx`: remove the HTTP 404/405 tests; the component shows the load error for these responses (they passed before the fetch resolved), covered in `useHalFormData.test.tsx`
+- [x] 18.24 **F03-C3** `HalFormDisplay.test.tsx`: remove (no replacement: removed feature / always true; every submit test renders the form)
+- [x] 18.25 **F03-C4** `HalFormsForm.test.tsx`: rewrite to assert exactly one message; the template property needs a composite type (`AddressRequest`), a plain text field shows no nested error at all
+- [x] 18.26 **F03-C5** `KlabisTableWithQuery.test.tsx`: rewrite (assert the error text, as the "embedded collection is not an array" test does)
+- [x] 18.27 **F03-C6** `TokenRenewalOverlay.test.tsx`: remove (no replacement: unsubscribe is a useEffect cleanup with no observable effect here)
+- [x] 18.28 **F03-C7** `SyncStatusOverlay.test.tsx`: rewrite (give a template, omit the manager fields, open, assert `sync-overlay-manager-details` absent)
+- [x] 18.29 **F03-C8** `PermissionsDialog.test.tsx`: remove (duplicate of L70 and L98)
+- [x] 18.30 **F03-C14** `ChangePasswordDialog.test.tsx`, `LegalGuardianInputField.integration.test.tsx`: rewrite
+- [x] 18.31 **F03-C15** `Modal.test.tsx`, `HalFormsDateTime.test.tsx`, `HalFormDisplay.test.tsx` …: rewrite
+- [x] 18.32 Run the affected frontend tests, check that `removal-log-frontend.md` lists every removed method of this section, and commit
 
 ## 19. Frontend: hooks, contexts, api, utils
 

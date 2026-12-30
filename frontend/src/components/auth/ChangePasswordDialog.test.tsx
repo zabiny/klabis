@@ -5,6 +5,7 @@ import {vi} from 'vitest';
 import {ChangePasswordDialog} from './ChangePasswordDialog';
 import {useAuthorizedMutation, type MutationResult} from '../../hooks/useAuthorizedFetch';
 import {ApiError} from '../../api/authorizedFetch';
+import {labels} from '../../localization';
 
 vi.mock('../../hooks/useAuthorizedFetch', () => ({
     useAuthorizedMutation: vi.fn(),
@@ -40,8 +41,14 @@ const renderDialog = (props?: Partial<{isOpen: boolean; onClose: () => void}>) =
     );
 };
 
-const getInput = (name: string) =>
-    document.querySelector<HTMLInputElement>(`input[name="${name}"]`)!;
+const passwordLabels = {
+    currentPassword: labels.changePassword.currentPasswordLabel,
+    newPassword: labels.changePassword.newPasswordLabel,
+    confirmPassword: labels.changePassword.confirmPasswordLabel,
+};
+
+const getInput = (name: keyof typeof passwordLabels) =>
+    screen.getByLabelText<HTMLInputElement>((content) => content.replace(/\s*\*$/, '') === passwordLabels[name], {selector: 'input'});
 
 describe('ChangePasswordDialog', () => {
     beforeEach(() => {

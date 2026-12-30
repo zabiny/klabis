@@ -117,6 +117,7 @@ describe('KlabisFieldsFactory', () => {
             render(fieldElement!);
 
             expect(screen.getByTestId('hal-forms-memberid-mock')).toBeInTheDocument();
+            expect(screen.getByTestId('select-name')).toHaveTextContent('memberId');
             expect(screen.getByTestId('select-href')).toHaveTextContent('http://localhost:8443/api/members/options');
         });
 
@@ -141,17 +142,6 @@ describe('KlabisFieldsFactory', () => {
             render(fieldElement!);
 
             expect(screen.getByTestId('select-error')).toHaveTextContent('Member selection is required');
-        });
-
-        it('should pass through other HalFormsInputProps to HalFormsMemberId', () => {
-            const mockConf = createMockConf({
-                prop: {name: 'testMemberId', prompt: 'Test Prompt', type: 'MemberId', required: true, readOnly: false},
-            });
-
-            const fieldElement = klabisFieldsFactory('MemberId', mockConf);
-            render(fieldElement!);
-
-            expect(screen.getByTestId('select-name')).toHaveTextContent('testMemberId');
         });
 
         // D7: the base factory detects that a custom widget exists for "MemberId" (by probing
@@ -292,24 +282,6 @@ describe('KlabisFieldsFactory', () => {
     });
 
     describe('IdentityCardDto field type', () => {
-
-        it('should be registered under "IdentityCardDto" type name', () => {
-            const mockConf = createMockConf({
-                prop: {name: 'identityCard', prompt: 'Občanský průkaz', type: 'IdentityCardDto'},
-            });
-
-            const result = klabisFieldsFactory('IdentityCardDto', mockConf);
-            expect(result).not.toBeNull();
-        });
-
-        it('should not be registered under old "IdentityCardApiDto" type name', () => {
-            const mockConf = createMockConf({
-                prop: {name: 'identityCard', prompt: 'Občanský průkaz', type: 'IdentityCardApiDto'},
-            });
-
-            const result = klabisFieldsFactory('IdentityCardApiDto', mockConf);
-            expect(result).toBeNull();
-        });
 
         it('should call subElementProps with "cardNumber" and "validityDate"', () => {
             const mockSubElementProps = createMockSubElementProps();
@@ -548,20 +520,6 @@ describe('KlabisFieldsFactory', () => {
             expect(screen.getByTestId('hal-input-parent.rankingShortName')).toBeInTheDocument();
             expect(screen.getByTestId('hal-input-parent.percent')).toBeInTheDocument();
             expect(screen.getByRole('textbox')).toHaveAttribute('name', 'parent.fixedAmount');
-        });
-
-        it('should populate eventTypeId select with options from event types API', () => {
-            const mockSubElementProps = createMockSubElementProps();
-            const mockConf = createMockConf({
-                prop: {name: 'rules.0', prompt: 'Pravidlo', type: 'PaymentRuleRequest'},
-                subElementProps: mockSubElementProps,
-            });
-
-            const result = klabisFieldsFactory('PaymentRuleRequest', mockConf);
-            render(<Formik initialValues={{}} onSubmit={vi.fn()}><Form>{result}</Form></Formik>);
-
-            const eventTypeSelect = screen.getByTestId('hal-select-parent.eventTypeId');
-            expect(eventTypeSelect).toBeInTheDocument();
         });
     });
 

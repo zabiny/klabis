@@ -1,4 +1,5 @@
 import {render, screen} from '@testing-library/react';
+import type {ComponentProps} from 'react';
 import {Spinner} from './Spinner';
 
 describe('Spinner Component', () => {
@@ -23,31 +24,18 @@ describe('Spinner Component', () => {
     });
 
     describe('Size Variants', () => {
-        it('should render with md size by default', () => {
-            const {container} = render(<Spinner/>);
+        it.each<[ComponentProps<typeof Spinner>['size'], string[]]>([
+            [undefined, ['w-6', 'h-6', 'border-2']],
+            ['sm', ['w-4', 'h-4', 'border-2']],
+            ['lg', ['w-8', 'h-8', 'border-[3px]']],
+        ])('renders size %s', (size, classes) => {
+            const {container} = render(<Spinner size={size}/>);
             const spinner = container.querySelector('[role="status"]');
-            expect(spinner).toHaveClass('w-6', 'h-6', 'border-2');
-        });
-
-        it('should render with sm size', () => {
-            const {container} = render(<Spinner size="sm"/>);
-            const spinner = container.querySelector('[role="status"]');
-            expect(spinner).toHaveClass('w-4', 'h-4', 'border-2');
-        });
-
-        it('should render with lg size', () => {
-            const {container} = render(<Spinner size="lg"/>);
-            const spinner = container.querySelector('[role="status"]');
-            expect(spinner).toHaveClass('w-8', 'h-8', 'border-[3px]');
+            expect(spinner).toHaveClass(...classes);
         });
     });
 
     describe('Accessibility', () => {
-        it('should have status role for accessibility', () => {
-            const {container} = render(<Spinner/>);
-            expect(container.querySelector('[role="status"]')).toBeInTheDocument();
-        });
-
         it('should have aria-label', () => {
             const {container} = render(<Spinner/>);
             const spinner = container.querySelector('[role="status"]');
@@ -72,12 +60,6 @@ describe('Spinner Component', () => {
             const {container} = render(<Spinner className="text-red-500"/>);
             const spinner = container.querySelector('[role="status"]');
             expect(spinner).toHaveClass('animate-spin', 'text-red-500');
-        });
-    });
-
-    describe('Display Name', () => {
-        it('should have correct displayName', () => {
-            expect(Spinner.displayName).toBe('Spinner');
         });
     });
 });

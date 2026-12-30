@@ -91,12 +91,6 @@ describe('UpcomingDeadlinesWidget', () => {
             expect(screen.getByText('20. 5. 2026')).toBeInTheDocument();
         });
 
-        it('renders deadline with prefix for each event', () => {
-            renderWidget();
-            const deadlineTexts = screen.getAllByText(/Uzávěrka:/);
-            expect(deadlineTexts.length).toBeGreaterThanOrEqual(1);
-        });
-
         it('renders "Přihlásit se" buttons for each event with a new-registration link', () => {
             renderWidget();
             const buttons = screen.getAllByRole('button', {name: /Přihlásit se/i});
@@ -125,18 +119,6 @@ describe('UpcomingDeadlinesWidget', () => {
     describe('with 2 events', () => {
         beforeEach(() => {
             useUpcomingDeadlines.mockReturnValue(makeMockResult(makeItems(2), 2));
-        });
-
-        it('renders widget with 2 events', () => {
-            renderWidget();
-            expect(screen.getByText('Závod 1')).toBeInTheDocument();
-            expect(screen.getByText('Závod 2')).toBeInTheDocument();
-            expect(screen.queryByText('Závod 3')).not.toBeInTheDocument();
-        });
-
-        it('renders 2 "Přihlásit se" buttons', () => {
-            renderWidget();
-            expect(screen.getAllByRole('button', {name: /Přihlásit se/i})).toHaveLength(2);
         });
 
         it('does not render footer link when totalElements <= displayed count', () => {
