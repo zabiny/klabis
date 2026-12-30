@@ -2,9 +2,9 @@ Every task means one finding: its full text (all source methods, target, inputs,
 
 ## 1. Preparation
 
-- [ ] 1.1 Create `removal-log.md` in this change with the columns: removed test method, finding id, replacement test or "none: <reason>"; every later task adds its rows
-- [ ] 1.2 Record the number of backend and frontend tests and the result of the full suites as the baseline in `removal-log.md`
-- [ ] 1.3 Measure the baseline coverage of lines and branches before any test changes: backend from the JaCoCo report of the full `test` run, per module; frontend with `npx vitest run --coverage`, per top-level directory of `src`. Save both and the measured commit to `coverage-report.md` in this change
+- [x] 1.1 Create `removal-log.md` in this change with the columns: removed test method, finding id, replacement test or "none: <reason>"; every later task adds its rows
+- [x] 1.2 Record the number of backend and frontend tests and the result of the full suites as the baseline in `removal-log.md`
+- [x] 1.3 Measure the baseline coverage of lines and branches before any test changes: backend from the JaCoCo report of the full `test` run, per module; frontend with `npx vitest run --coverage`, per top-level directory of `src`. Save both and the measured commit to `coverage-report.md` in this change
 
 ## 2. Events: domain
 
