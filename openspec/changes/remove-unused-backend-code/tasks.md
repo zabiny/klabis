@@ -19,9 +19,9 @@
 
 ## 4. Groups
 
-- [ ] 4.1 Delete `getGroupsWithPendingInvitations` from `FreeGroupManagementPort` and `FreeGroupManagementService` with its two tests in `FreeGroupManagementServiceTest`; delete the repository method behind it only if nothing else calls it
-- [ ] 4.2 Delete `GroupsExceptionHandler#handleDirectMemberAdditionNotAllowed` with `TrainingGroupControllerTest#shouldReturn422WhenDirectMemberAdditionNotAllowed`; keep the exception, `FreeGroupTest` and `GroupErrorTypesTest`
-- [ ] 4.3 Run the `common.groups` and `groups` tests and commit
+- [x] 4.1 Delete `getGroupsWithPendingInvitations` from `FreeGroupManagementPort` and `FreeGroupManagementService` with its two tests in `FreeGroupManagementServiceTest`; delete the repository method behind it only if nothing else calls it
+- [x] 4.2 Delete `GroupsExceptionHandler#handleDirectMemberAdditionNotAllowed` with `TrainingGroupControllerTest#shouldReturn422WhenDirectMemberAdditionNotAllowed`; keep the exception, `FreeGroupTest` and `GroupErrorTypesTest`
+- [x] 4.3 Run the `common.groups` and `groups` tests and commit
 
 ## 5. API description and frontend
 

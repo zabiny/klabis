@@ -724,26 +724,6 @@ class TrainingGroupControllerTest {
     class AddTrainingGroupMemberTests {
 
         @Test
-        @DisplayName("should return 422 when domain rejects direct member addition")
-        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.GROUPS_TRAINING})
-        void shouldReturn422WhenDirectMemberAdditionNotAllowed() throws Exception {
-            doThrow(new DirectMemberAdditionNotAllowedException("Žáci"))
-                    .when(trainingGroupManagementService).addMemberToTrainingGroup(any(TrainingGroupId.class), any(MemberId.class), any());
-
-            mockMvc.perform(
-                            post("/api/training-groups/{id}/members", GROUP_UUID)
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content("""
-                                            {"memberId": "%s"}
-                                            """.formatted(UUID.randomUUID()))
-                    )
-                    .andExpect(status().is(422))
-                    .andExpect(jsonPath("$.type").value("/errors/direct-member-addition-not-allowed"))
-                    .andExpect(jsonPath("$.groupName").value("Žáci"));
-        }
-
-        @Test
         @DisplayName("7.8 should return 409 when member is already a trainee of another training group")
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.GROUPS_TRAINING})
         void shouldReturn409WhenMemberAlreadyInAnotherTrainingGroup() throws Exception {

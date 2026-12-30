@@ -141,12 +141,6 @@ class FreeGroupManagementService implements FreeGroupManagementPort {
 
     @Transactional(readOnly = true)
     @Override
-    public List<FreeGroup> getGroupsWithPendingInvitations(MemberId memberId) {
-        return freeGroupRepository.findAll(FreeGroupFilter.all().withPendingInvitationFor(memberId));
-    }
-
-    @Transactional(readOnly = true)
-    @Override
     public List<PendingInvitationView> getPendingInvitationsForMember(MemberId memberId) {
         return freeGroupRepository.findAll(FreeGroupFilter.all().withPendingInvitationFor(memberId)).stream()
                 .flatMap(group -> group.getPendingInvitations().stream()
