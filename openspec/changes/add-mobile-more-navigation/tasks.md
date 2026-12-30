@@ -32,5 +32,5 @@ Frontend only. Every group ends with green lint, build and frontend tests.
 
 ## 6. Integration check
 
-- [ ] 6.1 Run the full E2E suite. Verify: green.
-- [ ] 6.2 In the running application at 375 px and 320 px, in light and dark mode, go through "Více" as `ZBM9000`, `ZBM9500` and `EXT0001` and open every offered page. Verify: every page opens, is shown as the active item of the bar and the panel matches the wireframes; layout problems of the opened pages are listed for separate changes.
+- [x] 6.1 Run the full E2E suite. Verify: green.
+- [x] 6.2 In the running application at 375 px and 320 px, in light and dark mode, go through "Více" as `ZBM9000`, `ZBM9500` and `EXT0001` and open every offered page. Verify: every page opens, is shown as the active item of the bar and the panel matches the wireframes; layout problems of the opened pages are listed for separate changes.
