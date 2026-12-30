@@ -47,7 +47,7 @@ The module is **in-process**: pure domain value objects, no ports, no adapters. 
 
 ```java
 // domain — never persisted
-public sealed interface SharedServiceView permits TransportSeating, AccommodationAllocation {
+public sealed interface SharedServiceView<H> permits TransportSeating, AccommodationAllocation {
 
     /** Whether the event offers the service now; a view that is not offered has no requesters and empty totals. */
     boolean offered();
@@ -63,7 +63,7 @@ public sealed interface SharedServiceView permits TransportSeating, Accommodatio
     Optional<AllocationStatus> shownStatusOf(EventRegistration registration);
 
     /** Prospective hint for a registration that has not asked yet (null = new registration); empty when excused. */
-    Optional<ServiceHint> hintFor(@Nullable EventRegistration registration);
+    Optional<H> hintFor(@Nullable EventRegistration registration);
 
     ServiceTotals totals();
 
@@ -74,9 +74,11 @@ public sealed interface SharedServiceView permits TransportSeating, Accommodatio
 public record ServiceTotals(int taken, @Nullable Integer capacity, int substitutesWaiting,
                             int interested, @Nullable Integer free, int missing) {}
 
-/** freePlaces/status are absent without a limited bus; carFreeSeats is present only in modes with cars. At least one part is present. */
-public record ServiceHint(@Nullable Integer freePlaces, @Nullable AllocationStatus status,
-                          @Nullable Integer carFreeSeats) {}
+/** Existing record, unchanged: free places and the status a request would get. AccommodationAllocation implements SharedServiceView<ServiceHint>. */
+public record ServiceHint(int freePlaces, AllocationStatus status) {}
+
+/** Transport hint. bus is absent without a limited bus; carFreeSeats is present only in modes with cars. At least one part is present. */
+public record TransportHint(@Nullable ServiceHint bus, @Nullable Integer carFreeSeats) {}  // TransportSeating implements SharedServiceView<TransportHint>
 
 public record SharedServices(TransportSeating transport, AccommodationAllocation accommodation) {}
 
@@ -197,7 +199,7 @@ Each phase is committable on its own, with green tests.
 1. **Phase A — shared-service view.** Vertical slices, one commit each:
    1. `ServiceTotals` + `totals()` on both views, then switch the `EventDetail` summary and both tab controllers. Delete `SeatTotals` and `ServiceSummary`.
    2. `requesters()` + `passengersOf` returning registrations, then switch the 4 services and `EventTransportController`. Delete the indices.
-   3. `shownStatusOf`/`hintFor` on `AccommodationAllocation`, widened `ServiceHint`, `Event.sharedServices()`. Switch `RegistrationDtoMapper` and `EventRegistrationController`, then move the controller test rules into `SharedServiceViewTest`.
+   3. `shownStatusOf`/`hintFor` on `AccommodationAllocation`, new `TransportHint` (absorbs the "show cars" rule from `RegistrationDtoMapper.transportHint`), `Event.sharedServices()`. Switch `RegistrationDtoMapper` and `EventRegistrationController`, then move the controller test rules into `SharedServiceViewTest`.
    4. The `TransportSeating` factory, with the constructors deleted, and `ServiceRequests` holding the shared filter.
 2. **Phase B — transport choice.** Depends on A only through `TransportSeating.choiceOf`, which can also land on the old `TransportSeating`.
    1. Domain `TransportChoice` + `EventTransport.choose`/`release`, with `EventTransportChoiceTest`.
@@ -210,13 +212,13 @@ Each phase is committable on its own, with green tests.
 - **Risk: `choose` must stay all-or-nothing.** Today `registerMember` runs every check before `registrations.add`. The interface contract above, together with a test that a refused choice leaves the cars and registrations unchanged, preserves this.
 - **Trade-off:** application records (`EventDetail`, `AccommodationOverview`) now expose domain views and `ServiceTotals`. `TransportOverview` already does this with `TransportSeating`, so this is consistent with ADR-001/ADR-002.
 
-### Open questions for the user
+### Decisions taken with the user (2026-12-30)
 
-1. **Hint shape:** should `ServiceHint` gain `carFreeSeats`, so that one type covers both services (recommended), or should transport get its own `TransportHint`, leaving `ServiceHint` as is?
-2. **Fix semantics:** when the offer is off, should the create path silently ignore the request (recommended; matches edit and the SI policy), or reject it with a 400 problem type? Rejecting would be a behaviour change and needs a spec delta.
-3. **Phase B scope:** should `choose` also own the carpool window check (`Event.assertCarpoolOpen`), so the whole car lifecycle sits in `EventTransport`, or should time and status checks stay on `Event` (recommended, since they need the event date and status)?
-4. **Order with review-ar04:** both changes touch `EventTransportService`. Should A land first (it only changes how the view is read), or should ar04 land first?
-5. **Is Phase B worth it on its own?** If the user mainly wants the bug fixes and the read-side deepening, Phase 0 + A deliver most of the gain. B mainly improves locality in `Event.java`.
+1. **Hint shape:** transport gets its own `TransportHint` (bus part + car free seats); `ServiceHint` stays as it is for accommodation. `SharedServiceView` is generic in its hint type.
+2. **Fix semantics:** the create path silently ignores a request for a service the event does not offer, the same as edit and the SI policy. Stays spec-free.
+3. **Phase B scope:** Phase B is in scope. The carpool window check (`Event.assertCarpoolOpen`) stays on `Event`; `EventTransport.choose` holds only the rules of the choice itself.
+4. **Order with review-ar04:** not decided yet; ar04 is still under review. This change does not wait for it. Whichever lands second resolves the textual conflict in `EventTransportService`.
+5. **Phase B worth it:** yes, as its own task group, so it can be stopped after Phase A.
 
 ## Proposed glossary terms
 
