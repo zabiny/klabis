@@ -3,6 +3,7 @@ package com.klabis.members.infrastructure.restapi;
 import com.klabis.common.authorization.AuthorizationEvaluator;
 import com.klabis.common.authorization.TargetRef;
 import com.klabis.common.mvc.MvcComponent;
+import com.klabis.common.ui.HalFormsCustomization;
 import com.klabis.common.ui.HalResponseContext;
 import com.klabis.common.ui.ModelWithDomainPostprocessor;
 import com.klabis.common.ui.RootModel;
@@ -53,7 +54,6 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import static com.klabis.common.ui.HalFormsSupport.klabisAfford;
-import static com.klabis.common.ui.HalFormsSupport.klabisAffordWithOptions;
 import static com.klabis.common.ui.HalFormsSupport.klabisLinkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
@@ -336,9 +336,9 @@ class MemberListPostprocessor implements RepresentationModelProcessor<PagedModel
     public PagedModel<EntityModel<MemberSummaryResponse>> process(PagedModel<EntityModel<MemberSummaryResponse>> pagedModel) {
         pagedModel.mapLink(IanaLinkRelations.SELF, selfLink -> (Link) selfLink
                 .andAffordances(klabisAfford(methodOn(MembersApi.class).updateMember(null, null, null)))
-                .andAffordances(klabisAffordWithOptions(
+                .andAffordances(klabisAfford(
                         methodOn(RegistrationApi.class).registerMember(null, null),
-                        LegalGuardianOptions.forRegistration())));
+                        HalFormsCustomization.options(LegalGuardianOptions.forRegistration()))));
         return pagedModel;
     }
 }

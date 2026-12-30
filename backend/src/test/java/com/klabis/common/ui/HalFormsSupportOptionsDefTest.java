@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 
-import static com.klabis.common.ui.HalFormsSupport.klabisAffordWithOptions;
+import static com.klabis.common.ui.HalFormsSupport.klabisAfford;
 import static com.klabis.common.ui.HalFormsSupport.klabisLinkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 import static org.hamcrest.Matchers.containsStringIgnoringCase;
@@ -29,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Covers HalFormsOptionsDef (D3 in app-review-fixes-2026-09/design.md): klabisAffordWithOptions
+ * Covers HalFormsOptionsDef (D3 in app-review-fixes-2026-09/design.md): options given to klabisAfford
  * must render a Values-wrapped option as a plain value-only inline list (the wire format the
  * frontend localises), an Inline-wrapped option as value/prompt pairs, and a Remote-wrapped
  * option as a HAL-FORMS options.link pointing at the given href.
@@ -133,9 +133,9 @@ class OptionsDefExampleController {
         EntityModel<OptionsDefDummy> model = EntityModel.of(new OptionsDefDummy("dummy"));
         klabisLinkTo(methodOn(OptionsDefExampleController.class).getWithValueOptions()).ifPresent(link ->
                 model.add(link.withSelfRel()
-                        .andAffordances(klabisAffordWithOptions(
+                        .andAffordances(klabisAfford(
                                 methodOn(OptionsDefExampleController.class).edit(null),
-                                Map.of("category", HalFormsOptionsDef.values(List.of("Elite")))))));
+                                HalFormsCustomization.options(Map.of("category", HalFormsOptionsDef.values(List.of("Elite"))))))));
         return ResponseEntity.ok(model);
     }
 
@@ -144,10 +144,10 @@ class OptionsDefExampleController {
         EntityModel<OptionsDefDummy> model = EntityModel.of(new OptionsDefDummy("dummy"));
         klabisLinkTo(methodOn(OptionsDefExampleController.class).getWithInlineOptions()).ifPresent(link ->
                 model.add(link.withSelfRel()
-                        .andAffordances(klabisAffordWithOptions(
+                        .andAffordances(klabisAfford(
                                 methodOn(OptionsDefExampleController.class).edit(null),
-                                Map.of("category", new HalFormsOptionsDef.Inline(
-                                        List.of(new HalFormsInlineOption("1", "Elite"))))))));
+                                HalFormsCustomization.options(Map.of("category", new HalFormsOptionsDef.Inline(
+                                        List.of(new HalFormsInlineOption("1", "Elite")))))))));
         return ResponseEntity.ok(model);
     }
 
@@ -156,10 +156,10 @@ class OptionsDefExampleController {
         EntityModel<OptionsDefDummy> model = EntityModel.of(new OptionsDefDummy("dummy"));
         klabisLinkTo(methodOn(OptionsDefExampleController.class).getWithRemoteOptions()).ifPresent(link ->
                 model.add(link.withSelfRel()
-                        .andAffordances(klabisAffordWithOptions(
+                        .andAffordances(klabisAfford(
                                 methodOn(OptionsDefExampleController.class).edit(null),
-                                Map.of("category", new HalFormsOptionsDef.Remote(
-                                        org.springframework.hateoas.Link.of("/api/testOptionsDef/categories")))))));
+                                HalFormsCustomization.options(Map.of("category", new HalFormsOptionsDef.Remote(
+                                        org.springframework.hateoas.Link.of("/api/testOptionsDef/categories"))))))));
         return ResponseEntity.ok(model);
     }
 
@@ -168,13 +168,13 @@ class OptionsDefExampleController {
         EntityModel<OptionsDefDummy> model = EntityModel.of(new OptionsDefDummy("dummy"));
         klabisLinkTo(methodOn(OptionsDefExampleController.class).getWithTwoTemplates()).ifPresent(link ->
                 model.add(link.withSelfRel()
-                        .andAffordances(klabisAffordWithOptions(
+                        .andAffordances(klabisAfford(
                                 methodOn(OptionsDefExampleController.class).edit(null),
-                                Map.of("category", HalFormsOptionsDef.values(List.of("Elite")))))
-                        .andAffordances(klabisAffordWithOptions(
+                                HalFormsCustomization.options(Map.of("category", HalFormsOptionsDef.values(List.of("Elite"))))))
+                        .andAffordances(klabisAfford(
                                 methodOn(OptionsDefExampleController.class).rename(null),
-                                Map.of("category", new HalFormsOptionsDef.Remote(
-                                        org.springframework.hateoas.Link.of("/api/testOptionsDef/categories")))))));
+                                HalFormsCustomization.options(Map.of("category", new HalFormsOptionsDef.Remote(
+                                        org.springframework.hateoas.Link.of("/api/testOptionsDef/categories"))))))));
         return ResponseEntity.ok(model);
     }
 
@@ -183,13 +183,13 @@ class OptionsDefExampleController {
         EntityModel<OptionsDefDummy> model = EntityModel.of(new OptionsDefDummy("dummy"));
         klabisLinkTo(methodOn(OptionsDefExampleController.class).getWithCollectionProperty()).ifPresent(link ->
                 model.add(link.withSelfRel()
-                        .andAffordances(klabisAffordWithOptions(
+                        .andAffordances(klabisAfford(
                                 methodOn(OptionsDefExampleController.class).editTags(null),
-                                Map.of("tags", HalFormsOptionsDef.values(List.of("A")))))
-                        .andAffordances(klabisAffordWithOptions(
+                                HalFormsCustomization.options(Map.of("tags", HalFormsOptionsDef.values(List.of("A"))))))
+                        .andAffordances(klabisAfford(
                                 methodOn(OptionsDefExampleController.class).renameTags(null),
-                                Map.of("tags", new HalFormsOptionsDef.Remote(
-                                        org.springframework.hateoas.Link.of("/api/testOptionsDef/categories")))))));
+                                HalFormsCustomization.options(Map.of("tags", new HalFormsOptionsDef.Remote(
+                                        org.springframework.hateoas.Link.of("/api/testOptionsDef/categories"))))))));
         return ResponseEntity.ok(model);
     }
 

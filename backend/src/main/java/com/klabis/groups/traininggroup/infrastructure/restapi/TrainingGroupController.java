@@ -285,9 +285,9 @@ class TrainingGroupMembershipItemPostprocessor implements RepresentationModelPro
             self = self.andAffordances(klabisAfford(
                     methodOn(TrainingGroupsApi.class).removeTrainingGroupMember(groupUuid, memberUuid)));
         }
-        model.add(self.andAffordances(klabisAffordWithOptions(
+        model.add(self.andAffordances(klabisAfford(
                 methodOn(TrainingGroupsApi.class).moveTrainingGroupMember(groupUuid, memberUuid, null, null),
-                Map.of("targetGroupId", context.moveTargets(new MemberId(memberUuid))))));
+                HalFormsCustomization.options(Map.of("targetGroupId", context.moveTargets(new MemberId(memberUuid)))))));
         return model;
     }
 }
@@ -309,16 +309,16 @@ class TrainingGroupDetailsPostprocessor extends ModelWithDomainPostprocessor<Tra
         HalFormsOptionsDef.Remote memberOptions = memberLinks.memberOptions();
         klabisLinkTo(methodOn(TrainingGroupsApi.class).getTrainingGroup(id, null))
                 .map(link -> link.withSelfRel()
-                        .andAffordances(klabisAffordWithOptions(
+                        .andAffordances(klabisAfford(
                                 methodOn(TrainingGroupsApi.class).updateTrainingGroup(id, null),
-                                Map.of("trainers", memberOptions)))
+                                HalFormsCustomization.options(Map.of("trainers", memberOptions))))
                         .andAffordances(klabisAfford(methodOn(TrainingGroupsApi.class).deleteTrainingGroup(id)))
-                        .andAffordances(klabisAffordWithOptions(
+                        .andAffordances(klabisAfford(
                                 methodOn(TrainingGroupsApi.class).addTrainingGroupMember(id, null, null),
-                                Map.of("memberId", memberOptions)))
-                        .andAffordances(klabisAffordWithOptions(
+                                HalFormsCustomization.options(Map.of("memberId", memberOptions))))
+                        .andAffordances(klabisAfford(
                                 methodOn(TrainingGroupsApi.class).addTrainer(id, null),
-                                Map.of("memberId", memberOptions))))
+                                HalFormsCustomization.options(Map.of("memberId", memberOptions)))))
                 .ifPresent(dtoModel::add);
 
         if (viewPort.mayListTrainingGroups()) {
@@ -372,9 +372,9 @@ class TrainingGroupListPostprocessor
     public CollectionModel<EntityModel<TrainingGroupSummaryResponse>> process(
             CollectionModel<EntityModel<TrainingGroupSummaryResponse>> model) {
         model.mapLink(org.springframework.hateoas.IanaLinkRelations.SELF, selfLink -> (org.springframework.hateoas.Link) selfLink
-                .andAffordances(klabisAffordWithOptions(
+                .andAffordances(klabisAfford(
                         methodOn(TrainingGroupsApi.class).createTrainingGroup(null),
-                        Map.of("trainerId", memberLinks.memberOptions()))));
+                        HalFormsCustomization.options(Map.of("trainerId", memberLinks.memberOptions())))));
         return model;
     }
 }

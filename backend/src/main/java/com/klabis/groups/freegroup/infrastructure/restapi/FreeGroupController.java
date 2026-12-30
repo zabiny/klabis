@@ -3,6 +3,7 @@ package com.klabis.groups.freegroup.infrastructure.restapi;
 import org.jspecify.annotations.Nullable;
 import com.klabis.common.mvc.MvcComponent;
 import com.klabis.common.security.KlabisJwtAuthenticationToken;
+import com.klabis.common.ui.HalFormsCustomization;
 import com.klabis.common.users.ActingUser;
 import com.klabis.common.users.Authority;
 import com.klabis.common.ui.HalFormsOptionsDef;
@@ -276,11 +277,12 @@ class FreeGroupDetailsPostprocessor extends ModelWithDomainPostprocessor<GroupRe
         List<Affordance> ownerAffordances = Stream.<List<Affordance>>of(
                         klabisAfford(methodOn(GroupsApi.class).updateGroup(id, null)),
                         klabisAfford(methodOn(GroupsApi.class).deleteGroup(id, null)),
-                        klabisAffordWithOptions(methodOn(GroupsApi.class).addGroupOwner(id, null, null), currentMemberOptions))
+                        klabisAfford(methodOn(GroupsApi.class).addGroupOwner(id, null, null),
+                                HalFormsCustomization.options(currentMemberOptions)))
                 .flatMap(List::stream)
                 .toList();
-        List<Affordance> inviteAffordance = klabisAffordWithOptions(
-                methodOn(GroupsApi.class).inviteMember(id, null, null), memberIdOptions);
+        List<Affordance> inviteAffordance = klabisAfford(
+                methodOn(GroupsApi.class).inviteMember(id, null, null), HalFormsCustomization.options(memberIdOptions));
         // Owners step back through removeGroupOwner, so until then the self link only offers "leave the group"
         // to plain members. It reuses removeGroupMember with the caller's own id; the client renders it as
         // "Opustit skupinu" and reads it off the self link, where it cannot collide with the per-row
@@ -338,10 +340,10 @@ class GroupListPostprocessor
     public CollectionModel<EntityModel<GroupSummaryResponse>> process(
             CollectionModel<EntityModel<GroupSummaryResponse>> model) {
         model.mapLink(org.springframework.hateoas.IanaLinkRelations.SELF, selfLink -> (org.springframework.hateoas.Link) selfLink
-                .andAffordances(klabisAffordWithOptions(methodOn(GroupsApi.class).createGroup(null, null),
-                        Map.of("delegatedAuthorities", HalFormsOptionsDef.values(FreeGroup.delegatableAuthorities().stream()
+                .andAffordances(klabisAfford(methodOn(GroupsApi.class).createGroup(null, null),
+                        HalFormsCustomization.options(Map.of("delegatedAuthorities", HalFormsOptionsDef.values(FreeGroup.delegatableAuthorities().stream()
                                 .map(Authority::getValue)
-                                .toList())))));
+                                .toList()))))));
         return model;
     }
 }

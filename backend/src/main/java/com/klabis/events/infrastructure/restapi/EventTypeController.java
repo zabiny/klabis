@@ -2,6 +2,7 @@ package com.klabis.events.infrastructure.restapi;
 
 import com.klabis.common.authorization.AuthorizationEvaluator;
 import com.klabis.common.mvc.MvcComponent;
+import com.klabis.common.ui.HalFormsCustomization;
 import com.klabis.common.ui.HalFormsOptionsDef;
 import com.klabis.common.ui.HalResponseContext;
 import com.klabis.common.ui.ModelWithDomainPostprocessor;
@@ -106,10 +107,10 @@ class EventTypeDetailsPostprocessor extends ModelWithDomainPostprocessor<EventTy
         UUID id = eventType.getId().value();
         klabisLinkTo(methodOn(EventTypesApi.class).getEventType(id)).ifPresent(link ->
                 dtoModel.add(link.withSelfRel()
-                        .andAffordances(klabisAffordWithOptions(
+                        .andAffordances(klabisAfford(
                                 methodOn(EventTypesApi.class).updateEventType(id, null),
-                                Map.of("disciplineIds", HalFormsOptionsDef.remote(
-                                        methodOn(DisciplinesApi.class).listDisciplineOptions()))))
+                                HalFormsCustomization.options(Map.of("disciplineIds", HalFormsOptionsDef.remote(
+                                        methodOn(DisciplinesApi.class).listDisciplineOptions())))))
                         .andAffordances(klabisAfford(methodOn(EventTypesApi.class).deleteEventType(id)))));
         klabisLinkTo(methodOn(EventTypesApi.class).listEventTypes())
                 .ifPresent(link -> dtoModel.add(link.withRel("collection")));
@@ -119,7 +120,7 @@ class EventTypeDetailsPostprocessor extends ModelWithDomainPostprocessor<EventTy
 /**
  * Adds the collection-level create affordance. The self link itself is built by
  * {@code HalResponseBodyAdvice} from the current request, so this processor only contributes the
- * affordance — which stays authorization-sensitive via {@code klabisAffordWithOptions}.
+ * affordance — which stays authorization-sensitive via {@code klabisAfford}.
  */
 @MvcComponent
 class EventTypeListPostprocessor
@@ -129,10 +130,10 @@ class EventTypeListPostprocessor
     public CollectionModel<EntityModel<EventTypeDto>> process(
             CollectionModel<EntityModel<EventTypeDto>> model) {
         model.mapLink(IanaLinkRelations.SELF, selfLink -> (Link) selfLink
-                .andAffordances(klabisAffordWithOptions(
+                .andAffordances(klabisAfford(
                         methodOn(EventTypesApi.class).createEventType(null),
-                        Map.of("disciplineIds", HalFormsOptionsDef.remote(
-                                methodOn(DisciplinesApi.class).listDisciplineOptions())))));
+                        HalFormsCustomization.options(Map.of("disciplineIds", HalFormsOptionsDef.remote(
+                                methodOn(DisciplinesApi.class).listDisciplineOptions()))))));
         return model;
     }
 }

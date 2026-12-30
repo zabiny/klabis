@@ -526,15 +526,17 @@ class EventAffordanceSupport {
 
         switch (event.getStatus()) {
             case DRAFT:
-                selfLink = selfLink.andAffordances(klabisAffordWithOptions(
-                        methodOn(EventsApi.class).updateEvent(eventId, null), updateOptions));
+                selfLink = selfLink.andAffordances(klabisAfford(
+                        methodOn(EventsApi.class).updateEvent(eventId, null),
+                                HalFormsCustomization.options(updateOptions)));
                 selfLink = selfLink.andAffordances(klabisAfford(methodOn(EventsApi.class).publishEvent(eventId)));
                 selfLink = selfLink.andAffordances(klabisAfford(methodOn(EventsApi.class).cancelEvent(eventId, null)));
                 break;
 
             case ACTIVE:
-                selfLink = selfLink.andAffordances(klabisAffordWithOptions(
-                        methodOn(EventsApi.class).updateEvent(eventId, null), updateOptions));
+                selfLink = selfLink.andAffordances(klabisAfford(
+                        methodOn(EventsApi.class).updateEvent(eventId, null),
+                                HalFormsCustomization.options(updateOptions)));
                 selfLink = selfLink.andAffordances(klabisAfford(methodOn(EventsApi.class).cancelEvent(eventId, null)));
                 break;
 
@@ -583,15 +585,17 @@ class EventAffordanceSupport {
                                                      Map<String, HalFormsOptionsDef> categoryOptions,
                                                      boolean unregisterReasonRequired) {
         return switch (action) {
-            case REGISTER -> klabisAffordWithOptions(
+            case REGISTER -> klabisAfford(
                     methodOn(EventRegistrationsApi.class).registerForEvent(eventId, memberId.value(), null, null),
-                    categoryOptions);
-            case EDIT -> klabisAffordWithOptions(
+                    HalFormsCustomization.options(categoryOptions));
+            case EDIT -> klabisAfford(
                     methodOn(EventRegistrationsApi.class).editRegistration(eventId, memberId.value(), null, null),
-                    categoryOptions);
-            case UNREGISTER -> klabisAffordWithDeleteBody(
+                    HalFormsCustomization.options(categoryOptions));
+            case UNREGISTER -> klabisAfford(
                     methodOn(EventRegistrationsApi.class).unregisterFromEvent(eventId, memberId.value(), null, null),
-                    unregisterReasonRequired ? Set.of("reason") : Set.of());
+                    HalFormsCustomization.none()
+                            .requireIf(unregisterReasonRequired, "reason")
+                            .withDeleteBody());
             case EXCUSE -> klabisAfford(
                     methodOn(EventRegistrationsApi.class).excuseRegistration(eventId, memberId.value(), null));
             case WITHDRAW_EXCUSE -> klabisAfford(
@@ -686,10 +690,10 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
             }
 
             if (offersTagChange(event)) {
-                selfLink = selfLink.andAffordances(klabisAffordWithOptions(
+                selfLink = selfLink.andAffordances(klabisAfford(
                         methodOn(EventsApi.class).changeEventTags(eventId, null),
-                        Map.of("tagIds", HalFormsOptionsDef.remote(
-                                methodOn(TagsApi.class).listTagOptions(TaggableObjectTypeParam.EVENT, true)))));
+                        HalFormsCustomization.options(Map.of("tagIds", HalFormsOptionsDef.remote(
+                                methodOn(TagsApi.class).listTagOptions(TaggableObjectTypeParam.EVENT, true))))));
             }
 
             dtoModel.add(selfLink);
@@ -838,9 +842,9 @@ class EventListPostprocessor implements RepresentationModelProcessor<PagedModel<
         boolean hasManageAuthority = authorizationEvaluator.has(Authority.EVENTS_MANAGE);
 
         model.mapLink(IanaLinkRelations.SELF, selfLink -> {
-            Link link = (Link) selfLink.andAffordances(klabisAffordWithOptions(
+            Link link = (Link) selfLink.andAffordances(klabisAfford(
                     methodOn(EventsApi.class).createEvent(null),
-                    Map.of("coordinators", memberLinks.memberOptions())));
+                    HalFormsCustomization.options(Map.of("coordinators", memberLinks.memberOptions()))));
             if (orisIntegrationActive && hasManageAuthority) {
                 link = link.andAffordances(klabisAfford(methodOn(OrisEventsApi.class).importEvent(null)));
                 link = link.andAffordances(klabisAfford(methodOn(OrisEventsApi.class).importEventsBatch(null)));

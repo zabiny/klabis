@@ -13,7 +13,8 @@ import org.springframework.context.annotation.Import;
         AutoEnumOptionsExampleController.class,
         HalFormsExampleController.class,
         ExamplePostprocessor.class,
-        OptionsDefExampleController.class
+        OptionsDefExampleController.class,
+        CustomizationExampleController.class
 })
 class CommonUiExampleControllers {
 }

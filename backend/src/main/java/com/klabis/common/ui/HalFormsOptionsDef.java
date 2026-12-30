@@ -11,7 +11,7 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
  * How a HAL-FORMS property's {@code options} should be rendered: a plain value list (the wire
  * format the frontend localises itself, no prompt), value+prompt pairs embedded inline, or a link
  * the client follows to fetch options separately. A single affordance can mix all three kinds
- * across its fields — see {@code HalFormsSupport#klabisAffordWithOptions}.
+ * across its fields — see {@link HalFormsCustomization}.
  */
 public sealed interface HalFormsOptionsDef {
 

@@ -12,6 +12,7 @@ import com.klabis.common.tagging.TaggableRef;
 import com.klabis.common.tagging.TaggableType;
 import com.klabis.common.tagging.application.TaggingPort;
 import com.klabis.common.tagging.infrastructure.restapi.*;
+import com.klabis.common.ui.HalFormsCustomization;
 import com.klabis.common.ui.HalFormsOptionsDef;
 import com.klabis.common.ui.HalResponseContext;
 import com.klabis.common.ui.ModelWithDomainPostprocessor;
@@ -212,10 +213,10 @@ class CalendarItemPostprocessor extends ModelWithDomainPostprocessor<CalendarIte
                 // The operation has no declarative authority (who may attach depends on the tag), so klabisAfford
                 // would offer it to everyone; offered only when the caller could actually change some tag.
                 if (!taggingPort.assignableTags(TaggableType.CALENDAR_ITEM).isEmpty()) {
-                    selfLink = selfLink.andAffordances(klabisAffordWithOptions(
+                    selfLink = selfLink.andAffordances(klabisAfford(
                             methodOn(CalendarApi.class).changeCalendarItemTags(calendarItemId, null),
-                            Map.of("tagIds", HalFormsOptionsDef.remote(
-                                    methodOn(TagsApi.class).listTagOptions(TaggableObjectTypeParam.CALENDAR_ITEM, true)))));
+                            HalFormsCustomization.options(Map.of("tagIds", HalFormsOptionsDef.remote(
+                                    methodOn(TagsApi.class).listTagOptions(TaggableObjectTypeParam.CALENDAR_ITEM, true))))));
                 }
                 dtoModel.add(selfLink);
             }

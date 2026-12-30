@@ -1,6 +1,7 @@
 package com.klabis.events.infrastructure.restapi;
 
 import com.klabis.common.mvc.MvcComponent;
+import com.klabis.common.ui.HalFormsCustomization;
 import com.klabis.common.ui.HalFormsInlineOption;
 import com.klabis.common.ui.HalFormsOptionsDef;
 import com.klabis.common.ui.HalResponseContext;
@@ -32,7 +33,6 @@ import java.util.Map;
 import java.util.UUID;
 
 import static com.klabis.common.ui.HalFormsSupport.klabisAfford;
-import static com.klabis.common.ui.HalFormsSupport.klabisAffordWithOptions;
 import static com.klabis.common.ui.HalFormsSupport.klabisLinkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
@@ -212,12 +212,12 @@ class EventTransportCarPostprocessor implements RepresentationModelProcessor<Ent
                                             .cancelCar(eventId, car.id(), null)));
                         }
                         if (!options.isEmpty()) {
-                            self = self.andAffordances(klabisAffordWithOptions(
+                            self = self.andAffordances(klabisAfford(
                                     methodOn(EventTransportApi.class).seatPassenger(eventId, car.id(), null, null),
-                                    Map.of("memberId", new HalFormsOptionsDef.Inline(options.stream()
+                                    HalFormsCustomization.options(Map.of("memberId", new HalFormsOptionsDef.Inline(options.stream()
                                             .map(option -> new HalFormsInlineOption(option.memberId().toString(),
                                                     option.name()))
-                                            .toList()))));
+                                            .toList())))));
                         }
                         model.add(self);
                     });
