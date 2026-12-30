@@ -1,9 +1,9 @@
 ## 1. Phase 0 — create path records only offered services (fixes)
 
-- [ ] 1.1 Write failing tests in `EventTest`: creating a registration while the shared accommodation offer is off records no accommodation request; creating a registration in transport mode "Bez dopravy" records no transport request
-- [ ] 1.2 Write a failing test: after such a registration, turning the offer on (accommodation on / mode with bus) shows the member among no requesters (no early request time)
-- [ ] 1.3 Guard both values in `Event.registerMember` (accommodation only while `accommodation.enabled()`, transport only while the mode offers transport); the value is ignored silently, as on edit
-- [ ] 1.4 Run the events test suite; existing tests pass unchanged
+- [x] 1.1 Write failing tests in `EventTest`: creating a registration while the shared accommodation offer is off records no accommodation request; creating a registration in transport mode "Bez dopravy" records no transport request
+- [x] 1.2 Write a failing test: after such a registration, turning the offer on (accommodation on / mode with bus) shows the member among no requesters (no early request time). Until `requesters()` exists (Phase A.2) the test checks the allocation order and seating ids; Phase A.2 moves it to `requesters()`.
+- [x] 1.3 Guard both values in `Event.registerMember` (accommodation only while `accommodation.enabled()`, transport only while the mode offers transport); the value is ignored silently, as on edit
+- [x] 1.4 Run the events test suite; existing tests pass. Two sync tests (`EventRegistrationSynchronizationTest.adoptsExistingRegistration`, `OrisEventRegistrationSyncScenarioIntegrationTest.klabisRegistrationIsAdopted`) relied on the bug and now give their event a `CLUB_BUS` offer; assertions unchanged.
 
 ## 2. Phase A.1 — one totals record for both services
 
