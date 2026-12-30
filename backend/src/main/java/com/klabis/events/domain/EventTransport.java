@@ -9,14 +9,9 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.List;
 import java.util.ListIterator;
-import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
  * Transport of an {@link Event}: owns the transport offer and the cars. Identified by the owning event, as it is 1:1 with it;
@@ -176,7 +171,7 @@ class EventTransport {
      * Bus only: all seats taken. With cars: more members want transport than all seats, once there is a seat.
      * An unlimited bus or no seat at all is never reached.
      */
-    boolean limitReached(Collection<EventRegistration> registrations) {
+    boolean limitReached(List<EventRegistration> registrations) {
         if (!offer.offersTransport()) {
             return false;
         }
@@ -188,36 +183,7 @@ class EventTransport {
         return offer.allowsCars() ? totals.missing() > 0 : totals.taken() >= seats;
     }
 
-    TransportSeating seating(Collection<EventRegistration> registrations) {
-        if (offer.mode() == TransportMode.NONE) {
-            return TransportSeating.empty();
-        }
-        List<Car> visibleCars = offer.allowsCars() ? List.copyOf(cars) : List.of();
-        Set<CarId> carIds = visibleCars.stream().map(Car::id).collect(Collectors.toSet());
-
-        List<CapacityAllocation.Entry> entries = registrations.stream()
-                .filter(registration -> !registration.isExcused())
-                .flatMap(registration -> registration.transportRequest()
-                        .map(request -> new CapacityAllocation.Entry(registration.id(), registration.registeredAt(), request))
-                        .stream())
-                .toList();
-
-        Map<UUID, CarId> seated = new HashMap<>();
-        List<CapacityAllocation.Entry> busEntries = new ArrayList<>();
-        for (CapacityAllocation.Entry entry : entries) {
-            CarId carId = ((TransportRequest) entry.request()).carId();
-            if (carId != null && carIds.contains(carId)) {
-                seated.put(entry.registrationId(), carId);
-            } else {
-                busEntries.add(entry);
-            }
-        }
-
-        CapacityAllocation allocation = offer.hasBus()
-                ? CapacityAllocation.of(offer.busCapacity(), busEntries)
-                : CapacityAllocation.withoutPlaces(busEntries);
-        List<EventRegistration> requesting = ServiceRequests.inOrder(
-                CapacityAllocation.withoutPlaces(entries).order(), registrations);
-        return new TransportSeating(allocation, offer.hasBus(), visibleCars, seated, requesting, offer.allowsCars());
+    TransportSeating seating(List<EventRegistration> registrations) {
+        return TransportSeating.of(offer, cars, registrations);
     }
 }
