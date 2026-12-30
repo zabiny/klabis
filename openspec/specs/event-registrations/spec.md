@@ -1601,7 +1601,7 @@ The "Správa přihlášek" page SHALL list every active member the user manages 
 
 ### Requirement: Registration Management Table Registers, Edits And Unregisters
 
-Each row of the "Správa přihlášek" table SHALL show the member's first and last name and editable fields for SI card number (prefilled from the profile for an unregistered member), category (never prefilled), internal note and ORIS note, plus shared transport, shared accommodation and SI card rental when the event offers them. The transport field offers only "Nechci využít" and "Chci využít společnou dopravu"; a member who offers a car shows "nabízí auto", which cannot be changed in the table. Registered members' rows show their registration values. "Odhlásit" on a row only marks the row; one "Uložit" applies all new registrations, edits and unregistrations.
+Each row of the "Správa přihlášek" table SHALL show the member's name and editable fields for internal note and ORIS note, plus SI card number (prefilled from the profile), category, shared transport, shared accommodation and SI card rental only where the event has them. Category is never prefilled; registered members' rows show their registration values. The transport field offers only "Nechci využít" and "Chci využít společnou dopravu", and a driver's "nabízí auto" cannot be changed in the table. "Odhlásit" only marks a row; one "Uložit" applies all changes.
 
 #### Scenario: Registering several members at once
 
@@ -1668,6 +1668,20 @@ Each row of the "Správa přihlášek" table SHALL show the member's first and l
 - **GIVEN** member D is registered for an event in the "Sdílená" mode and offers a car
 - **WHEN** the coordinator opens "Správa přihlášek"
 - **THEN** D's transport field shows "nabízí auto" and cannot be changed
+
+#### Scenario: Category column is not shown when the event has no categories
+
+- **GIVEN** an event without categories
+- **WHEN** the user opens "Správa přihlášek"
+- **THEN** the table has no category column
+- **AND** the user can still register a selected member by clicking "Uložit"
+
+#### Scenario: SI card number column is not shown when the event does not use SI cards
+
+- **GIVEN** an event that does not use SI cards
+- **WHEN** the user opens "Správa přihlášek"
+- **THEN** the table has no SI card number column
+- **AND** a member registered from the table has no SI card number on the registration
 
 ### Requirement: Groups Filter On The Registration Management Page
 
