@@ -102,16 +102,6 @@ describe('useInlineCreate', () => {
         expect(screen.getByTestId('state')).toHaveTextContent('action open');
     });
 
-    it('wraps the heading and the form in one spaced container', async () => {
-        await open();
-
-        const container = screen.getByTestId('slot').firstElementChild!;
-        expect(screen.getByTestId('slot').children).toHaveLength(1);
-        expect(container).toHaveClass('space-y-6');
-        expect(container).toContainElement(screen.getByRole('heading', {level: 1}));
-        expect(container).toContainElement(await screen.findByLabelText(/název/i));
-    });
-
     it.each([
         ['the template target', '/api/items/create', '/api/items/create'],
         ['the self link when the template has no target', undefined, '/api/items'],

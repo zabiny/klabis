@@ -241,7 +241,7 @@ Test paths are under `frontend/src/` (`pages/events/`, `components/events/`, `ho
 | HalFormDisplay.test.tsx#should not render a title header | F03-C3 | none: asserts absence of a removed feature |
 | HalFormDisplay.test.tsx#should not render a close button | F03-C3 | none: asserts absence of a removed feature |
 | HalFormDisplay.test.tsx#should display form with empty data when target returns HTTP 404 | F03-C2 | useHalFormData.test.tsx#should not fire GET when OPTIONS returns 404 (endpoint does not support OPTIONS); the removed test passed before the fetch resolved, the component shows the load error |
-| HalFormDisplay.test.tsx#should display form with empty data when target returns HTTP 405 | F03-C2 | useHalFormData.test.tsx#should return currentResourceData when OPTIONS says GET is not allowed; the removed test passed before the fetch resolved, the component shows the load error for a 405 response |
+| HalFormDisplay.test.tsx#should display form with empty data when target returns HTTP 405 | F03-C2 | useHalFormData.test.tsx#should NOT fire GET when OPTIONS Allow header does not include GET; the removed test passed before the fetch resolved, the component shows the load error for a 405 response |
 | HalFormDisplay.test.tsx#does NOT navigate after PUT even when Location header is present | F03-C15 | HalFormDisplay.test.tsx#does NOT navigate after %s |
 | HalFormDisplay.test.tsx#does NOT navigate after DELETE | F03-C15 | HalFormDisplay.test.tsx#does NOT navigate after %s |
 | HalFormDisplay.test.tsx#does NOT navigate after POST when Location header is null | F03-C15 | HalFormDisplay.test.tsx#does NOT navigate after %s |
@@ -357,3 +357,104 @@ Test paths are under `frontend/src/` (`pages/events/`, `components/events/`, `ho
 | HalFormsDateTime.test.tsx#should handle ISO datetime with Z timezone indicator | F03-C15 | HalFormsDateTime.test.tsx#converts an ISO datetime with %s to datetime-local format |
 | HalFormsDateTime.test.tsx#should handle ISO datetime with seconds | F03-C15 | HalFormsDateTime.test.tsx#converts an ISO datetime with %s to datetime-local format |
 | HalFormsDateTime.test.tsx#should handle ISO datetime with milliseconds | F03-C15 | HalFormsDateTime.test.tsx#converts an ISO datetime with %s to datetime-local format |
+| HalRouteContext.test.tsx#should show error message when subresource link not found | F04-C1 | HalRouteContext.test.tsx#shows the not found message when the parent has no such link (row added; now awaits the loaded parent and asserts the children are absent) |
+| HalRouteContext.test.tsx#should display "Subresource X wasn't found" when link missing | F04-C1 | HalRouteContext.test.tsx#shows the not found message when the parent has no such link (row added; now awaits the loaded parent and asserts the children are absent) |
+| HalRouteContext.test.tsx#should handle null parent resource gracefully | F04-C1 | HalRouteContext.test.tsx#shows the not found message when the parent resource is null (row added; now awaits the loaded parent and asserts the children are absent) |
+| HalRouteContext.test.tsx#should handle undefined _links in parent resource | F04-C1 | HalRouteContext.test.tsx#shows the not found message when the parent has no _links (row added; now awaits the loaded parent and asserts the children are absent) |
+| HalRouteContext.test.tsx#should handle empty string subresourceLinkName | F04-C1 | HalRouteContext.test.tsx#shows the not found message when the link name is empty (row added; now awaits the loaded parent and asserts the children are absent) |
+| HalRouteContext.test.tsx#should return context value when used within HalRouteProvider | F04-C2 | HalRouteContext.test.tsx#should provide resourceData after successful fetch |
+| HalRouteContext.test.tsx#should be null when no error | F04-C2 | HalRouteContext.test.tsx#should provide resourceData after successful fetch (error assertion added there) |
+| HalRouteContext.test.tsx#should provide refetch function | F04-C3 | none: compiler-checked shape; behaviour in should refetch data when called |
+| HalRouteContext.test.tsx#should have all required properties | F04-C3 | none: compiler-checked shape; behaviour in should refetch data when called |
+| HalRouteContext.test.tsx#should have correct property types | F04-C3 | none: compiler-checked shape; behaviour in should refetch data when called |
+| HalRouteContext.test.tsx#should provide context when initialized | F04-C3 | none: compiler-checked shape; pathname value in should provide current pathname |
+| HalRouteContext.test.tsx#should export HalSubresourceProvider as a component | F04-C3 | none: compiler-checked |
+| HalRouteContext.test.tsx#should accept subresourceLinkName prop | F04-C3 | HalRouteContext.test.tsx#should fetch subresource data when link exists |
+| HalRouteContext.test.tsx#should accept children prop | F04-C3 | HalRouteContext.test.tsx#should fetch subresource data when link exists |
+| HalRouteContext.test.tsx#should not fetch while authentication is still loading | F04-C4 | HalRouteContext.test.tsx#should be idle while authentication is not ready (the 50 ms wait before the not-called assertion added there) |
+| HalRouteContext.test.tsx#should have isLoading true initially | F04-C4 | HalRouteContext.test.tsx#should have pending state while loading (isLoading assertion added) |
+| HalRouteContext.test.tsx#should handle non-Error objects gracefully | F04-C4 | HalRouteContext.test.tsx#should capture error when fetch fails (queryState assertion added) |
+| HalRouteContext.test.tsx#should have error state when fetch fails | F04-C4 | HalRouteContext.test.tsx#should capture error when fetch fails (queryState assertion added) |
+| HalRouteContext.test.tsx#should have success state after loading | F04-C4 | HalRouteContext.test.tsx#should have isLoading false after data is loaded (queryState assertion added) |
+| HalRouteContext.test.tsx#returns the non-templated entry when self is an array with templated first | F04-P1 | halResource.test.ts#returns the first non-templated link of an array relation |
+| HalRouteContext.test.tsx#returns the single link object without regression (non-templated) | F04-P1 | halResource.test.ts#resolves a single link to its href |
+| HalRouteContext.test.tsx#returns null when all entries in the array are templated | F04-P1 | halResource.test.ts#answers undefined when an array relation has no concrete link; null from getResourceLink: HalRouteContext.test.tsx#returns the non-templated entry when self is an array with non-templated first (assertion added) |
+| useHalFormData.test.tsx#should not fetch when target is undefined | F04-C5 | useHalFormData.test.tsx#should return current resource data when target is undefined (not-fetched assertion added) |
+| useHalFormData.test.tsx#should normalize target path and handle /api prefix differences | F04-C5 | useHalFormData.test.tsx#should prefer the supplied resource data over the cached response of the same URL |
+| useHalFormData.test.tsx#should NOT fire OPTIONS probe when shouldFetch is false (target = current path) | F04-C5 | useHalFormData.test.tsx#should not fetch and return current resource data when target equals current path |
+| useHalFormData.test.tsx#should not enable query when shouldFetch is false | F04-C5 | useHalFormData.test.tsx#should not fetch and return current resource data when target equals current path |
+| useHalFormData.test.tsx#should handle template with empty properties array | F04-C5 | useHalFormData.test.tsx#should not fetch and return current resource data when target equals current path (isLoadingTargetData assertion added) |
+| useHalFormData.test.tsx#should return target data after successful OPTIONS probe + GET | F04-C5 | useHalFormData.test.tsx#should fire OPTIONS probe first and then GET when target differs |
+| useHalFormData.test.tsx#should normalize target path before fetching | F04-C5 | useHalFormData.test.tsx#should fire OPTIONS probe first and then GET when target differs |
+| useHalFormData.test.tsx#should handle full URL targets | F04-C5 | useHalFormData.test.tsx#should fire OPTIONS probe first and then GET when target differs |
+| useHalFormData.test.tsx#should fire GET when OPTIONS Allow header includes GET | F04-C5 | useHalFormData.test.tsx#should fire OPTIONS probe first and then GET when target differs |
+| useHalFormData.test.tsx#should pass correct query options to useAuthorizedQuery (OPTIONS + GET both fire) | F04-C5 | useHalFormData.test.tsx#should fire OPTIONS probe first and then GET when target differs |
+| useHalFormData.test.tsx#should set isLoadingTargetData to false after OPTIONS + GET complete | F04-C5 | useHalFormData.test.tsx#should fire OPTIONS probe first and then GET when target differs |
+| useHalFormData.test.tsx#should return currentResourceData when OPTIONS says GET is not allowed | F04-C5 | useHalFormData.test.tsx#should NOT fire GET when OPTIONS Allow header does not include GET |
+| useHalFormData.test.tsx#isLoadingTargetData should be true while OPTIONS is in flight | F04-C5 | useHalFormData.test.tsx#should return currentResourceData while loading (fallback data) |
+| useHalFormData.test.tsx#should set isLoadingTargetData to true during fetch (OPTIONS phase) | F04-C5 | useHalFormData.test.tsx#should return currentResourceData while loading (fallback data) |
+| useHalFormData.test.tsx#should set error when OPTIONS probe fails | F04-C5 | useHalFormData.test.tsx#should handle non-ApiError errors (standard Error instances) from OPTIONS |
+| useHalFormData.test.tsx#should preserve OPTIONS error instance | F04-C5 | useHalFormData.test.tsx#should handle non-ApiError errors (standard Error instances) from OPTIONS |
+| useHalFormData.test.tsx#should set isLoadingTargetData to false after OPTIONS probe error | F04-C5 | useHalFormData.test.tsx#should handle non-ApiError errors (standard Error instances) from OPTIONS (isLoadingTargetData assertion added) |
+| useHalFormData.test.tsx#should return currentResourceData as fallback when OPTIONS probe errors | F04-C5 | useHalFormData.test.tsx#should handle non-ApiError errors (standard Error instances) from OPTIONS (formData assertion added) |
+| useHalFormData.test.tsx#should show error for HTTP 500 from OPTIONS probe | F04-C5 | useHalFormData.test.tsx#should surface OPTIONS error through targetFetchError and skip GET (formData assertion added) |
+| useHalFormData.test.tsx#should provide refetchTargetData function | F04-C6 | useHalFormData.test.tsx#should refetch GET data when refetchTargetData is called (OPTIONS cached) |
+| useHalFormData.test.tsx#should return all required properties | F04-C6 | none: compiler-checked shape |
+| useHalFormData.test.tsx#should work correctly when template has properties field | F04-C6 | none: compiler-checked; asserted only toBeDefined |
+| useAuthorizedFetch.test.ts#should handle query errors | F04-C7 | useAuthorizedFetch.test.ts#should handle text responses when JSON parsing fails (rewritten to assert the ApiError) |
+| useAuthorizedFetch.test.ts#should respect enabled flag | F04-C8 | useAuthorizedFetch.test.ts#does not fetch a defined url when enabled is false |
+| useAuthorizedFetch.test.ts#should transition from loading to loaded | F04-C8 | useAuthorizedFetch.test.ts#should fetch data successfully (initial data assertion added) |
+| useAuthorizedFetch.test.ts#should handle network errors during mutation | F04-C8 | useAuthorizedFetch.test.ts#should handle mutation errors |
+| useAuthorizedFetch.test.ts#should call onSuccess callback after successful mutation | F04-C8 | useAuthorizedFetch.test.ts#should execute POST mutation successfully; onSuccess arguments: POST 201 with JSON body and Location header returns ... |
+| useAuthorizedFetch.test.ts#should transition from pending to idle | F04-C8 | useAuthorizedFetch.test.ts#should execute POST mutation successfully |
+| useHalFormOptions.test.ts#should handle non-ok response when fetching options | F04-C9 | useHalFormOptions.test.ts#should handle error when fetching link options |
+| useHalFormOptions.test.ts#should cache fetched options by URL | F04-C10 | none: react-query cache; shared cache key in useAuthorizedFetch.test.ts#shares one cache entry between a route path and an absolute HAL href |
+| useHalFormOptions.test.ts#should transition from loading to loaded | F04-C10 | useHalFormOptions.test.ts#should fetch options from link successfully (initial empty options assertion added) |
+| useHalFormOptions.test.ts#should use React Query for request deduplication | F04-C10 | useAuthorizedFetch.test.ts#should deduplicate simultaneous requests to same URL |
+| useHalPageData.test.tsx#should return false for isLoading when idle | F04-C11 | none: compiler-checked shape; kept should return exactly the narrowed set of properties |
+| useHalPageData.test.tsx#should expose isLoading as boolean | F04-C11 | none: compiler-checked shape; kept should return exactly the narrowed set of properties |
+| useHalPageData.test.tsx#should expose resourceData and error | F04-C11 | none: compiler-checked shape; kept should return exactly the narrowed set of properties |
+| useHalPageData.test.tsx#should expose route members at top level | F04-C11 | none: compiler-checked shape; kept should return exactly the narrowed set of properties |
+| useHalPageData.test.tsx#should expose queryState next to resourceData, isLoading and error | F04-C11 | none: compiler-checked shape; kept should return exactly the narrowed set of properties |
+| useHalPageData.test.tsx#should return null resourceData and null link when no resource is loaded | F04-C11 | none: compiler-checked shape; kept should return exactly the narrowed set of properties |
+| useHalPageData.test.tsx#should accept a specific resource type | F04-C11 | none: compiler-checked shape; kept should return exactly the narrowed set of properties |
+| useHalTableQuery.test.tsx#yields empty items for a response with no _embedded at all | F04-P2 | useHalCollection.test.tsx#returns no items when the envelope has no _embedded block |
+| useHalTableQuery.test.tsx#yields empty items for a response with a former content shape | F04-P2 | none: removed feature |
+| useHalTableQuery.test.tsx#yields empty items for a response with a former data shape | F04-P2 | none: removed feature |
+| authorizedFetch.test.ts#resolves raw absolute HAL href to an origin-relative /api URL | F04-P3 | apiPath.test.ts#absolute URL with /api |
+| authorizedFetch.test.ts#resolves templated HAL href to an origin-relative /api URL | F04-P3 | apiPath.test.ts#template in query position |
+| authorizedFetch.test.ts#resolves bare route path to an origin-relative /api URL | F04-P3 | apiPath.test.ts#bare path |
+| useRootNavigation.test.ts#never turns the club key link into a menu item | F04-C12 | useRootNavigation.test.ts#offers the synchronisation entry to a root carrying only the club key link (rel list assertion moved there) |
+| useRootNavigation.test.ts#assigns main section to account rel | F04-C12 | useRootNavigation.test.ts#maps the root account link to a Finance main item pointing at the linked account |
+| useDashboard.test.ts#returns upcomingRegistrationsHref as undefined when link is absent | F04-C12 | useDashboard.test.ts#returns no hrefs when the upcomingRegistrations link is absent (no member profile) (assertion merged there) |
+| useIsAdmin.test.tsx#does not turn the admin link into a menu item | F04-P4 | useRootNavigation.test.ts#never turns the %s links into menu items (moved, row "admin") |
+| ThemeContext.test.tsx#should persist theme changes to localStorage | F04-C13 | ThemeContext.test.tsx#should save theme to localStorage |
+| useInlineCreate.test.tsx#wraps the heading and the form in one spaced container | F04-C16 | none: visual spacing only; heading and form in shows the dialog title as heading and an empty form in the layout |
+| usePasswordSetup.test.tsx#describes /errors/token-already-used in Czech | F04-P5 | labels.test.ts#has a fixed text for %s (row "/errors/token-already-used") |
+| usePasswordSetup.test.tsx#describes /errors/invalid-token in Czech | F04-P5 | labels.test.ts#has a fixed text for %s (row "/errors/invalid-token") |
+| labels.test.ts#has nav labels | F04-C17 | none: static data |
+| labels.test.ts#has button labels | F04-C17 | none: static data |
+| labels.test.ts#has template labels | F04-C17 | none: static data |
+| labels.test.ts#has field labels | F04-C17 | none: static data |
+| labels.test.ts#has enum labels for eventStatus | F04-C17 | none: static data |
+| labels.test.ts#has enum labels for memberStatus | F04-C17 | none: static data |
+| labels.test.ts#has enum labels for gender | F04-C17 | none: static data |
+| labels.test.ts#has enum labels for deactivationReason | F04-C17 | none: static data |
+| labels.test.ts#has validation messages | F04-C17 | none: static data |
+| labels.test.ts#has error labels | F04-C17 | none: static data |
+| labels.test.ts#has ui labels | F04-C17 | none: static data |
+| labels.test.ts#has table headers | F04-C17 | none: static data |
+| labels.test.ts#has section labels | F04-C17 | none: static data |
+| labels.test.ts#t() > returns value from given category and key | F04-C17 | none: static data |
+| labels.test.ts#getPermissionInfo() > labels MEMBERS:EDIT_PROFILE | F04-C17 | none: static data |
+| labels.test.ts#getPermissionInfo() > labels FINANCE:VIEW | F04-C17 | none: static data |
+| labels.test.ts#getPermissionInfo() > labels NOTIFICATIONS:MANAGE_SETTINGS | F04-C17 | none: static data |
+| labels.test.ts#getPermissionInfo() > labels EVENTS:REGISTER_MEMBER | F04-C17 | none: static data |
+| labels.test.ts#getPermissionInfo() > labels MEMBERS:SELECT_MEMBERSHIP_FEE_TYPE | F04-C17 | none: static data |
+| labels.test.ts#getPermissionInfo() > labels MEMBERS:VIEW_PROFILE | F04-C17 | none: static data |
+| dateUtils.test.ts#should handle day overflow (June 32 behavior) | F04-C18 | none: tautology |
+| dateUtils.test.ts#should always return a string | F04-C18 | none: tautology |
+| dateUtils.test.ts#should handle string input correctly | F04-C18 | dateUtils.test.ts#formats %j as %s (row 2025-06-15) |
+| dateUtils.test.ts#should use Czech locale format with dots as separators | F04-C18 | dateUtils.test.ts#formats %j as %s (row 2025-06-15, exact text) |
+| dateUtils.test.ts#should maintain consistent formatting across multiple calls | F04-C18 | dateUtils.test.ts#formats %j as %s (row 2025-06-15) |
+| hateoas.test.ts#does not throw on a relative href (regression: "Failed to construct URL") | F04-C19 | hateoas.test.ts#resolves a relative HAL href against the current origin |

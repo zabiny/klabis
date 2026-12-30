@@ -83,16 +83,6 @@ describe('useHalFormData Hook', () => {
             );
 
             expect(result.current.formData).toEqual(currentResourceData);
-        });
-
-        it('should not fetch when target is undefined', () => {
-            const template = mockHalFormsTemplate({target: undefined});
-
-            renderHook(
-                () => useHalFormData(template, currentResourceData, '/members/123'),
-                {wrapper: createWrapper()}
-            );
-
             expect(fetchSpy).not.toHaveBeenCalled();
         });
     });
@@ -108,18 +98,7 @@ describe('useHalFormData Hook', () => {
 
             expect(result.current.formData).toEqual(currentResourceData);
             expect(fetchSpy).not.toHaveBeenCalled();
-        });
-
-        it('should normalize target path and handle /api prefix differences', () => {
-            const template = mockHalFormsTemplate({target: '/api/members/123'});
-
-            const {result} = renderHook(
-                () => useHalFormData(template, currentResourceData, '/members/123'),
-                {wrapper: createWrapper()}
-            );
-
-            expect(result.current.formData).toEqual(currentResourceData);
-            expect(fetchSpy).not.toHaveBeenCalled();
+            expect(result.current.isLoadingTargetData).toBe(false);
         });
     });
 
@@ -166,57 +145,6 @@ describe('useHalFormData Hook', () => {
             expect(getCall[1]).not.toMatchObject({method: 'OPTIONS'});
             expect(result.current.formData).toEqual(targetResourceData);
         });
-
-        it('should return target data after successful OPTIONS probe + GET', async () => {
-            const template = mockHalFormsTemplate({target: '/events/456'});
-            fetchSpy
-                .mockResolvedValueOnce(createOptionsResponse(['GET', 'PUT']))
-                .mockResolvedValueOnce(createMockResponse(targetResourceData));
-
-            const {result} = renderHook(
-                () => useHalFormData(template, currentResourceData, '/members/123'),
-                {wrapper: createWrapper()}
-            );
-
-            await waitFor(() => {
-                expect(result.current.formData).toEqual(targetResourceData);
-            });
-        });
-
-        it('should normalize target path before fetching', async () => {
-            const template = mockHalFormsTemplate({target: 'events/456'});
-            fetchSpy
-                .mockResolvedValueOnce(createOptionsResponse(['GET']))
-                .mockResolvedValueOnce(createMockResponse(targetResourceData));
-
-            renderHook(
-                () => useHalFormData(template, currentResourceData, '/members/123'),
-                {wrapper: createWrapper()}
-            );
-
-            await waitFor(() => {
-                expect(fetchSpy).toHaveBeenCalledWith(expect.stringContaining('events/456'), expect.any(Object));
-            });
-        });
-
-        it('should handle full URL targets', async () => {
-            const template = mockHalFormsTemplate({
-                target: 'https://example.com/api/events/456',
-            });
-            fetchSpy
-                .mockResolvedValueOnce(createOptionsResponse(['GET']))
-                .mockResolvedValueOnce(createMockResponse(targetResourceData));
-
-            renderHook(
-                () => useHalFormData(template, currentResourceData, '/members/123'),
-                {wrapper: createWrapper()}
-            );
-
-            await waitFor(() => {
-                // Full URLs have their pathname extracted, then normalized
-                expect(fetchSpy).toHaveBeenCalledWith(expect.stringContaining('events/456'), expect.any(Object));
-            });
-        });
     });
 
     describe('OPTIONS-gated GET behaviour', () => {
@@ -239,40 +167,6 @@ describe('useHalFormData Hook', () => {
             expect(result.current.targetFetchError).toBeNull();
         });
 
-        it('should return currentResourceData when OPTIONS says GET is not allowed', async () => {
-            const template = mockHalFormsTemplate({target: '/api/events/456'});
-            fetchSpy.mockResolvedValueOnce(createOptionsResponse(['POST']));
-
-            const {result} = renderHook(
-                () => useHalFormData(template, currentResourceData, '/members/123'),
-                {wrapper: createWrapper()}
-            );
-
-            await waitFor(() => {
-                expect(result.current.isLoadingTargetData).toBe(false);
-            });
-
-            expect(result.current.formData).toEqual(currentResourceData);
-        });
-
-        it('should fire GET when OPTIONS Allow header includes GET', async () => {
-            const template = mockHalFormsTemplate({target: '/api/events/456'});
-            fetchSpy
-                .mockResolvedValueOnce(createOptionsResponse(['GET', 'POST']))
-                .mockResolvedValueOnce(createMockResponse(targetResourceData));
-
-            const {result} = renderHook(
-                () => useHalFormData(template, currentResourceData, '/members/123'),
-                {wrapper: createWrapper()}
-            );
-
-            await waitFor(() => {
-                expect(result.current.formData).toEqual(targetResourceData);
-            });
-
-            expect(fetchSpy).toHaveBeenCalledTimes(2);
-        });
-
         it('should surface OPTIONS error through targetFetchError and skip GET', async () => {
             const template = mockHalFormsTemplate({target: '/api/events/456'});
             const optionsError = new ApiError(500);
@@ -290,67 +184,11 @@ describe('useHalFormData Hook', () => {
             // Only OPTIONS was called, GET was skipped
             expect(fetchSpy).toHaveBeenCalledTimes(1);
             expect(fetchSpy.mock.calls[0][1]).toMatchObject({method: 'OPTIONS'});
-        });
-
-        it('should NOT fire OPTIONS probe when shouldFetch is false (target = current path)', () => {
-            const template = mockHalFormsTemplate({target: '/members/123'});
-
-            const {result} = renderHook(
-                () => useHalFormData(template, currentResourceData, '/members/123'),
-                {wrapper: createWrapper()}
-            );
-
-            expect(fetchSpy).not.toHaveBeenCalled();
             expect(result.current.formData).toEqual(currentResourceData);
-        });
-
-        it('isLoadingTargetData should be true while OPTIONS is in flight', () => {
-            const template = mockHalFormsTemplate({target: '/events/456'});
-            // OPTIONS never resolves during this test
-            fetchSpy.mockImplementationOnce(
-                () => new Promise((resolve) => setTimeout(resolve, 100))
-            );
-
-            const {result} = renderHook(
-                () => useHalFormData(template, currentResourceData, '/members/123'),
-                {wrapper: createWrapper()}
-            );
-
-            expect(result.current.isLoadingTargetData).toBe(true);
         });
     });
 
     describe('Loading States', () => {
-        it('should set isLoadingTargetData to true during fetch (OPTIONS phase)', () => {
-            const template = mockHalFormsTemplate({target: '/events/456'});
-            fetchSpy.mockImplementationOnce(
-                () => new Promise((resolve) => setTimeout(resolve, 100))
-            );
-
-            const {result} = renderHook(
-                () => useHalFormData(template, currentResourceData, '/members/123'),
-                {wrapper: createWrapper()}
-            );
-
-            expect(result.current.isLoadingTargetData).toBe(true);
-        });
-
-        it('should set isLoadingTargetData to false after OPTIONS + GET complete', async () => {
-            const template = mockHalFormsTemplate({target: '/events/456'});
-            fetchSpy
-                .mockResolvedValueOnce(createOptionsResponse(['GET']))
-                .mockResolvedValueOnce(createMockResponse(targetResourceData));
-
-            const {result} = renderHook(
-                () => useHalFormData(template, currentResourceData, '/members/123'),
-                {wrapper: createWrapper()}
-            );
-
-            await waitFor(() => {
-                expect(result.current.isLoadingTargetData).toBe(false);
-            });
-        });
-
         it('should return currentResourceData while loading (fallback data)', () => {
             const template = mockHalFormsTemplate({target: '/events/456'});
             fetchSpy.mockImplementationOnce(
@@ -368,67 +206,6 @@ describe('useHalFormData Hook', () => {
     });
 
     describe('Error Handling', () => {
-        it('should set error when OPTIONS probe fails', async () => {
-            const template = mockHalFormsTemplate({target: '/events/456'});
-            const fetchError = new Error('Network error');
-            fetchSpy.mockRejectedValueOnce(fetchError);
-
-            const {result} = renderHook(
-                () => useHalFormData(template, currentResourceData, '/members/123'),
-                {wrapper: createWrapper()}
-            );
-
-            await waitFor(() => {
-                expect(result.current.targetFetchError).toBeTruthy();
-            });
-        });
-
-        it('should set isLoadingTargetData to false after OPTIONS probe error', async () => {
-            const template = mockHalFormsTemplate({target: '/events/456'});
-            fetchSpy.mockRejectedValueOnce(new Error('Failed'));
-
-            const {result} = renderHook(
-                () => useHalFormData(template, currentResourceData, '/members/123'),
-                {wrapper: createWrapper()}
-            );
-
-            await waitFor(() => {
-                expect(result.current.isLoadingTargetData).toBe(false);
-            });
-        });
-
-        it('should return currentResourceData as fallback when OPTIONS probe errors', async () => {
-            const template = mockHalFormsTemplate({target: '/events/456'});
-            fetchSpy.mockRejectedValueOnce(new Error('Failed'));
-
-            const {result} = renderHook(
-                () => useHalFormData(template, currentResourceData, '/members/123'),
-                {wrapper: createWrapper()}
-            );
-
-            await waitFor(() => {
-                expect(result.current.targetFetchError).toBeTruthy();
-            });
-
-            // formData falls back to currentResourceData since no GET was issued
-            expect(result.current.formData).toEqual(currentResourceData);
-        });
-
-        it('should preserve OPTIONS error instance', async () => {
-            const template = mockHalFormsTemplate({target: '/events/456'});
-            const fetchError = new Error('Specific error message');
-            fetchSpy.mockRejectedValueOnce(fetchError);
-
-            const {result} = renderHook(
-                () => useHalFormData(template, currentResourceData, '/members/123'),
-                {wrapper: createWrapper()}
-            );
-
-            await waitFor(() => {
-                expect(result.current.targetFetchError?.message).toBe('Specific error message');
-            });
-        });
-
         it('should surface GET error (after successful OPTIONS) through targetFetchError', async () => {
             const template = mockHalFormsTemplate({target: '/events/456'});
             fetchSpy
@@ -466,39 +243,9 @@ describe('useHalFormData Hook', () => {
             // OPTIONS error surfaces (no silent suppression at GET level anymore)
             expect(result.current.targetFetchError).toBeTruthy();
         });
-
-        it('should show error for HTTP 500 from OPTIONS probe', async () => {
-            const template = mockHalFormsTemplate({target: '/events/456'});
-            const fetchError = new ApiError(500);
-            fetchSpy.mockRejectedValueOnce(fetchError);
-
-            const {result} = renderHook(
-                () => useHalFormData(template, currentResourceData, '/members/123'),
-                {wrapper: createWrapper()}
-            );
-
-            await waitFor(() => {
-                expect(result.current.targetFetchError).toBeTruthy();
-                expect(result.current.formData).toEqual(currentResourceData);
-            });
-        });
     });
 
     describe('Refetch Functionality', () => {
-        it('should provide refetchTargetData function', () => {
-            const template = mockHalFormsTemplate({target: '/events/456'});
-            fetchSpy
-                .mockResolvedValueOnce(createOptionsResponse(['GET']))
-                .mockResolvedValueOnce(createMockResponse(targetResourceData));
-
-            const {result} = renderHook(
-                () => useHalFormData(template, currentResourceData, '/members/123'),
-                {wrapper: createWrapper()}
-            );
-
-            expect(result.current.refetchTargetData).toBeInstanceOf(Function);
-        });
-
         it('should refetch GET data when refetchTargetData is called (OPTIONS cached)', async () => {
             const template = mockHalFormsTemplate({target: '/events/456'});
             // OPTIONS (cached after first call) + GET
@@ -623,20 +370,6 @@ describe('useHalFormData Hook', () => {
     });
 
 
-    describe('Return Value Properties', () => {
-        it('should return all required properties', () => {
-            const {result} = renderHook(
-                () => useHalFormData(null, currentResourceData, '/members/123'),
-                {wrapper: createWrapper()}
-            );
-
-            expect(result.current).toHaveProperty('formData');
-            expect(result.current).toHaveProperty('isLoadingTargetData');
-            expect(result.current).toHaveProperty('targetFetchError');
-            expect(result.current).toHaveProperty('refetchTargetData');
-        });
-    });
-
     describe('Template Validation', () => {
         it('should handle template missing properties field', () => {
             const template = {
@@ -654,38 +387,9 @@ describe('useHalFormData Hook', () => {
             expect(result.current).toBeDefined();
             expect(result.current.formData).toBeDefined();
         });
-
-        it('should work correctly when template has properties field', () => {
-            const template = mockHalFormsTemplate({properties: []});
-
-            const {result} = renderHook(
-                () => useHalFormData(template, currentResourceData, '/members/123'),
-                {wrapper: createWrapper()}
-            );
-
-            expect(result.current).toBeDefined();
-            expect(result.current.formData).toBeDefined();
-        });
     });
 
     describe('Query Configuration', () => {
-        it('should pass correct query options to useAuthorizedQuery (OPTIONS + GET both fire)', async () => {
-            const template = mockHalFormsTemplate({target: '/events/456'});
-            fetchSpy
-                .mockResolvedValueOnce(createOptionsResponse(['GET']))
-                .mockResolvedValueOnce(createMockResponse(targetResourceData));
-
-            renderHook(
-                () => useHalFormData(template, currentResourceData, '/members/123'),
-                {wrapper: createWrapper()}
-            );
-
-            // Verify both OPTIONS and GET were called
-            await waitFor(() => {
-                expect(fetchSpy).toHaveBeenCalledTimes(2);
-            });
-        });
-
         it('should not enable query when targetUrl is empty', () => {
             const template = mockHalFormsTemplate({target: ''});
 
@@ -695,18 +399,6 @@ describe('useHalFormData Hook', () => {
             );
 
             // Should not fetch because target is empty
-            expect(fetchSpy).not.toHaveBeenCalled();
-        });
-
-        it('should not enable query when shouldFetch is false', () => {
-            const template = mockHalFormsTemplate({target: '/members/123'});
-
-            renderHook(
-                () => useHalFormData(template, currentResourceData, '/members/123'),
-                {wrapper: createWrapper()}
-            );
-
-            // Should not fetch because target matches current path
             expect(fetchSpy).not.toHaveBeenCalled();
         });
     });
@@ -786,25 +478,6 @@ describe('useHalFormData Hook', () => {
             expect(fetchSpy).toHaveBeenCalledWith(expect.stringContaining('events/456'), expect.any(Object));
         });
 
-        it('should handle template with empty properties array', async () => {
-            const template = mockHalFormsTemplate({
-                properties: [],
-                target: '/members/123' // Match current path to avoid fetch
-            });
-
-            const {result} = renderHook(
-                () => useHalFormData(template, currentResourceData, '/members/123'),
-                {wrapper: createWrapper()}
-            );
-
-            // Should still work, just return current resource data
-            expect(result.current.formData).toEqual(currentResourceData);
-            // Template matches current path, so no fetch occurs
-            await waitFor(() => {
-                expect(result.current.isLoadingTargetData).toBe(false);
-            });
-        });
-
         it('should handle non-ApiError errors (standard Error instances) from OPTIONS', async () => {
             const template = mockHalFormsTemplate({target: '/events/456'});
             const standardError = new Error('Network timeout');
@@ -820,6 +493,8 @@ describe('useHalFormData Hook', () => {
                 expect(result.current.targetFetchError).toBeInstanceOf(Error);
                 expect(result.current.targetFetchError?.message).toBe('Network timeout');
             });
+            expect(result.current.isLoadingTargetData).toBe(false);
+            expect(result.current.formData).toEqual(currentResourceData);
         });
 
         it('should handle template.target change during probe fetch', async () => {

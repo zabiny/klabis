@@ -36,9 +36,7 @@ describe('ThemeContext', () => {
             })),
         })
 
-        // Mock document.documentElement.classList methods
-        vi.spyOn(document.documentElement.classList, 'add')
-        vi.spyOn(document.documentElement.classList, 'remove')
+        document.documentElement.classList.remove('dark')
     })
 
     afterEach(() => {
@@ -70,7 +68,7 @@ describe('ThemeContext', () => {
             expect(result.current.theme).toBe('dark')
         })
 
-        it('should default to light theme when system prefers dark and no saved preference', () => {
+        it('should default to dark theme when system prefers dark and no saved preference', () => {
             const {result} = renderHook(() => useTheme(), {
                 wrapper: createWrapper(),
             })
@@ -83,7 +81,7 @@ describe('ThemeContext', () => {
                 wrapper: createWrapper(),
             })
 
-            expect(document.documentElement.classList.add).toHaveBeenCalled()
+            expect(document.documentElement).toHaveClass('dark')
         })
     })
 
@@ -131,11 +129,13 @@ describe('ThemeContext', () => {
                 wrapper: createWrapper(),
             })
 
+            expect(document.documentElement).toHaveClass('dark')
+
             act(() => {
                 result.current.setTheme('light')
             })
 
-            expect(document.documentElement.classList.remove).toHaveBeenCalled()
+            expect(document.documentElement).not.toHaveClass('dark')
         })
     })
 
@@ -162,18 +162,6 @@ describe('ThemeContext', () => {
     })
 
     describe('localStorage persistence', () => {
-        it('should persist theme changes to localStorage', () => {
-            const {result} = renderHook(() => useTheme(), {
-                wrapper: createWrapper(),
-            })
-
-            act(() => {
-                result.current.setTheme('light')
-            })
-
-            expect(mockLocalStorage['theme']).toBe('light')
-        })
-
         it('should persist a change of a saved theme to localStorage', () => {
             mockLocalStorage['theme'] = 'dark'
 

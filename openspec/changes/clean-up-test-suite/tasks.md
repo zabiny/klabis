@@ -424,30 +424,30 @@ Details: `findings/F03-frontend-other-components.md`
 
 Details: `findings/F04-frontend-hooks-contexts-api-utils.md`
 
-- [ ] 19.1 **F04-C1** `HalRouteContext.test.tsx`: rewrite (first await that the parent resource is loaded, e.g. probe outside the subresource provider, then assert; one it.each for missing link / no _links / empty name / null parent; drop 776)
-- [ ] 19.2 **F04-C2** `HalRouteContext.test.tsx`: remove 62, 290 (duplicate of "should provide resourceData after successful fetch", 238); rewrite 263 (await queryState 'success'/'error' first); rewrite 452 (await `not.toBeNull()`)
-- [ ] 19.3 **F04-C3** `HalRouteContext.test.tsx`: remove (no replacement: compiler-checked shape; 1004/1035 duplicate of 877 in the same file)
-- [ ] 19.4 **F04-C4** `HalRouteContext.test.tsx`: remove 110 (duplicate of 345), 303 (duplicate of 277 + 401), 126 (fold isLoading assert into 333), 401 (fold queryState into 277), 388 (fold queryState into 138)
-- [ ] 19.5 **F04-P1** `HalRouteContext.test.tsx`: remove (duplicate of halResource.test.ts "returns the first non-templated link of an array relation" (138, templated first), "resolves a single link to its href" (127), "answers undefined when an array relation has no concrete link" (151)); keep 593 …
-- [ ] 19.6 **F04-C5** `useHalFormData.test.tsx`: remove. Keepers: 88 -> 77 (add not-fetched assert); 113 -> 127; 295, 701, 789 -> 101; 170, 186, 202, 258, 338, 672 -> 143; 242 -> 223; 307, 324 -> 354; 371, 417 -> 808; 386, 400 -> 808 (fold isLoading and fallback asserts); 470 -> 276 (same ApiError(500))
-- [ ] 19.7 **F04-C6** `useHalFormData.test.tsx`: remove (no replacement: compiler-checked; refetch behaviour is covered at 502)
-- [ ] 19.8 **F04-C7** `useAuthorizedFetch.test.ts`: rewrite (assert ApiError instance; assert the header in the fetch call; await after the second mount); remove 199 (folded into the rewritten 176)
-- [ ] 19.9 **F04-C8** `useAuthorizedFetch.test.ts`: remove (234 = 131, same url and enabled:false; 330 = 142; 479 = 461, both a rejected Error on POST; 525 = 364 result + onSuccess arguments asserted at 626; 605 = 364)
-- [ ] 19.10 **F04-C9** `useHalFormOptions.test.ts`: rewrite 268 and 451 (`waitFor(error).not.toBeNull()`); remove 287 (duplicate of 268)
-- [ ] 19.11 **F04-C10** `useHalFormOptions.test.ts`: remove (425 duplicate of 235; 483 duplicate of useAuthorizedFetch.test.ts "should deduplicate simultaneous requests to same URL" (305); 306 framework cache, shared cache key covered by useAuthorizedFetch.test.ts 63)
-- [ ] 19.12 **F04-C11** `useHalPageData.test.tsx`: remove (no replacement: compiler-checked); keep "should return exactly the narrowed set of properties" (64); route data/loading behaviour is in HalRouteContext.test.tsx
-- [ ] 19.13 **F04-P2** `useHalTableQuery.test.tsx`: remove (duplicate of useHalCollection.test.tsx "returns no items when the envelope has no _embedded block" (42); former-shape rows: no replacement, removed feature)
-- [ ] 19.14 **F04-P3** `authorizedFetch.test.ts`: split (remove 3 rows, duplicates of apiPath.test.ts rows 'absolute URL with /api', 'template in query position', 'bare path'; keep the literal-query row and "prepends /api prefix" (116) as wiring)
-- [ ] 19.15 **F04-C12** `useRootNavigation.test.ts`, `useDashboard.test.ts`: remove (47 duplicate of 79, root ['events','orisClubKey'] - move its rel list assert there; 200 duplicate of 349 which asserts section, label and href; 89 = 75, root with only self - merge the two asserts)
-- [ ] 19.16 **F04-P4** `useIsAdmin.test.tsx`: move
-- [ ] 19.17 **F04-C13** `ThemeContext.test.tsx`: rewrite 81/129 (`expect(document.documentElement).toHaveClass('dark')` / not); remove 165 (duplicate of 117)
-- [ ] 19.18 **F04-C16** `useInlineCreate.test.tsx`: remove (no replacement: visual spacing only)
-- [ ] 19.19 **F04-P5** `usePasswordSetup.test.tsx`: split (keep the token-expired row as wiring; remove the other 2 rows, duplicates of labels.test.ts "has a fixed text for %s" (finance/users table) rows with the same types)
-- [ ] 19.20 **F04-C17** `labels.test.ts`: remove (no replacement: static data); keep getFieldLabel/getTemplateLabel/getEnumLabel, czechPlural and the errorTypes template tests
-- [ ] 19.21 **F04-C18** `dateUtils.test.ts`: remove (duplicate of "should format ISO date string to Czech format" (5); 100/221 no replacement: tautology); fold the remaining formatDate cases into two it.each (valid -> text, invalid -> '-'), keeping every distinct input
-- [ ] 19.22 **F04-C19** `hateoas.test.ts`: remove (duplicate of 5)
-- [ ] 19.23 **F04-C20** `actionVariants.test.ts`, `halFormsUtils.test.ts`, `useTableSort.test.tsx` …: rewrite (it.each, all inputs kept)
-- [ ] 19.24 Run the affected frontend tests, check that `removal-log.md` lists every removed method of this section, and commit
+- [x] 19.1 **F04-C1** `HalRouteContext.test.tsx`: rewrite (first await that the parent resource is loaded, e.g. probe outside the subresource provider, then assert; one it.each for missing link / no _links / empty name / null parent; drop 776)
+- [x] 19.2 **F04-C2** `HalRouteContext.test.tsx`: remove 62, 290 (duplicate of "should provide resourceData after successful fetch", 238); rewrite 263 (await queryState 'success'/'error' first); rewrite 452 (await `not.toBeNull()`)
+- [x] 19.3 **F04-C3** `HalRouteContext.test.tsx`: remove (no replacement: compiler-checked shape; 1004/1035 duplicate of 877 in the same file)
+- [x] 19.4 **F04-C4** `HalRouteContext.test.tsx`: remove 110 (duplicate of 345), 303 (duplicate of 277 + 401), 126 (fold isLoading assert into 333), 401 (fold queryState into 277), 388 (fold queryState into 138)
+- [x] 19.5 **F04-P1** `HalRouteContext.test.tsx`: remove (duplicate of halResource.test.ts "returns the first non-templated link of an array relation" (138, templated first), "resolves a single link to its href" (127), "answers undefined when an array relation has no concrete link" (151)); keep 593 …
+- [x] 19.6 **F04-C5** `useHalFormData.test.tsx`: remove. Keepers: 88 -> 77 (add not-fetched assert); 113 -> 127; 295, 701, 789 -> 101; 170, 186, 202, 258, 338, 672 -> 143; 242 -> 223; 307, 324 -> 354; 371, 417 -> 808; 386, 400 -> 808 (fold isLoading and fallback asserts); 470 -> 276 (same ApiError(500))
+- [x] 19.7 **F04-C6** `useHalFormData.test.tsx`: remove (no replacement: compiler-checked; refetch behaviour is covered at 502)
+- [x] 19.8 **F04-C7** `useAuthorizedFetch.test.ts`: rewrite (assert ApiError instance; assert the header in the fetch call; await after the second mount); remove 199 (folded into the rewritten 176)
+- [x] 19.9 **F04-C8** `useAuthorizedFetch.test.ts`: remove (234 = 131, same url and enabled:false; 330 = 142; 479 = 461, both a rejected Error on POST; 525 = 364 result + onSuccess arguments asserted at 626; 605 = 364)
+- [x] 19.10 **F04-C9** `useHalFormOptions.test.ts`: rewrite 268 and 451 (`waitFor(error).not.toBeNull()`); remove 287 (duplicate of 268)
+- [x] 19.11 **F04-C10** `useHalFormOptions.test.ts`: remove (425 duplicate of 235; 483 duplicate of useAuthorizedFetch.test.ts "should deduplicate simultaneous requests to same URL" (305); 306 framework cache, shared cache key covered by useAuthorizedFetch.test.ts 63)
+- [x] 19.12 **F04-C11** `useHalPageData.test.tsx`: remove (no replacement: compiler-checked); keep "should return exactly the narrowed set of properties" (64); route data/loading behaviour is in HalRouteContext.test.tsx
+- [x] 19.13 **F04-P2** `useHalTableQuery.test.tsx`: remove (duplicate of useHalCollection.test.tsx "returns no items when the envelope has no _embedded block" (42); former-shape rows: no replacement, removed feature)
+- [x] 19.14 **F04-P3** `authorizedFetch.test.ts`: split (remove 3 rows, duplicates of apiPath.test.ts rows 'absolute URL with /api', 'template in query position', 'bare path'; keep the literal-query row and "prepends /api prefix" (116) as wiring)
+- [x] 19.15 **F04-C12** `useRootNavigation.test.ts`, `useDashboard.test.ts`: remove (47 duplicate of 79, root ['events','orisClubKey'] - move its rel list assert there; 200 duplicate of 349 which asserts section, label and href; 89 = 75, root with only self - merge the two asserts)
+- [x] 19.16 **F04-P4** `useIsAdmin.test.tsx`: move
+- [x] 19.17 **F04-C13** `ThemeContext.test.tsx`: rewrite 81/129 (`expect(document.documentElement).toHaveClass('dark')` / not); remove 165 (duplicate of 117)
+- [x] 19.18 **F04-C16** `useInlineCreate.test.tsx`: remove (no replacement: visual spacing only)
+- [x] 19.19 **F04-P5** `usePasswordSetup.test.tsx`: split (keep the token-expired row as wiring; remove the other 2 rows, duplicates of labels.test.ts "has a fixed text for %s" (finance/users table) rows with the same types)
+- [x] 19.20 **F04-C17** `labels.test.ts`: remove (no replacement: static data); keep getFieldLabel/getTemplateLabel/getEnumLabel, czechPlural and the errorTypes template tests
+- [x] 19.21 **F04-C18** `dateUtils.test.ts`: remove (duplicate of "should format ISO date string to Czech format" (5); 100/221 no replacement: tautology); fold the remaining formatDate cases into two it.each (valid -> text, invalid -> '-'), keeping every distinct input
+- [x] 19.22 **F04-C19** `hateoas.test.ts`: remove (duplicate of 5)
+- [x] 19.23 **F04-C20** `actionVariants.test.ts`, `halFormsUtils.test.ts`, `useTableSort.test.tsx` …: rewrite (it.each, all inputs kept)
+- [x] 19.24 Run the affected frontend tests, check that `removal-log.md` lists every removed method of this section, and commit
 
 ## 20. E2E scenarios
 

@@ -18,10 +18,6 @@ describe('hateoas', () => {
             expect(url.pathname).toBe('/api/events');
             expect(url.searchParams.get('year')).toBe('2026');
         });
-
-        it('does not throw on a relative href (regression: "Failed to construct URL")', () => {
-            expect(() => parseHalHref('/api/members')).not.toThrow();
-        });
     });
 
     describe('serializeHalHref', () => {

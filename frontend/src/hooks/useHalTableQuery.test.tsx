@@ -62,20 +62,6 @@ describe('useHalTableQuery', () => {
         expect(url.searchParams.get('sort')).toBe('name,desc');
     });
 
-    it.each([
-        ['no _embedded at all', {page}],
-        ['a former content shape', {content: rows, page}],
-        ['a former data shape', {data: rows, page}],
-    ])('yields empty items for a response with %s', async (_label, body) => {
-        respond(body);
-
-        const {result} = render({href: '/api/things'});
-
-        await waitFor(() => expect(result.current.pageMetadata).toEqual(page));
-        expect(result.current.items).toEqual([]);
-        expect(result.current.error).toBeNull();
-    });
-
     it('returns to page 0 without requesting the old page when the link changes', async () => {
         respond({_embedded: {thingList: rows}, page});
         const {result, rerender} = render({href: '/api/things?q=a'});

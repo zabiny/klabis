@@ -67,26 +67,13 @@ describe('useTableSort', () => {
             expect(result.current.sort).toEqual(DEFAULT_SORT);
         });
 
-        it('falls back to defaultSort on invalid localStorage value (bad format)', () => {
-            localStorage.setItem('klabis.table.test-table.sort', 'invalid-no-direction');
-            const { result } = renderTableSortHook('/');
-            expect(result.current.sort).toEqual(DEFAULT_SORT);
-        });
-
-        it('falls back to defaultSort when localStorage direction is not asc or desc', () => {
-            localStorage.setItem('klabis.table.test-table.sort', 'name,random');
-            const { result } = renderTableSortHook('/');
-            expect(result.current.sort).toEqual(DEFAULT_SORT);
-        });
-
-        it('falls back to defaultSort when localStorage has empty column name', () => {
-            localStorage.setItem('klabis.table.test-table.sort', ',asc');
-            const { result } = renderTableSortHook('/');
-            expect(result.current.sort).toEqual(DEFAULT_SORT);
-        });
-
-        it('falls back to defaultSort when localStorage value is empty string', () => {
-            localStorage.setItem('klabis.table.test-table.sort', '');
+        it.each([
+            ['has a bad format', 'invalid-no-direction'],
+            ['has a direction other than asc or desc', 'name,random'],
+            ['has an empty column name', ',asc'],
+            ['is an empty string', ''],
+        ])('falls back to defaultSort when the localStorage value %s', (_, stored) => {
+            localStorage.setItem('klabis.table.test-table.sort', stored);
             const { result } = renderTableSortHook('/');
             expect(result.current.sort).toEqual(DEFAULT_SORT);
         });

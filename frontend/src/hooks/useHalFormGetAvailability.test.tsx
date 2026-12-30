@@ -44,8 +44,14 @@ describe('useHalFormGetAvailability', () => {
         );
     };
 
-    it('returns isGetAllowed: true when Allow header contains GET and POST', async () => {
-        fetchSpy.mockResolvedValueOnce(createMockResponse(null, 200, {'Allow': 'GET, POST'}));
+    it.each<[string, Record<string, string>, boolean]>([
+        ['contains GET and POST', {Allow: 'GET, POST'}, true],
+        ['is lowercase', {Allow: 'get, post'}, true],
+        ['lists GET among multiple methods', {Allow: 'POST, GET, PATCH'}, true],
+        ['does not contain GET', {Allow: 'POST, PATCH'}, false],
+        ['is missing on a 200 response', {}, false],
+    ])('reads isGetAllowed when the Allow header %s', async (_, headers, expected) => {
+        fetchSpy.mockResolvedValueOnce(createMockResponse(null, 200, headers));
 
         const {result} = renderHook(
             () => useHalFormGetAvailability('/events/456', true),
@@ -56,68 +62,8 @@ describe('useHalFormGetAvailability', () => {
             expect(result.current.isLoading).toBe(false);
         });
 
-        expect(result.current.isGetAllowed).toBe(true);
+        expect(result.current.isGetAllowed).toBe(expected);
         expect(result.current.error).toBeNull();
-    });
-
-    it('returns isGetAllowed: true when Allow header is lowercase', async () => {
-        fetchSpy.mockResolvedValueOnce(createMockResponse(null, 200, {'Allow': 'get, post'}));
-
-        const {result} = renderHook(
-            () => useHalFormGetAvailability('/events/456', true),
-            {wrapper: createWrapper()}
-        );
-
-        await waitFor(() => {
-            expect(result.current.isLoading).toBe(false);
-        });
-
-        expect(result.current.isGetAllowed).toBe(true);
-    });
-
-    it('returns isGetAllowed: true when GET appears among multiple methods in any order', async () => {
-        fetchSpy.mockResolvedValueOnce(createMockResponse(null, 200, {'Allow': 'POST, GET, PATCH'}));
-
-        const {result} = renderHook(
-            () => useHalFormGetAvailability('/events/456', true),
-            {wrapper: createWrapper()}
-        );
-
-        await waitFor(() => {
-            expect(result.current.isLoading).toBe(false);
-        });
-
-        expect(result.current.isGetAllowed).toBe(true);
-    });
-
-    it('returns isGetAllowed: false when Allow header does not contain GET', async () => {
-        fetchSpy.mockResolvedValueOnce(createMockResponse(null, 200, {'Allow': 'POST, PATCH'}));
-
-        const {result} = renderHook(
-            () => useHalFormGetAvailability('/events/456', true),
-            {wrapper: createWrapper()}
-        );
-
-        await waitFor(() => {
-            expect(result.current.isLoading).toBe(false);
-        });
-
-        expect(result.current.isGetAllowed).toBe(false);
-    });
-
-    it('returns isGetAllowed: false when Allow header is missing on 200 response', async () => {
-        fetchSpy.mockResolvedValueOnce(createMockResponse(null, 200));
-
-        const {result} = renderHook(
-            () => useHalFormGetAvailability('/events/456', true),
-            {wrapper: createWrapper()}
-        );
-
-        await waitFor(() => {
-            expect(result.current.isLoading).toBe(false);
-        });
-
-        expect(result.current.isGetAllowed).toBe(false);
     });
 
     it('does not fire request when enabled is false', () => {
@@ -131,18 +77,12 @@ describe('useHalFormGetAvailability', () => {
         expect(result.current.isLoading).toBe(false);
     });
 
-    it('does not fire request when URL is an empty string', () => {
-        renderHook(
-            () => useHalFormGetAvailability('', true),
-            {wrapper: createWrapper()}
-        );
-
-        expect(fetchSpy).not.toHaveBeenCalled();
-    });
-
-    it('does not fire request when URL is undefined', () => {
+    it.each([
+        ['an empty string', ''],
+        ['undefined', undefined],
+    ])('does not fire request when URL is %s', (_, url) => {
         const {result} = renderHook(
-            () => useHalFormGetAvailability(undefined, true),
+            () => useHalFormGetAvailability(url, true),
             {wrapper: createWrapper()}
         );
 
