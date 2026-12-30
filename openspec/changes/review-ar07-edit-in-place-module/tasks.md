@@ -1,17 +1,17 @@
 ## 1. Edit core and the fee type page
 
-- [ ] 1.1 Replace `hooks/useInlineEditing.test.ts` with `hooks/useInlineEditing.test.tsx` (tiny host page, `stubFetch`) covering the design's cases: no action → no form and `start` is a no-op; `start` shows the form; submit goes to `action.href`, including the self-link fallback; payload drops read-only and non-template fields, then `postprocessPayload` runs; enrichment only with a layout; after save → toast "Uloženo" and read view, or `onClose`; cancel → read view, or `onClose`; a POST edit with `Location` does not navigate; verify it fails against the old hook.
-- [ ] 1.2 Rewrite the hook as `hooks/useInlineEditing.tsx` (delete the `.ts` file) over a private core in `hooks/inlineForm.tsx` (action wiring into `HalFormDisplay`, `InlineFormLayout` with `hasField`/`hasType`); move the two current callers to the new interface without behaviour change; verify the hook test, `EventDetailPage.test.tsx` and `MemberDetailPage.test.tsx` pass.
-- [ ] 1.3 Move `MembershipFeeTypeDetailPage` onto it (`submitIcon: <Save/>`, header actions hidden while editing); trim `MembershipFeeTypeDetailPage.test.tsx` to "save button inside the basic info card" and page-specific assertions; verify it passes.
+- [x] 1.1 Replace `hooks/useInlineEditing.test.ts` with `hooks/useInlineEditing.test.tsx` (tiny host page, `stubFetch`) covering the design's cases: no action → no form and `start` is a no-op; `start` shows the form; submit goes to `action.href`, including the self-link fallback; payload drops read-only and non-template fields, then `postprocessPayload` runs; enrichment only with a layout; after save → toast "Uloženo" and read view, or `onClose`; cancel → read view, or `onClose`; a POST edit with `Location` does not navigate; verify it fails against the old hook.
+- [x] 1.2 Rewrite the hook as `hooks/useInlineEditing.tsx` (delete the `.ts` file) over a private core in `hooks/inlineForm.tsx` (action wiring into `HalFormDisplay`, `InlineFormLayout` with `hasField`/`hasType`); move the two current callers to the new interface without behaviour change; verify the hook test, `EventDetailPage.test.tsx` and `MemberDetailPage.test.tsx` pass.
+- [x] 1.3 Move `MembershipFeeTypeDetailPage` onto it (`submitIcon: <Save/>`, header actions hidden while editing); trim `MembershipFeeTypeDetailPage.test.tsx` to "save button inside the basic info card" and page-specific assertions; verify it passes.
 
 ## 2. Group pages
 
-- [ ] 2.1 Move `GroupDetailPage` (with the `DelegatedAuthoritiesReadOnly` child) and `TrainingGroupDetailPage` (trainers as ids via `formData`) onto `useInlineEditing`; delete `components/groups/GroupEditCard.tsx`; keep "clicking edit name shows inline form" and "edit form keeps the current trainers", delete duplicated toast/label assertions; verify `GroupDetailPage.test.tsx` and `TrainingGroupDetailPage.trainers.test.tsx` pass.
+- [x] 2.1 Move `GroupDetailPage` (with the `DelegatedAuthoritiesReadOnly` child) and `TrainingGroupDetailPage` (trainers as ids via `formData`) onto `useInlineEditing`; delete `components/groups/GroupEditCard.tsx`; keep "clicking edit name shows inline form" and "edit form keeps the current trainers", delete duplicated toast/label assertions; verify `GroupDetailPage.test.tsx` and `TrainingGroupDetailPage.trainers.test.tsx` pass.
 
 ## 3. Fee group page
 
-- [ ] 3.1 Change `MembershipFeeGroupDetailPage.test.tsx` "does not render edit button when status is FROZEN" to a fixture without `editSnapshot` (and `status: 'EDITABLE'`, to prove the status no longer gates); verify it fails.
-- [ ] 3.2 Move the page onto `useInlineEditing` with `useGroupSnapshotForm` as `formData`/`postprocessPayload`; drop the `status === 'EDITABLE'` gate; verify the page tests, including the "edit form" block, pass.
+- [x] 3.1 Change `MembershipFeeGroupDetailPage.test.tsx` "does not render edit button when status is FROZEN" to a fixture without `editSnapshot` (and `status: 'EDITABLE'`, to prove the status no longer gates); verify it fails.
+- [x] 3.2 Move the page onto `useInlineEditing` with `useGroupSnapshotForm` as `formData`/`postprocessPayload`; drop the `status === 'EDITABLE'` gate; verify the page tests, including the "edit form" block, pass.
 
 ## 4. Event required fields from the server (needs review-ar02 Phase 0)
 
