@@ -139,63 +139,6 @@ describe('ThemeContext', () => {
         })
     })
 
-    describe('toggleTheme', () => {
-        it('should cycle from light to dark', () => {
-            mockLocalStorage['theme'] = 'light'
-
-            const {result} = renderHook(() => useTheme(), {
-                wrapper: createWrapper(),
-            })
-
-            act(() => {
-                result.current.toggleTheme()
-            })
-
-            expect(result.current.theme).toBe('dark')
-        })
-
-        it('should cycle from dark to light', () => {
-            mockLocalStorage['theme'] = 'dark'
-
-            const {result} = renderHook(() => useTheme(), {
-                wrapper: createWrapper(),
-            })
-
-            act(() => {
-                result.current.toggleTheme()
-            })
-
-            expect(result.current.theme).toBe('light')
-        })
-
-        it('should cycle through both states sequentially', () => {
-            const {result} = renderHook(() => useTheme(), {
-                wrapper: createWrapper(),
-            })
-
-            // Start with dark (from default)
-            expect(result.current.theme).toBe('dark')
-
-            // First toggle: dark -> light
-            act(() => {
-                result.current.toggleTheme()
-            })
-            expect(result.current.theme).toBe('light')
-
-            // Second toggle: light -> dark
-            act(() => {
-                result.current.toggleTheme()
-            })
-            expect(result.current.theme).toBe('dark')
-
-            // Third toggle: dark -> light
-            act(() => {
-                result.current.toggleTheme()
-            })
-            expect(result.current.theme).toBe('light')
-        })
-    })
-
     describe('isDark', () => {
         it('should return true when theme is dark', () => {
             mockLocalStorage['theme'] = 'dark'
@@ -231,13 +174,15 @@ describe('ThemeContext', () => {
             expect(mockLocalStorage['theme']).toBe('light')
         })
 
-        it('should persist toggle changes to localStorage', () => {
+        it('should persist a change of a saved theme to localStorage', () => {
+            mockLocalStorage['theme'] = 'dark'
+
             const {result} = renderHook(() => useTheme(), {
                 wrapper: createWrapper(),
             })
 
             act(() => {
-                result.current.toggleTheme()
+                result.current.setTheme('light')
             })
 
             expect(mockLocalStorage['theme']).toBe('light')

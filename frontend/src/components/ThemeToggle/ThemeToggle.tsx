@@ -2,17 +2,12 @@ import {useTheme} from '../../theme/themeContext'
 import {labels} from '../../localization'
 import {PillGroup} from '../UI'
 
-interface ThemeToggleProps {
-    className?: string
-}
-
-export const ThemeToggle = ({className = ''}: ThemeToggleProps) => {
+export const ThemeToggle = () => {
     const {theme, setTheme} = useTheme()
 
     return (
         <PillGroup
             ariaLabel={labels.ui.themeGroup}
-            className={className}
             selectedValue={theme}
             onChange={setTheme}
             options={[

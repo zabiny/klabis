@@ -40,11 +40,6 @@ vi.mock('../components/ThemeToggle/ThemeToggle', () => ({
     ThemeToggle: () => <div data-testid="theme-toggle">Theme Toggle</div>,
 }))
 
-// Mock useTheme hook
-vi.mock('../theme/ThemeContext', () => ({
-    useTheme: () => ({theme: 'light', toggleTheme: vi.fn()}),
-}))
-
 const mockMatchMedia = (isLargeScreen: boolean) => {
     window.matchMedia = vi.fn().mockImplementation((query: string) => ({
         matches: query === '(min-width: 768px)' ? isLargeScreen : false,

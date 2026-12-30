@@ -33,8 +33,7 @@ const sizeClasses = {
 
 /**
  * A bottom sheet on small screens, a centred dialog from the `md` breakpoint up. Closes by its close
- * button and Escape, and by a click outside
- * only on request, because that would lose typed input.
+ * button and Escape; by a click outside only on request, because that would lose typed input.
  */
 export const Modal = (props: ModalProps) => props.isOpen ? <ModalDialog {...props}/> : null
 

@@ -13,12 +13,12 @@ const logout = vi.fn();
 
 vi.mock('../../contexts/authContext', () => ({useAuth: vi.fn()}));
 
-const item = (rel: string, label: string, section: 'main' | 'admin' = 'main') =>
+const item = (rel: string, label: string, section: 'main' | 'admin' | 'personal' = 'main') =>
     ({rel, href: `/${rel}`, label, section});
 
 const ITEMS = [
     item('calendar', 'Kalendář'), item('events', 'Akce'), item('members', 'Členové'), item('groups', 'Skupiny'),
-    item('account', 'Finance'), item('settings', 'Nastavení'),
+    item('account', 'Finance'), item('settings', 'Nastavení'), item('profile', 'Můj profil', 'personal'),
 ];
 
 let location: ReturnType<typeof useLocation>;

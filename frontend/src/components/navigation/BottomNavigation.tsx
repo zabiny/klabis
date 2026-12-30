@@ -43,7 +43,7 @@ export const BottomNavigation = ({menuItems, isLoading, error}: NavigationMenuPr
         ? defaultItems
         : [...defaultItems.slice(0, -1), activeItem]
     const barItems = hasMenu ? currentBarItems : []
-    const moreItems = destinations.filter(item => item.section !== 'personal' && !barItems.includes(item))
+    const moreItems = destinations.filter(item => !barItems.includes(item))
 
     // The panel belongs to the page it was opened on, so any navigation closes it.
     const {key} = useLocation()

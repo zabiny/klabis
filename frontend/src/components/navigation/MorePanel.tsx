@@ -36,7 +36,7 @@ const DestinationList = ({destinations, labelledBy}: {destinations: NavigationIt
 const LogoutButton = () => {
     const {logout} = useAuth()
     return (
-        <Button variant="danger-ghost" className="w-full min-h-11 mt-2" startIcon={<LogOut size={16}/>}
+        <Button variant="danger-ghost" className="w-full !min-h-11 mt-2" startIcon={<LogOut size={16}/>}
                 onClick={() => void logout()}>
             {labels.buttons.logout}
         </Button>
@@ -64,7 +64,10 @@ export const MorePanel = ({isOpen, onClose, destinations}: MorePanelProps) => {
                 <div className="mt-3 pt-2 border-t border-border">
                     <div className="flex items-center justify-between gap-3 min-h-11 px-2">
                         <span className="text-sm font-medium">{labels.ui.themeGroup}</span>
-                        <ThemeToggle/>
+                        {/* The pills keep their look; only their tap target grows to the row height. */}
+                        <div className="[&_button]:relative [&_button]:after:absolute [&_button]:after:inset-x-0 [&_button]:after:-inset-y-[9px]">
+                            <ThemeToggle/>
+                        </div>
                     </div>
                     <LogoutButton/>
                 </div>

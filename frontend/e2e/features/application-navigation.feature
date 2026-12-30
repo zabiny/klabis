@@ -4,6 +4,32 @@ Feature: Application navigation
   Jan administers the club, Eva is a club member without administration permissions,
   Ivana is a legal guardian who is not a club member, Tomáš is a club member who coordinates events.
 
+  # Not automated in E2E, covered by frontend tests.
+  # Mobile bottom navigation and "Více" (src/components/navigation/BottomNavigation.test.tsx,
+  # src/pages/Layout.test.tsx, src/components/UI/Modal.test.tsx):
+  #   - Manager on a mobile device sees only everyday destinations in the bottom nav
+  #   - Regular member on a mobile device sees the same bottom nav as a manager
+  #   - Member reaches groups on a mobile device
+  #   - Destinations of the bar are not repeated
+  #   - Closing the panel without choosing
+  #   - Page opened from "Více" takes the place of the calendar in the bar
+  #   - Leaving the page returns the bar to its default
+  #   - Home page takes the place of the calendar in the bar
+  #   - Detail page keeps its destination in the bar
+  #   - Page without a menu destination
+  #   - Manager reaches an administrative page on a mobile device
+  #   - Regular member sees no administrative part
+  #   - User logs out on a mobile device
+  #   - User changes the theme on a mobile device
+  #   - Logout is available when the menu cannot be loaded
+  #   - Top bar on desktop keeps the theme and logout
+  #   - Nastavení is reached through the feed on mobile
+  #   - Nastavení is reached through "Více" on mobile
+  #   - Synchronizace, Štítky and Správa aplikace entry is not in the mobile bottom navigation
+  # Active entry of the main menu (src/components/navigation/activeMenuItem.test.tsx):
+  #   - Other tab of event settings
+  #   - Fee selection campaign
+
   Rule: The main menu offers exactly the destinations the user is authorized for
 
     Scenario: User sees only menu items they are authorized for
@@ -66,9 +92,6 @@ Feature: Application navigation
         | Nastavení |
 
   Rule: Tag administrators see the tag list in the administration
-
-    # Not automated: "Štítky entry is not in the mobile bottom navigation" (viewport specific, asserted by the
-    # frontend unit tests of useRootNavigation).
 
     Scenario: Following the entry opens the tag list
       When Jan opens "Štítky" from the main menu
