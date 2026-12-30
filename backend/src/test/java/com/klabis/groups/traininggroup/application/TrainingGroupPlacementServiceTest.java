@@ -69,7 +69,7 @@ class TrainingGroupPlacementServiceTest {
             service.placeNewMember(NEW_MEMBER, LocalDate.of(2016, 5, 1));
 
             assertThat(groups.savedGroups()).containsExactly(pupils);
-            assertThat(pupils.hasMember(NEW_MEMBER)).isTrue();
+            assertThat(groups.findById(pupils.getId()).orElseThrow().hasMember(NEW_MEMBER)).isTrue();
         }
 
         @Test
@@ -109,7 +109,7 @@ class TrainingGroupPlacementServiceTest {
             service.placeInitialTrainees(pupils.getId());
 
             assertThat(groups.savedGroups()).containsExactly(pupils);
-            assertThat(pupils.getMembers()).extracting(GroupMembership::memberId).containsExactly(CANDIDATE);
+            assertThat(groups.findById(pupils.getId()).orElseThrow().getMembers()).extracting(GroupMembership::memberId).containsExactly(CANDIDATE);
         }
 
         @Test

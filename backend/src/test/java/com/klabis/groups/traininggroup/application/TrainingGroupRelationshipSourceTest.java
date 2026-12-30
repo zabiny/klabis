@@ -57,6 +57,7 @@ class TrainingGroupRelationshipSourceTest {
         TrainingGroup trained = groupOf(TRAINER);
         TrainingGroup coTrained = groupOf(OTHER_TRAINER);
         coTrained.addTrainer(TRAINER);
+        groups.save(coTrained);
         groupOf(OTHER_TRAINER);
 
         var grants = source.grantsOf(TRAINER.toUserId());
@@ -72,6 +73,7 @@ class TrainingGroupRelationshipSourceTest {
         TrainingGroup trained = groupOf(TRAINER);
         TrainingGroup coTrained = groupOf(OTHER_TRAINER);
         coTrained.addTrainer(TRAINER);
+        groups.save(coTrained);
         groupOf(OTHER_TRAINER);
 
         var grants = source.grantsOf(TRAINER.toUserId());
@@ -87,11 +89,16 @@ class TrainingGroupRelationshipSourceTest {
         MemberId trainee = memberId();
         MemberId coTrainee = memberId();
         MemberId foreignTrainee = memberId();
-        groupOf(TRAINER).addTrainee(trainee, PlacementKind.MANUAL_ADD, null);
+        TrainingGroup trained = groupOf(TRAINER);
+        trained.addTrainee(trainee, PlacementKind.MANUAL_ADD, null);
+        groups.save(trained);
         TrainingGroup coTrained = groupOf(OTHER_TRAINER);
         coTrained.addTrainer(TRAINER);
         coTrained.addTrainee(coTrainee, PlacementKind.MANUAL_ADD, null);
-        groupOf(OTHER_TRAINER).addTrainee(foreignTrainee, PlacementKind.MANUAL_ADD, null);
+        groups.save(coTrained);
+        TrainingGroup foreign = groupOf(OTHER_TRAINER);
+        foreign.addTrainee(foreignTrainee, PlacementKind.MANUAL_ADD, null);
+        groups.save(foreign);
 
         var grants = source.grantsOf(TRAINER.toUserId());
 
@@ -110,6 +117,8 @@ class TrainingGroupRelationshipSourceTest {
 
         trained.removeMember(trainee);
         foreign.addTrainee(trainee, PlacementKind.MANUAL_ADD, null);
+        groups.save(trained);
+        groups.save(foreign);
 
         assertThat(source.grantsOf(TRAINER.toUserId())).doesNotContainKey(Authority.EVENTS_REGISTER_MEMBER);
         assertThat(source.grantsOf(OTHER_TRAINER.toUserId()).get(Authority.EVENTS_REGISTER_MEMBER))
@@ -122,6 +131,7 @@ class TrainingGroupRelationshipSourceTest {
         MemberId trainee = memberId();
         TrainingGroup group = groupOf(TRAINER);
         group.addTrainee(trainee, PlacementKind.MANUAL_ADD, null);
+        groups.save(group);
 
         assertThat(source.grantsOf(trainee.toUserId())).isEmpty();
     }
@@ -132,6 +142,7 @@ class TrainingGroupRelationshipSourceTest {
         TrainingGroup group = groupOf(TRAINER);
         group.addTrainer(OTHER_TRAINER);
         group.removeTrainer(TRAINER);
+        groups.save(group);
 
         assertThat(source.grantsOf(TRAINER.toUserId())).isEmpty();
         assertThat(source.grantsOf(OTHER_TRAINER.toUserId())).isNotEmpty();

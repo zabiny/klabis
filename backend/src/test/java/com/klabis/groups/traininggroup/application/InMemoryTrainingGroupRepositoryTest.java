@@ -76,6 +76,31 @@ class InMemoryTrainingGroupRepositoryTest {
     }
 
     @Test
+    @DisplayName("finds copies, so an unsaved change is not visible, like the JDBC adapter")
+    void unsavedChangeIsNotVisible() {
+        TrainingGroup given = group(TRAINER);
+        TrainingGroup saved = group(OTHER_TRAINER);
+        repository.given(given);
+        repository.save(saved);
+
+        given.addTrainee(TRAINEE, PlacementKind.MANUAL_ADD, null);
+        saved.addTrainee(TRAINEE, PlacementKind.MANUAL_ADD, null);
+        repository.findById(given.getId()).orElseThrow().rename("Dorost");
+
+        assertThat(repository.findAll(TrainingGroupFilter.all().withMemberIs(TRAINEE))).isEmpty();
+        assertThat(repository.findById(given.getId()).orElseThrow().getName()).isEqualTo("Žáci");
+    }
+
+    @Test
+    @DisplayName("rejects a filter combining trainee and trainer, like the JDBC adapter")
+    void rejectsCombinedTraineeAndTrainerFilter() {
+        TrainingGroupFilter combined = TrainingGroupFilter.all().withMemberIs(TRAINEE).withTrainerIs(TRAINER);
+
+        assertThatThrownBy(() -> repository.findAll(combined))
+                .isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
     @DisplayName("records saved groups but not the given ones")
     void recordsSavedGroups() {
         TrainingGroup given = group(TRAINER);

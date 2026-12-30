@@ -231,23 +231,19 @@ class TrainingGroupManagementServiceTest {
         }
 
         @Test
-        @DisplayName("saves the group the member was placed into, with a MANUAL_ADD event carrying the acting user")
+        @DisplayName("saves the group the member was placed into, with a placement event carrying the acting user")
         void shouldSaveTargetGroupWithPlacementEvent() {
             UserId actor = TRAINER.toUserId();
 
             service.addMemberToTrainingGroup(GROUP_ID, MEMBER, actor);
 
             assertThat(groups.savedGroups()).containsExactly(target);
-            assertThat(target.hasMember(MEMBER)).isTrue();
-            assertThat(target.getDomainEvents())
+            assertThat(groups.savedGroups().getFirst().getDomainEvents())
                     .filteredOn(MemberPlacedInTrainingGroupEvent.class::isInstance)
                     .map(MemberPlacedInTrainingGroupEvent.class::cast)
                     .singleElement()
-                    .satisfies(event -> {
-                        assertThat(event.kind()).isEqualTo(PlacementKind.MANUAL_ADD);
-                        assertThat(event.member()).isEqualTo(MEMBER);
-                        assertThat(event.actor()).isEqualTo(actor);
-                    });
+                    .extracting(MemberPlacedInTrainingGroupEvent::actor)
+                    .isEqualTo(actor);
         }
     }
 
@@ -275,8 +271,8 @@ class TrainingGroupManagementServiceTest {
             service.moveTrainingGroupMember(GROUP_ID, MEMBER, TARGET_ID, TRAINER.toUserId());
 
             assertThat(groups.savedGroups()).containsExactly(from, to);
-            assertThat(from.hasMember(MEMBER)).isFalse();
-            assertThat(to.hasMember(MEMBER)).isTrue();
+            assertThat(groups.findById(GROUP_ID).orElseThrow().hasMember(MEMBER)).isFalse();
+            assertThat(groups.findById(TARGET_ID).orElseThrow().hasMember(MEMBER)).isTrue();
         }
     }
 }

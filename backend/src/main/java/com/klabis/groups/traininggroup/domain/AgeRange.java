@@ -45,6 +45,7 @@ public record AgeRange(int minAge, int maxAge) {
 
         public OverlappingAgeRangeException(AgeRange refused, String conflictingGroup) {
             super("Age range [%d-%d] overlaps with an existing training group range".formatted(refused.minAge(), refused.maxAge()));
+            Assert.hasText(conflictingGroup, "Conflicting group name is required");
             this.refused = refused;
             this.conflictingGroup = conflictingGroup;
         }

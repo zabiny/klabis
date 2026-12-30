@@ -76,6 +76,7 @@ class TrainingGroupTagFollowerSourceTest {
         TrainingGroup trained = group(TRAINER);
         TrainingGroup coTrained = group(OTHER_TRAINER);
         coTrained.addTrainer(TRAINER);
+        groups.save(coTrained);
         group(OTHER_TRAINER);
 
         assertThat(source.tagsFollowedBy(TRAINER.toUserId()))

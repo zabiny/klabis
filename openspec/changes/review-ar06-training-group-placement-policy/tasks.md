@@ -34,7 +34,7 @@
 
 - [x] 7.1 Add "Trainee" and "Placement" from design.md to `GLOSSARY.md` under a new `### Groups` section.
 - [x] 7.2 Run the full backend and frontend test suites; verify they pass and `grep -rn "hasTrainer" backend/src/main/java/com/klabis/groups/traininggroup/application` finds no placement filter.
-- [ ] 7.3 Run code review over the whole branch and put its fixes into a follow-up commit.
+- [x] 7.3 Run code review over the whole branch and put its fixes into a follow-up commit.
 
 ## Workflow follow-up
 

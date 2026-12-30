@@ -38,7 +38,7 @@ class TrainingGroupPlacementService implements TrainingGroupPlacementPort {
         trainingGroupRepository.loadAll()
                 .placeNewMember(memberId, dateOfBirth, LocalDate.now(clock))
                 .ifPresent(group -> {
-                    log.info("Auto-assigning new member {} to training group {}", memberId, group.getId());
+                    log.info("Placing new member {} into training group {}", memberId, group.getId());
                     trainingGroupRepository.save(group);
                 });
     }
