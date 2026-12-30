@@ -8,18 +8,20 @@ See `proposal.md` for the motivation. Current state:
 - `BottomNavigation` shows "Domů" and a fixed list of rels (`calendar`, `events`, `account`, `members`). Everything else in `menuItems` is dropped.
 - The mobile top bar carries the club logo (link to `/`), page title, application time indicator, notification bell, theme switch, admin mode switch and logout.
 - `Modal` is already a bottom sheet below `md`, with focus handling and Escape. It deliberately does not close on a click outside, because that would lose typed input.
-- The root resource gives every logged-in user the `settings` link, so "Více" is never without a destination.
+- The root resource gives every logged-in user the `calendar` and `settings` links.
+- `useActiveMenuHref` finds the active entry by comparing the address with the `href` of the entries. It finds none on `/event-settings/*` other than the first tab, `/fee-selection-campaigns/:id`, `/membership-fee-groups/:id` and `/legal-guardians/:id`.
 
 ## Goals / Non-Goals
 
 **Goals:**
 
+- The bar tells the user where they are on every page that belongs to a menu destination.
 - Every destination of the desktop sidebar is reachable on mobile, including destinations added later, without a list to maintain.
 - Logout does not depend on the menu being loaded.
 
 **Non-Goals:**
 
-- Changes in the desktop sidebar or the desktop top bar.
+- Changes in the desktop sidebar beyond the marking of the active entry (D7), or in the desktop top bar.
 - Layout changes of administrative pages for small screens. Lists already switch to cards below 640 px; problems found on a particular page get their own change.
 - Moving the notification bell, application time indicator or admin mode switch out of the mobile top bar.
 - Adding "Můj profil" to "Více". It stays on the home page.
@@ -28,15 +30,30 @@ See `proposal.md` for the motivation. Current state:
 
 ### D1: "Více" replaces "Domů" in the bar
 
-The bar is "Kalendář, Akce, Finance, Členové, Více". Six items would leave about 52 px per item on a 320 px phone, less than the 56 px highlight of the active icon. The home page is the one destination that already has another entry on every page: the logo in the top bar.
+The default bar is "Kalendář, Akce, Finance, Členové, Více". Six items would leave about 52 px per item on a 320 px phone, less than the 56 px highlight of the active icon. The home page is the one destination that already has another entry on every page: the logo in the top bar.
 
 Alternatives rejected: six items (too narrow); "Členové" moved to "Více" as in the design-system sample (puts an everyday destination one tap further, while "Domů" would duplicate the logo).
 
-### D2: The content is what the bar does not show
+### D2: The current page takes the first place in the bar
 
-"Více" offers the `main` and `admin` items of `menuItems` whose rel is not in `BOTTOM_NAV_RELS`, in the order they arrive. `personal` items are left out, as in the sidebar. A new link in the root resource therefore appears in "Více" by itself, already filtered by authorization.
+"Domů" becomes an item of the frontend menu model, placed before the items of the root resource. The bar and the panel are both derived from one list and the active destination:
 
-Alternative rejected: an explicit list of rels for "Více". Forgetting to extend it would bring back the gap this change closes.
+1. The default bar is the items of `BOTTOM_NAV_RELS` the user has.
+2. When the active destination is not among them, it replaces the first one.
+3. "Více" offers "Domů" and all `main` and `admin` items that are not in the bar after step 2, in the order they arrive. `personal` items are left out, as in the sidebar.
+
+| Current page | Bar | Moved to "Více" |
+|---|---|---|
+| Event list | Kalendář, **Akce**, Finance, Členové, Více | – |
+| Home page | **Domů**, Akce, Finance, Členové, Více | Kalendář |
+| Group detail | **Skupiny**, Akce, Finance, Členové, Více | Kalendář |
+| Notifications | Kalendář, Akce, Finance, Členové, Více | – (no menu destination) |
+
+The bar is a function of the address only. Nothing is remembered: after the user leaves the page, the default returns, and the other items never move. A new link in the root resource appears in "Více" by itself, already filtered by authorization.
+
+Alternatives rejected: marking "Více" as active instead (does not tell the user where they are); keeping the last opened page in the bar (state to store, and the bar would differ between visits); an explicit list of rels for "Více" (forgetting to extend it would bring back the gap this change closes).
+
+Long names ("Tréninkové skupiny", "Členské příspěvky") are cut with an ellipsis in the bar, as `BottomNavigation` does today. The full name is in the title of the top bar and stays the accessible name of the item.
 
 ### D3: A bottom sheet built on `Modal`
 
@@ -52,31 +69,47 @@ Alternative rejected: a page `/more`. The user would leave the current page, and
 
 | Part | Content | Shown |
 |---|---|---|
-| Everyday destinations | `main` items without an item in the bar (today "Skupiny", "Nastavení") | when there are any |
-| "Administrace" | `admin` items | when there are any |
+| Everyday destinations | "Domů" and `main` items that are not in the bar | when there are any |
+| "Administrace" | `admin` items that are not in the bar | when there are any |
 | "Vzhled" | `ThemeToggle` in its `segmented` variant | always |
 | "Odhlásit" | logout button in the danger style, last, separated from the destinations | always |
 
-Rows are at least 44 px high. Icons come from `getNavIcon`. Destination links carry `MENU_NAVIGATION_STATE`, so they start a new path like the rest of the main menu. Choosing a destination closes the panel, also when that page is already displayed. Changing the theme leaves it open.
+Rows are at least 44 px high. Icons come from `getNavIcon`. Destination links carry `MENU_NAVIGATION_STATE`, so they start a new path like the rest of the main menu. Choosing a destination closes the panel. Changing the theme leaves it open.
 
 ### D5: "Více" is always in the bar
 
-"Více" is rendered next to the loading, error and empty states of the bar, not instead of them. Otherwise a failed menu request would leave a mobile user without logout. In these states the panel shows only the theme and logout.
+"Více" is rendered next to the loading, error and empty states of the bar, not instead of them. Otherwise a failed menu request would leave a mobile user without logout. In these states the panel shows only "Domů", the theme and logout.
 
-### D6: Active state
+### D6: "Více" is a button
 
-"Více" is a button that opens a dialog, not a link, so it carries `aria-haspopup="dialog"` and `aria-expanded`. It gets the active look when the active destination given by `useActiveMenuHref` is one of those in the panel. In the panel, that destination is marked with `aria-current="page"`, as in the sidebar. On the home page no item is active.
+"Více" opens a dialog, so it is a button with `aria-haspopup="dialog"` and `aria-expanded`, not a link. It is never marked as the current page, because the current page is always in the bar. For the same reason the panel has no active row.
+
+### D7: Pages outside the address of their entry
+
+The bar can show the current page only when its destination is known. `useActiveMenuHref` gets a small table of further addresses belonging to an entry, used only when the user has that entry:
+
+| Entry | Further addresses |
+|---|---|
+| `event-settings` | `/event-settings` |
+| `membership-fees` | `/fee-selection-campaigns`, `/membership-fee-groups` |
+| `legalGuardianGroups` | `/legal-guardians` |
+| `settings` | `/settings` |
+
+"Domů" matches only the address of the home page itself. The table corrects the desktop sidebar as well, which marks nothing on these pages today.
+
+Alternative rejected: deriving the destination from the back link. It leads to where the user came from, not to the destination the page belongs to.
 
 ## UI wireframes
 
 [App Frame Page Wireframes](https://claude.ai/artifact/8shiCE3HLmkYLUdEgGgQkx#page-App-Frame-Page-Wireframes), section 2 "Mobilní shell":
 
-- 2a: top bar and bottom bar
+- 2a: top bar and default bottom bar
 - 2b: limited menu, loading and error state, each with "Více"
-- 2c: "Více" opened by an administrator
-- 2d: "Více" opened by a regular member
-- 2e: "Více" active on the group list
-- 2f: home page, nothing active
+- 2c: "Více" opened by an administrator on the event list
+- 2d: "Více" opened by a regular member on the group list
+- 2e: group list with "Skupiny" in the first place
+- 2f: home page with "Domů" in the first place
+- 2g: long name in the first place at 320 px
 
 The order of administrative destinations in the wireframes is illustrative; the order of the desktop sidebar applies (D2). Mobile artboards of other pages still show the old bars; section 2 takes precedence.
 
@@ -84,11 +117,14 @@ The order of administrative destinations in the wireframes is illustrative; the 
 
 | Term | Meaning |
 |---|---|
-| "Více" | Last item of the mobile bottom navigation; opens the panel with everything that has no item of its own in the bar |
+| "Více" | Last item of the mobile bottom navigation; opens the panel with the destinations that are not in the bar |
+| Default bar | Items of the bottom navigation when the current page belongs to one of them or to no menu destination |
 
 ## Risks / Trade-offs
 
-- [Risk] Users used to "Domů" in the bar do not notice that the logo leads home. → The logo is on every page at the same place; the installed application also opens on the home page.
+- [Risk] The application opens on the home page, where "Domů" replaces "Kalendář", so the calendar is two taps away right after start. → Decided by the product owner as part of the rule for the first place. If it proves annoying, changing which item is replaced is a one-line change.
+- [Risk] The first item changes under the user's finger between pages. → Only the first place changes; the other four stay.
+- [Risk] Users used to "Domů" in the bar do not find the way home. → It is in "Více" and under the logo on every page.
 - [Risk] Logout is one tap further on mobile. → Accepted; it is rarely used on a personal phone and can no longer be hit by mistake next to the bell.
 - [Risk] Administrative pages were designed mainly for desktop and some may be awkward on a phone. → Every administrative page is opened at 375 px in the integration check; findings become separate changes.
 - [Trade-off] The admin mode switch stays in the mobile top bar, which remains slightly fuller for system administrators.

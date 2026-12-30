@@ -2,7 +2,7 @@
 
 ### Requirement: Mobile Bottom Navigation Offers "Více"
 
-On mobile devices, the bottom navigation SHALL end with a "Více" item. Choosing it SHALL open a panel over the current page that offers every main menu destination the user is authorized for and that has no item of its own in the bar. Opening a destination from it is opening it from the main menu.
+On mobile devices, the bottom navigation SHALL end with a "Více" item. Choosing it SHALL open a panel over the current page that offers the home page as "Domů" and every main menu destination the user is authorized for, except those currently shown in the bar. Opening a destination from it is opening it from the main menu.
 
 #### Scenario: Member reaches groups on a mobile device
 
@@ -12,8 +12,10 @@ On mobile devices, the bottom navigation SHALL end with a "Více" item. Choosing
 
 #### Scenario: Destinations of the bar are not repeated
 
-- **WHEN** a user opens "Více"
-- **THEN** the panel does not offer "Kalendář", "Akce", "Finance" or "Členové"
+- **GIVEN** a member displays the event list
+- **WHEN** the member opens "Více"
+- **THEN** the panel offers "Domů", "Skupiny" and "Nastavení"
+- **AND** it does not offer "Kalendář", "Akce", "Finance" or "Členové"
 
 #### Scenario: Closing the panel without choosing
 
@@ -21,15 +23,56 @@ On mobile devices, the bottom navigation SHALL end with a "Více" item. Choosing
 - **WHEN** the user closes the panel by its close button or by tapping outside it
 - **THEN** the panel closes and the event list is displayed as before
 
-#### Scenario: "Více" is marked as active on its pages
+### Requirement: Mobile Bottom Navigation Always Shows The Current Page
 
-- **WHEN** a user on a mobile device displays a page belonging to a destination offered in "Více", such as a group detail
-- **THEN** the "Více" item is marked as active in the bottom navigation
-- **AND** opening "Více" shows that destination marked as active
+When the current page belongs to a destination that is not in the default bar, the home page included, that destination SHALL replace the first item of the bar and be marked as active. The replaced destination SHALL be offered in "Více" until the user moves to a page of a default item. On a page that belongs to no menu destination of the user, the bar SHALL show its default items with none marked as active.
+
+#### Scenario: Page opened from "Více" takes the first place in the bar
+
+- **GIVEN** a member on a mobile device displays the event list
+- **WHEN** the member opens "Skupiny" from "Více"
+- **THEN** the bottom navigation shows "Skupiny", "Akce", "Finance", "Členové" and "Více", with "Skupiny" marked as active
+- **AND** "Více" offers "Kalendář" and does not offer "Skupiny"
+
+#### Scenario: Leaving the page returns the bar to its default
+
+- **GIVEN** a member displays the group list, so that "Skupiny" is in the bar instead of "Kalendář"
+- **WHEN** the member chooses "Akce"
+- **THEN** the bottom navigation shows "Kalendář", "Akce", "Finance", "Členové" and "Více", with "Akce" marked as active
+
+#### Scenario: Home page takes the first place in the bar
+
+- **WHEN** a member on a mobile device opens the home page by the club logo or by "Domů" in "Více"
+- **THEN** the bottom navigation shows "Domů", "Akce", "Finance", "Členové" and "Více", with "Domů" marked as active
+- **AND** "Více" offers "Kalendář"
+
+#### Scenario: Detail page keeps its destination in the bar
+
+- **WHEN** a member on a mobile device opens a group from the group list
+- **THEN** "Skupiny" stays in the bottom navigation and is marked as active
+
+#### Scenario: Page without a menu destination
+
+- **WHEN** a user on a mobile device opens the "Notifikace" page from the bell
+- **THEN** the bottom navigation shows its default items and none is marked as active
+
+### Requirement: Main Menu Marks The Destination Of Detail And Tab Pages
+
+On desktop and mobile devices, the main menu SHALL mark as active the destination to which the current page belongs, including its tabs and detail pages.
+
+#### Scenario: Other tab of event settings
+
+- **WHEN** an event manager opens the "Typy akcí" tab of event settings
+- **THEN** the "Nastavení akcí" entry is marked as active in the main menu
+
+#### Scenario: Fee selection campaign
+
+- **WHEN** a membership administrator opens the detail of a fee selection campaign
+- **THEN** the "Členské příspěvky" entry is marked as active in the main menu
 
 ### Requirement: "Více" Separates Administrative Destinations
 
-The "Více" panel SHALL show everyday destinations first and administrative destinations below them under an "Administrace" heading, each part in the order of the desktop sidebar. The heading SHALL be shown only when the user is authorized for at least one administrative destination.
+The "Více" panel SHALL show "Domů" and the everyday destinations first and administrative destinations below them under an "Administrace" heading, each part in the order of the desktop sidebar. The heading SHALL be shown only when the user is authorized for at least one administrative destination.
 
 #### Scenario: Manager reaches an administrative page on a mobile device
 
@@ -40,7 +83,7 @@ The "Více" panel SHALL show everyday destinations first and administrative dest
 #### Scenario: Regular member sees no administrative part
 
 - **WHEN** a member without any administrative authorizations opens "Více"
-- **THEN** the panel offers "Skupiny" and "Nastavení"
+- **THEN** the panel offers only everyday destinations
 - **AND** the "Administrace" heading is not shown
 
 ### Requirement: Theme And Logout On Mobile Are In "Více"
@@ -62,7 +105,7 @@ On mobile devices, the choice between the light and dark theme and the logout SH
 
 - **WHEN** the menu fails to load on a mobile device
 - **THEN** the bottom navigation shows the menu error together with the "Více" item
-- **AND** "Více" offers the theme choice and "Odhlásit"
+- **AND** "Více" offers "Domů", the theme choice and "Odhlásit"
 
 #### Scenario: Top bar on desktop keeps the theme and logout
 
@@ -71,30 +114,24 @@ On mobile devices, the choice between the light and dark theme and the logout SH
 
 ## MODIFIED Requirements
 
-### Requirement: Mobile Bottom Navigation Shows Only Everyday Destinations
+### Requirement: Mobile Bottom Navigation Shows Everyday Destinations
 
-On mobile devices, the system SHALL render a bottom navigation bar containing these destinations from the main section: "Kalendář", "Akce", "Finance" and "Členové", in this order and each shown only when the user is authorized for it, followed by the "Více" item. All other destinations, administrative ones and groups included, SHALL NOT have an item of their own in the bar. The home page SHALL be reached through the club logo in the top bar.
+On mobile devices, the system SHALL render a bottom navigation bar whose default items are "Kalendář", "Akce", "Finance" and "Členové", in this order and each shown only when the user is authorized for it, followed by the "Více" item. Any other destination, administrative ones and groups included, SHALL appear in the bar only while the user displays its page.
 
 #### Scenario: Manager on a mobile device sees only everyday destinations in the bottom nav
 
-- **WHEN** a user with administrative authorizations uses the application on a mobile device
+- **WHEN** a user with administrative authorizations displays the event list on a mobile device
 - **THEN** the bottom navigation bar shows the everyday destinations (calendar, events, finance, members) and "Více"
-- **AND** groups and administrative destinations (training groups, event settings, legal guardians) have no item of their own in the bar
+- **AND** groups and administrative destinations (training groups, event settings, legal guardians) are not shown in the bar
 
 #### Scenario: Regular member on a mobile device sees the same bottom nav as a manager
 
-- **WHEN** a user without administrative authorizations uses the application on a mobile device
+- **WHEN** a user without administrative authorizations displays the event list on a mobile device
 - **THEN** the bottom navigation bar shows the same items it shows to a manager, filtered to only those the user is authorized for
-
-#### Scenario: Home page is reached through the logo on a mobile device
-
-- **WHEN** a user on a mobile device taps the club logo in the top bar on any page
-- **THEN** the home page opens
-- **AND** no item is marked as active in the bottom navigation
 
 ### Requirement: Main Menu Offers A "Nastavení" Entry To Every Logged-In User
 
-The system SHALL include a "Nastavení" entry in the main section of the desktop sidebar for every logged-in user. Following the entry SHALL open the "Nastavení" page with the user's personal settings, organised into tabs; its first tab is "Nastavení notifikací". The entry SHALL NOT have an item of its own in the mobile bottom navigation; on mobile devices the settings are reached from "Více" and from the "Notifikace" page.
+The system SHALL include a "Nastavení" entry in the main section of the desktop sidebar for every logged-in user. Following the entry SHALL open the "Nastavení" page with the user's personal settings, organised into tabs; its first tab is "Nastavení notifikací". The entry SHALL NOT be among the default items of the mobile bottom navigation; on mobile devices the settings are reached from "Více" and from the "Notifikace" page.
 
 #### Scenario: User sees the Nastavení entry
 
@@ -116,12 +153,92 @@ The system SHALL include a "Nastavení" entry in the main section of the desktop
 
 - **WHEN** a user on a mobile device opens the "Notifikace" page from the bell and follows its settings link
 - **THEN** the "Nastavení notifikací" tab opens
-- **AND** the bottom navigation has no "Nastavení" item of its own
+- **AND** the bottom navigation shows "Nastavení" as its active item
 
 #### Scenario: Nastavení is reached through "Více" on mobile
 
 - **WHEN** a user on a mobile device opens "Více" and chooses "Nastavení"
 - **THEN** the "Nastavení" page opens with the "Nastavení notifikací" tab selected
+
+### Requirement: Main Menu Offers a "Synchronizace" Entry for Sync Managers
+
+The system SHALL include a "Synchronizace" entry in the Administrace section of the main menu for users with the synchronisation permission and for system administrators. Following the entry SHALL open the synchronisation overview page. Other users SHALL NOT see the entry.
+
+#### Scenario: Sync manager sees the Synchronizace entry in Administrace
+
+- **WHEN** a user with the synchronisation permission views the desktop sidebar
+- **THEN** the Administrace section shows a "Synchronizace" entry
+
+#### Scenario: System administrator sees the Synchronizace entry in Administrace
+
+- **WHEN** a system administrator without the synchronisation permission views the desktop sidebar
+- **THEN** the Administrace section shows a "Synchronizace" entry
+
+#### Scenario: Following the entry opens the synchronisation overview
+
+- **WHEN** a sync manager follows the "Synchronizace" entry
+- **THEN** the synchronisation overview page opens
+
+#### Scenario: User without the permission does not see the entry
+
+- **WHEN** a user without the synchronisation permission who is not a system administrator views the main menu
+- **THEN** the "Synchronizace" entry is not shown
+
+#### Scenario: Synchronizace entry is not in the mobile bottom navigation
+
+- **WHEN** a sync manager on a mobile device displays the event list
+- **THEN** the "Synchronizace" entry is not shown in the bottom navigation, like the other administrative destinations
+- **AND** "Více" offers it under "Administrace"
+
+### Requirement: Main Menu Offers a "Štítky" Entry for Tag Administrators
+
+The system SHALL include a "Štítky" entry in the Administrace section of the main menu for users holding TAGS:ASSIGN over all tags. Following the entry SHALL open the tag list page. Users without that permission, including trainers who hold it only over their group's tag, SHALL NOT see the entry.
+
+#### Scenario: Tag administrator sees the Štítky entry in Administrace
+
+- **WHEN** a user with TAGS:ASSIGN over all tags views the desktop sidebar
+- **THEN** the Administrace section shows a "Štítky" entry
+
+#### Scenario: Following the entry opens the tag list
+
+- **WHEN** a tag administrator follows the "Štítky" entry
+- **THEN** the tag list page opens
+
+#### Scenario: User without the permission does not see the entry
+
+- **WHEN** a trainer who holds TAGS:ASSIGN only over the tag of their group views the main menu
+- **THEN** the "Štítky" entry is not shown
+
+#### Scenario: Štítky entry is not in the mobile bottom navigation
+
+- **WHEN** a tag administrator on a mobile device displays the event list
+- **THEN** the "Štítky" entry is not shown in the bottom navigation, like the other administrative destinations
+- **AND** "Více" offers it under "Administrace"
+
+### Requirement: Main Menu Offers a "Správa aplikace" Entry for System Administrators
+
+The system SHALL include a "Správa aplikace" entry in the Administrace section of the main menu for system administrators. Following the entry SHALL open the "Správa aplikace" page. Other users SHALL NOT see the entry.
+
+#### Scenario: System administrator sees the Správa aplikace entry in Administrace
+
+- **WHEN** a system administrator views the desktop sidebar
+- **THEN** the Administrace section shows a "Správa aplikace" entry
+
+#### Scenario: Following the entry opens the scheduled jobs tab
+
+- **WHEN** a system administrator follows the "Správa aplikace" entry
+- **THEN** the "Správa aplikace" page opens with the "Naplánované úlohy" tab selected
+
+#### Scenario: Other users do not see the entry
+
+- **WHEN** a user with other administrative permissions who is not a system administrator views the main menu
+- **THEN** the "Správa aplikace" entry is not shown
+
+#### Scenario: Správa aplikace entry is not in the mobile bottom navigation
+
+- **WHEN** a system administrator on a mobile device displays the event list
+- **THEN** the "Správa aplikace" entry is not shown in the bottom navigation, like the other administrative destinations
+- **AND** "Více" offers it under "Administrace"
 
 ## REMOVED Requirements
 
@@ -130,3 +247,8 @@ The system SHALL include a "Nastavení" entry in the main section of the desktop
 **Reason**: The requirement documented a gap to be closed by a future change. This change closes it: administrative pages are reachable on mobile through "Více".
 
 **Migration**: None. See the added requirement ""Více" Separates Administrative Destinations".
+
+## RENAMED Requirements
+
+- FROM: `### Requirement: Mobile Bottom Navigation Shows Only Everyday Destinations`
+- TO: `### Requirement: Mobile Bottom Navigation Shows Everyday Destinations`
