@@ -3398,24 +3398,28 @@ components:
           pattern: '^\d{4,8}$'
           description: |
             SI card number. Whether it is needed follows the event's SI policy; leave empty to rent a
-            card where the event allows it. Ignored when the event does not use SI cards.
+            card where the event allows it. Absent from the template, and ignored, when the event does
+            not use SI cards; the template marks it required when the event requires SI cards and does
+            not allow rental.
         wantsToRentSi:
           type: boolean
           default: false
           description: |
-            Member asks the organiser to rent them an SI card. Meaningful only when the event allows
-            rental. Defaults to false.
+            Member asks the organiser to rent them an SI card. In the template only when the event
+            allows rental. Defaults to false.
         categoryId:
           type: string
           format: uuid
+          description: Category to start in. In the template only when the event has categories.
         transportChoice:
           type: string
           enum: [NONE, WANTS_TRANSPORT, OFFERS_CAR]
           default: NONE
           description: |
-            Member's transport choice. Always part of the template; the registration dialog hides it
-            when the event does not offer transport. OFFERS_CAR (an option only in the caller's own
-            registration in a mode with cars) creates the member's car. Defaults to NONE.
+            Member's transport choice. In the template only when the event offers transport. OFFERS_CAR
+            (an option only when the acting user may change the member's car offer: the caller's own
+            registration in a mode with cars) creates the member's car. Read-only in the template when
+            the member already drives a car whose offer the acting user may not change. Defaults to NONE.
           x-hal-input-type: TransportChoice
         offeredCarSeats:
           type: integer
@@ -3423,14 +3427,15 @@ components:
           minimum: 1
           description: |
             Seats offered in the member's own car, the driver not included; required with OFFERS_CAR and
-            ignored otherwise.
+            ignored otherwise. In the template only when the acting user may change the member's car
+            offer, or read-only when the member drives a car whose offer the acting user may not change.
         accommodationChoice:
           type: string
           enum: [NONE, WANTS_ACCOMMODATION]
           default: NONE
           description: |
-            Member's shared-accommodation choice. Always part of the template; the registration dialog
-            hides it when the event does not offer accommodation. Defaults to NONE.
+            Member's shared-accommodation choice. In the template only when the event offers
+            accommodation. Defaults to NONE.
           x-hal-input-type: AccommodationChoice
         internalNote:
           type: string
@@ -3461,7 +3466,10 @@ components:
           type: string
           maxLength: 500
           x-hal-input-type: textarea
-          description: Why the registration is cancelled. Required when the acting user is neither the member nor the member's legal guardian.
+          description: |
+            Why the registration is cancelled. Required when the acting user is neither the member nor
+            the member's legal guardian; in the template only in that case (then marked required),
+            otherwise the template is a DELETE without properties.
 
     EditRegistrationRequest:
       type: object
@@ -3471,27 +3479,31 @@ components:
           pattern: '^\d{4,8}$'
           description: |
             SI card number. Whether it is needed follows the event's SI policy; a registration that
-            already does not fit the policy keeps its SI values unless these are changed. Ignored
-            when the event does not use SI cards.
+            already does not fit the policy keeps its SI values unless these are changed. Absent from
+            the template, and ignored, when the event does not use SI cards; the template marks it
+            required when the event requires SI cards and does not allow rental.
         wantsToRentSi:
           type: boolean
           default: false
           description: |
-            Member asks the organiser to rent them an SI card. Meaningful only when the event allows
-            rental; otherwise the recorded value is kept. Defaults to false.
+            Member asks the organiser to rent them an SI card. In the template only when the event
+            allows rental; otherwise the recorded value is kept. Defaults to false.
         categoryId:
           type: string
           format: uuid
+          description: Category to start in. In the template only when the event has categories.
         transportChoice:
           type: string
           enum: [NONE, WANTS_TRANSPORT, OFFERS_CAR]
           default: NONE
           description: |
-            Member's transport choice. Always part of the template; the edit dialog hides it
-            when the event does not offer transport, and the recorded choice is then kept. OFFERS_CAR
-            (an option only in the caller's own registration in a mode with cars) creates or updates the
-            member's car; switching away from it cancels the car. An edit by someone else keeps a driver's
-            car and choice. Defaults to NONE.
+            Member's transport choice. In the template only when the event offers transport; when it is
+            absent, the recorded choice is kept. OFFERS_CAR (an option only when the acting user may
+            change the member's car offer: the caller's own registration in a mode with cars) creates or
+            updates the member's car; switching away from it cancels the car. When the member drives a
+            car whose offer the acting user may not change (an edit by someone else, or the management
+            table), the template marks it read-only, and the driver's car and choice are kept.
+            Defaults to NONE.
           x-hal-input-type: TransportChoice
         offeredCarSeats:
           type: integer
@@ -3499,15 +3511,15 @@ components:
           minimum: 1
           description: |
             Seats offered in the member's own car, the driver not included; required with OFFERS_CAR and
-            ignored otherwise.
+            ignored otherwise. In the template only when the acting user may change the member's car
+            offer, or read-only when the member drives a car whose offer the acting user may not change.
         accommodationChoice:
           type: string
           enum: [NONE, WANTS_ACCOMMODATION]
           default: NONE
           description: |
-            Member's shared-accommodation choice. Always part of the template; the edit dialog hides
-            it when the event does not offer accommodation, and the recorded choice is then kept.
-            Defaults to NONE.
+            Member's shared-accommodation choice. In the template only when the event offers
+            accommodation; when it is absent, the recorded choice is kept. Defaults to NONE.
           x-hal-input-type: AccommodationChoice
         internalNote:
           type: string
