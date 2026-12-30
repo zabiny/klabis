@@ -26,7 +26,7 @@ For each test (method, `it`, `Scenario`):
 
 1. **State the assertion** in one sentence: the behaviour it proves, not the clicks or calls.
 2. **Find the deciding code.** Trace from the assertion to the production code that produces the outcome (aggregate method, service, controller/postprocessor, converter, React component/hook) and read it.
-3. **Pick the lowest public entry point** that runs that code for real while mocking only allowed boundaries. Entry points: aggregate/value object, primary port, repository adapter, controller, listener, React component/hook. Never target a converter, mapper, memento or other internal helper — mapping stays in the WebMvc slice, persistence mapping in the repository test. The one exception is a `*RelationshipSource`: not an entry point, but tested directly as a unit, because the WebMvc slice only emulates grants. Typical moves:
+3. **Pick the lowest public entry point** that runs that code for real while mocking only allowed boundaries. Entry points: aggregate/value object, primary port, repository adapter, controller, listener, React component/hook. Never target a converter, mapper, memento or other internal helper — mapping stays in the WebMvc slice, persistence mapping in the repository test. Two exceptions are tested directly as a unit although they are not entry points: a `*RelationshipSource`, because the WebMvc slice only emulates grants, and a **deep component with many variations** (see `testing-guide.md`, "Test only public entry points"). Typical moves:
    - E2E checking a validation message, field visibility, permission matrix, button shown iff link/template, formatting → component test and/or WebMvc test.
    - E2E checking that the backend returns, filters or stores something → WebMvc or `@KlabisModuleTest`; the UI part → component/page test with a mocked HAL response.
    - Page test re-asserting a child component → component test, or drop.
@@ -47,7 +47,7 @@ Never propose a move that needs mocking a class of the module under test, a new 
 
 Mark as suspicious a test that:
 
-- tests a method that is not a public entry point of its layer (aggregate/primary port/controller/component API), or a dedicated test of an internal class (converter, mapper, memento, package-private helper) — fold its assertions into the entry-point test,
+- tests a method that is not a public entry point of its layer (aggregate/primary port/controller/component API), or a dedicated test of an internal class (converter, mapper, memento, package-private helper) — fold its assertions into the entry-point test. Not a finding when the class is a deep component with a matrix of variations that would only complicate the entry-point test; then check instead that the matrix is parameterized where possible and that the entry-point test has one representative case proving the wiring. When only one or two cases would move, propose the move,
 - mocks anything other than `@PrimaryPort` / `@SecondaryPort` (backend) or the boundaries listed in `.claude/rules/frontend-tests.md` (frontend),
 - mocks a class of its own module (domain object, domain service, mapper, converter, helper) or its own child component/hook,
 - mocks data objects — entities, value objects, DTOs, mementos,
