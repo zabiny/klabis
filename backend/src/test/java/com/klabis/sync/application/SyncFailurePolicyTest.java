@@ -1,5 +1,6 @@
 package com.klabis.sync.application;
 
+import com.klabis.sync.domain.DependencyNotReadyException;
 import com.klabis.sync.domain.FailureCategory;
 import com.klabis.sync.domain.RetryableSyncFailureException;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
@@ -10,8 +11,10 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.web.client.ResourceAccessException;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.net.ConnectException;
 import java.net.SocketTimeoutException;
 import java.net.UnknownHostException;
@@ -26,40 +29,54 @@ import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
 class SyncFailurePolicyTest {
 
-    @DisplayName("categorise")
+    @DisplayName("failure policy")
     @ParameterizedTest
     @MethodSource("failures")
-    void categorise(Throwable failure, FailureCategory expected) {
-        assertThat(SyncFailurePolicy.categorise(failure)).isEqualTo(expected);
+    void classifies(Throwable failure, FailureCategory category, boolean retriedWithinAttempt) {
+        assertThat(SyncFailurePolicy.categorise(failure)).isEqualTo(category);
+        assertThat(SyncFailurePolicy.retryWithinAttempt(failure)).isEqualTo(retriedWithinAttempt);
+        if (SyncFailurePolicy.retryWithinAttempt(failure)) {
+            assertThat(SyncFailurePolicy.categorise(failure)).isNotEqualTo(TERMINAL);
+        }
     }
 
     static Stream<Arguments> failures() {
         return Stream.of(
                 argumentSet("circuit breaker open",
-                        CallNotPermittedException.createCallNotPermittedException(CircuitBreaker.ofDefaults("test")), OUTAGE),
-                argumentSet("connection failure", new ConnectException("refused"), OUTAGE),
-                argumentSet("unknown host", new UnknownHostException("oris.example"), OUTAGE),
-                argumentSet("socket timeout", new SocketTimeoutException("read timed out"), OUTAGE),
-                argumentSet("general timeout", new TimeoutException("timed out"), OUTAGE),
-                argumentSet("other IOException", new IOException("malformed response body"), RETRYABLE),
-                argumentSet("explicitly marked retryable", new RetryableSyncFailureException("HTTP 503"), RETRYABLE),
-                argumentSet("illegal argument", new IllegalArgumentException("bad data"), TERMINAL),
-                argumentSet("null pointer", new NullPointerException(), TERMINAL),
-                argumentSet("illegal state", new IllegalStateException("unexpected state"), TERMINAL),
+                        CallNotPermittedException.createCallNotPermittedException(CircuitBreaker.ofDefaults("test")), OUTAGE, false),
+                argumentSet("connection failure", new ConnectException("refused"), OUTAGE, true),
+                argumentSet("unknown host", new UnknownHostException("oris.example"), OUTAGE, true),
+                argumentSet("socket timeout", new SocketTimeoutException("read timed out"), OUTAGE, true),
+                argumentSet("general timeout", new TimeoutException("timed out"), OUTAGE, true),
+                argumentSet("other IOException", new IOException("malformed response body"), RETRYABLE, true),
+                argumentSet("explicitly marked retryable", new RetryableSyncFailureException("HTTP 503"), RETRYABLE, true),
+                argumentSet("wrapped IOException",
+                        new UncheckedIOException(new IOException("connection reset")), RETRYABLE, true),
+                argumentSet("RestClient wrapping connection failure",
+                        new ResourceAccessException("request failed", new ConnectException("refused")), OUTAGE, true),
+                argumentSet("RestClient wrapping socket timeout",
+                        new ResourceAccessException("request failed", new SocketTimeoutException("read timed out")),
+                        OUTAGE, true),
+                // another call a second later cannot bring the missing dependency in
+                argumentSet("dependency not ready",
+                        new DependencyNotReadyException("category not synchronised yet"), RETRYABLE, false),
+                argumentSet("illegal argument", new IllegalArgumentException("bad data"), TERMINAL, false),
+                argumentSet("null pointer", new NullPointerException(), TERMINAL, false),
+                argumentSet("illegal state", new IllegalStateException("unexpected state"), TERMINAL, false),
                 // sync-engine D9: a constraint refusing a creation (createLocal) repeats on retry,
                 // so it must stop the pairing instead of being retried against the same rejection.
                 argumentSet("data integrity violation",
-                        new DataIntegrityViolationException("constraint violation"), TERMINAL),
-                argumentSet("duplicate key", new DuplicateKeyException("unique constraint violated"), TERMINAL),
+                        new DataIntegrityViolationException("constraint violation"), TERMINAL, false),
+                argumentSet("duplicate key", new DuplicateKeyException("unique constraint violated"), TERMINAL, false),
                 argumentSet("data integrity violation wrapping unrelated cause",
                         new DataIntegrityViolationException("unique constraint violated",
-                                new IllegalStateException("duplicate external id")), TERMINAL),
+                                new IllegalStateException("duplicate external id")), TERMINAL, false),
                 // Precedence is OUTAGE > RETRYABLE > TERMINAL over the whole cause chain, not
                 // "whichever the nearest cause matches".
                 argumentSet("outage anywhere in chain wins over retryable wrapper",
-                        new IOException("request failed", new ConnectException("refused")), OUTAGE),
+                        new IOException("request failed", new ConnectException("refused")), OUTAGE, true),
                 argumentSet("retryable cause beats terminal wrapper",
-                        new IllegalStateException("mapping failed", new IOException("malformed body")), RETRYABLE)
+                        new IllegalStateException("mapping failed", new IOException("malformed body")), RETRYABLE, true)
         );
     }
 }

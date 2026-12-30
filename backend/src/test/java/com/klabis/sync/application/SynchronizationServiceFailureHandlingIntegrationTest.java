@@ -9,6 +9,7 @@ import com.klabis.sync.fixtures.PairedSyncRecordFixture;
 import com.klabis.sync.fixtures.TestAdapterConfiguration;
 import com.klabis.sync.fixtures.TestSyncProjection;
 import com.klabis.sync.fixtures.TestSynchronizationAdapter;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -62,6 +63,11 @@ class SynchronizationServiceFailureHandlingIntegrationTest {
         // test method in this class (they reuse one Spring context) — reset it via the
         // ordinary Resilience4j API so one test's induced failures never leave the
         // breaker open for the next. No test-only method on the production class.
+        resetCircuitBreaker();
+    }
+
+    @AfterEach
+    void tearDown() {
         resetCircuitBreaker();
     }
 
@@ -173,7 +179,8 @@ class SynchronizationServiceFailureHandlingIntegrationTest {
             SyncRecord record = enrollAndSync("event-204", "8204");
 
             for (int i = 0; i < 10; i++) {
-                adapter.failNextReadExternalWith(new java.io.UncheckedIOException(new java.net.SocketTimeoutException("read timed out")));
+                resetCircuitBreaker();
+                adapter.failNextReadExternalWith(3, new java.io.UncheckedIOException(new java.net.SocketTimeoutException("read timed out")));
                 record = synchronizationPort.synchronizeNow(record.getId(), "test-user");
                 assertThat(record.getStatus()).isEqualTo(SyncStatus.RETRYING);
             }

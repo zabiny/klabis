@@ -1,5 +1,6 @@
 package com.klabis.sync.application;
 
+import com.klabis.sync.domain.DependencyNotReadyException;
 import com.klabis.sync.domain.FailureCategory;
 import com.klabis.sync.domain.RetryableSyncFailureException;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
@@ -33,6 +34,23 @@ final class SyncFailurePolicy {
             return FailureCategory.RETRYABLE;
         }
         return FailureCategory.TERMINAL;
+    }
+
+    /**
+     * Whether another call a second later can plausibly succeed. An open breaker will still refuse it,
+     * and a missing dependency cannot arrive while the current pass is waiting.
+     */
+    static boolean retryWithinAttempt(Throwable failure) {
+        if (anyInChain(failure, CallNotPermittedException.class::isInstance)) {
+            return false;
+        }
+        if (anyInChain(failure, SyncFailurePolicy::isOutageShaped)) {
+            return true;
+        }
+        if (anyInChain(failure, DependencyNotReadyException.class::isInstance)) {
+            return false;
+        }
+        return anyInChain(failure, SyncFailurePolicy::isRetryable);
     }
 
     private static boolean anyInChain(Throwable failure, Predicate<Throwable> test) {

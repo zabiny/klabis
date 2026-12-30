@@ -82,14 +82,26 @@ class SynchronizationServiceInAttemptRetryIntegrationTest {
     }
 
     @Test
-    @DisplayName("an exception only wrapping an IOException is attempted once")
-    void wrappedIoExceptionAttemptedOnce() {
+    @DisplayName("an exception only wrapping an IOException is attempted 3 times")
+    void wrappedIoExceptionAttemptedThreeTimes() {
         UncheckedIOException failure = new UncheckedIOException(new IOException("connection reset"));
+        adapter.failNextReadExternalWith(4, failure);
+
+        assertThatThrownBy(this::pullAndEnroll).isSameAs(failure);
+
+        assertThat(adapter.externalReadCount()).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("a dependency-not-ready failure is attempted once and not counted by the circuit breaker")
+    void dependencyNotReadyFailureAttemptedOnce() {
+        DependencyNotReadyException failure = new DependencyNotReadyException("category not synchronised yet");
         adapter.failNextReadExternalWith(3, failure);
 
         assertThatThrownBy(this::pullAndEnroll).isSameAs(failure);
 
         assertThat(adapter.externalReadCount()).isEqualTo(1);
+        assertThat(circuitBreaker.getMetrics().getNumberOfFailedCalls()).isZero();
     }
 
     @Test

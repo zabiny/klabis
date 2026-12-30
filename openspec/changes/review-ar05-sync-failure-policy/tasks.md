@@ -5,8 +5,8 @@
 
 ## 2. In-attempt retry from the policy
 
-- [ ] 2.1 Add failing rows to `SyncFailurePolicyTest` for `retryWithinAttempt` over the whole D1 table: bare and wrapped `IOException`, `ResourceAccessException` wrapping `ConnectException` / `SocketTimeoutException` (yes), `DependencyNotReadyException` (no), `CallNotPermittedException` (no), anything else (no); assert the invariant `retryWithinAttempt ⇒ categorise != TERMINAL`. In `SynchronizationServiceInAttemptRetryIntegrationTest` flip `wrappedIoExceptionAttemptedOnce` to "attempted 3 times" and add "a dependency-not-ready failure is attempted once"; verify they fail.
-- [ ] 2.2 Implement `retryWithinAttempt` and switch `ResilientAdapterExecutor`'s `RetryPolicy.predicate(...)` to `SyncFailurePolicy::retryWithinAttempt`; verify both tests pass.
+- [x] 2.1 Add failing rows to `SyncFailurePolicyTest` for `retryWithinAttempt` over the whole D1 table: bare and wrapped `IOException`, `ResourceAccessException` wrapping `ConnectException` / `SocketTimeoutException` (yes), `DependencyNotReadyException` (no), `CallNotPermittedException` (no), anything else (no); assert the invariant `retryWithinAttempt ⇒ categorise != TERMINAL`. In `SynchronizationServiceInAttemptRetryIntegrationTest` flip `wrappedIoExceptionAttemptedOnce` to "attempted 3 times" and add "a dependency-not-ready failure is attempted once"; verify they fail.
+- [x] 2.2 Implement `retryWithinAttempt` and switch `ResilientAdapterExecutor`'s `RetryPolicy.predicate(...)` to `SyncFailurePolicy::retryWithinAttempt`; verify both tests pass.
 
 ## 3. HTTP 5xx and 429
 
