@@ -14,6 +14,7 @@ import type {GetAccountResource} from "../../api";
 import {AccountOwnerHeader} from "./AccountOwnerHeader.tsx";
 import {AccountSwitcher} from "./AccountSwitcher.tsx";
 import {HalPageGate} from "../HalPageGate.tsx";
+import {halResource} from "../../api/halResource";
 import {usePageTitle} from '../../hooks/usePageTitle.ts';
 
 /**
@@ -45,9 +46,8 @@ const MemberAccountManageContent = ({resourceData}: {resourceData: GetAccountRes
         setReverseTarget(tx);
     }, []);
 
-    const hasDepositTemplate = !!resourceData._templates?.deposit;
-    const hasChargeTemplate = !!resourceData._templates?.charge;
-    const hasAnyManagerAffordance = hasDepositTemplate || hasChargeTemplate;
+    const actions = halResource(resourceData);
+    const hasAnyManagerAffordance = actions.template('deposit') !== undefined || actions.template('charge') !== undefined;
 
     const selfLink = resourceData._links?.self;
     const accountLink = selfLink && !Array.isArray(selfLink) ? (selfLink as Link) : undefined;

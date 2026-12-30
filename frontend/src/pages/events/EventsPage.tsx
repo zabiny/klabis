@@ -95,14 +95,14 @@ const EventsPageContent = ({resourceData}: {resourceData: HalResponse}): ReactEl
         {staleTime: 5 * 60 * 1000},
     );
 
-    const bulkSyncTemplate = resourceData._templates?.syncAllUpcomingFromOris;
-    // `status` is returned to everyone; `_templates.createEvent` is present exactly for EVENTS:MANAGE.
-    const canManageEvents = Boolean(resourceData._templates?.createEvent);
+    const bulkSyncAction = halResource(resourceData).template('syncAllUpcomingFromOris');
+    // `status` is returned to everyone; the createEvent template is present exactly for EVENTS:MANAGE.
+    const canManageEvents = create.action !== undefined;
     const showRegisteredByMeToggle = Boolean(getUser()?.memberId);
 
     const startBulkSync = () => {
         setIsBulkSyncDialogOpen(true);
-        const url = halResource(resourceData).template('syncAllUpcomingFromOris')?.href;
+        const url = bulkSyncAction?.href;
         if (url) {
             bulkSync.mutate({url}, {onSuccess: () => refetch()});
         }
@@ -261,7 +261,7 @@ const EventsPageContent = ({resourceData}: {resourceData: HalResponse}): ReactEl
                 title={labels.sections.events}
                 actions={
                     <>
-                        {bulkSyncTemplate && (
+                        {bulkSyncAction && (
                             <Button variant="secondary" size="sm" onClick={startBulkSync}>
                                 {labels.templates.syncAllUpcomingFromOris}
                             </Button>

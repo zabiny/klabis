@@ -43,7 +43,7 @@ describe('HalFormsSection Component', () => {
     });
 
     describe('Rendering', () => {
-        it('should not render when templates are not provided (no resourceData._templates)', () => {
+        it('should not render when the page resource has no templates', () => {
             const {container} = render(<HalFormsSection/>);
             expect(container.firstChild).toBeNull();
         });
@@ -64,16 +64,16 @@ describe('HalFormsSection Component', () => {
             expect(heading).toBeInTheDocument();
         });
 
-        it('should not render when templates object is empty', () => {
-            const {container} = render(<HalFormsSection templates={{}}/>);
+        it('should not render when the resource has no templates', () => {
+            const {container} = render(<HalFormsSection resource={{_templates: {}}}/>);
             expect(container.firstChild).toBeNull();
         });
 
-        it('should render section when templates are provided', () => {
+        it('should render section when a resource with templates is provided', () => {
             const templates = {
                 create: mockTemplate({title: 'Create'}),
             };
-            render(<HalFormsSection templates={templates}/>);
+            render(<HalFormsSection resource={{_templates: templates}}/>);
 
             const heading = screen.getByRole('heading', {level: 3});
             expect(heading).toBeInTheDocument();
@@ -86,7 +86,7 @@ describe('HalFormsSection Component', () => {
                 update: mockTemplate({title: 'Update', method: 'PUT'}),
                 delete: mockTemplate({title: 'Delete', method: 'DELETE'}),
             };
-            render(<HalFormsSection templates={templates}/>);
+            render(<HalFormsSection resource={{_templates: templates}}/>);
 
             expect(screen.getByTestId('hal-form-button-create')).toBeInTheDocument();
             expect(screen.getByTestId('hal-form-button-update')).toBeInTheDocument();
@@ -97,7 +97,7 @@ describe('HalFormsSection Component', () => {
             const templates = {
                 create: mockTemplate({title: 'Create'}),
             };
-            const {container} = render(<HalFormsSection templates={templates}/>);
+            const {container} = render(<HalFormsSection resource={{_templates: templates}}/>);
 
             const section = container.querySelector('div.mt-4.p-4.border.border-border.rounded-lg.bg-surface');
             expect(section).toBeInTheDocument();
@@ -108,7 +108,7 @@ describe('HalFormsSection Component', () => {
                 create: mockTemplate({title: 'Create'}),
                 update: mockTemplate({title: 'Update'}),
             };
-            const {container} = render(<HalFormsSection templates={templates}/>);
+            const {container} = render(<HalFormsSection resource={{_templates: templates}}/>);
 
             const buttonContainer = container.querySelector('div.flex.flex-wrap.gap-2');
             expect(buttonContainer).toBeInTheDocument();
@@ -120,7 +120,7 @@ describe('HalFormsSection Component', () => {
             const templates = {
                 create: mockTemplate({title: 'Create'}),
             };
-            render(<HalFormsSection templates={templates}/>);
+            render(<HalFormsSection resource={{_templates: templates}}/>);
 
             expect(screen.getByTestId('hal-form-button-create')).toBeInTheDocument();
             expect(screen.queryByTestId('hal-form-button-update')).not.toBeInTheDocument();
@@ -132,7 +132,7 @@ describe('HalFormsSection Component', () => {
                 update: mockTemplate({title: 'Update'}),
                 customAction: mockTemplate({title: 'Custom'}),
             };
-            render(<HalFormsSection templates={templates}/>);
+            render(<HalFormsSection resource={{_templates: templates}}/>);
 
             expect(screen.getByTestId('hal-form-button-create')).toBeInTheDocument();
             expect(screen.getByTestId('hal-form-button-update')).toBeInTheDocument();
@@ -145,7 +145,7 @@ describe('HalFormsSection Component', () => {
             const templates = {
                 create: mockTemplate({title: 'Create'}),
             };
-            render(<HalFormsSection templates={templates}/>);
+            render(<HalFormsSection resource={{_templates: templates}}/>);
 
             const heading = screen.getByRole('heading', {level: 3});
             expect(heading).toBeInTheDocument();

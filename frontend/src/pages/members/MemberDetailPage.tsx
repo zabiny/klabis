@@ -10,6 +10,7 @@ import {type FormRenderHelpers} from '../../components/HalNavigator2/halforms';
 import {useTemplateDialog} from '../../components/HalNavigator2/useTemplateDialog.tsx';
 import {labels, getEnumLabel} from '../../localization';
 import {useMembershipSuspension} from './useMembershipSuspension.tsx';
+import {halResource} from '../../api/halResource';
 import {useInlineEditing} from '../../hooks/useInlineEditing.tsx';
 import {ChangePasswordDialog} from '../../components/auth/ChangePasswordDialog.tsx';
 import {LegalGuardiansSection} from '../../components/legal-guardians/LegalGuardiansSection.tsx';
@@ -56,8 +57,8 @@ const MemberDetailContent = ({resourceData, initialEditing = false}: MemberDetai
     const member = resourceData;
     usePageTitle(formatPersonName(member));
     const showDeactivation = member.active === false;
-    const setGuardiansTemplate = resourceData._templates?.setMemberLegalGuardians ?? null;
-    const showGuardiansSection = !!resourceData._links?.legalGuardians || setGuardiansTemplate !== null;
+    const showGuardiansSection = !!resourceData._links?.legalGuardians
+        || halResource(resourceData).template('setMemberLegalGuardians') !== undefined;
 
     const edit = useInlineEditing(member, 'updateMember', {
         initialEditing,

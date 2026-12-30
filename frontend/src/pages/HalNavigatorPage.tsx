@@ -5,6 +5,7 @@ import {ErrorBoundary} from 'react-error-boundary';
 import {JsonPreview} from "../components/JsonPreview";
 import {TabButton} from "../components/UI";
 import {HalFormsFormField} from "../components/HalNavigator2/halforms/HalFormsForm.tsx";
+import {halResource} from '../api/halResource';
 
 const demoTemplate: HalFormsTemplate = {
     title: "Ukazkovy formular",
@@ -101,13 +102,14 @@ const demoData = {
 function ExampleAutoHalForm(): ReactElement {
 
     const resource = {...demoData, _templates: {default: demoTemplate}};
+    const {template} = halResource(resource).template('default')!;
     const [submitted, setSubmitted] = useState<Record<string, unknown>>();
 
     return (
         <div className="grid grid-cols-12 gap-2">
             <div className="col-span-6 p-2">
                 <HalFormsForm
-                    key={`exampleForm`} data={resource} template={resource?._templates.default}
+                    key={`exampleForm`} data={resource} template={template}
                     onSubmit={async (data) => setSubmitted(data)}/>
                 {submitted && <JsonPreview data={submitted} label={"Submitted"}/>}
             </div>
@@ -121,13 +123,14 @@ function ExampleAutoHalForm(): ReactElement {
 function ExampleCustomHalForm(): ReactElement {
 
     const resource = {...demoData, _templates: {default: demoTemplate}};
+    const {template} = halResource(resource).template('default')!;
     const [submitted, setSubmitted] = useState<Record<string, unknown>>();
 
     return (
         <div className="grid grid-cols-12 gap-2">
             <div className="col-span-6 p-2">
                 <HalFormsForm
-                    key={`exampleForm`} data={resource} template={resource?._templates.default}
+                    key={`exampleForm`} data={resource} template={template}
                     onSubmit={async (data) => setSubmitted(data)}>
                     <div>
                         <h2 className="text-lg font-semibold mb-4">Vyplnte udaje noveho uzivatele:</h2>

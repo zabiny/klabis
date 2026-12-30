@@ -46,14 +46,12 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
     const [isSyncDialogOpen, setIsSyncDialogOpen] = useState(false);
     const orisSync = useAuthorizedMutation({method: 'POST'});
 
-    const importFromOrisTemplate = resourceData._templates?.importFromOris;
-    const importFromOrisHref = halResource(resourceData).template('importFromOris')?.href;
-    const hasImportFromOris = !!importFromOrisTemplate;
+    const importFromOris = halResource(resourceData).template('importFromOris');
 
     const startOrisSync = () => {
         setIsSyncDialogOpen(true);
-        if (importFromOrisHref) {
-            orisSync.mutate({url: importFromOrisHref}, {onSuccess: () => refetch()});
+        if (importFromOris?.href) {
+            orisSync.mutate({url: importFromOris.href}, {onSuccess: () => refetch()});
         }
     };
 
@@ -63,8 +61,6 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
         size: '2xl',
         title: (template, name) => template.title ?? name,
     });
-
-    const hasManageAuthority = resourceData._templates?.registerMember !== undefined;
 
     const {values, setValues} = useUrlFilters({
         status: {type: 'string', default: DEFAULT_MEMBER_STATUS},
@@ -76,6 +72,7 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
 
     const create = useInlineCreate(resourceData, 'registerMember', {layout: renderRegistrationForm()});
     useTakeOverRegistration(create);
+    const hasManageAuthority = create.action !== undefined;
 
     const renderActionsCell = ({item: member}: TableCellRenderProps<MemberSummaryData>) => {
         const actions = halResource(member);
@@ -170,7 +167,7 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
                 meta={<p className="hidden text-sm text-text-muted sm:block">{labels.sections.membersList}</p>}
                 actions={
                     <>
-                        {hasImportFromOris && (
+                        {importFromOris && (
                             <Button
                                 variant="ghost"
                                 startIcon={<RefreshCw className="w-4 h-4"/>}

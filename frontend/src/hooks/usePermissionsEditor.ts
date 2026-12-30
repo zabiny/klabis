@@ -2,6 +2,7 @@ import {useToast} from '../contexts/toastContext';
 import {useAuthorizedMutation, useAuthorizedQuery} from './useAuthorizedFetch';
 import {ApiError} from '../api/apiError';
 import {toHref} from '../api/hateoas';
+import {halResource} from '../api/halResource';
 import type {GetUserPermissionsResource} from '../api';
 import {describeError, labels} from '../localization';
 
@@ -16,7 +17,7 @@ export interface UsePermissionsEditorResult {
 }
 
 function extractAssignableAuthorities(resource: GetUserPermissionsResource | undefined): string[] {
-    const authoritiesProperty = resource?._templates?.updatePermissions?.properties
+    const authoritiesProperty = halResource(resource).template('updatePermissions')?.template.properties
         ?.find(property => property.name === 'authorities');
     return authoritiesProperty?.options?.inline?.map(String) ?? [];
 }
