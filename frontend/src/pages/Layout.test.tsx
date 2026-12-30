@@ -1,4 +1,4 @@
-import {fireEvent, render, screen, waitFor} from '@testing-library/react'
+import {fireEvent, render, screen, waitFor, within} from '@testing-library/react'
 import {MemoryRouter} from 'react-router-dom'
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query'
 import Layout from './Layout'
@@ -38,11 +38,6 @@ vi.mock('../contexts/authContext', async () => {
 // Mock ThemeToggle component
 vi.mock('../components/ThemeToggle/ThemeToggle', () => ({
     ThemeToggle: () => <div data-testid="theme-toggle">Theme Toggle</div>,
-}))
-
-// Mock useTheme hook
-vi.mock('../theme/ThemeContext', () => ({
-    useTheme: () => ({theme: 'light', toggleTheme: vi.fn()}),
 }))
 
 const mockMatchMedia = (isLargeScreen: boolean) => {
@@ -126,11 +121,14 @@ describe('Layout - Responsive Sidebar', () => {
         })
     })
 
-    const renderLayout = () => {
+    /** A page without a menu destination, on which the mobile bottom navigation shows its default items. */
+    const PAGE_WITHOUT_DESTINATION = '/notifications'
+
+    const renderLayout = (path = '/') => {
         return render(
             <QueryClientProvider client={queryClient}>
                 <AdminModeProvider>
-                <MemoryRouter initialEntries={['/']}>
+                <MemoryRouter initialEntries={[path]}>
                     <HalRouteProvider>
                         <Layout/>
                     </HalRouteProvider>
@@ -205,7 +203,7 @@ describe('Layout - Responsive Sidebar', () => {
         })
 
         it('should render bottom navigation on small screens', async () => {
-            renderLayout()
+            renderLayout(PAGE_WITHOUT_DESTINATION)
 
             await waitFor(() => {
                 expect(screen.getByText('Members')).toBeInTheDocument()
@@ -216,7 +214,7 @@ describe('Layout - Responsive Sidebar', () => {
         })
 
         it('should not render sidebar on small screens', async () => {
-            renderLayout()
+            renderLayout(PAGE_WITHOUT_DESTINATION)
 
             await waitFor(() => {
                 expect(screen.getByText('Members')).toBeInTheDocument()
@@ -234,14 +232,27 @@ describe('Layout - Responsive Sidebar', () => {
                 ])
             )
 
-            renderLayout()
+            renderLayout(PAGE_WITHOUT_DESTINATION)
 
             expect(screen.getByRole('link', {name: 'Members'})).toBeInTheDocument()
             expect(screen.queryByRole('link', {name: 'Správa aplikace'})).not.toBeInTheDocument()
         })
 
+        it('has the theme switch and logout in "Více", not in the top bar', () => {
+            renderLayout(PAGE_WITHOUT_DESTINATION)
+
+            expect(screen.queryByTestId('theme-toggle')).not.toBeInTheDocument()
+            expect(screen.queryByRole('button', {name: 'Odhlásit'})).not.toBeInTheDocument()
+
+            fireEvent.click(screen.getByRole('button', {name: 'Více'}))
+
+            const panel = within(screen.getByRole('dialog', {name: 'Více'}))
+            expect(panel.getByTestId('theme-toggle')).toBeInTheDocument()
+            expect(panel.getByRole('button', {name: 'Odhlásit'})).toBeInTheDocument()
+        })
+
         it('should render menu items in bottom navigation', async () => {
-            renderLayout()
+            renderLayout(PAGE_WITHOUT_DESTINATION)
 
             await waitFor(() => {
                 expect(screen.getByText('Members')).toBeInTheDocument()
@@ -339,10 +350,7 @@ describe('Layout - Responsive Sidebar', () => {
         it('should render logout button', async () => {
             renderLayout()
 
-            // There are two logout buttons (desktop and mobile)
-            const logoutButtons = screen.getAllByRole('button', {name: /Odhlásit/i})
-            expect(logoutButtons.length).toBeGreaterThan(0)
-            expect(logoutButtons[0]).toBeInTheDocument()
+            expect(screen.getByRole('button', {name: 'Odhlásit'})).toBeInTheDocument()
         })
 
         it('should call logout when logout button is clicked', async () => {
@@ -369,9 +377,7 @@ describe('Layout - Responsive Sidebar', () => {
                 expect(userButton).toBeInTheDocument()
             }, {timeout: 3000})
 
-            // There are two logout buttons (desktop and mobile), get the first one
-            const logoutButtons = screen.getAllByRole('button', {name: /Odhlásit/i})
-            fireEvent.click(logoutButtons[0])
+            fireEvent.click(screen.getByRole('button', {name: 'Odhlásit'}))
 
             expect(mockLogout).toHaveBeenCalled()
         })
@@ -483,10 +489,19 @@ describe('Layout - Responsive Sidebar', () => {
             expect(await screen.findByRole('link', {name: 'Nastavení'})).toHaveAttribute('href', '/settings/notifications')
         })
 
+        it('has no "Domů" beside it, the logo leads home', async () => {
+            mockMatchMedia(true)
+            useRootNavigation.mockReturnValue(settingsItems())
+            renderLayout()
+
+            await screen.findByRole('link', {name: 'Nastavení'})
+            expect(screen.queryByRole('link', {name: 'Domů'})).not.toBeInTheDocument()
+        })
+
         it('is not shown in the mobile bottom navigation', async () => {
             mockMatchMedia(false)
             useRootNavigation.mockReturnValue(settingsItems())
-            renderLayout()
+            renderLayout(PAGE_WITHOUT_DESTINATION)
 
             await screen.findByText('Akce')
             expect(screen.queryByRole('link', {name: 'Nastavení'})).not.toBeInTheDocument()
@@ -507,7 +522,7 @@ describe('Layout - Responsive Sidebar', () => {
                 ])
             )
 
-            renderLayout()
+            renderLayout(PAGE_WITHOUT_DESTINATION)
 
             await waitFor(() => {
                 expect(screen.getByText('Akce')).toBeInTheDocument()
@@ -526,7 +541,7 @@ describe('Layout - Responsive Sidebar', () => {
                 ])
             )
 
-            renderLayout()
+            renderLayout(PAGE_WITHOUT_DESTINATION)
 
             await waitFor(() => {
                 expect(screen.getByText('Akce')).toBeInTheDocument()
@@ -566,7 +581,7 @@ describe('Layout - Responsive Sidebar', () => {
                 ])
             )
 
-            renderLayout()
+            renderLayout(PAGE_WITHOUT_DESTINATION)
 
             const link = await screen.findByRole('link', {name: /finance/i})
             expect(link).toHaveAttribute('href', '/members/child-uuid-1/account')

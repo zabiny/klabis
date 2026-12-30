@@ -55,14 +55,9 @@ export const ThemeProvider = ({children}: { children: ReactNode }) => {
         applyThemeToDOM(newTheme)
     }
 
-    const toggleTheme = () => {
-        setThemeState(prev => prev === 'light' ? 'dark' : 'light')
-    }
-
     return (
         <ThemeContext.Provider value={{
             theme,
-            toggleTheme,
             setTheme,
             isDark: theme === 'dark'
         }}>

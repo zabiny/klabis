@@ -11,6 +11,8 @@ interface ModalProps {
     children: ReactNode
     footer?: ReactNode
     closeButton?: boolean
+    /** Only for a dialog that holds no typed input. */
+    closeOnOutsideClick?: boolean
     /** Accessible name of the close button. */
     closeLabel?: string
     size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '4xl'
@@ -31,7 +33,7 @@ const sizeClasses = {
 
 /**
  * A bottom sheet on small screens, a centred dialog from the `md` breakpoint up. Closes by its close
- * button and Escape, not by a click outside, which would lose typed input.
+ * button and Escape; by a click outside only on request, because that would lose typed input.
  */
 export const Modal = (props: ModalProps) => props.isOpen ? <ModalDialog {...props}/> : null
 
@@ -41,6 +43,7 @@ const ModalDialog = ({
                          children,
                          footer,
                          closeButton = true,
+                         closeOnOutsideClick = false,
                          closeLabel = labels.ui.closeDialog,
                          size = 'md',
                          className = '',
@@ -82,7 +85,10 @@ const ModalDialog = ({
             onCancel={handleCancel}
             onClose={handleNativeClose}
             // A dialog may be rendered inside a clickable element, such as a table row.
-            onClick={(e) => e.stopPropagation()}
+            onClick={(e) => {
+                e.stopPropagation()
+                if (closeOnOutsideClick && isOwnEvent(e)) onClose()
+            }}
             className="fixed inset-0 z-50 m-0 open:flex h-full max-h-none w-full max-w-none items-end justify-center border-0 bg-overlay p-0 text-text backdrop:bg-transparent md:items-center md:p-6"
         >
             <div

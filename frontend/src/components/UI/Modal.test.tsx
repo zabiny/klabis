@@ -38,6 +38,43 @@ describe('Modal Component', () => {
         });
     });
 
+    describe('Click outside', () => {
+        const renderOpen = (closeOnOutsideClick?: boolean) => {
+            const onClose = vi.fn();
+            render(
+                <Modal isOpen={true} onClose={onClose} title="Title" closeOnOutsideClick={closeOnOutsideClick}>
+                    Content
+                </Modal>,
+            );
+            return onClose;
+        };
+
+        it('keeps the dialog open by default', async () => {
+            const onClose = renderOpen();
+
+            await userEvent.click(screen.getByRole('dialog'));
+
+            expect(onClose).not.toHaveBeenCalled();
+        });
+
+        it('closes the dialog when asked to', async () => {
+            const onClose = renderOpen(true);
+
+            await userEvent.click(screen.getByRole('dialog'));
+
+            expect(onClose).toHaveBeenCalledTimes(1);
+        });
+
+        it.each([true, false])('never closes by a click inside (closeOnOutsideClick: %s)', async closeOnOutsideClick => {
+            const onClose = renderOpen(closeOnOutsideClick);
+
+            await userEvent.click(screen.getByText('Content'));
+            await userEvent.click(screen.getByText('Title'));
+
+            expect(onClose).not.toHaveBeenCalled();
+        });
+    });
+
     describe('Title', () => {
         it('should render title when provided', () => {
             render(
