@@ -243,7 +243,7 @@ None open.
 
 ## Proposed glossary terms
 
-Proposal only — `GLOSSARY.md` is not edited by this change.
+Added to `GLOSSARY.md` in task 7.1.
 
 - **Trainee** (svěřenec): a member of a training group who is trained there; a member is a trainee of at most one training group. The group's trainers are never its trainees. _Avoid_: member of a training group (ambiguous with club member), student.
 - **Placement** (zařazení): making a member a trainee of a training group — by age when the member registers or a group is created, by hand, or by moving them from another group. Placement never takes a member out of another group except by a move. All placement goes through `TrainingGroups`. _Avoid_: assignment, auto-assign, enrolment.
