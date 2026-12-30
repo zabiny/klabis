@@ -2,7 +2,11 @@ package com.klabis.events.application;
 
 import com.klabis.common.ApplicationClock;
 import com.klabis.common.FixedApplicationClock;
-import com.klabis.common.authorization.AuthorizationEvaluator;
+import com.klabis.common.SecurityContextAuthorizationEvaluator;
+import com.klabis.common.authorization.TestSnapshots;
+import com.klabis.common.security.JwtParams;
+import com.klabis.common.security.KlabisAuthenticationFactory;
+import com.klabis.common.users.Authority;
 import com.klabis.events.domain.AllowedRegistrationWindow;
 import com.klabis.events.domain.Event;
 import com.klabis.events.EventTestDataBuilder;
@@ -10,14 +14,17 @@ import com.klabis.events.domain.ExcuseReason;
 import com.klabis.events.domain.RegistrationDeadlines;
 import com.klabis.events.domain.SiCardNumber;
 import com.klabis.members.MemberId;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -36,10 +43,6 @@ import static com.klabis.events.application.Refusal.MEMBER_BLOCKED;
 import static com.klabis.events.application.Refusal.NOT_REGISTERED;
 import static com.klabis.events.application.Refusal.REGISTRATIONS_CLOSED;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyCollection;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 @DisplayName("RegistrationEligibility")
 class RegistrationEligibilityTest {
@@ -49,9 +52,20 @@ class RegistrationEligibilityTest {
     private static final List<RegistrationAction> REGISTRATION_ACTIONS = List.of(REGISTER, EDIT, UNREGISTER);
 
     private final Set<MemberId> blocked = new HashSet<>();
-    private final AuthorizationEvaluator authorizationEvaluator = mock(AuthorizationEvaluator.class);
+    private final EventActingCapacity actingCapacity =
+            new EventActingCapacity(SecurityContextAuthorizationEvaluator.create());
     private final RegistrationEligibility eligibility =
-            new RegistrationEligibility(new FakeSanctionPort(blocked), authorizationEvaluator, Clock.systemDefaultZone());
+            new RegistrationEligibility(new FakeSanctionPort(blocked), actingCapacity, Clock.systemDefaultZone());
+
+    @AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
+    }
+
+    private static void authenticate(Set<Authority> overAll) {
+        SecurityContextHolder.getContext().setAuthentication(KlabisAuthenticationFactory.createAuthenticationToken(
+                JwtParams.member(MEMBER), TestSnapshots.of(overAll, Map.of())));
+    }
 
     private static Event openEvent(boolean registered) {
         return eventBuilder(registered, LocalDate.now().plusDays(30), RegistrationDeadlines.none()).buildPublished();
@@ -197,7 +211,7 @@ class RegistrationEligibilityTest {
 
         @Test
         void windowIsRegularWithoutRightsOverRegistrations() {
-            when(authorizationEvaluator.isAllowed(anyCollection(), any())).thenReturn(false);
+            authenticate(Set.of());
 
             assertThat(eligibility.windowFor(deadlinePassedEvent(true))).isEqualTo(AllowedRegistrationWindow.REGULAR);
             assertThat(eligibility.of(deadlinePassedEvent(true), MEMBER).allows(EDIT)).isFalse();
@@ -205,7 +219,7 @@ class RegistrationEligibilityTest {
 
         @Test
         void windowIsUntilEventDateWithRightsOverRegistrations() {
-            when(authorizationEvaluator.isAllowed(anyCollection(), any())).thenReturn(true);
+            authenticate(Set.of(Authority.EVENTS_REGISTER_MEMBER));
 
             assertThat(eligibility.windowFor(deadlinePassedEvent(true)))
                     .isEqualTo(AllowedRegistrationWindow.UNTIL_EVENT_DATE);
@@ -296,7 +310,7 @@ class RegistrationEligibilityTest {
         private static final LocalDate PINNED_TODAY = LocalDate.of(2020, 5, 15);
 
         private final RegistrationEligibility pinnedEligibility = new RegistrationEligibility(
-                new FakeSanctionPort(blocked), authorizationEvaluator, ApplicationClock.asClock());
+                new FakeSanctionPort(blocked), actingCapacity, ApplicationClock.asClock());
 
         @Test
         void evaluatesTheExcuseWindowOnTheApplicationDate() {
