@@ -14,6 +14,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -635,6 +636,52 @@ class SharedServiceViewTest {
             assertThat(seating.offered()).isFalse();
             assertThat(seating.cars()).isEmpty();
             assertThat(seating.requesters()).isEmpty();
+        }
+    }
+
+    @Nested
+    @DisplayName("transport choice of a registration")
+    class ChoiceOfARegistration {
+
+        private final EventRegistration asking = asking(0);
+        private final EventRegistration notAsking = asking.withTransportRequest(null);
+
+        private Optional<TransportChoice> choiceOf(TransportMode mode, List<Car> cars,
+                                                   EventRegistration registration) {
+            return TransportSeating.of(TransportOffer.of(mode), cars, List.of(registration)).choiceOf(registration);
+        }
+
+        private Car carOf(EventRegistration registration) {
+            return new Car(CarId.newId(), registration.memberId().toUserId(), new CarSeats(3), null);
+        }
+
+        @Test
+        @DisplayName("is absent while the event offers no transport")
+        void absentWithoutTransport() {
+            assertThat(choiceOf(TransportMode.NONE, List.of(carOf(asking)), asking)).isEmpty();
+        }
+
+        @ParameterizedTest
+        @EnumSource(value = TransportMode.class, names = {"CLUB_BUS", "CARPOOL", "COMBINED"})
+        @DisplayName("tells whether the member asked for transport")
+        void askedOrNot(TransportMode mode) {
+            assertThat(choiceOf(mode, List.of(), asking)).contains(new TransportChoice.WantsTransport());
+            assertThat(choiceOf(mode, List.of(), notAsking)).contains(new TransportChoice.NoTransport());
+        }
+
+        @ParameterizedTest
+        @EnumSource(value = TransportMode.class, names = {"CARPOOL", "COMBINED"})
+        @DisplayName("is the car offer of a member who drives, with its seats")
+        void offersCar(TransportMode mode) {
+            assertThat(choiceOf(mode, List.of(carOf(notAsking)), notAsking))
+                    .contains(new TransportChoice.OffersCar(new CarSeats(3)));
+        }
+
+        @Test
+        @DisplayName("ignores a car hidden by the mode")
+        void hiddenCarIgnored() {
+            assertThat(choiceOf(TransportMode.CLUB_BUS, List.of(carOf(notAsking)), notAsking))
+                    .contains(new TransportChoice.NoTransport());
         }
     }
 }

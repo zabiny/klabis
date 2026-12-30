@@ -180,7 +180,7 @@ class EventTransport {
         }
         TransportRequest request = registration.transportRequest()
                 .orElseThrow(CarSeatingNotAllowedException::memberWithoutTransport);
-        if (cars.stream().anyMatch(c -> c.isDrivenBy(new UserId(memberId.uuid())))) {
+        if (cars.stream().anyMatch(c -> c.isDrivenBy(memberId.toUserId()))) {
             throw CarSeatingNotAllowedException.memberIsDriver();
         }
         if (carId.equals(request.carId())) {

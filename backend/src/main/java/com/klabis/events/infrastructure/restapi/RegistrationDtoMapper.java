@@ -1,12 +1,10 @@
 package com.klabis.events.infrastructure.restapi;
 
-import com.klabis.common.users.UserId;
 import com.klabis.events.domain.AccommodationAllocation;
 import com.klabis.events.domain.Car;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.SharedServiceView;
 import com.klabis.events.domain.SharedServices;
-import com.klabis.events.domain.TransportMode;
 import com.klabis.members.MemberLinks;
 import org.springframework.hateoas.RepresentationModel;
 import com.klabis.events.domain.EventRegistration;
@@ -38,7 +36,7 @@ class RegistrationDtoMapper {
                 .missingInOris(registration.missingInOris())
                 .excused(registration.isExcused())
                 .excuseReason(excuseReasonOrNull(registration))
-                .transportChoice(transportChoice(registration, event, services.transport()))
+                .transportChoice(transportChoice(registration, services.transport()))
                 .transportStatus(shownStatus(registration, services.transport()))
                 .offeredCarSeats(offeredCarSeats(registration, services.transport()))
                 .accommodationChoice(accommodationChoice(registration, event))
@@ -52,14 +50,16 @@ class RegistrationDtoMapper {
         return registration.isExcused() ? registration.excuse().reason().value() : null;
     }
 
-    static TransportChoice transportChoice(EventRegistration registration, Event event, TransportSeating seating) {
-        if (event.getTransportOffer().mode() == TransportMode.NONE) {
-            return null;
-        }
-        if (offeredCar(registration, seating).isPresent()) {
-            return TransportChoice.OFFERS_CAR;
-        }
-        return registration.wantsSharedTransport() ? TransportChoice.WANTS_TRANSPORT : TransportChoice.NONE;
+    static TransportChoice transportChoice(EventRegistration registration, TransportSeating seating) {
+        return seating.choiceOf(registration).map(RegistrationDtoMapper::toChoiceDto).orElse(null);
+    }
+
+    private static TransportChoice toChoiceDto(com.klabis.events.domain.TransportChoice choice) {
+        return switch (choice) {
+            case com.klabis.events.domain.TransportChoice.NoTransport none -> TransportChoice.NONE;
+            case com.klabis.events.domain.TransportChoice.WantsTransport wants -> TransportChoice.WANTS_TRANSPORT;
+            case com.klabis.events.domain.TransportChoice.OffersCar offers -> TransportChoice.OFFERS_CAR;
+        };
     }
 
     static AllocationStatus shownStatus(EventRegistration registration, SharedServiceView<?> view) {
@@ -71,7 +71,7 @@ class RegistrationDtoMapper {
     }
 
     static Optional<Car> offeredCar(EventRegistration registration, TransportSeating seating) {
-        return seating.carDrivenBy(new UserId(registration.memberId().uuid()));
+        return seating.carDrivenBy(registration.memberId().toUserId());
     }
 
     static Integer offeredCarSeats(EventRegistration registration, TransportSeating seating) {
