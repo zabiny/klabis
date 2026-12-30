@@ -99,7 +99,7 @@ const EventsPageContent = ({resourceData}: {resourceData: HalResponse}): ReactEl
     const renderActions = (event: EventListData) => {
         const actions = halResource(event);
         const newRegistrationAction = actions.link('newRegistration');
-        const editRegistrationTarget = actions.template('editRegistration')?.template.target;
+        const editRegistrationTarget = actions.template('editRegistration')?.href;
         const syncAction = actions.link('sync');
 
         return (
