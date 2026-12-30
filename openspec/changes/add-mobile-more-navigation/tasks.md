@@ -15,8 +15,8 @@ Frontend only. Every group ends with green lint, build and frontend tests.
 
 ## 3. Current page in the bar
 
-- [ ] 3.1 Write failing tests: the rows of the table in D2, including what "Více" offers in each; leaving the group list for the event list returns "Kalendář"; for a user without some of the default destinations the last one they have is replaced; exactly one item of the bar is active on every page with a menu destination. Verify: they fail.
-- [ ] 3.2 Implement the replacement of the last default item (D2). Verify: tests from 3.1 pass.
+- [x] 3.1 Write failing tests: the rows of the table in D2, including what "Více" offers in each; leaving the group list for the event list returns "Kalendář"; for a user without some of the default destinations the last one they have is replaced; exactly one item of the bar is active on every page with a menu destination. Verify: they fail.
+- [x] 3.2 Implement the replacement of the last default item (D2). Verify: tests from 3.1 pass.
 
 ## 4. Administration reachable from "Více"
 

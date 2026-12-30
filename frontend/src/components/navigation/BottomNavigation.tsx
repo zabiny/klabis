@@ -33,9 +33,14 @@ const BottomNavItem = ({icon: Icon, label}: {icon: LucideIcon; label: string}) =
 
 export const BottomNavigation = ({menuItems, isLoading, error}: NavigationMenuProps) => {
     const destinations = [HOME_ITEM, ...menuItems]
-    const barItems = BOTTOM_NAV_RELS.flatMap(rel => destinations.filter(item => item.rel === rel))
-    const moreItems = destinations.filter(item => item.section === 'main' && !barItems.includes(item))
     const activeHref = useActiveMenuHref(destinations)
+    const activeItem = destinations.find(item => item.href === activeHref)
+    const defaultItems = BOTTOM_NAV_RELS.flatMap(rel => destinations.filter(item => item.rel === rel))
+    // The bar always contains the current page, at the place before "Více".
+    const barItems = !activeItem || defaultItems.includes(activeItem)
+        ? defaultItems
+        : [...defaultItems.slice(0, -1), activeItem]
+    const moreItems = destinations.filter(item => item.section === 'main' && !barItems.includes(item))
 
     // The panel belongs to the page it was opened on, so any navigation closes it.
     const {key} = useLocation()

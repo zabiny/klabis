@@ -51,12 +51,7 @@ describe('BottomNavigation', () => {
     });
 
     it('changes the colour of an inactive link under the mouse pointer', () => {
-        render(
-            <MemoryRouter initialEntries={['/']}>
-                <BottomNavigation menuItems={[{rel: 'events', href: '/events', label: 'Akce', section: 'main'}]}
-                                  isLoading={false} error={null}/>
-            </MemoryRouter>,
-        );
+        renderAt('/notifications', [item('events', 'Akce')]);
 
         expect(screen.getByRole('link', {name: 'Akce'}))
             .toHaveClass('hover:text-text');
@@ -124,5 +119,70 @@ describe('BottomNavigation "Více"', () => {
         });
 
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+});
+
+describe('BottomNavigation on the current page', () => {
+    const activeItems = () => Array.from(bar().querySelectorAll('[aria-current="page"]'))
+        .map(element => element.textContent);
+
+    it.each([
+        ['the event list', '/events', ['Akce', 'Finance', 'Členové', 'Kalendář'], 'Akce',
+            ['Domů', 'Skupiny', 'Nastavení']],
+        ['the home page', '/', ['Akce', 'Finance', 'Členové', 'Domů'], 'Domů',
+            ['Kalendář', 'Skupiny', 'Nastavení']],
+        ['the home page under its file name', '/index.html', ['Akce', 'Finance', 'Členové', 'Domů'], 'Domů',
+            ['Kalendář', 'Skupiny', 'Nastavení']],
+        ['a group detail', '/groups/1', ['Akce', 'Finance', 'Členové', 'Skupiny'], 'Skupiny',
+            ['Domů', 'Kalendář', 'Nastavení']],
+        ['the settings', '/settings/notifications', ['Akce', 'Finance', 'Členové', 'Nastavení'], 'Nastavení',
+            ['Domů', 'Kalendář', 'Skupiny']],
+        ['the notifications', '/notifications', ['Akce', 'Finance', 'Členové', 'Kalendář'], undefined,
+            ['Domů', 'Skupiny', 'Nastavení']],
+    ])('keeps it in the bar on %s', async (_page, path, items, active, more) => {
+        renderAt(path);
+
+        expect(barItems()).toEqual([...items, 'Více']);
+        expect(activeItems()).toEqual(active ? [active] : []);
+        await openMore();
+        expect(panelLinks()).toEqual(more);
+    });
+
+    it('returns to the default bar after the page is left', async () => {
+        renderAt('/groups');
+
+        await userEvent.click(within(bar()).getByRole('link', {name: 'Akce'}));
+
+        expect(barItems()).toEqual(['Akce', 'Finance', 'Členové', 'Kalendář', 'Více']);
+        expect(activeItems()).toEqual(['Akce']);
+    });
+
+    it('replaces the last default destination the user has', async () => {
+        renderAt('/groups', [item('events', 'Akce'), item('account', 'Finance'), item('groups', 'Skupiny')]);
+
+        expect(barItems()).toEqual(['Akce', 'Skupiny', 'Více']);
+        await openMore();
+        expect(panelLinks()).toEqual(['Domů', 'Finance']);
+    });
+
+    const everyDestination = [
+        ...ITEMS,
+        item('training-groups', 'Tréninkové skupiny', 'admin'),
+    ];
+
+    it.each([
+        ['/', 'Domů'],
+        ['/calendar', 'Kalendář'],
+        ['/events/1', 'Akce'],
+        ['/members/me', 'Členové'],
+        ['/account', 'Finance'],
+        ['/groups', 'Skupiny'],
+        ['/settings', 'Nastavení'],
+        ['/training-groups/1', 'Tréninkové skupiny'],
+    ])('marks exactly one item on %s', (path, label) => {
+        renderAt(path, everyDestination);
+
+        expect(activeItems()).toEqual([label]);
+        expect(within(bar()).getByRole('link', {name: label})).toHaveAttribute('aria-current', 'page');
     });
 });

@@ -126,11 +126,14 @@ describe('Layout - Responsive Sidebar', () => {
         })
     })
 
-    const renderLayout = () => {
+    /** A page without a menu destination, on which the mobile bottom navigation shows its default items. */
+    const PAGE_WITHOUT_DESTINATION = '/notifications'
+
+    const renderLayout = (path = '/') => {
         return render(
             <QueryClientProvider client={queryClient}>
                 <AdminModeProvider>
-                <MemoryRouter initialEntries={['/']}>
+                <MemoryRouter initialEntries={[path]}>
                     <HalRouteProvider>
                         <Layout/>
                     </HalRouteProvider>
@@ -205,7 +208,7 @@ describe('Layout - Responsive Sidebar', () => {
         })
 
         it('should render bottom navigation on small screens', async () => {
-            renderLayout()
+            renderLayout(PAGE_WITHOUT_DESTINATION)
 
             await waitFor(() => {
                 expect(screen.getByText('Members')).toBeInTheDocument()
@@ -216,7 +219,7 @@ describe('Layout - Responsive Sidebar', () => {
         })
 
         it('should not render sidebar on small screens', async () => {
-            renderLayout()
+            renderLayout(PAGE_WITHOUT_DESTINATION)
 
             await waitFor(() => {
                 expect(screen.getByText('Members')).toBeInTheDocument()
@@ -234,14 +237,14 @@ describe('Layout - Responsive Sidebar', () => {
                 ])
             )
 
-            renderLayout()
+            renderLayout(PAGE_WITHOUT_DESTINATION)
 
             expect(screen.getByRole('link', {name: 'Members'})).toBeInTheDocument()
             expect(screen.queryByRole('link', {name: 'Správa aplikace'})).not.toBeInTheDocument()
         })
 
         it('should render menu items in bottom navigation', async () => {
-            renderLayout()
+            renderLayout(PAGE_WITHOUT_DESTINATION)
 
             await waitFor(() => {
                 expect(screen.getByText('Members')).toBeInTheDocument()
@@ -495,7 +498,7 @@ describe('Layout - Responsive Sidebar', () => {
         it('is not shown in the mobile bottom navigation', async () => {
             mockMatchMedia(false)
             useRootNavigation.mockReturnValue(settingsItems())
-            renderLayout()
+            renderLayout(PAGE_WITHOUT_DESTINATION)
 
             await screen.findByText('Akce')
             expect(screen.queryByRole('link', {name: 'Nastavení'})).not.toBeInTheDocument()
@@ -516,7 +519,7 @@ describe('Layout - Responsive Sidebar', () => {
                 ])
             )
 
-            renderLayout()
+            renderLayout(PAGE_WITHOUT_DESTINATION)
 
             await waitFor(() => {
                 expect(screen.getByText('Akce')).toBeInTheDocument()
@@ -535,7 +538,7 @@ describe('Layout - Responsive Sidebar', () => {
                 ])
             )
 
-            renderLayout()
+            renderLayout(PAGE_WITHOUT_DESTINATION)
 
             await waitFor(() => {
                 expect(screen.getByText('Akce')).toBeInTheDocument()
@@ -575,7 +578,7 @@ describe('Layout - Responsive Sidebar', () => {
                 ])
             )
 
-            renderLayout()
+            renderLayout(PAGE_WITHOUT_DESTINATION)
 
             const link = await screen.findByRole('link', {name: /finance/i})
             expect(link).toHaveAttribute('href', '/members/child-uuid-1/account')
