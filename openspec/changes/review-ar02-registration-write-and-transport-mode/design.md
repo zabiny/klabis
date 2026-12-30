@@ -70,7 +70,7 @@ Verified at `52a2cd4`. Backend paths are relative to `backend/src/main/java/com/
 
 **Corrected:**
 - The table's optional reason is a **divergence from the spec**, not just duplication. `event-registrations` → "Reason When Unregistering Another Member": "The unregister confirmation SHALL show a reason field, required in that case and not shown otherwise". The `reason` template rule fixes it (listed in "Fixes included").
-- Hiding the category and SI in **every** template would remove columns from the table. "Registration Management Table Registers, Edits And Unregisters" lists the SI card number and category unconditionally, so the management rows keep both (decision D2, open question 2).
+- Hiding the category and SI in **every** template removes those columns from the table, which "Registration Management Table Registers, Edits And Unregisters" lists unconditionally. The user decided to hide them (decision 7 below), so this change carries a MODIFIED requirement and is spec-driven.
 - "The widget follows the options instead of the mode": a manager who edits another member's registration in "Sdílená"/"Kombinovaná" sees two radios today. With an option-driven rule they would see a tick box. That is visible, so the widget keeps reading the mode (open question 3).
 - The transport-mode findings of the earlier draft (Phase B) were re-checked and still hold: `EventTransportTab.tsx:132` `hasBus = transportMode !== 'CARPOOL'`; `statusText`/`carModeStatusLabel`/`seatStatusLabel` duplicate each other; the inline grouping is at l.133–142; `idOf` is at l.33; the bypass in `TransportListPage.tsx:67`; and `EventController.java:721–725` adds the `transport` link only for modes other than NONE.
 
@@ -168,8 +168,8 @@ The rules come from domain predicates (`offered()` from ar01, `SiPolicy`, `getCa
 | A1 car kept | `transportChoice`, `offeredCarSeats` | **readOnly** when the member drives a visible car (`allowsCars ∧ transportSeating().carDrivenBy(member)`) and the car offer is not changeable |
 | A1 accommodation | `accommodationChoice` | hidden unless the accommodation service is offered (ar01 `offered()`; before: `accommodationOffer().enabled()`) |
 | A2 SI | `wantsToRentSi` | hidden unless `siPolicy.rentalAllowed()` (all places) |
-| A2 SI | `siCardNumber` | `REGISTRATION`: hidden when `siPolicy.usage() == NOT_USED`. Both places: required when `usage == REQUIRED ∧ ¬rentalAllowed` |
-| A3 category | `categoryId` | `REGISTRATION`: hidden when the event has no categories; `MANAGEMENT_ROW`: kept (table spec) |
+| A2 SI | `siCardNumber` | hidden when `siPolicy.usage() == NOT_USED` (all places); required when `usage == REQUIRED ∧ ¬rentalAllowed`, optional otherwise |
+| A3 category | `categoryId` | hidden when the event has no categories (all places) |
 | A4 reason | `reason` (unregister) | hidden unless `unregisterReasonRequired`, otherwise required; delete body (I4 keeps an empty template a DELETE) |
 
 **Driver's car offer, precisely.** Take member D, who offers a car in "Sdílená"/"Kombinovaná". When anybody other than D edits the registration, or anybody does so in the table, the template carries:
@@ -353,11 +353,7 @@ Rollback: revert the slice's commit. No data is involved, and the request schema
 
 ## Open Questions
 
-1. **readOnly in `HalFormsCustomization`.** This goes beyond the agreed "hidden, required, options". It is needed so that the driver's car offer is shown and re-sent without a client rule. Accept it (recommended), or hide the property and make "absent = keep" on edit (Alternative 3)?
-2. **Category and SI in the table.** The management rows keep them, because the table requirement lists them unconditionally. Hiding them like the dialog does is one rule fewer, but it needs a small spec change (MODIFIED "Registration Management Table…"), which would be a separate spec-driven change. Keep them (recommended)?
-3. **Transport widget.** Keep it mode-driven (recommended; no visible change)? Or make it follow the options, so that a manager editing someone else in "Sdílená"/"Kombinovaná" gets the tick box the table already shows, which is a spec-visible change?
-4. **SI required with rental.** Mark `siCardNumber` required only when rental is impossible (recommended; the template states only the hard rule), or also when rental is possible, letting the client lift it while renting (that removes `siUsage` from the client but makes `required` conditional)?
-5. **Name** of the value: `HalFormsCustomization` (Spring "customize" spelling, recommended) or `TemplateCustomization`?
+None open; see the decisions below.
 
 ## Decisions taken with the user (2026-12-30)
 
@@ -366,6 +362,11 @@ Rollback: revert the slice's commit. No data is involved, and the request schema
 3. **Contract and documentation:** "a property missing from a template is neither rendered nor sent" is recorded in a new ADR-023 (text proposed above), a developer manual note, and the `backend-patterns` and `hal-navigator-patterns` skills.
 4. **Groups side findings** (the `GroupDetailPage` client-side DELETE reason and client-side member-picker filtering) go to a separate review-ar10.
 5. **ORIS note on non-ORIS events** is out of scope (it is a new product rule).
+6. **readOnly in `HalFormsCustomization`:** accepted. A driver's car offer is `readOnly` for everyone except the driver, so it is shown and re-sent unchanged without a client rule.
+7. **Category and SI in the table:** hidden like in the dialog when the event has no categories / does not use SI cards. This modifies "Registration Management Table Registers, Edits And Unregisters" (delta spec in `specs/event-registrations/spec.md`); the change becomes spec-driven.
+8. **Transport widget:** stays mode-driven (no visible change).
+9. **SI required with rental:** when the event requires SI and rental is not allowed, `siCardNumber` is required in the template. When rental is allowed, it is optional in the template; the client keeps "required unless the member rents a chip", because it depends on a value in the same form.
+10. **Name:** `HalFormsCustomization`.
 
 ## Proposed glossary terms
 
