@@ -135,28 +135,6 @@ class JavaMailEmailServiceAdapterTest {
         assertThat(sent.getFrom()[0].toString()).contains("welcome@klabis.cz");
     }
 
-    /**
-     * Contract: Adapter handles JavaMailSender exceptions gracefully (logs, doesn't throw).
-     *
-     * <p>We can't easily test logging without a logging framework test, but we verify
-     * the adapter doesn't propagate exceptions to the caller.
-     */
-    @Test
-    @DisplayName("should handle send failures gracefully without throwing")
-    void shouldHandleSendFailuresGracefully() {
-        // Given
-        doThrow(new RuntimeException("SMTP server unavailable"))
-                .when(mailSender).send(any(MimeMessage.class));
-
-        EmailMessage message = EmailMessage.text("recipient@example.com", "Test", "Body");
-
-        // When - should not throw exception
-        emailService.send(message);
-
-        // Then - verify send was attempted
-        verify(mailSender, times(1)).send(any(MimeMessage.class));
-    }
-
     @Test
     @DisplayName("should log a send failure without the recipient address and the subject")
     void shouldLogSendFailureWithoutPersonalData(CapturedOutput output) {

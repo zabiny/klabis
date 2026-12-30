@@ -20,7 +20,6 @@ import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authorization.method.HandleAuthorizationDenied;
-import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -48,8 +47,6 @@ class FieldLevelAuthorizationTest {
     private static final String OTHER_ID_STRING = "bbbbbbbb-0000-0000-0000-000000000002";
     private static final UUID SELF_ID = UUID.fromString(SELF_ID_STRING);
     private static final UUID OTHER_ID = UUID.fromString(OTHER_ID_STRING);
-
-    private static final String FIELD_READ_AUTHORITY = "MEMBERS:READ";
 
     @Autowired
     MockMvc mockMvc;
@@ -198,7 +195,7 @@ class FieldLevelAuthorizationTest {
     class AuthorizedUser {
 
         @Test
-        @WithMockUser(authorities = {FIELD_READ_AUTHORITY, "MEMBERS:MANAGE"})
+        @WithKlabisMockUser(authorities = {Authority.MEMBERS_READ, Authority.MEMBERS_MANAGE})
         @DisplayName("should see all fields with real values in JSON response")
         void shouldSeeAllFieldsWithRealValues() throws Exception {
             mockMvc.perform(get("/test/field-auth").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
@@ -211,7 +208,7 @@ class FieldLevelAuthorizationTest {
         }
 
         @Test
-        @WithMockUser(authorities = {FIELD_READ_AUTHORITY, "MEMBERS:MANAGE"})
+        @WithKlabisMockUser(authorities = {Authority.MEMBERS_READ, Authority.MEMBERS_MANAGE})
         @DisplayName("should see all properties in HAL+FORMS PATCH template")
         void shouldSeeAllPropertiesInHalFormsTemplate() throws Exception {
             mockMvc.perform(get("/test/field-auth").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
@@ -224,7 +221,7 @@ class FieldLevelAuthorizationTest {
         }
 
         @Test
-        @WithMockUser(authorities = {FIELD_READ_AUTHORITY})
+        @WithKlabisMockUser(authorities = {Authority.MEMBERS_READ})
         @DisplayName("PATCH with JsonNullable request should succeed when user has required authority from @HasAuthority")
         void patchShouldSucceedWithRequiredAuthorityForMembersRead() throws Exception {
             mockMvc.perform(patch("/test/field-auth")
@@ -246,7 +243,7 @@ class FieldLevelAuthorizationTest {
         }
 
         @Test
-        @WithMockUser(authorities = {FIELD_READ_AUTHORITY, "MEMBERS:MANAGE"})
+        @WithKlabisMockUser(authorities = {Authority.MEMBERS_READ, Authority.MEMBERS_MANAGE})
         @DisplayName("null-valued secured field is omitted by @JsonInclude(NON_NULL), not by authorization")
         void nullValuedSecuredFieldIsOmittedByJsonIncludeNotByAuthorization() throws Exception {
             mockMvc.perform(get("/test/field-auth-nulls").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
@@ -265,7 +262,7 @@ class FieldLevelAuthorizationTest {
     class PartialAuthorityUser {
 
         @Test
-        @WithMockUser(authorities = {FIELD_READ_AUTHORITY})
+        @WithKlabisMockUser(authorities = {Authority.MEMBERS_READ})
         @DisplayName("user with MEMBERS:READ sees hiddenField and maskedField but not hasAuthority* fields")
         void fieldReadUserSeesMembersReadFieldsOnly() throws Exception {
             mockMvc.perform(get("/test/field-auth").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
@@ -291,7 +288,7 @@ class FieldLevelAuthorizationTest {
         }
 
         @Test
-        @WithMockUser(authorities = {FIELD_READ_AUTHORITY})
+        @WithKlabisMockUser(authorities = {Authority.MEMBERS_READ})
         @DisplayName("PATCH with MEMBERS:READ sending authorized field and unauthorized hasAuthorityHiddenField returns 403")
         void patchWithMixedAuthoritiesReturns403() throws Exception {
             mockMvc.perform(patch("/test/field-auth")
@@ -304,7 +301,7 @@ class FieldLevelAuthorizationTest {
         }
 
         @Test
-        @WithMockUser(authorities = {FIELD_READ_AUTHORITY})
+        @WithKlabisMockUser(authorities = {Authority.MEMBERS_READ})
         @DisplayName("HAL+FORMS template with MEMBERS:READ shows hiddenField and maskedField, hides hasAuthority* fields")
         void halFormsTemplateWithFieldReadShowsMembersReadProperties() throws Exception {
             mockMvc.perform(get("/test/field-auth").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
@@ -335,7 +332,7 @@ class FieldLevelAuthorizationTest {
     class UnauthorizedUser {
 
         @Test
-        @WithMockUser
+        @WithKlabisMockUser
         @DisplayName("hidden field absent, masked field shows mask, public field visible in JSON response")
         void shouldFilterFieldsBasedOnAuthorization() throws Exception {
             mockMvc.perform(get("/test/field-auth").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
@@ -348,7 +345,7 @@ class FieldLevelAuthorizationTest {
         }
 
         @Test
-        @WithMockUser
+        @WithKlabisMockUser
         @DisplayName("HAL+FORMS template should only contain publicField when user lacks MEMBERS:READ and MEMBERS:MANAGE authority")
         void shouldFilterTemplatePropertiesBasedOnAuthorization() throws Exception {
             mockMvc.perform(get("/test/field-auth").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
@@ -361,7 +358,7 @@ class FieldLevelAuthorizationTest {
         }
 
         @Test
-        @WithMockUser
+        @WithKlabisMockUser
         @DisplayName("PATCH with JsonNullable request should return 403 when user attempts to update field where he lacks required authority defined by @HasAuthority")
         void patchShouldReturn403WithoutRequiredAuthority() throws Exception {
             mockMvc.perform(patch("/test/field-auth")
@@ -372,7 +369,7 @@ class FieldLevelAuthorizationTest {
         }
 
         @Test
-        @WithMockUser
+        @WithKlabisMockUser
         @DisplayName("PATCH with JsonNullable request should return 403 when user attempts to update field where he lacks required authority defined by @HasAuthority")
         void patchShouldReturn403WithoutRequiredAuthorityHasAuthority() throws Exception {
             mockMvc.perform(patch("/test/field-auth")
@@ -383,7 +380,7 @@ class FieldLevelAuthorizationTest {
         }
 
         @Test
-        @WithMockUser
+        @WithKlabisMockUser
         @DisplayName("PATCH with JsonNullable request should return 2XX when user update only public fields")
         void patchShouldReturn200IfAllUpdatedFieldsAreAvailableForUser() throws Exception {
             mockMvc.perform(patch("/test/field-auth")
@@ -394,7 +391,7 @@ class FieldLevelAuthorizationTest {
         }
 
         @Test
-        @WithMockUser
+        @WithKlabisMockUser
         @DisplayName("null-valued secured field is absent (not masked) even without authorization")
         void nullValuedSecuredFieldIsAbsentNotMaskedWithoutAuthorization() throws Exception {
             mockMvc.perform(get("/test/field-auth-nulls").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
@@ -407,7 +404,7 @@ class FieldLevelAuthorizationTest {
         }
 
         @Test
-        @WithMockUser
+        @WithKlabisMockUser
         @DisplayName("PATCH with empty body succeeds when no secured JsonNullable is provided")
         void patchWithEmptyBodySucceeds() throws Exception {
             mockMvc.perform(patch("/test/field-auth")
@@ -418,7 +415,7 @@ class FieldLevelAuthorizationTest {
         }
 
         @Test
-        @WithMockUser
+        @WithKlabisMockUser
         @DisplayName("PATCH with explicit null for secured field returns 403 because JsonNullable.of(null) is still provided")
         void patchWithExplicitNullForSecuredFieldReturns403() throws Exception {
             mockMvc.perform(patch("/test/field-auth")
@@ -468,16 +465,6 @@ class FieldLevelAuthorizationTest {
                 type = TargetType.MEMBER, ids = OTHER_ID_STRING))
         @DisplayName("user with a grant over themself does not see guardedField on someone else's record")
         void selfGrantDoesNotRevealOtherRecord() throws Exception {
-            mockMvc.perform(get("/test/self-grant-auth").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.publicField").value("public-value"))
-                    .andExpect(jsonPath("$.guardedField").doesNotExist());
-        }
-
-        @Test
-        @WithMockUser
-        @DisplayName("user without authority sees only publicField")
-        void userWithoutAuthoritySeesOnlyPublicField() throws Exception {
             mockMvc.perform(get("/test/self-grant-auth").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.publicField").value("public-value"))
@@ -571,7 +558,7 @@ class FieldLevelAuthorizationTest {
         }
 
         @Test
-        @WithMockUser
+        @WithKlabisMockUser
         @DisplayName("any user can PATCH publicField without auth check")
         void anyUserCanPatchPublicField() throws Exception {
             mockMvc.perform(patch("/api/test/self-grant-auth/{id}", SELF_ID)
@@ -596,7 +583,7 @@ class FieldLevelAuthorizationTest {
         }
 
         @Test
-        @WithMockUser
+        @WithKlabisMockUser
         @DisplayName("unauthorized user does not see the JsonNullable field, even though it is present")
         void unauthorizedUserDoesNotSeeJsonNullableField() throws Exception {
             mockMvc.perform(get("/test/json-nullable-field-auth").accept(MediaTypes.HAL_FORMS_JSON_VALUE))

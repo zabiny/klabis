@@ -31,6 +31,15 @@ class SharedEncryptionServiceTest {
     }
 
     @Test
+    @DisplayName("should round-trip an empty string")
+    void shouldRoundTripEmptyString() {
+        String encrypted = service.encrypt("");
+
+        assertThat(encrypted).isNotNull();
+        assertThat(service.decrypt(encrypted)).isEmpty();
+    }
+
+    @Test
     @DisplayName("should return null for null input")
     void shouldHandleNull() {
         assertThat(service.encrypt(null)).isNull();

@@ -204,7 +204,7 @@ class MemberRepositoryTest {
         }
 
         @Test
-        @DisplayName("stored column value differs from the plain birth number and does not contain it")
+        @DisplayName("stored column value does not contain the plain birth number and reads back as the original")
         void storedColumnIsNotPlaintext() {
             Member member = memberRepository.save(aMember().withBirthNumber(PLAIN_BIRTH_NUMBER).build());
 
@@ -214,6 +214,8 @@ class MemberRepositoryTest {
                     .isNotNull()
                     .doesNotContain(PLAIN_BIRTH_NUMBER)
                     .doesNotContain("950301");
+            assertThat(memberRepository.findById(member.getId()).orElseThrow().getBirthNumber())
+                    .isEqualTo(BirthNumber.of(PLAIN_BIRTH_NUMBER));
         }
 
         @Test

@@ -316,6 +316,73 @@ Not counted: Playwright E2E scenarios and the tests of `tools/openapi-bundle`.
 | EventIdTest#shouldNotBeEqualToNull | B05-C7 | none: compiler generated record equality |
 | EventIdTest#shouldCreateEventIdFromUuidString | B05-C7 | EventIdTest#shouldCreateEventIdFromValidUuid |
 | EventCategoryTest#shouldBeEqualByValue | B05-C7 | none: compiler generated record equality |
+| WebContentRoutingIntegrationTest#silentRenewHtmlIsReachable | B06-P1 | WebContentRoutingIntegrationTest#filterPreservesSuccessfulHtmlResponses |
+| MdcFilterIntegrationTest#shouldCleanupMDCAfterRequest | B06-P2 | RequestLoggingFilterTest#skipsAnonymousAuthentication, #clearsMdcWhenChainThrows; anonymous 401 on GET /api/members added to MdcFilterIntegrationTest#shouldExposeTraceIdInMdcDuringTracedRequest |
+| OidcUserInfoEndpointTest#shouldReturnUserInfoWithValidAccessToken | B06-C1 | none: the class was @Disabled and never ran; claim content is in KlabisAuthorizationServerCustomizerTest (customizeOidcUserInfo), a real /userinfo call in AccessTokenAudienceFlowTest#oidcOnlyTokenIsNotForTheApi; token rejection is Spring Authorization Server behaviour |
+| OidcUserInfoEndpointTest#shouldRejectExpiredAccessToken | B06-C1 | none: the class was @Disabled and never ran; claim content is in KlabisAuthorizationServerCustomizerTest (customizeOidcUserInfo), a real /userinfo call in AccessTokenAudienceFlowTest#oidcOnlyTokenIsNotForTheApi; token rejection is Spring Authorization Server behaviour |
+| OidcUserInfoEndpointTest#shouldRejectRequestWithoutOpenidScope | B06-C1 | none: the class was @Disabled and never ran; claim content is in KlabisAuthorizationServerCustomizerTest (customizeOidcUserInfo), a real /userinfo call in AccessTokenAudienceFlowTest#oidcOnlyTokenIsNotForTheApi; token rejection is Spring Authorization Server behaviour |
+| OidcUserInfoEndpointTest#shouldReturnOnlySubClaimWithOpenidScopeOnly | B06-C1 | none: the class was @Disabled and never ran; claim content is in KlabisAuthorizationServerCustomizerTest (customizeOidcUserInfo), a real /userinfo call in AccessTokenAudienceFlowTest#oidcOnlyTokenIsNotForTheApi; token rejection is Spring Authorization Server behaviour |
+| OidcUserInfoEndpointTest#shouldReturnIsMemberFalseForAdminUserWithProfileScope | B06-C1 | none: the class was @Disabled and never ran; claim content is in KlabisAuthorizationServerCustomizerTest (customizeOidcUserInfo), a real /userinfo call in AccessTokenAudienceFlowTest#oidcOnlyTokenIsNotForTheApi; token rejection is Spring Authorization Server behaviour |
+| OidcUserInfoEndpointTest#shouldRejectRequestWithMissingAuthorizationHeader | B06-C1 | none: the class was @Disabled and never ran; claim content is in KlabisAuthorizationServerCustomizerTest (customizeOidcUserInfo), a real /userinfo call in AccessTokenAudienceFlowTest#oidcOnlyTokenIsNotForTheApi; token rejection is Spring Authorization Server behaviour |
+| MonitoringEndpointsTests#healthEndpointIsAccessible | B06-C2 | none: the class was @Disabled and never ran; framework endpoints, health reachability in ActuatorMetricsTest#healthStaysPublic |
+| MonitoringEndpointsTests#infoEndpointIsAccessible | B06-C2 | none: the class was @Disabled and never ran; framework endpoints, health reachability in ActuatorMetricsTest#healthStaysPublic |
+| MonitoringEndpointsTests#modulithEndpointIsAccessible | B06-C2 | none: the class was @Disabled and never ran; framework endpoints, health reachability in ActuatorMetricsTest#healthStaysPublic |
+| HalFormsCustomizationTest#patchWithoutRequireIsNotDisguised | B06-C4 | none: internal decision with no observable effect; rendered template in HalFormsCustomizationTest#patchWithoutRequire |
+| FieldLevelAuthorizationTest#userWithoutAuthoritySeesOnlyPublicField | B06-C5 | FieldLevelAuthorizationTest#userWithoutGrantSeesOnlyPublicField |
+| JsonNullableValidationTest#notProvided_notBlank_noViolations | B06-C6 | none: library constraint semantics; project wiring in MoneyTextTest#validatesTheContentOfJsonNullable |
+| JsonNullableValidationTest#notProvided_size_noViolations | B06-C6 | none: library constraint semantics; project wiring in MoneyTextTest#validatesTheContentOfJsonNullable |
+| JsonNullableValidationTest#notProvided_pattern_noViolations | B06-C6 | none: library constraint semantics; project wiring in MoneyTextTest#validatesTheContentOfJsonNullable |
+| JsonNullableValidationTest#providedNull_notBlank_violation | B06-C6 | none: library constraint semantics; project wiring in MoneyTextTest#validatesTheContentOfJsonNullable |
+| JsonNullableValidationTest#providedNull_size_noViolation | B06-C6 | none: library constraint semantics; project wiring in MoneyTextTest#validatesTheContentOfJsonNullable |
+| JsonNullableValidationTest#providedNull_pattern_noViolation | B06-C6 | none: library constraint semantics; project wiring in MoneyTextTest#validatesTheContentOfJsonNullable |
+| JsonNullableValidationTest#providedBlank_notBlank_violation | B06-C6 | none: library constraint semantics; project wiring in MoneyTextTest#validatesTheContentOfJsonNullable |
+| JsonNullableValidationTest#providedTooLong_size_violation | B06-C6 | none: library constraint semantics; project wiring in MoneyTextTest#validatesTheContentOfJsonNullable |
+| JsonNullableValidationTest#providedValidLength_size_noViolation | B06-C6 | none: library constraint semantics; project wiring in MoneyTextTest#validatesTheContentOfJsonNullable |
+| JsonNullableValidationTest#providedNonMatching_pattern_violation | B06-C6 | none: library constraint semantics; project wiring in MoneyTextTest#validatesTheContentOfJsonNullable |
+| JsonNullableValidationTest#providedMatching_pattern_noViolation | B06-C6 | none: library constraint semantics; project wiring in MoneyTextTest#validatesTheContentOfJsonNullable |
+| JsonNullableValidationTest#providedValidNested_noViolations | B06-C6 | none: library constraint semantics; project wiring in MoneyTextTest#validatesTheContentOfJsonNullable |
+| JsonNullableValidationTest#providedInvalidNested_violation | B06-C6 | none: library constraint semantics; project wiring in MoneyTextTest#validatesTheContentOfJsonNullable |
+| JsonNullableValidationTest#notProvided_nested_noViolations | B06-C6 | none: library constraint semantics; project wiring in MoneyTextTest#validatesTheContentOfJsonNullable |
+| JwtParamsTest#shouldCreateFromCurrentUserDataWithoutMemberId | B06-C7 | none: test of a test helper, exercised by every @WithKlabisMockUser test |
+| JwtParamsTest#shouldCreateFromCurrentUserDataWithMemberId | B06-C7 | none: test of a test helper, exercised by every @WithKlabisMockUser test |
+| JwtParamsTest#shouldCreateFromUserNameAndUserIdUUID | B06-C7 | none: test of a test helper, exercised by every @WithKlabisMockUser test |
+| JwtParamsTest#shouldCreateFromUserNameAndUserIdObject | B06-C7 | none: test of a test helper, exercised by every @WithKlabisMockUser test |
+| JwtParamsTest#withMemberIdUUIDShouldAddMemberId | B06-C7 | none: test of a test helper, exercised by every @WithKlabisMockUser test |
+| JwtParamsTest#withMemberIdObjectShouldAddMemberId | B06-C7 | none: test of a test helper, exercised by every @WithKlabisMockUser test |
+| JwtParamsTest#withMemberIdNullShouldHandleNull | B06-C7 | none: test of a test helper, exercised by every @WithKlabisMockUser test |
+| JwtParamsTest#withAuthoritiesShouldReplaceAuthorities | B06-C7 | none: test of a test helper, exercised by every @WithKlabisMockUser test |
+| JwtParamsTest#addAuthorityShouldAppendToExistingAuthorities | B06-C7 | none: test of a test helper, exercised by every @WithKlabisMockUser test |
+| JwtParamsTest#addAuthorityShouldWorkWithEmptyAuthorities | B06-C7 | none: test of a test helper, exercised by every @WithKlabisMockUser test |
+| JwtParamsTest#shouldConvertAuthorityToSimpleGrantedAuthority | B06-C7 | none: test of a test helper, exercised by every @WithKlabisMockUser test |
+| JwtParamsTest#shouldReturnEmptyCollectionWhenNoAuthorities | B06-C7 | none: test of a test helper, exercised by every @WithKlabisMockUser test |
+| JwtParamsTest#shouldCreateBasicClaims | B06-C7 | none: test of a test helper, exercised by every @WithKlabisMockUser test |
+| JwtParamsTest#shouldIncludeMemberIdWhenPresent | B06-C7 | none: test of a test helper, exercised by every @WithKlabisMockUser test |
+| JwtParamsTest#shouldIncludeAuthoritiesWhenPresent | B06-C7 | none: test of a test helper, exercised by every @WithKlabisMockUser test |
+| JwtParamsTest#shouldIncludeAllClaimsWhenFullyPopulated | B06-C7 | none: test of a test helper, exercised by every @WithKlabisMockUser test |
+| JwtParamsTest#shouldReturnIndependentMapOnEachCall | B06-C7 | none: test of a test helper, exercised by every @WithKlabisMockUser test |
+| StringEncryptionConverterTest$Encryption#shouldEncryptNonNullString | B06-C8 | SharedEncryptionServiceTest#shouldHandleNull (the converter null guard itself has no unit replacement; null column in MemberRepositoryTest#absentBirthNumberStoresNull) |
+| StringEncryptionConverterTest$Encryption#shouldReturnNullForNullInput | B06-C8 | SharedEncryptionServiceTest#shouldHandleNull (the converter null guard itself has no unit replacement; null column in MemberRepositoryTest#absentBirthNumberStoresNull) |
+| StringEncryptionConverterTest$Encryption#shouldProduceDifferentEncryptedValuesForSameInput | B06-C8 | SharedEncryptionServiceTest#shouldBeNonDeterministic |
+| StringEncryptionConverterTest$Encryption#shouldHandleEmptyString | B06-C8 | SharedEncryptionServiceTest#shouldRoundTripEmptyString (added) |
+| StringEncryptionConverterTest$Decryption#shouldDecryptEncryptedStringToOriginalValue | B06-C8 | SharedEncryptionServiceTest#shouldRoundTrip; converter wiring in MemberRepositoryTest#storedColumnIsNotPlaintext (read-back added) |
+| StringEncryptionConverterTest$Decryption#shouldReturnNullForNullInput | B06-C8 | SharedEncryptionServiceTest#shouldHandleNull (the converter null guard itself has no unit replacement; null column in MemberRepositoryTest#absentBirthNumberStoresNull) |
+| StringEncryptionConverterTest$Decryption#shouldHandleEmptyString | B06-C8 | SharedEncryptionServiceTest#shouldRoundTripEmptyString (added) |
+| StringEncryptionConverterTest$RoundTrip#shouldMaintainOriginalValueAfterEncryptDecryptCycle | B06-C8 | SharedEncryptionServiceTest#shouldRoundTrip; converter wiring in MemberRepositoryTest#storedColumnIsNotPlaintext (read-back added) |
+| StringEncryptionConverterTest$RoundTrip#shouldHandleCzechBirthNumberFormat | B06-C8 | SharedEncryptionServiceTest#shouldRoundTrip; converter wiring in MemberRepositoryTest#storedColumnIsNotPlaintext (read-back added) |
+| StringEncryptionConverterTest$RoundTrip#shouldHandleBirthNumberWithoutSlash | B06-C8 | SharedEncryptionServiceTest#shouldRoundTrip; converter wiring in MemberRepositoryTest#storedColumnIsNotPlaintext (read-back added) |
+| StringEncryptionConverterTest$RoundTrip#shouldHandleBirthNumberForWomen | B06-C8 | SharedEncryptionServiceTest#shouldRoundTrip; converter wiring in MemberRepositoryTest#storedColumnIsNotPlaintext (read-back added) |
+| StringEncryptionConverterTest$RoundTrip#shouldHandleBirthNumberForWomen2000s | B06-C8 | SharedEncryptionServiceTest#shouldRoundTrip; converter wiring in MemberRepositoryTest#storedColumnIsNotPlaintext (read-back added) |
+| KlabisJwtAuthenticationTokenTest#shouldCreateTokenWithUserIdOnly | B06-C10 | KlabisJwtAuthenticationConverterTest#shouldConvertJwtWithUserIdOnly |
+| KlabisJwtAuthenticationTokenTest#shouldCreateTokenWithMemberIdNull | B06-C10 | KlabisJwtAuthenticationConverterTest#shouldConvertJwtWithUserIdOnly |
+| KlabisJwtAuthenticationTokenTest#shouldCreateTokenWithUserIdAndMemberId | B06-C10 | KlabisJwtAuthenticationConverterTest#shouldConvertJwtWithUserIdAndMemberId |
+| KlabisJwtAuthenticationTokenTest#shouldExtendJwtAuthenticationToken | B06-C10 | KlabisJwtAuthenticationConverterTest#shouldLoadSnapshotAnewForNextToken (empty snapshot, no authorities); getToken() none: superclass |
+| KlabisJwtAuthenticationTokenTest#shouldExposeSnapshotAuthoritiesAsGrantedAuthorities | B06-C10 | KlabisJwtAuthenticationConverterTest#shouldTakeUserAuthoritiesFromSnapshotNotFromClaim |
+| KlabisJwtAuthenticationConverterTest#shouldConvertJwtWithoutMemberId | B06-C11 | KlabisJwtAuthenticationConverterTest#shouldConvertJwtWithUserIdOnly |
+| MvcExceptionHandlerTest#constraintViolation | B06-C12 | MvcExceptionHandlerConstraintViolationTest#shouldOmitParameterErrorsWhenNoViolations (type assertion added) |
+| JavaMailEmailServiceAdapterTest#shouldHandleSendFailuresGracefully | B06-C13 | JavaMailEmailServiceAdapterTest#shouldLogSendFailureWithoutPersonalData |
+| OrisClubKeyManagementServiceTest#storeDelegates | B06-C14 | none: one-line delegation |
+| OrisClubKeyManagementServiceTest#clearDelegates | B06-C14 | none: one-line delegation |
+| OrisClubKeyManagementServiceTest#isSetDelegates | B06-C14 | none: one-line delegation |
 
 ## Findings not carried out
 

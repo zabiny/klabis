@@ -109,22 +109,22 @@ Details: `findings/B05-events-persistence-oris-sync-module-tests.md`
 
 Details: `findings/B06-common-security-ui-mvc-encryption.md`
 
-- [ ] 7.1 **B06-P1** `WebContentRoutingIntegrationTest.java`: remove (duplicate of #filterPreservesSuccessfulHtmlResponses, which also asserts not forwarded to /index.html and no SPA root)
-- [ ] 7.2 **B06-P2** `MdcFilterIntegrationTest.java`: remove (duplicate of RequestLoggingFilterTest#skipsAnonymousAuthentication; the second integration test keeps the tracing wiring)
-- [ ] 7.3 **B06-C1** `OidcUserInfoEndpointTest.java`: remove (duplicate of KlabisAuthorizationServerCustomizerTest "should add only is_member=false for user without member" (338) and "should not add profile/email claims without ... scope" (356, 375); no replacement for expired token / missing header / missing …
-- [ ] 7.4 **B06-C2** `MonitoringEndpointsTests.java`: remove (no replacement: info/modulith are framework endpoints; health reachability is asserted by ActuatorMetricsTest#healthStaysPublic, only as "not 401/403")
-- [ ] 7.5 **B06-C3** `HalCollectionCrossModuleLeakIntegrationTest.java`: rewrite (delete the two createLegalGuardianGroup lines; the other template names exist and keep the test meaningful)
-- [ ] 7.6 **B06-C4** `HalFormsCustomizationTest.java`: remove (no replacement: internal decision with no observable effect; rendered behaviour asserted by #patchWithoutRequire)
-- [ ] 7.7 **B06-C5** `FieldLevelAuthorizationTest.java`: rewrite (switch to @WithKlabisMockUser(authorities=...)) and remove #userWithoutAuthoritySeesOnlyPublicField (duplicate of #userWithoutGrantSeesOnlyPublicField)
-- [ ] 7.8 **B06-C6** `JsonNullableValidationTest.java`: remove (no replacement: library constraint semantics; the project wiring is covered by MoneyTextTest#validatesTheContentOfJsonNullable, which uses Validation.buildDefaultValidatorFactory())
-- [ ] 7.9 **B06-C7** `JwtParamsTest.java`: remove (no replacement: test helper; its output is exercised by every test using KlabisAuthenticationFactory / @WithKlabisMockUser)
-- [ ] 7.10 **B06-C8** `StringEncryptionConverterTest.java`: remove (duplicate of SharedEncryptionServiceTest#shouldRoundTrip, #shouldHandleNull, #shouldBeNonDeterministic; add an empty-string round trip there first; no unit replacement for the converters' one-line delegation and null guard, persistence covered by …
-- [ ] 7.11 **B06-C10** `KlabisJwtAuthenticationTokenTest.java`: split (keep #shouldIdentifySelfByUserAndMemberId); remove the five, duplicates of #shouldConvertJwtWithUserIdOnly (47), #shouldConvertJwtWithUserIdAndMemberId, #shouldTakeUserAuthoritiesFromSnapshotNotFromClaim (65); no replacement for getToken() (superclass)
-- [ ] 7.12 **B06-C11** `KlabisJwtAuthenticationConverterTest.java`: remove (duplicate of #shouldConvertJwtWithUserIdOnly)
-- [ ] 7.13 **B06-C12** `MvcExceptionHandlerTest.java`: remove (duplicate, after adding the type assertion to #shouldOmitParameterErrorsWhenNoViolations)
-- [ ] 7.14 **B06-C13** `JavaMailEmailServiceAdapterTest.java`: remove (duplicate of #shouldLogSendFailureWithoutPersonalData)
-- [ ] 7.15 **B06-C14** `OrisClubKeyManagementServiceTest.java`: remove (no replacement: one-line delegation; keep #hasNoGetter)
-- [ ] 7.16 Run the affected module tests, check that `removal-log.md` lists every removed method of this section, and commit
+- [x] 7.1 **B06-P1** `WebContentRoutingIntegrationTest.java`: remove (duplicate of #filterPreservesSuccessfulHtmlResponses, which also asserts not forwarded to /index.html and no SPA root)
+- [x] 7.2 **B06-P2** `MdcFilterIntegrationTest.java`: remove (duplicate of RequestLoggingFilterTest#skipsAnonymousAuthentication; the second integration test keeps the tracing wiring); its anonymous 401 assertion on GET /api/members moved to that second test
+- [x] 7.3 **B06-C1** `OidcUserInfoEndpointTest.java`: remove (duplicate of KlabisAuthorizationServerCustomizerTest "should add only is_member=false for user without member" (338) and "should not add profile/email claims without ... scope" (356, 375); no replacement for expired token / missing header / missing …
+- [x] 7.4 **B06-C2** `MonitoringEndpointsTests.java`: remove (no replacement: info/modulith are framework endpoints; health reachability is asserted by ActuatorMetricsTest#healthStaysPublic, only as "not 401/403")
+- [x] 7.5 **B06-C3** `HalCollectionCrossModuleLeakIntegrationTest.java`: rewrite (delete the two createLegalGuardianGroup lines; the other template names exist and keep the test meaningful)
+- [x] 7.6 **B06-C4** `HalFormsCustomizationTest.java`: remove (no replacement: internal decision with no observable effect; rendered behaviour asserted by #patchWithoutRequire)
+- [x] 7.7 **B06-C5** `FieldLevelAuthorizationTest.java`: rewrite (switch to @WithKlabisMockUser(authorities=...)) and remove #userWithoutAuthoritySeesOnlyPublicField (duplicate of #userWithoutGrantSeesOnlyPublicField)
+- [x] 7.8 **B06-C6** `JsonNullableValidationTest.java`: remove (no replacement: library constraint semantics; the project wiring is covered by MoneyTextTest#validatesTheContentOfJsonNullable, which uses Validation.buildDefaultValidatorFactory())
+- [x] 7.9 **B06-C7** `JwtParamsTest.java`: remove (no replacement: test helper; its output is exercised by every test using KlabisAuthenticationFactory / @WithKlabisMockUser)
+- [x] 7.10 **B06-C8** `StringEncryptionConverterTest.java`: remove (duplicate of SharedEncryptionServiceTest#shouldRoundTrip, #shouldHandleNull, #shouldBeNonDeterministic; add an empty-string round trip there first; no unit replacement for the converters' one-line delegation and null guard, persistence covered by …; add a read-back of the birth number to MemberRepositoryTest#storedColumnIsNotPlaintext, which asserted only the write side
+- [x] 7.11 **B06-C10** `KlabisJwtAuthenticationTokenTest.java`: split (keep #shouldIdentifySelfByUserAndMemberId); remove the five, duplicates of #shouldConvertJwtWithUserIdOnly (47), #shouldConvertJwtWithUserIdAndMemberId, #shouldTakeUserAuthoritiesFromSnapshotNotFromClaim (65); no replacement for getToken() (superclass)
+- [x] 7.12 **B06-C11** `KlabisJwtAuthenticationConverterTest.java`: remove (duplicate of #shouldConvertJwtWithUserIdOnly)
+- [x] 7.13 **B06-C12** `MvcExceptionHandlerTest.java`: remove (duplicate, after adding the type assertion to #shouldOmitParameterErrorsWhenNoViolations)
+- [x] 7.14 **B06-C13** `JavaMailEmailServiceAdapterTest.java`: remove (duplicate of #shouldLogSendFailureWithoutPersonalData)
+- [x] 7.15 **B06-C14** `OrisClubKeyManagementServiceTest.java`: remove (no replacement: one-line delegation; keep #hasNoGetter)
+- [x] 7.16 Run the affected module tests, check that `removal-log.md` lists every removed method of this section, and commit
 
 ## 8. Common: users and authorization; authorization server
 
