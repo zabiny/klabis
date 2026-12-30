@@ -7,12 +7,10 @@ import {usePageTitle} from '../../hooks/usePageTitle.ts';
 import {Alert, Button} from '../../components/UI';
 import {HalPageGate} from '../HalPageGate.tsx';
 import {type FormRenderHelpers} from '../../components/HalNavigator2/halforms';
-import type {HalFormsTemplate} from '../../api';
-import {HalFormDisplay} from '../../components/HalNavigator2/HalFormDisplay.tsx';
 import {useTemplateDialog} from '../../components/HalNavigator2/useTemplateDialog.tsx';
 import {labels, getEnumLabel} from '../../localization';
 import {useMembershipSuspension} from './useMembershipSuspension.tsx';
-import {useInlineEditing} from '../../hooks/useInlineEditing.ts';
+import {useInlineEditing} from '../../hooks/useInlineEditing.tsx';
 import {ChangePasswordDialog} from '../../components/auth/ChangePasswordDialog.tsx';
 import {LegalGuardiansSection} from '../../components/legal-guardians/LegalGuardiansSection.tsx';
 import {formatPersonName} from '../../components/members/formatPersonName.ts';
@@ -61,21 +59,20 @@ const MemberDetailContent = ({resourceData, initialEditing = false}: MemberDetai
     const setGuardiansTemplate = resourceData._templates?.setMemberLegalGuardians ?? null;
     const showGuardiansSection = !!resourceData._links?.legalGuardians || setGuardiansTemplate !== null;
 
-    const template: HalFormsTemplate | null = resourceData?._templates?.updateMember ?? null;
-    const hasEditTemplate = template !== null;
-
-    const {isEditing, enrichedTemplate, enrichedFieldNames, editableFieldNames, startEditing, cancelEditing, postprocessPayload} =
-        useInlineEditing(template, resourceData as Record<string, unknown>, {
-            initialEditing,
-            onCancel: initialEditing ? () => navigate(-1) : undefined,
-        });
+    const edit = useInlineEditing(member, 'updateMember', {
+        initialEditing,
+        submitIcon: <Check className="w-4 h-4"/>,
+        onClose: initialEditing ? () => navigate(-1) : undefined,
+    });
+    const {isEditing} = edit;
+    const hasEditTemplate = edit.action !== undefined;
 
     const renderContent = (helpers?: FormRenderHelpers) => {
         // Only fields editable in the original template render as inputs; fields synthesised
         // as read-only (e.g. gender for a self-editing member without MEMBERS:MANAGE) fall
         // through to the formatted read-only value.
         const field: FieldRenderer = (name, readOnlyValue) =>
-            (isEditing && editableFieldNames.has(name) && helpers
+            (edit.isEditable(name) && helpers
                 ? helpers.renderInput(name)
                 : null) ?? readOnlyValue;
 
@@ -86,7 +83,7 @@ const MemberDetailContent = ({resourceData, initialEditing = false}: MemberDetai
                         member={member}
                         isEditing={isEditing}
                         field={field}
-                        hasBirthNumberField={enrichedFieldNames.has('birthNumber')}
+                        hasBirthNumberField={edit.hasField('birthNumber')}
                     />
                 )}
                 <MemberContactSection member={member} isEditing={isEditing} field={field}/>
@@ -113,8 +110,8 @@ const MemberDetailContent = ({resourceData, initialEditing = false}: MemberDetai
                 <MemberDetailHeader
                     member={member}
                     isEditing={isEditing}
-                    editsAllFields={editableFieldNames.has('firstName')}
-                    onEdit={startEditing}
+                    editsAllFields={edit.isEditable('firstName')}
+                    onEdit={edit.start}
                     onChangePassword={() => setIsChangePasswordOpen(true)}
                     onOpenRel={(rel) => navigateToResource(getResourceLink(rel)!)}
                     onOpenPermissions={() => setIsPermissionsDialogOpen(true)}
@@ -145,7 +142,7 @@ const MemberDetailContent = ({resourceData, initialEditing = false}: MemberDetai
                     <div className="flex justify-end gap-3 pt-4 border-t border-border">
                         <Button
                             variant="secondary"
-                            onClick={cancelEditing}
+                            onClick={edit.cancel}
                         >
                             {labels.buttons.cancel}
                         </Button>
@@ -173,19 +170,7 @@ const MemberDetailContent = ({resourceData, initialEditing = false}: MemberDetai
                     memberRegistrationNumber={member.registrationNumber ?? undefined}
                 />
             )}
-            {isEditing && enrichedTemplate ? (
-                <HalFormDisplay
-                    template={enrichedTemplate}
-                    templateName="updateMember"
-                    resourceData={resourceData}
-                    onClose={cancelEditing}
-                    postprocessPayload={postprocessPayload}
-                    successMessage={labels.ui.savedSuccessfully}
-                    submitButtonLabel={labels.buttons.saveChanges}
-                    submitIcon={<Check className="w-4 h-4"/>}
-                    customLayout={renderContent}
-                />
-            ) : renderContent() as ReactElement}
+            {edit.form(renderContent) ?? renderContent() as ReactElement}
         </>
     );
 };

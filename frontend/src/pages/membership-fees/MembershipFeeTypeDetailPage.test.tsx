@@ -127,6 +127,7 @@ describe('MembershipFeeTypeDetailPage', () => {
         renderPage(createMockPageData(resourceData));
         fireEvent.click(screen.getByRole('button', {name: /upravit/i}));
         expect(await screen.findByRole('button', {name: /uložit změny/i})).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Upravit'})).not.toBeInTheDocument();
     });
 
     it('does not offer "Upravit" when editFeeType template is absent', () => {

@@ -1,30 +1,19 @@
 import type {ReactElement} from 'react';
-import {Check} from 'lucide-react';
 import {Badge, PageHeader} from '../../components/UI';
 import {BackLink} from '../../components/navigation/BackLink.tsx';
-import {HalFormDisplay} from '../../components/HalNavigator2/HalFormDisplay.tsx';
-import {type FormRenderHelpers} from '../../components/HalNavigator2/halforms';
 import {EventFormLayout} from '../../components/events/EventFormLayout.tsx';
 import {EventCategoryRemovalWarning} from '../../components/events/EventCategoryRemovalWarning.tsx';
-import {eventFormFieldsFactory} from '../../components/events/eventFormFieldsFactory.tsx';
-import type {GetEventResource, HalFormsTemplate} from '../../api';
+import type {InlineFormHelpers} from '../../hooks/inlineForm.tsx';
+import type {GetEventResource} from '../../api';
 import {labels, getEnumLabel} from '../../localization';
 
-interface EventDetailEditFormProps {
-    event: GetEventResource;
-    template: HalFormsTemplate;
-    fieldNames: ReadonlySet<string>;
-    postprocessPayload: (payload: Record<string, unknown>) => Record<string, unknown>;
-    onClose: () => void;
-}
+type EventDetailEditFormProps = InlineFormHelpers & {event: GetEventResource};
 
-export const EventDetailEditForm = ({event, template, fieldNames, postprocessPayload, onClose}: EventDetailEditFormProps): ReactElement => {
+export const EventDetailEditForm = ({event, ...helpers}: EventDetailEditFormProps): ReactElement => {
     // Present for every event paired with ORIS and visible to every signed-in user.
     const orisImported = !!event._links?.sync;
-    // The ranking choice takes the short name, the resource carries the whole ranking.
-    const formData = {...event, ranking: event.ranking?.shortName};
 
-    const renderEditForm = (helpers: FormRenderHelpers): ReactElement => (
+    return (
         <div className="flex flex-col gap-4">
             <PageHeader
                 breadcrumbs={<BackLink parent={{path: '/events', title: labels.nav.events}}/>}
@@ -38,7 +27,6 @@ export const EventDetailEditForm = ({event, template, fieldNames, postprocessPay
             />
             <EventFormLayout
                 {...helpers}
-                hasField={(name) => fieldNames.has(name)}
                 orisImported={orisImported}
                 categoriesWarning={
                     <EventCategoryRemovalWarning
@@ -48,20 +36,5 @@ export const EventDetailEditForm = ({event, template, fieldNames, postprocessPay
                 }
             />
         </div>
-    );
-
-    return (
-        <HalFormDisplay
-            template={template}
-            templateName="updateEvent"
-            resourceData={formData}
-            onClose={onClose}
-            postprocessPayload={postprocessPayload}
-            successMessage={labels.ui.savedSuccessfully}
-            submitButtonLabel={labels.buttons.saveChanges}
-            submitIcon={<Check className="w-4 h-4"/>}
-            customLayout={renderEditForm}
-            fieldsFactory={eventFormFieldsFactory}
-        />
     );
 };
