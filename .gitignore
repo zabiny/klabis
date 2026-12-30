@@ -64,3 +64,6 @@ backend/.factorypath
 /docs/githubissues/issues.json
 /docs/githubissues/klabis-issues-report.html
 /tools/grafana/dashboards/claude-code.json
+
+# Claude Code agent worktrees
+/.claude/worktrees/
