@@ -24,6 +24,7 @@ Frontend and end-to-end levels: `.claude/rules/frontend-tests.md`.
 
 Rules:
 - **Test only public entry points.** A test calls an entry point of its layer: aggregate or value object, primary port (service), repository adapter, controller (REST API), listener. Converters, mappers, mementos and other internal helpers get no dedicated test; they are verified through the entry point that uses them (request/response mapping in the `@<Module>WebMvcTest`, persistence round-trip in the repository test). Tests must survive replacing such a class.
+  - **Exception: a deep component with many variations.** An internal class whose own logic has a matrix of input combinations (e.g. `CapacityAllocation`, `EventTransport`, `ICalendarRenderer`, `PhoneNumberNormalizer`) keeps its dedicated plain unit test when building those combinations through the entry point would only complicate the setup. The entry-point test then checks just that the component is wired in, with one representative case. One or two cases do not justify the exception: they belong in the entry-point test.
 - **Most tests are unit tests.** Business rules, invariants, validation, edge cases, error branches, security (401/403), response shape and HAL links/affordances all belong at unit level.
 - **Mock only boundaries.** A unit test may mock only:
   - layer boundaries inside the module: secondary ports (repositories, `@SecondaryPort`) in application tests and primary ports in REST adapter tests. The real implementation behind the mock (e.g. the repository adapter) gets its own unit test.
