@@ -279,9 +279,9 @@ describe('RegistrationManagementPage', () => {
             fireEvent.change(within(rowOf('Novák')).getByLabelText('Kategorie'), {target: {value: 'cat-h12'}});
             fireEvent.click(screen.getByRole('button', {name: 'Uložit'}));
 
-            expect(await within(rowOf('Adámek')).findByText('Kategorie je povinná')).toBeInTheDocument();
+            expect(await within(rowOf('Adámek')).findByText('Kategorie: Kategorie je povinná')).toBeInTheDocument();
             expect(authorizedFetch).toHaveBeenCalledTimes(2);
-            expect(within(rowOf('Novák')).queryByText('Kategorie je povinná')).not.toBeInTheDocument();
+            expect(within(rowOf('Novák')).queryByText('Kategorie: Kategorie je povinná')).not.toBeInTheDocument();
             expect(within(rowOf('Adámek')).getByRole('checkbox')).toBeChecked();
             await waitFor(() => expect(refetch).toHaveBeenCalled());
         });
@@ -303,7 +303,7 @@ describe('RegistrationManagementPage', () => {
                 fireEvent.change(within(rowOf(lastName)).getByLabelText('Kategorie'), {target: {value: 'cat-h12'}});
             }
             fireEvent.click(screen.getByRole('button', {name: 'Uložit'}));
-            await within(rowOf('Adámek')).findByText('Kategorie je povinná');
+            await within(rowOf('Adámek')).findByText('Kategorie: Kategorie je povinná');
 
             expect(within(rowOf('Adámek')).getByLabelText('Kategorie')).toHaveValue('cat-h12');
             expect(within(rowOf('Novák')).getByRole('checkbox')).not.toBeChecked();
@@ -321,7 +321,7 @@ describe('RegistrationManagementPage', () => {
             ));
             fireEvent.click(within(rowOf('Adámek')).getByRole('checkbox'));
             fireEvent.click(screen.getByRole('button', {name: 'Uložit'}));
-            await screen.findByText('Kategorie je povinná');
+            await screen.findByText('Kategorie: Kategorie je povinná');
 
             fireEvent.change(screen.getByLabelText('Hledat člena'), {target: {value: 'Novák'}});
             fireEvent.change(screen.getByLabelText('Skupiny'), {target: {value: 'g-1'}});
@@ -329,7 +329,7 @@ describe('RegistrationManagementPage', () => {
 
             expect(screen.getAllByTestId('registration-management-last-name').map(cell => cell.textContent))
                 .toEqual(['Adámek']);
-            expect(screen.getByText('Kategorie je povinná')).toBeInTheDocument();
+            expect(screen.getByText('Kategorie: Kategorie je povinná')).toBeInTheDocument();
         });
     });
 
