@@ -41,14 +41,18 @@ public record AgeRange(int minAge, int maxAge) {
 
         private final AgeRange refused;
 
-        public OverlappingAgeRangeException(AgeRange refused) {
+        private final String conflictingGroup;
+
+        public OverlappingAgeRangeException(AgeRange refused, String conflictingGroup) {
             super("Age range [%d-%d] overlaps with an existing training group range".formatted(refused.minAge(), refused.maxAge()));
             this.refused = refused;
+            this.conflictingGroup = conflictingGroup;
         }
 
         @Override
         public Map<String, Object> messageParameters() {
-            return Map.of("minAge", refused.minAge(), "maxAge", refused.maxAge());
+            return Map.of("minAge", refused.minAge(), "maxAge", refused.maxAge(),
+                    "conflictingGroup", conflictingGroup);
         }
     }
 }

@@ -1,4 +1,4 @@
-package com.klabis.groups.traininggroup.application;
+package com.klabis.groups.traininggroup.domain;
 
 import com.klabis.common.exceptions.ConflictException;
 import com.klabis.common.exceptions.UserFacingError;

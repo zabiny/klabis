@@ -196,25 +196,6 @@ class TrainingGroupTest {
                     .isInstanceOf(OwnerCannotBeMemberException.class);
             assertThat(to.getDomainEvents()).isEmpty();
         }
-
-        @Test
-        @DisplayName("assignEligibleMember() registers the event with the given kind and no actor, and nothing when skipped")
-        void assignEligibleMemberRegistersEventOnlyWhenPlaced() {
-            TrainingGroup group = TrainingGroup.create(
-                    new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, new AgeRange(10, 18)));
-            group.clearDomainEvents();
-
-            group.assignEligibleMember(REGULAR_MEMBER, PlacementKind.REGISTRATION);
-            group.assignEligibleMember(REGULAR_MEMBER, PlacementKind.REGISTRATION);
-            group.assignEligibleMember(TRAINER, PlacementKind.REGISTRATION);
-
-            assertThat(group.getDomainEvents())
-                    .singleElement()
-                    .isInstanceOfSatisfying(MemberPlacedInTrainingGroupEvent.class, event -> {
-                        assertThat(event.kind()).isEqualTo(PlacementKind.REGISTRATION);
-                        assertThat(event.actor()).isNull();
-                    });
-        }
     }
 
     @Nested
@@ -332,7 +313,7 @@ class TrainingGroupTest {
             group = TrainingGroup.reconstruct(
                     new TrainingGroupId(UUID.randomUUID()), "Juniors", Set.of(TRAINER), Set.of(),
                     new AgeRange(10, 18), null);
-            group.assignEligibleMember(REGULAR_MEMBER, PlacementKind.REGISTRATION);
+            group.addTrainee(REGULAR_MEMBER, PlacementKind.REGISTRATION, null);
             group.clearDomainEvents();
         }
 
@@ -443,7 +424,7 @@ class TrainingGroupTest {
         void shouldMoveExistingTraineeOutOfMembersAfterPromotion() {
             TrainingGroup group = TrainingGroup.create(
                     new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, new AgeRange(10, 18)));
-            group.assignEligibleMember(REGULAR_MEMBER, PlacementKind.REGISTRATION);
+            group.addTrainee(REGULAR_MEMBER, PlacementKind.REGISTRATION, null);
             group.clearDomainEvents();
 
             group.addTrainer(REGULAR_MEMBER);
@@ -457,7 +438,7 @@ class TrainingGroupTest {
         void shouldNotAddNewTrainersToMembersOnReplace() {
             TrainingGroup group = TrainingGroup.create(
                     new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, new AgeRange(10, 18)));
-            group.assignEligibleMember(REGULAR_MEMBER, PlacementKind.REGISTRATION);
+            group.addTrainee(REGULAR_MEMBER, PlacementKind.REGISTRATION, null);
             group.clearDomainEvents();
             int memberCountBefore = group.getMembers().size();
 
@@ -473,7 +454,7 @@ class TrainingGroupTest {
         void shouldMovePromotedTraineeOutOfMembersOnReplace() {
             TrainingGroup group = TrainingGroup.create(
                     new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, new AgeRange(10, 18)));
-            group.assignEligibleMember(REGULAR_MEMBER, PlacementKind.REGISTRATION);
+            group.addTrainee(REGULAR_MEMBER, PlacementKind.REGISTRATION, null);
             group.clearDomainEvents();
 
             group.replaceTrainers(Set.of(TRAINER, REGULAR_MEMBER));
@@ -483,19 +464,7 @@ class TrainingGroupTest {
         }
 
         @Test
-        @DisplayName("assignEligibleMember() adds trainee as member without granting trainer role")
-        void shouldAddTraineeAsMemberOnly() {
-            TrainingGroup group = TrainingGroup.create(
-                    new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, new AgeRange(10, 18)));
-
-            group.assignEligibleMember(REGULAR_MEMBER, PlacementKind.REGISTRATION);
-
-            assertThat(group.hasMember(REGULAR_MEMBER)).isTrue();
-            assertThat(group.getTrainers()).doesNotContain(REGULAR_MEMBER);
-        }
-
-        @Test
-        @DisplayName("addTrainee() rejects a trainer of this group, unlike the silent assignEligibleMember skip")
+        @DisplayName("addTrainee() rejects a trainer of this group")
         void shouldRejectTrainerAsTrainee() {
             TrainingGroup group = TrainingGroup.create(
                     new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, new AgeRange(10, 18)));
@@ -517,49 +486,11 @@ class TrainingGroupTest {
         }
 
         @Test
-        @DisplayName("assignEligibleMember() skips the group's own trainer")
-        void shouldSkipGroupsOwnTrainer() {
-            TrainingGroup group = TrainingGroup.create(
-                    new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, new AgeRange(10, 18)));
-
-            group.assignEligibleMember(TRAINER, PlacementKind.REGISTRATION);
-
-            assertThat(group.hasMember(TRAINER)).isFalse();
-            assertThat(group.getMembers()).isEmpty();
-        }
-
-        @Test
-        @DisplayName("assignEligibleMember() is idempotent, so a redelivered MemberCreatedEvent changes nothing")
-        void shouldNotFailWhenMemberIsAlreadyAssigned() {
-            TrainingGroup group = TrainingGroup.create(
-                    new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, new AgeRange(10, 18)));
-            group.assignEligibleMember(REGULAR_MEMBER, PlacementKind.REGISTRATION);
-
-            group.assignEligibleMember(REGULAR_MEMBER, PlacementKind.REGISTRATION);
-
-            assertThat(group.getMembers()).hasSize(1);
-        }
-
-        @Test
-        @DisplayName("assignEligibleMember() still assigns a co-trainer added later and skips the trainer list")
-        void shouldSkipAllTrainersAndAssignOthers() {
-            TrainingGroup group = TrainingGroup.create(
-                    new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, new AgeRange(10, 18)));
-            group.addTrainer(TRAINER_2);
-
-            group.assignEligibleMember(TRAINER_2, PlacementKind.REGISTRATION);
-            group.assignEligibleMember(REGULAR_MEMBER, PlacementKind.REGISTRATION);
-
-            assertThat(group.hasMember(TRAINER_2)).isFalse();
-            assertThat(group.hasMember(REGULAR_MEMBER)).isTrue();
-        }
-
-        @Test
         @DisplayName("removeTrainer() leaves the former trainer out of the trainees")
         void shouldNotAddRemovedTrainerAsTrainee() {
             TrainingGroup group = TrainingGroup.create(
                     new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, new AgeRange(10, 18)));
-            group.assignEligibleMember(REGULAR_MEMBER, PlacementKind.REGISTRATION);
+            group.addTrainee(REGULAR_MEMBER, PlacementKind.REGISTRATION, null);
             group.addTrainer(REGULAR_MEMBER);
 
             group.removeTrainer(REGULAR_MEMBER);

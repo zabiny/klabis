@@ -7,11 +7,8 @@ import com.klabis.common.tagging.domain.TagFilter;
 import com.klabis.common.users.Authority;
 import com.klabis.common.users.UserId;
 import com.klabis.groups.traininggroup.PlacementKind;
-import com.klabis.groups.traininggroup.TrainingGroupId;
 import com.klabis.groups.traininggroup.domain.AgeRange;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;
-import com.klabis.groups.traininggroup.domain.TrainingGroupFilter;
-import com.klabis.groups.traininggroup.domain.TrainingGroupRepository;
 import com.klabis.members.MemberId;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -27,7 +24,7 @@ import static org.mockito.Mockito.when;
 @DisplayName("TrainingGroupRelationshipSource")
 class TrainingGroupRelationshipSourceTest {
 
-    private final GroupsStub groups = new GroupsStub();
+    private final InMemoryTrainingGroupRepository groups = new InMemoryTrainingGroupRepository();
     private final TaggingPort tagging = mock(TaggingPort.class);
     private final Map<UUID, TagId> tagOfGroup = new HashMap<>();
     private final TrainingGroupRelationshipSource source = new TrainingGroupRelationshipSource(groups, tagging);
@@ -146,43 +143,5 @@ class TrainingGroupRelationshipSourceTest {
         groupOf(TRAINER);
 
         assertThat(source.grantsOf(new UserId(UUID.randomUUID()))).isEmpty();
-    }
-
-    private static class GroupsStub implements TrainingGroupRepository {
-
-        private final List<TrainingGroup> stored = new ArrayList<>();
-
-        @Override
-        public TrainingGroup save(TrainingGroup group) {
-            stored.add(group);
-            return group;
-        }
-
-        @Override
-        public Optional<TrainingGroup> findById(TrainingGroupId id) {
-            return stored.stream().filter(group -> group.getId().equals(id)).findFirst();
-        }
-
-        @Override
-        public List<TrainingGroup> findAll(TrainingGroupFilter filter) {
-            return stored.stream()
-                    .filter(group -> filter.trainerIs() == null || group.hasTrainer(filter.trainerIs()))
-                    .toList();
-        }
-
-        @Override
-        public Optional<TrainingGroup> findOne(TrainingGroupFilter filter) {
-            return findAll(filter).stream().findFirst();
-        }
-
-        @Override
-        public boolean exists(TrainingGroupFilter filter) {
-            return !findAll(filter).isEmpty();
-        }
-
-        @Override
-        public void delete(TrainingGroupId id) {
-            stored.removeIf(group -> group.getId().equals(id));
-        }
     }
 }

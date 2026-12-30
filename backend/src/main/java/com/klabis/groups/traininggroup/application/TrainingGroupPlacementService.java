@@ -1,11 +1,9 @@
 package com.klabis.groups.traininggroup.application;
 
-import com.klabis.common.groups.domain.GroupMembership;
-import com.klabis.groups.traininggroup.PlacementKind;
 import com.klabis.groups.traininggroup.TrainingGroupId;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;
-import com.klabis.groups.traininggroup.domain.TrainingGroupFilter;
 import com.klabis.groups.traininggroup.domain.TrainingGroupRepository;
+import com.klabis.groups.traininggroup.domain.TrainingGroups;
 import com.klabis.groups.traininggroup.domain.YearRange;
 import com.klabis.members.ActiveMembersByAgeProvider;
 import com.klabis.members.MemberId;
@@ -15,11 +13,8 @@ import org.slf4j.LoggerFactory;
 
 import java.time.Clock;
 import java.time.LocalDate;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 @Service
 class TrainingGroupPlacementService implements TrainingGroupPlacementPort {
@@ -40,57 +35,30 @@ class TrainingGroupPlacementService implements TrainingGroupPlacementPort {
 
     @Override
     public void placeNewMember(MemberId memberId, LocalDate dateOfBirth) {
-        LocalDate today = LocalDate.now(clock);
-        List<TrainingGroup> groups = trainingGroupRepository.findAll(TrainingGroupFilter.all());
-
-        // a repeated or late delivery must not add a second group to a member who was meanwhile placed by hand
-        if (groups.stream().anyMatch(group -> group.hasMember(memberId))) {
-            return;
-        }
-
-        // overlapping age ranges are possible (the overlap check is check-then-act), still only one group is allowed
-        groups.stream()
-                .filter(group -> group.matchesByBirthYear(dateOfBirth, today) && !group.hasTrainer(memberId))
-                .findFirst()
+        trainingGroupRepository.loadAll()
+                .placeNewMember(memberId, dateOfBirth, LocalDate.now(clock))
                 .ifPresent(group -> {
                     log.info("Auto-assigning new member {} to training group {}", memberId, group.getId());
-                    group.assignEligibleMember(memberId, PlacementKind.REGISTRATION);
                     trainingGroupRepository.save(group);
                 });
     }
 
     @Override
     public void placeInitialTrainees(TrainingGroupId groupId) {
-        Optional<TrainingGroup> found = trainingGroupRepository.findById(groupId);
+        TrainingGroups groups = trainingGroupRepository.loadAll();
+        Optional<TrainingGroup> found = groups.find(groupId);
         if (found.isEmpty()) {
             log.info("Training group {} no longer exists, skipping initial trainees placement", groupId);
             return;
         }
-        TrainingGroup group = found.get();
 
-        YearRange birthYears = group.getAgeRange().birthYears(LocalDate.now(clock).getYear());
+        YearRange birthYears = found.get().getAgeRange().birthYears(LocalDate.now(clock).getYear());
         List<MemberId> candidates = activeMembersByAgeProvider
                 .findActiveMemberIdsBornBetween(birthYears.from(), birthYears.to());
 
-        // Idempotence: a retry, a manual addition or the registration listener may have placed some already.
-        Set<MemberId> alreadyPlaced = traineesOfAnyTrainingGroup();
-        List<MemberId> toPlace = candidates.stream()
-                .filter(member -> !alreadyPlaced.contains(member) && !group.hasTrainer(member))
-                .toList();
-
-        if (toPlace.isEmpty()) {
-            return;
-        }
-
-        log.info("Placing {} initial trainee(s) into training group {}", toPlace.size(), group.getId());
-        toPlace.forEach(member -> group.addTrainee(member, PlacementKind.GROUP_CREATION, null));
-        trainingGroupRepository.save(group);
-    }
-
-    private Set<MemberId> traineesOfAnyTrainingGroup() {
-        return trainingGroupRepository.findAll(TrainingGroupFilter.all()).stream()
-                .flatMap(g -> g.getMembers().stream())
-                .map(GroupMembership::memberId)
-                .collect(Collectors.toCollection(HashSet::new));
+        groups.placeInitialTrainees(groupId, candidates).ifPresent(group -> {
+            log.info("Placing initial trainees into training group {}", group.getId());
+            trainingGroupRepository.save(group);
+        });
     }
 }

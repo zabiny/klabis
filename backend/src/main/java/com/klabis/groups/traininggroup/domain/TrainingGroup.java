@@ -112,8 +112,8 @@ public class TrainingGroup extends MemberGroup<TrainingGroup, TrainingGroupId, M
     }
 
     /**
-     * Manual path: the caller named a specific person, so being a trainer of this group is rejected by
-     * {@link #addMember} rather than silently skipped the way the automatic age-based paths skip.
+     * Rejects a trainer of this group and a member who is a trainee already; the automatic placements of
+     * {@link TrainingGroups} leave such members out before getting here.
      */
     public void addTrainee(MemberId memberId, PlacementKind kind, @Nullable UserId actor) {
         addMember(memberId);
@@ -129,19 +129,6 @@ public class TrainingGroup extends MemberGroup<TrainingGroup, TrainingGroupId, M
         addMember(memberId);
         registerEvent(new MemberMovedBetweenTrainingGroupsEvent(memberId, actor, id, getName(),
                 Set.copyOf(getTrainers()), from.getId(), from.getName(), Set.copyOf(from.getTrainers())));
-    }
-
-    /**
-     * Age-based assignment runs over every eligible member, including the group's own trainers. A trainer
-     * is never a trainee of the group they train, so those are skipped silently rather than reported. A member
-     * already assigned is skipped too: the assignment is triggered both when a group is created and by the
-     * (at-least-once delivered, asynchronous) MemberCreatedEvent, so the same member can legitimately arrive twice.
-     */
-    public void assignEligibleMember(MemberId memberId, PlacementKind kind) {
-        if (hasTrainer(memberId) || hasMember(memberId)) {
-            return;
-        }
-        addTrainee(memberId, kind, null);
     }
 
     public void removeMember(MemberId memberId) {
