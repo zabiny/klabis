@@ -20,7 +20,7 @@ import java.util.UUID;
  * capacity gives everybody a place.
  */
 @ValueObject
-public final class CapacityAllocation {
+final class CapacityAllocation {
 
     /**
      * One request to allocate. The registration id and time are needed to order requests made at the same time.
@@ -74,7 +74,7 @@ public final class CapacityAllocation {
 
     private static AllocationStatus statusAt(Capacity capacity, int position) {
         return switch (capacity) {
-            case Capacity.Unlimited ignored -> AllocationStatus.PLACE;
+            case Capacity.Unlimited() -> AllocationStatus.PLACE;
             case Capacity.Limited limited -> statusAt(limited, position);
         };
     }
@@ -84,7 +84,7 @@ public final class CapacityAllocation {
             return AllocationStatus.PLACE;
         }
         return switch (capacity.substitutes()) {
-            case Substitutes.Unlimited ignored -> AllocationStatus.SUBSTITUTE;
+            case Substitutes.Unlimited() -> AllocationStatus.SUBSTITUTE;
             case Substitutes.Limited substitutes ->
                     position < capacity.places() + substitutes.count() ? AllocationStatus.SUBSTITUTE : AllocationStatus.NONE;
         };

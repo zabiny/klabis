@@ -216,7 +216,6 @@ public class EventTestDataBuilder {
                 EventRegistrationCreateEventRegistrationBuilder.builder()
                         .memberId(memberId)
                         .siCardNumber(siCardNumber)
-                        .wantsSharedTransport(wantsSharedTransport)
                         .wantsSharedAccommodation(wantsSharedAccommodation)
                         .build(),
                 wantsSharedTransport ? new com.klabis.events.domain.TransportRequest(Instant.now()) : null,

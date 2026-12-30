@@ -62,7 +62,7 @@ public sealed interface SharedServiceView<H> permits TransportSeating, Accommoda
      */
     Optional<AllocationStatus> shownStatusOf(EventRegistration registration);
 
-    /** Prospective hint for a registration that has not asked yet (null = new registration); empty when excused. */
+    /** Prospective hint for a registration that has not asked yet (null = new registration); empty when excused. Exception kept from today: in modes with cars, the car free seats stay in the transport hint after the member asked. */
     Optional<H> hintFor(@Nullable EventRegistration registration);
 
     ServiceTotals totals();
@@ -222,10 +222,10 @@ Each phase is committable on its own, with green tests.
 
 ## Proposed glossary terms
 
-Proposal only; GLOSSARY.md is not edited.
+This change adds these terms to GLOSSARY.md (Events section).
 
-- **Shared service** (společná služba): Transport or accommodation that an event offers to its registered members, with an optional capacity. Members ask for it in their registration and get a place, a substitute position or nothing, in the order of their requests. _Avoid_: offer (that is the event's setting), extra service.
-- **Transport choice** (volba dopravy): What a member says about transport in their registration: no transport, wants transport, or offers seats in their own car. Only the member can choose to offer a car. _Avoid_: transport flag, wants-shared-transport, transport request (that is the recorded request).
+- **Shared service** (společná služba): Transport or accommodation that an event offers to its registered members, with an optional capacity (bus places, beds); transport may also offer seats in members' cars when the transport mode allows cars. Registered members who are not excused ask for it in their registration and get a place (for transport a bus place or a car seat), a substitute position or nothing, in the order of their requests. _Avoid_: offer (that is the event's setting), extra service.
+- **Transport choice** (volba dopravy): What a member says about transport in their registration: no transport, wants transport, or offers a car with a number of seats. A car is offered, changed or cancelled only by the member themself and only while the transport mode allows cars; an edit by someone else keeps the member's car. _Avoid_: transport flag, wants-shared-transport, transport request (that is the recorded request).
 
 ## Relationships
 

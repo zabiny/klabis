@@ -22,12 +22,12 @@ import com.klabis.events.application.UnregisterReasonPolicy;
 import com.klabis.events.domain.CarSeats;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventRegistration;
-import com.klabis.events.domain.CapacityAllocation;
-import com.klabis.events.domain.TransportSeating;
 import com.klabis.events.domain.ExcuseReason;
 import com.klabis.events.domain.RegistrationNote;
 import com.klabis.events.domain.RegistrationSyncId;
+import com.klabis.events.domain.SharedServices;
 import com.klabis.events.domain.SiCardNumber;
+import com.klabis.events.domain.TransportChoice;
 import org.springframework.util.StringUtils;
 import com.klabis.members.CurrentUserData;
 import com.klabis.members.MemberDto;
@@ -95,13 +95,11 @@ class EventRegistrationController implements EventRegistrationsApi {
         Event.RegisterCommand command = new Event.RegisterCommand(
                 request.siCardNumber(),
                 request.categoryId() != null ? new EventCategoryId(request.categoryId()) : null,
-                request.transportChoice() == RegisterEventRequestTransportChoice.WANTS_TRANSPORT,
+                transportChoice(request.transportChoice(), request.offeredCarSeats()),
                 request.accommodationChoice() == RegisterEventRequestAccommodationChoice.WANTS_ACCOMMODATION,
                 RegistrationNote.ofNullable(request.internalNote()),
                 RegistrationNote.ofNullable(request.orisNote()),
-                Boolean.TRUE.equals(request.wantsToRentSi()),
-                request.transportChoice() == RegisterEventRequestTransportChoice.OFFERS_CAR
-                        ? offeredCarSeats(request.offeredCarSeats()) : null);
+                Boolean.TRUE.equals(request.wantsToRentSi()));
         registrationService.registerMember(new EventId(eventId), new MemberId(memberId), command,
                 currentUser.userId());
 
@@ -134,18 +132,36 @@ class EventRegistrationController implements EventRegistrationsApi {
         Event.EditRegistrationCommand command = new Event.EditRegistrationCommand(
                 StringUtils.hasText(request.siCardNumber()) ? SiCardNumber.of(request.siCardNumber()) : null,
                 request.categoryId() != null ? new EventCategoryId(request.categoryId()) : null,
-                request.transportChoice() == EditRegistrationRequestTransportChoice.WANTS_TRANSPORT,
+                transportChoice(request.transportChoice(), request.offeredCarSeats()),
                 request.accommodationChoice() == EditRegistrationRequestAccommodationChoice.WANTS_ACCOMMODATION,
                 RegistrationNote.ofNullable(request.internalNote()),
                 RegistrationNote.ofNullable(request.orisNote()),
-                Boolean.TRUE.equals(request.wantsToRentSi()),
-                request.transportChoice() == EditRegistrationRequestTransportChoice.OFFERS_CAR
-                        ? offeredCarSeats(request.offeredCarSeats()) : null
+                Boolean.TRUE.equals(request.wantsToRentSi())
         );
         registrationService.editRegistration(new EventId(eventId), new MemberId(memberId), command,
                 currentUser.userId());
 
         return ResponseEntity.noContent().build();
+    }
+
+    private static TransportChoice transportChoice(@Nullable RegisterEventRequestTransportChoice choice,
+                                                  @Nullable Integer seats) {
+        return switch (choice) {
+            case null -> new TransportChoice.NoTransport();
+            case NONE -> new TransportChoice.NoTransport();
+            case WANTS_TRANSPORT -> new TransportChoice.WantsTransport();
+            case OFFERS_CAR -> new TransportChoice.OffersCar(offeredCarSeats(seats));
+        };
+    }
+
+    private static TransportChoice transportChoice(@Nullable EditRegistrationRequestTransportChoice choice,
+                                                  @Nullable Integer seats) {
+        return switch (choice) {
+            case null -> new TransportChoice.NoTransport();
+            case NONE -> new TransportChoice.NoTransport();
+            case WANTS_TRANSPORT -> new TransportChoice.WantsTransport();
+            case OFFERS_CAR -> new TransportChoice.OffersCar(offeredCarSeats(seats));
+        };
     }
 
     private static CarSeats offeredCarSeats(@Nullable Integer seats) {
@@ -224,10 +240,9 @@ class EventRegistrationController implements EventRegistrationsApi {
         Map<MemberId, MemberDto> memberIndex = list.members();
         List<EventRegistration> sorted = list.registrations();
 
-        TransportSeating seating = event.transportSeating();
-        CapacityAllocation beds = event.accommodationAllocation();
+        SharedServices services = event.sharedServices();
         List<RegistrationSummaryDto> payload = sorted.stream()
-                .map(registration -> RegistrationDtoMapper.toDto(registration, memberIndex, members, event, seating, beds))
+                .map(registration -> RegistrationDtoMapper.toDto(registration, memberIndex, members, event, services))
                 .toList();
         List<RegistrationView> domainList = sorted.stream()
                 .map(registration -> new RegistrationView(event, registration.memberId(), false))
@@ -250,15 +265,15 @@ class EventRegistrationController implements EventRegistrationsApi {
             RegistrationDefaults registrationDefaults = registrationService.registrationDefaults(
                     new EventId(eventId), targetMember);
             MemberDto memberDto = registrationDefaults.member();
+            SharedServices services = registrationDefaults.event().sharedServices();
             RegistrationDto defaults = RegistrationDtoBuilder.builder()
                     .firstName(memberDto.firstName())
                     .lastName(memberDto.lastName())
                     .siCardNumber(memberDto.chipNumber())
                     .category(null)
                     .registeredAt(null)
-                    .transportHint(RegistrationDtoMapper.transportHint(null, registrationDefaults.event().transportSeating()))
-                    .accommodationHint(RegistrationDtoMapper.accommodationHint(null,
-                            registrationDefaults.event().accommodationAllocation()))
+                    .transportHint(RegistrationDtoMapper.transportHint(null, services.transport()))
+                    .accommodationHint(RegistrationDtoMapper.accommodationHint(null, services.accommodation()))
                     .build();
             HalResponseContext.setDomain(new RegistrationView(registrationDefaults.event(), targetMember, true));
             return ResponseEntity.ok(defaults);
@@ -276,8 +291,7 @@ class EventRegistrationController implements EventRegistrationsApi {
             @ActingUser CurrentUserData currentUser) {
 
         RegistrationManagement management = registrationManagementQuery.forEvent(new EventId(eventId), currentUser.userId());
-        TransportSeating seating = management.event().transportSeating();
-        CapacityAllocation beds = management.event().accommodationAllocation();
+        SharedServices services = management.event().sharedServices();
 
         RegistrationManagementDto payload = RegistrationManagementDtoBuilder.builder()
                 .allowedRegistrationWindow(RegistrationManagementDtoAllowedRegistrationWindow.valueOf(management.window().name()))
@@ -289,7 +303,7 @@ class EventRegistrationController implements EventRegistrationsApi {
                         .map(filter -> new RegistrationManagementGroupFilterDto(filter.id(), filter.name()))
                         .toList())
                 .rows(management.rows().stream()
-                        .map(row -> EntityModel.of(toRowDto(row, management.event(), seating, beds)))
+                        .map(row -> EntityModel.of(toRowDto(row, management.event(), services)))
                         .toList())
                 .build();
 
@@ -298,7 +312,7 @@ class EventRegistrationController implements EventRegistrationsApi {
         return ResponseEntity.ok(payload);
     }
 
-    private static RegistrationManagementRowDto toRowDto(Row row, Event event, TransportSeating seating, CapacityAllocation beds) {
+    private static RegistrationManagementRowDto toRowDto(Row row, Event event, SharedServices services) {
         return RegistrationManagementRowDtoBuilder.builder()
                 .memberId(row.member().memberId())
                 .firstName(row.member().firstName())
@@ -306,20 +320,22 @@ class EventRegistrationController implements EventRegistrationsApi {
                 .profileSiCardNumber(row.member().chipNumber())
                 .groupFilterIds(row.groupFilterIds())
                 .blockedReason(row.blocked() ? MEMBERSHIP_FEE_SELECTION_MISSED : null)
-                .registration(row.registration() == null ? null : toManagementRegistrationDto(row.registration(), event, seating, beds))
+                .registration(row.registration() == null ? null : toManagementRegistrationDto(row.registration(), event, services))
                 .build();
     }
 
-    private static RegistrationManagementRegistrationDto toManagementRegistrationDto(EventRegistration registration, Event event, TransportSeating seating, CapacityAllocation beds) {
+    private static RegistrationManagementRegistrationDto toManagementRegistrationDto(EventRegistration registration,
+                                                                                    Event event,
+                                                                                    SharedServices services) {
         return RegistrationManagementRegistrationDtoBuilder.builder()
                 .siCardNumber(registration.siCardNumber() != null ? registration.siCardNumber().value() : null)
                 .categoryId(registration.categoryId() != null ? registration.categoryId().value() : null)
                 .wantsToRentSi(registration.wantsToRentSi())
-                .transportChoice(RegistrationDtoMapper.transportChoice(registration, event, seating))
-                .transportStatus(RegistrationDtoMapper.transportStatus(registration, seating))
-                .offeredCarSeats(RegistrationDtoMapper.offeredCarSeats(registration, seating))
+                .transportChoice(RegistrationDtoMapper.transportChoice(registration, services.transport()))
+                .transportStatus(RegistrationDtoMapper.shownStatus(registration, services.transport()))
+                .offeredCarSeats(RegistrationDtoMapper.offeredCarSeats(registration, services.transport()))
                 .accommodationChoice(RegistrationDtoMapper.accommodationChoice(registration, event))
-                .accommodationStatus(RegistrationDtoMapper.accommodationStatus(registration, beds))
+                .accommodationStatus(RegistrationDtoMapper.shownStatus(registration, services.accommodation()))
                 .internalNote(RegistrationNote.textOrNull(registration.internalNote()))
                 .orisNote(RegistrationNote.textOrNull(registration.orisNote()))
                 .registeredAt(registration.registeredAt())
@@ -327,8 +343,7 @@ class EventRegistrationController implements EventRegistrationsApi {
     }
 
     private RegistrationDto toRegistrationDto(EventRegistration registration, Event event, MemberDto member) {
-        TransportSeating seating = event.transportSeating();
-        CapacityAllocation beds = event.accommodationAllocation();
+        SharedServices services = event.sharedServices();
         return RegistrationDtoBuilder.builder()
                 .firstName(member.firstName())
                 .lastName(member.lastName())
@@ -339,13 +354,13 @@ class EventRegistrationController implements EventRegistrationsApi {
                 .missingInOris(registration.missingInOris())
                 .excused(registration.isExcused())
                 .excuseReason(RegistrationDtoMapper.excuseReasonOrNull(registration))
-                .transportChoice(RegistrationDtoMapper.transportChoice(registration, event, seating))
-                .transportStatus(RegistrationDtoMapper.transportStatus(registration, seating))
-                .offeredCarSeats(RegistrationDtoMapper.offeredCarSeats(registration, seating))
-                .transportHint(RegistrationDtoMapper.transportHint(registration, seating))
+                .transportChoice(RegistrationDtoMapper.transportChoice(registration, services.transport()))
+                .transportStatus(RegistrationDtoMapper.shownStatus(registration, services.transport()))
+                .offeredCarSeats(RegistrationDtoMapper.offeredCarSeats(registration, services.transport()))
+                .transportHint(RegistrationDtoMapper.transportHint(registration, services.transport()))
                 .accommodationChoice(RegistrationDtoMapper.accommodationChoice(registration, event))
-                .accommodationStatus(RegistrationDtoMapper.accommodationStatus(registration, beds))
-                .accommodationHint(RegistrationDtoMapper.accommodationHint(registration, beds))
+                .accommodationStatus(RegistrationDtoMapper.shownStatus(registration, services.accommodation()))
+                .accommodationHint(RegistrationDtoMapper.accommodationHint(registration, services.accommodation()))
                 .internalNote(RegistrationNote.textOrNull(registration.internalNote()))
                 .orisNote(RegistrationNote.textOrNull(registration.orisNote()))
                 .build();

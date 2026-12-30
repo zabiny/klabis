@@ -6,9 +6,9 @@ import com.klabis.common.ui.ModelWithDomainPostprocessor;
 import com.klabis.events.EventId;
 import com.klabis.events.application.AccommodationOverview;
 import com.klabis.events.application.EventAccommodationPort;
-import com.klabis.events.domain.AllocationStatus;
-import com.klabis.events.domain.CapacityAllocation;
-import com.klabis.events.domain.EventRegistration;
+import com.klabis.events.domain.AccommodationAllocation;
+import com.klabis.events.domain.ServiceTotals;
+import com.klabis.events.domain.SharedServiceView;
 import com.klabis.members.MemberLinks;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springframework.hateoas.EntityModel;
@@ -37,39 +37,35 @@ class EventAccommodationController implements EventAccommodationApi {
     @Override
     public ResponseEntity<EventAccommodationDto> getEventAccommodation(UUID eventId) {
         AccommodationOverview overview = accommodationPort.getAccommodationOverview(new EventId(eventId));
-        CapacityAllocation allocation = overview.allocation();
+        AccommodationAllocation allocation = overview.allocation();
 
         EventAccommodationDto payload = EventAccommodationDtoBuilder.builder()
-                .members(overview.members().stream()
-                        .map(registration -> EntityModel.of(toMemberDto(registration, allocation)))
+                .members(allocation.requesters().stream()
+                        .map(requester -> EntityModel.of(toMemberDto(requester)))
                         .toList())
-                .totals(toTotalsDto(overview))
+                .totals(toTotalsDto(allocation.totals()))
                 .build();
 
         HalResponseContext.setDomain(overview);
         return ResponseEntity.ok(payload);
     }
 
-    private static EventAccommodationMemberDto toMemberDto(EventRegistration registration,
-                                                           CapacityAllocation allocation) {
-        AllocationStatus status = allocation.statusOf(registration.id())
-                .orElse(AllocationStatus.NONE);
+    private static EventAccommodationMemberDto toMemberDto(SharedServiceView.Requester requester) {
         return EventAccommodationMemberDtoBuilder.builder()
-                .memberId(registration.memberId().uuid())
-                .allocationStatus(com.klabis.events.infrastructure.restapi.AllocationStatus.valueOf(status.name()))
+                .memberId(requester.registration().memberId().uuid())
+                .allocationStatus(com.klabis.events.infrastructure.restapi.AllocationStatus.valueOf(
+                        requester.status().name()))
                 .build();
     }
 
-    private static SharedServiceSummaryDto toTotalsDto(AccommodationOverview overview) {
-        CapacityAllocation allocation = overview.allocation();
-        Integer beds = allocation.capacity().placesOrNull();
+    private static SharedServiceSummaryDto toTotalsDto(ServiceTotals totals) {
         return SharedServiceSummaryDtoBuilder.builder()
-                .count(allocation.placesTaken())
-                .capacity(beds)
-                .substitutesWaiting(allocation.substitutesWaiting())
-                .interested(allocation.interested())
-                .free(beds == null ? null : allocation.free())
-                .missing(allocation.missing())
+                .count(totals.taken())
+                .capacity(totals.capacity())
+                .substitutesWaiting(totals.substitutesWaiting())
+                .interested(totals.interested())
+                .free(totals.free())
+                .missing(totals.missing())
                 .build();
     }
 }

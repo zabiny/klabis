@@ -102,7 +102,8 @@ class EventTransportServiceTest {
 
         TransportOverview overview = service.getTransportOverview(event.getId(), viewer);
 
-        assertThat(overview.members()).extracting(EventRegistration::memberId).containsExactly(first, second);
+        assertThat(overview.seating().requesters())
+                .extracting(requester -> requester.registration().memberId()).containsExactly(first, second);
     }
 
     @Test
@@ -112,7 +113,7 @@ class EventTransportServiceTest {
 
         TransportOverview overview = service.getTransportOverview(event.getId(), viewer);
 
-        assertThat(overview.seating().totals().seats()).isEqualTo(1);
+        assertThat(overview.seating().totals().capacity()).isEqualTo(1);
         assertThat(overview.event()).isSameAs(event);
     }
 

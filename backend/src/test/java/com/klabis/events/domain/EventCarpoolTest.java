@@ -194,7 +194,7 @@ class EventCarpoolTest {
 
             EventRegistration registration = event.findRegistration(memberOf(driver)).orElseThrow();
             assertThat(registration.wantsSharedTransport()).isFalse();
-            assertThat(event.transportSeating().registrationIds()).isEmpty();
+            assertThat(event.transportSeating().requesters()).isEmpty();
         }
 
         @Test
@@ -348,9 +348,10 @@ class EventCarpoolTest {
             assertThat(seating.carOf(passenger.id())).contains(car.id());
             assertThat(seating.statusOf(waiting.id())).contains(AllocationStatus.NONE);
             assertThat(seating.carOf(waiting.id())).isEmpty();
-            assertThat(seating.passengersOf(car.id())).containsExactly(passenger.id());
+            assertThat(seating.passengersOf(car.id())).containsExactly(passenger);
             assertThat(seating.freeSeatsOf(car.id())).isEqualTo(2);
-            assertThat(seating.registrationIds()).containsExactly(passenger.id(), waiting.id());
+            assertThat(seating.requesters()).extracting(SharedServiceView.Requester::registration)
+                    .containsExactly(passenger, waiting);
         }
 
         @Test
@@ -387,13 +388,13 @@ class EventCarpoolTest {
             Event event = eventWith(TransportMode.CARPOOL, List.of(first, second),
                     registrations.toArray(EventRegistration[]::new));
 
-            SeatTotals totals = event.transportSeating().totals();
+            ServiceTotals totals = event.transportSeating().totals();
 
-            assertThat(totals.seats()).isEqualTo(5);
+            assertThat(totals.capacity()).isEqualTo(5);
             assertThat(totals.taken()).isEqualTo(1);
             assertThat(totals.free()).isEqualTo(4);
             assertThat(totals.missing()).isEqualTo(2);
-            assertThat(totals.unlimited()).isFalse();
+            assertThat(totals.interested()).isEqualTo(7);
         }
 
         @Test
@@ -403,9 +404,9 @@ class EventCarpoolTest {
             Event event = eventWith(TransportMode.COMBINED, List.of(car),
                     registration(new MemberId(UUID.randomUUID()), true, null, REQUESTED, null));
 
-            SeatTotals totals = event.transportSeating().totals();
+            ServiceTotals totals = event.transportSeating().totals();
 
-            assertThat(totals.unlimited()).isTrue();
+            assertThat(totals.capacity()).isNull();
             assertThat(totals.missing()).isZero();
         }
 

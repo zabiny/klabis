@@ -7,12 +7,12 @@ import com.klabis.common.ui.HalResponseContext;
 import com.klabis.events.EventId;
 import com.klabis.events.application.EventTransportPort;
 import com.klabis.events.application.TransportOverview;
-import com.klabis.events.domain.AllocationStatus;
 import com.klabis.events.domain.Car;
 import com.klabis.events.domain.CarId;
 import com.klabis.events.domain.CarSeats;
 import com.klabis.events.domain.EventRegistration;
-import com.klabis.events.domain.SeatTotals;
+import com.klabis.events.domain.ServiceTotals;
+import com.klabis.events.domain.SharedServiceView;
 import com.klabis.events.domain.TransportSeating;
 import com.klabis.members.CurrentUserData;
 import com.klabis.members.MemberId;
@@ -30,8 +30,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 import static com.klabis.common.ui.HalFormsSupport.klabisAfford;
 import static com.klabis.common.ui.HalFormsSupport.klabisAffordWithOptions;
@@ -53,18 +51,16 @@ class EventTransportController implements EventTransportApi {
     public ResponseEntity<EventTransportDto> getEventTransport(UUID eventId, CurrentUserData currentUser) {
         TransportOverview overview = transportPort.getTransportOverview(new EventId(eventId), currentUser.userId());
         TransportSeating seating = overview.seating();
-        Map<UUID, EventRegistration> registrations = overview.event().getRegistrations().stream()
-                .collect(Collectors.toMap(EventRegistration::id, Function.identity()));
 
         EventTransportDto payload = EventTransportDtoBuilder.builder()
                 .transportMode(TransportMode.valueOf(overview.event().getTransportOffer().mode().name()))
                 .cars(seating.cars().stream()
-                        .map(car -> EntityModel.of(toCarDto(car, seating, registrations)))
+                        .map(car -> EntityModel.of(toCarDto(car, seating)))
                         .toList())
-                .members(overview.members().stream()
-                        .map(registration -> EntityModel.of(toMemberDto(registration, seating)))
+                .members(seating.requesters().stream()
+                        .map(requester -> EntityModel.of(toMemberDto(requester, seating)))
                         .toList())
-                .totals(toTotalsDto(seating.totals(), seating.registrationIds().size()))
+                .totals(toTotalsDto(seating.totals()))
                 .build();
 
         HalResponseContext.setDomain(overview);
@@ -109,16 +105,15 @@ class EventTransportController implements EventTransportApi {
         return ResponseEntity.noContent().build();
     }
 
-    private static EventTransportCarDto toCarDto(Car car, TransportSeating seating,
-                                                 Map<UUID, EventRegistration> registrations) {
+    private static EventTransportCarDto toCarDto(Car car, TransportSeating seating) {
         return EventTransportCarDtoBuilder.builder()
                 .id(car.id().value())
                 .seats(car.seats().value())
                 .freeSeats(seating.freeSeatsOf(car.id()))
                 .note(car.note())
                 .passengers(seating.passengersOf(car.id()).stream()
-                        .map(id -> EntityModel.of(EventTransportPassengerDtoBuilder.builder()
-                                .memberId(registrations.get(id).memberId().uuid())
+                        .map(registration -> EntityModel.of(EventTransportPassengerDtoBuilder.builder()
+                                .memberId(registration.memberId().uuid())
                                 .carId(car.id().value())
                                 .build()))
                         .toList())
@@ -126,22 +121,23 @@ class EventTransportController implements EventTransportApi {
                 .build();
     }
 
-    private static EventTransportMemberDto toMemberDto(EventRegistration registration, TransportSeating seating) {
-        AllocationStatus status = seating.statusOf(registration.id()).orElse(AllocationStatus.NONE);
+    private static EventTransportMemberDto toMemberDto(SharedServiceView.Requester requester,
+                                                       TransportSeating seating) {
+        EventRegistration registration = requester.registration();
         return EventTransportMemberDtoBuilder.builder()
                 .memberId(registration.memberId().uuid())
                 .carId(seating.carOf(registration.id()).map(CarId::value).orElse(null))
-                .transportStatus(com.klabis.events.infrastructure.restapi.AllocationStatus.valueOf(status.name()))
+                .transportStatus(com.klabis.events.infrastructure.restapi.AllocationStatus.valueOf(requester.status().name()))
                 .build();
     }
 
-    private static SharedServiceSummaryDto toTotalsDto(SeatTotals totals, int interested) {
+    private static SharedServiceSummaryDto toTotalsDto(ServiceTotals totals) {
         return SharedServiceSummaryDtoBuilder.builder()
                 .count(totals.taken())
-                .capacity(totals.unlimited() ? null : totals.seats())
+                .capacity(totals.capacity())
                 .substitutesWaiting(totals.substitutesWaiting())
-                .interested(interested)
-                .free(totals.unlimited() ? null : totals.free())
+                .interested(totals.interested())
+                .free(totals.free())
                 .missing(totals.missing())
                 .build();
     }

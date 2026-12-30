@@ -9,14 +9,9 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.List;
 import java.util.ListIterator;
-import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
  * Transport of an {@link Event}: owns the transport offer and the cars. Identified by the owning event, as it is 1:1 with it;
@@ -74,11 +69,17 @@ class EventTransport {
     }
 
     Car offerCar(UserId driver, CarSeats seats, @Nullable String note, List<EventRegistration> registrations) {
+        Car car = addCar(driver, seats, note, registrations);
+        registrationOf(driver, registrations).ifPresent(registration -> replace(registrations, registration,
+                registration.withTransportRequest(null)));
+        return car;
+    }
+
+    private Car addCar(UserId driver, CarSeats seats, @Nullable String note,
+                       Collection<EventRegistration> registrations) {
         offerViolation(driver, registrations).ifPresent(violation -> {
             throw violation;
         });
-        registrationOf(driver, registrations).ifPresent(registration -> replace(registrations, registration,
-                registration.withTransportRequest(null)));
         Car car = new Car(CarId.newId(), driver, seats, note);
         cars.add(car);
         return car;
@@ -98,10 +99,67 @@ class EventTransport {
     }
 
     /**
-     * Drops the driver's car, also while the mode hides the cars.
+     * Applies the member's requested choice and returns {@code subject} carrying the resulting transport request.
+     * All checks run before any change to cars or other registrations, so a refused choice leaves them untouched.
+     * <p>
+     * A car is offered, changed or cancelled only by the member themself; an edit by another user, or in a mode that
+     * hides the car, keeps the car and the current choice. While the event offers no transport the current choice is
+     * kept.
+     *
+     * @param registrations registrations of the event; {@code subject} is a new one when none of them belongs to
+     *                      its member, and a new registration never cancels a car offered before it
+     * @throws CarpoolNotAllowedException       when a car is offered by another user, in a mode without cars or by an
+     *                                          excused member
+     * @throws CarSeatsBelowPassengersException when the seats are lowered below the seated passengers
      */
-    void releaseCarOf(UserId driver, List<EventRegistration> registrations) {
-        carOf(driver).ifPresent(car -> removeCar(car, registrations));
+    EventRegistration choose(EventRegistration subject, TransportChoice requested, @Nullable UserId actor,
+                             List<EventRegistration> registrations) {
+        UserId member = subject.memberId().toUserId();
+        boolean own = member.equals(actor);
+        boolean newRegistration = registrationOf(member, registrations).isEmpty();
+        Optional<Car> car = carOf(member);
+        boolean keepsCar = !newRegistration && car.isPresent() && (!own || !offer.allowsCars());
+
+        if (requested instanceof TransportChoice.OffersCar offered) {
+            if (!own && !keepsCar) {
+                throw CarpoolNotAllowedException.onlyOwnRegistration();
+            }
+            if (!keepsCar) {
+                offerOrChangeCar(member, car, offered.seats(), registrations);
+                return subject.withTransportRequest(null);
+            }
+        }
+
+        boolean wantsTransport = requested instanceof TransportChoice.WantsTransport;
+        if (newRegistration) {
+            boolean requests = wantsTransport && offer.offersTransport() && car.isEmpty();
+            return subject.withTransportRequest(requests ? new TransportRequest(subject.registeredAt()) : null);
+        }
+        if (keepsCar) {
+            return subject;
+        }
+        car.ifPresent(cancelled -> removeCar(cancelled, registrations));
+        if (!offer.offersTransport()) {
+            return subject;
+        }
+        return subject.withTransportRequest(
+                wantsTransport ? subject.transportRequest().orElseGet(TransportRequest::now) : null);
+    }
+
+    private void offerOrChangeCar(UserId driver, Optional<Car> car, CarSeats seats,
+                                  List<EventRegistration> registrations) {
+        if (car.isPresent()) {
+            changeCar(car.get().id(), seats, car.get().note(), registrations);
+            return;
+        }
+        addCar(driver, seats, null, registrations);
+    }
+
+    /**
+     * Drops the member's car, also while the mode hides the cars, and unseats its passengers.
+     */
+    void release(MemberId member, List<EventRegistration> registrations) {
+        carOf(member.toUserId()).ifPresent(car -> removeCar(car, registrations));
     }
 
     private void removeCar(Car car, List<EventRegistration> registrations) {
@@ -122,7 +180,7 @@ class EventTransport {
         }
         TransportRequest request = registration.transportRequest()
                 .orElseThrow(CarSeatingNotAllowedException::memberWithoutTransport);
-        if (cars.stream().anyMatch(c -> c.isDrivenBy(new UserId(memberId.uuid())))) {
+        if (cars.stream().anyMatch(c -> c.isDrivenBy(memberId.toUserId()))) {
             throw CarSeatingNotAllowedException.memberIsDriver();
         }
         if (carId.equals(request.carId())) {
@@ -176,46 +234,19 @@ class EventTransport {
      * Bus only: all seats taken. With cars: more members want transport than all seats, once there is a seat.
      * An unlimited bus or no seat at all is never reached.
      */
-    boolean limitReached(Collection<EventRegistration> registrations) {
+    boolean limitReached(List<EventRegistration> registrations) {
         if (!offer.offersTransport()) {
             return false;
         }
-        SeatTotals totals = seating(registrations).totals();
-        if (totals.unlimited() || totals.seats() == 0) {
+        ServiceTotals totals = seating(registrations).totals();
+        Integer seats = totals.capacity();
+        if (seats == null || seats == 0) {
             return false;
         }
-        return offer.allowsCars() ? totals.missing() > 0 : totals.free() == 0;
+        return offer.allowsCars() ? totals.missing() > 0 : totals.taken() >= seats;
     }
 
-    TransportSeating seating(Collection<EventRegistration> registrations) {
-        if (offer.mode() == TransportMode.NONE) {
-            return TransportSeating.empty();
-        }
-        List<Car> visibleCars = offer.allowsCars() ? List.copyOf(cars) : List.of();
-        Set<CarId> carIds = visibleCars.stream().map(Car::id).collect(Collectors.toSet());
-
-        List<CapacityAllocation.Entry> entries = registrations.stream()
-                .filter(registration -> !registration.isExcused())
-                .flatMap(registration -> registration.transportRequest()
-                        .map(request -> new CapacityAllocation.Entry(registration.id(), registration.registeredAt(), request))
-                        .stream())
-                .toList();
-
-        Map<UUID, CarId> seated = new HashMap<>();
-        List<CapacityAllocation.Entry> busEntries = new ArrayList<>();
-        for (CapacityAllocation.Entry entry : entries) {
-            CarId carId = ((TransportRequest) entry.request()).carId();
-            if (carId != null && carIds.contains(carId)) {
-                seated.put(entry.registrationId(), carId);
-            } else {
-                busEntries.add(entry);
-            }
-        }
-
-        CapacityAllocation allocation = offer.hasBus()
-                ? CapacityAllocation.of(offer.busCapacity(), busEntries)
-                : CapacityAllocation.withoutPlaces(busEntries);
-        List<UUID> allOrder = CapacityAllocation.withoutPlaces(entries).order();
-        return new TransportSeating(allocation, offer.hasBus(), visibleCars, seated, allOrder, offer.allowsCars());
+    TransportSeating seating(List<EventRegistration> registrations) {
+        return TransportSeating.of(offer, cars, registrations);
     }
 }

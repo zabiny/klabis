@@ -1227,7 +1227,7 @@ class EventTest {
             Event event = activeEvent();
             MemberId memberId = new MemberId(UUID.randomUUID());
 
-            event.registerMember(memberId, EventRegisterCommandBuilder.builder().siCardNumber("123456").wantsSharedTransport(true).wantsSharedAccommodation(true).build());
+            event.registerMember(memberId, EventRegisterCommandBuilder.builder().siCardNumber("123456").transport(new com.klabis.events.domain.TransportChoice.WantsTransport()).wantsSharedAccommodation(true).build());
 
             EventRegistration registration = event.findRegistration(memberId).orElseThrow();
             assertThat(registration.wantsSharedTransport()).isTrue();
@@ -1240,7 +1240,7 @@ class EventTest {
             Event event = activeEvent();
             MemberId memberId = new MemberId(UUID.randomUUID());
 
-            event.registerMember(memberId, EventRegisterCommandBuilder.builder().siCardNumber("123456").wantsSharedTransport(true).build());
+            event.registerMember(memberId, EventRegisterCommandBuilder.builder().siCardNumber("123456").transport(new com.klabis.events.domain.TransportChoice.WantsTransport()).build());
 
             EventRegistration registration = event.findRegistration(memberId).orElseThrow();
             assertThat(registration.wantsSharedTransport()).isTrue();
@@ -1269,7 +1269,7 @@ class EventTest {
 
             event.editRegistration(memberId, EventEditRegistrationCommandBuilder.builder()
                     .siCardNumber(SiCardNumber.of("123456"))
-                    .wantsSharedTransport(true)
+                    .transport(new com.klabis.events.domain.TransportChoice.WantsTransport())
                     .wantsSharedAccommodation(true)
                     .build());
 
@@ -1283,11 +1283,11 @@ class EventTest {
         void editRegistrationTurnsChoiceOff() {
             Event event = activeEvent();
             MemberId memberId = new MemberId(UUID.randomUUID());
-            event.registerMember(memberId, EventRegisterCommandBuilder.builder().siCardNumber("123456").wantsSharedTransport(true).wantsSharedAccommodation(true).build());
+            event.registerMember(memberId, EventRegisterCommandBuilder.builder().siCardNumber("123456").transport(new com.klabis.events.domain.TransportChoice.WantsTransport()).wantsSharedAccommodation(true).build());
 
             event.editRegistration(memberId, EventEditRegistrationCommandBuilder.builder()
                     .siCardNumber(SiCardNumber.of("123456"))
-                    .wantsSharedTransport(false)
+                    .transport(new com.klabis.events.domain.TransportChoice.NoTransport())
                     .wantsSharedAccommodation(true)
                     .build());
 
@@ -1301,7 +1301,7 @@ class EventTest {
         void editRegistrationRetainsStoredChoicesWhenOffersDisabled() {
             Event event = activeEvent();
             MemberId memberId = new MemberId(UUID.randomUUID());
-            event.registerMember(memberId, EventRegisterCommandBuilder.builder().siCardNumber("123456").wantsSharedTransport(true).wantsSharedAccommodation(true).build());
+            event.registerMember(memberId, EventRegisterCommandBuilder.builder().siCardNumber("123456").transport(new com.klabis.events.domain.TransportChoice.WantsTransport()).wantsSharedAccommodation(true).build());
             event.update(EventUpdateEventBuilder.builder()
                     .name("Race").eventDate(LocalDate.now().plusDays(30)).organizer("Club")
                     .build());
@@ -1320,7 +1320,7 @@ class EventTest {
         void editRegistrationRetainsChoiceOnlyForDisabledOffer() {
             Event event = activeEvent();
             MemberId memberId = new MemberId(UUID.randomUUID());
-            event.registerMember(memberId, EventRegisterCommandBuilder.builder().siCardNumber("123456").wantsSharedTransport(true).wantsSharedAccommodation(true).build());
+            event.registerMember(memberId, EventRegisterCommandBuilder.builder().siCardNumber("123456").transport(new com.klabis.events.domain.TransportChoice.WantsTransport()).wantsSharedAccommodation(true).build());
             event.update(EventUpdateEventBuilder.builder()
                     .name("Race").eventDate(LocalDate.now().plusDays(30)).organizer("Club")
                     .sharedAccommodationEnabled(true)
@@ -1355,7 +1355,7 @@ class EventTest {
 
             assertThatThrownBy(() -> event.editRegistration(memberId, EventEditRegistrationCommandBuilder.builder()
                     .siCardNumber(SiCardNumber.of("123456"))
-                    .wantsSharedTransport(true)
+                    .transport(new com.klabis.events.domain.TransportChoice.WantsTransport())
                     .build()))
                     .isInstanceOf(BusinessRuleViolationException.class)
                     .hasMessageContaining("deadline");
@@ -1443,6 +1443,65 @@ class EventTest {
     }
 
     @Nested
+    @DisplayName("Registration for a shared service the event does not offer")
+    class RegistrationOfNotOfferedService {
+
+        private final MemberId memberId = new MemberId(UUID.randomUUID());
+
+        private Event activeEventWithoutSharedServices() {
+            Event event = Event.create(EventCreateEventBuilder.builder()
+                    .name("Race").eventDate(LocalDate.now().plusDays(30)).location("Forest").organizer("Club")
+                    .build());
+            event.publish();
+            return event;
+        }
+
+        private void registerAskingForBoth(Event event) {
+            event.registerMember(memberId, EventRegisterCommandBuilder.builder()
+                    .siCardNumber("123456").transport(new com.klabis.events.domain.TransportChoice.WantsTransport()).wantsSharedAccommodation(true).build());
+        }
+
+        private void offerBoth(Event event) {
+            event.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
+                    .transportOffer(TransportOffer.of(TransportMode.CLUB_BUS))
+                    .sharedAccommodationEnabled(true)
+                    .build());
+        }
+
+        @Test
+        @DisplayName("records no accommodation request while the accommodation offer is off")
+        void recordsNoAccommodationRequestWhileOfferIsOff() {
+            Event event = activeEventWithoutSharedServices();
+
+            registerAskingForBoth(event);
+
+            assertThat(event.findRegistration(memberId).orElseThrow().accommodationRequest()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("records no transport request while the event offers no transport")
+        void recordsNoTransportRequestWhileNoTransportIsOffered() {
+            Event event = activeEventWithoutSharedServices();
+
+            registerAskingForBoth(event);
+
+            assertThat(event.findRegistration(memberId).orElseThrow().transportRequest()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("shows the member among no requesters once the services are offered")
+        void showsNoEarlyRequesterOnceServicesAreOffered() {
+            Event event = activeEventWithoutSharedServices();
+            registerAskingForBoth(event);
+
+            offerBoth(event);
+
+            assertThat(event.accommodationAllocation().requesters()).isEmpty();
+            assertThat(event.transportSeating().requesters()).isEmpty();
+        }
+    }
+
+    @Nested
     @DisplayName("Shared transport / accommodation count queries")
     class SharedServiceCountQueries {
 
@@ -1457,7 +1516,9 @@ class EventTest {
         }
 
         private void register(Event event, boolean wantsTransport, boolean wantsAccommodation) {
-            event.registerMember(new MemberId(UUID.randomUUID()), EventRegisterCommandBuilder.builder().siCardNumber("123456").wantsSharedTransport(wantsTransport).wantsSharedAccommodation(wantsAccommodation).build());
+            event.registerMember(new MemberId(UUID.randomUUID()), EventRegisterCommandBuilder.builder().siCardNumber("123456").transport(wantsTransport
+                        ? new com.klabis.events.domain.TransportChoice.WantsTransport()
+                        : new com.klabis.events.domain.TransportChoice.NoTransport()).wantsSharedAccommodation(wantsAccommodation).build());
         }
 
         @Test
@@ -3244,7 +3305,7 @@ class EventTest {
             event.registerMember(memberId, EventRegisterCommandBuilder.builder()
                     .siCardNumber("654321")
                     .categoryId(event.getCategories().get(0).id())
-                    .wantsSharedTransport(true)
+                    .transport(new com.klabis.events.domain.TransportChoice.WantsTransport())
                     .internalNote(RegistrationNote.ofNullable("internal"))
                     .orisNote(RegistrationNote.ofNullable("klabis note"))
                     .build());

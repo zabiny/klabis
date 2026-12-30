@@ -2,9 +2,9 @@ package com.klabis.events.application;
 
 import com.klabis.events.EventId;
 import com.klabis.events.domain.AllocationStatus;
-import com.klabis.events.domain.CapacityAllocation;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventRegistration;
+import com.klabis.events.domain.SharedServiceView;
 import com.klabis.members.MemberAccommodationDto;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
@@ -14,9 +14,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 @Service
@@ -38,11 +35,9 @@ class AccommodationListService implements AccommodationListPort {
             throw AccommodationListAccessDeniedException.sharedAccommodationNotOffered();
         }
 
-        CapacityAllocation allocation = event.accommodationAllocation();
-        Map<UUID, EventRegistration> byId = event.getRegistrations().stream()
-                .collect(Collectors.toMap(EventRegistration::id, Function.identity()));
-        List<EventRegistration> beds = registrationsWith(allocation, byId, AllocationStatus.PLACE);
-        List<EventRegistration> substitutes = registrationsWith(allocation, byId, AllocationStatus.SUBSTITUTE);
+        List<SharedServiceView.Requester> requesters = event.accommodationAllocation().requesters();
+        List<EventRegistration> beds = registrationsWith(requesters, AllocationStatus.PLACE);
+        List<EventRegistration> substitutes = registrationsWith(requesters, AllocationStatus.SUBSTITUTE);
 
         List<MemberId> memberIds = Stream.concat(beds.stream(), substitutes.stream())
                 .map(EventRegistration::memberId).toList();
@@ -55,12 +50,11 @@ class AccommodationListService implements AccommodationListPort {
         return new AccommodationList(eventId.value(), event.getName(), rows);
     }
 
-    private static List<EventRegistration> registrationsWith(CapacityAllocation allocation,
-                                                             Map<UUID, EventRegistration> byId,
+    private static List<EventRegistration> registrationsWith(List<SharedServiceView.Requester> requesters,
                                                              AllocationStatus status) {
-        return allocation.order().stream()
-                .filter(id -> allocation.statusOf(id).orElse(AllocationStatus.NONE) == status)
-                .map(byId::get)
+        return requesters.stream()
+                .filter(requester -> requester.status() == status)
+                .map(SharedServiceView.Requester::registration)
                 .toList();
     }
 
