@@ -11,7 +11,7 @@ import org.springframework.context.annotation.Configuration;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Tests {@link DisciplinesProperties} defaults/overrides, independent of
+ * Tests {@link DisciplinesProperties} defaults, independent of
  * {@code com.klabis.sync.application.SyncProperties}'s own {@code scan-cron}/
  * {@code due-scan-interval}.
  * <p>
@@ -40,20 +40,6 @@ class DisciplinesPropertiesTest {
         void appliesDefault() {
             contextRunner.run(context ->
                     assertThat(context.getBean(DisciplinesProperties.class).getDiscoveryCron()).isEqualTo("0 0 3 * * *"));
-        }
-    }
-
-    @Nested
-    @DisplayName("with values overridden")
-    class Overrides {
-
-        @Test
-        @DisplayName("takes the overridden value into account")
-        void appliesOverride() {
-            contextRunner
-                    .withPropertyValues("klabis.disciplines.discovery-cron=0 15 4 * * *")
-                    .run(context ->
-                            assertThat(context.getBean(DisciplinesProperties.class).getDiscoveryCron()).isEqualTo("0 15 4 * * *"));
         }
     }
 }

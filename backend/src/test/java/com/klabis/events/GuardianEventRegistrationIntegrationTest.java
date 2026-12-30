@@ -4,10 +4,6 @@ import com.klabis.events.domain.TransportOffer;
 
 import com.klabis.TestApplicationConfiguration;
 import com.klabis.CleanupTestData;
-import com.klabis.common.security.JwtParams;
-import com.klabis.common.security.KlabisAuthenticationFactory;
-import com.klabis.common.users.Authority;
-import com.klabis.common.users.UserId;
 import com.klabis.events.application.EventManagementPort;
 import com.klabis.events.application.EventRegistrationPort;
 import com.klabis.events.domain.Event;
@@ -38,7 +34,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.UUID;
 
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -106,12 +101,6 @@ class GuardianEventRegistrationIntegrationTest {
         return fixture.tokenFor(extGuardian);
     }
 
-    private RequestPostProcessor registrationsManagerToken() {
-        return authentication(KlabisAuthenticationFactory.createAuthenticationToken(
-                JwtParams.jwtTokenParams("MANAGER", new UserId(UUID.randomUUID()))
-                        .withAuthorities(Authority.EVENTS_READ, Authority.EVENTS_REGISTER_MEMBER)));
-    }
-
     private static final String REGISTRATION_URL = "/api/events/{eventId}/registrations/{memberId}";
 
     private UUID eventId() {
@@ -142,11 +131,6 @@ class GuardianEventRegistrationIntegrationTest {
                 .with(user).accept(MediaTypes.HAL_FORMS_JSON_VALUE));
     }
 
-    private ResultActions accommodationList(RequestPostProcessor user) throws Exception {
-        return mockMvc.perform(get("/api/events/{eventId}/accommodation-list", eventId())
-                .with(user).accept(MediaTypes.HAL_FORMS_JSON_VALUE));
-    }
-
     private void assertManagesMinorRegistration(RequestPostProcessor user) throws Exception {
         getRegistration(minor, user, "?newRegistration=true").andExpect(status().isOk())
                 .andExpect(jsonPath("$.firstName").value("Dítě"))
@@ -174,32 +158,6 @@ class GuardianEventRegistrationIntegrationTest {
         getRegistration(minor, user, "").andExpect(status().isNotFound());
     }
 
-    @Test
-    @DisplayName("registrations manager sees the event-wide data the guardian does not")
-    void managerSeesEventWideData() throws Exception {
-        list(registrationsManagerToken()).andExpect(status().isOk())
-                .andExpect(jsonPath("$._embedded.registrationDtoList[*].registrationTime").isNotEmpty());
-        accommodationList(registrationsManagerToken()).andExpect(status().isOk());
-        mockMvc.perform(get("/api/events/{eventId}", eventId()).with(registrationsManagerToken())
-                        .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                .andExpect(jsonPath("$._links.accommodation-list").exists());
-    }
-
-    private void assertNoEventWideData(RequestPostProcessor user) throws Exception {
-        accommodationList(user).andExpect(status().isForbidden());
-        mockMvc.perform(get("/api/events/{eventId}", eventId()).with(user).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$._links.accommodation-list").doesNotExist());
-    }
-
-    private void assertDeniedForUnrelatedMinor(RequestPostProcessor user) throws Exception {
-        getRegistration(unrelatedMinor, user, "").andExpect(status().isForbidden());
-        getRegistration(unrelatedMinor, user, "?newRegistration=true").andExpect(status().isForbidden());
-        edit(unrelatedMinor, user).andExpect(status().isForbidden());
-        unregister(unrelatedMinor, user).andExpect(status().isForbidden());
-        register(unrelatedMinor, user).andExpect(status().isForbidden());
-    }
-
     @Nested
     @DisplayName("member guardian")
     class MemberGuardian {
@@ -208,18 +166,6 @@ class GuardianEventRegistrationIntegrationTest {
         @DisplayName("registers, gets, edits and unregisters their minor")
         void managesMinorRegistration() throws Exception {
             assertManagesMinorRegistration(memberGuardianToken());
-        }
-
-        @Test
-        @DisplayName("sees no event-wide registration data")
-        void noEventWideData() throws Exception {
-            assertNoEventWideData(memberGuardianToken());
-        }
-
-        @Test
-        @DisplayName("is denied for an unrelated minor")
-        void deniedUnrelatedMinor() throws Exception {
-            assertDeniedForUnrelatedMinor(memberGuardianToken());
         }
 
         @Test
@@ -239,26 +185,6 @@ class GuardianEventRegistrationIntegrationTest {
         @DisplayName("registers, gets, edits and unregisters their minor")
         void managesMinorRegistration() throws Exception {
             assertManagesMinorRegistration(extGuardianToken());
-        }
-
-        @Test
-        @DisplayName("sees no event-wide registration data")
-        void noEventWideData() throws Exception {
-            assertNoEventWideData(extGuardianToken());
-        }
-
-        @Test
-        @DisplayName("is denied for an unrelated minor")
-        void deniedUnrelatedMinor() throws Exception {
-            assertDeniedForUnrelatedMinor(extGuardianToken());
-        }
-
-        @Test
-        @DisplayName("loses access when the minor leaves the legal guardian group")
-        void losesAccess() throws Exception {
-            legalGuardianGroupPort.removeMinor(minor.getId());
-
-            register(minor, extGuardianToken()).andExpect(status().isForbidden());
         }
     }
 }

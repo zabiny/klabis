@@ -12,7 +12,6 @@ import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -80,11 +79,7 @@ class OrisDisciplineSourceAdapterTest {
     }
 
     private static DisciplineListEntry orisEntry(String id, String name, String descriptionCZ) {
-        DisciplineListEntry entry = Mockito.mock(DisciplineListEntry.class);
-        Mockito.lenient().when(entry.id()).thenReturn(id);
-        Mockito.lenient().when(entry.name()).thenReturn(name);
-        Mockito.lenient().when(entry.descriptionCZ()).thenReturn(descriptionCZ);
-        return entry;
+        return new DisciplineListEntry(id, name, descriptionCZ, null, null, null);
     }
 
     private void stubOrisDisciplines(DisciplineListEntry... entries) {

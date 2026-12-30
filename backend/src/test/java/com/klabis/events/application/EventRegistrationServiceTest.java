@@ -653,6 +653,17 @@ class EventRegistrationServiceTest {
                     .isInstanceOf(AccessDeniedException.class);
             verifyNoInteractions(members, eventManagement);
         }
+
+        @Test
+        @DisplayName("denies an event coordinator, whose authority is over the event and not over the member")
+        void deniesEventCoordinator() {
+            actingAs(Set.of(), Map.of(Authority.EVENTS_MANAGE_REGISTRATIONS,
+                    Set.of(TargetRef.event(eventId.value()))));
+
+            assertThatThrownBy(() -> service.registrationDefaults(eventId, memberId))
+                    .isInstanceOf(AccessDeniedException.class);
+            verifyNoInteractions(members, eventManagement);
+        }
     }
 
     @Nested

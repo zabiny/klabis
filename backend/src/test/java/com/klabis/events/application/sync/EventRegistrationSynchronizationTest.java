@@ -150,6 +150,32 @@ class EventRegistrationSynchronizationTest {
             assertThat(projection.wantsToRentSi()).isTrue();
             assertThat(projection.orisNote()).isEqualTo("hello");
         }
+
+        @Test
+        @DisplayName("does not change when only the internal note or the shared-service choices change")
+        void ignoresInternalNoteAndSharedChoices() {
+            event = EventTestDataBuilder.anEvent()
+                    .withDate(LocalDate.now().plusDays(30))
+                    .withCategories(List.of(EventCategory.createFromOris("102", "W21")))
+                    .withTransportMode(com.klabis.events.domain.TransportMode.CLUB_BUS)
+                    .withSharedAccommodationEnabled(true)
+                    .buildPublished();
+            event.syncRegistrationFromOris(memberId, new Event.SyncRegistrationFromOris("102",
+                    SiCardNumber.of("123456"), true, RegistrationNote.ofNullable("hello"), Instant.now()));
+            when(eventRepository.findById(event.getId())).thenReturn(Optional.of(event));
+            Object before = adapter.readLocal(entityId());
+            EventRegistration registration = event.findRegistration(memberId).orElseThrow();
+
+            event.editRegistration(memberId, new Event.EditRegistrationCommand(registration.siCardNumber(),
+                    registration.categoryId(), new com.klabis.events.domain.TransportChoice.WantsTransport(), true,
+                    RegistrationNote.ofNullable("internal"), registration.orisNote(), registration.wantsToRentSi()));
+
+            EventRegistration edited = event.findRegistration(memberId).orElseThrow();
+            assertThat(edited.wantsSharedTransport()).isTrue();
+            assertThat(edited.wantsSharedAccommodation()).isTrue();
+            assertThat(RegistrationNote.textOrNull(edited.internalNote())).isEqualTo("internal");
+            assertThat(adapter.readLocal(entityId())).isEqualTo(before);
+        }
     }
 
     @Nested

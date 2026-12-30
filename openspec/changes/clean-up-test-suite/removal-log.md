@@ -278,6 +278,44 @@ Not counted: Playwright E2E scenarios and the tests of `tools/openapi-bundle`.
 | RegistrationRecordTransactionLinkProcessorTest#shouldNotAddLinkWhenUnauthenticated | B04-C5 | EventRegistrationControllerTest#shouldNotExposeRecordTransactionLinkWithoutFinanceManage (same lacks-authority branch) |
 | RegistrationRecordTransactionLinkProcessorTest#shouldNotAddLinkWhenRegisteredMemberIdIsNull | B04-C5 | none: a null member id cannot occur |
 | EventTypeControllerTest#shouldReturn403WhenMissingAuthority (list, get, create, update, delete) | B04-C6 | EventTypeControllerTest.AuthorizationTests#shouldReturn403WhenMissingAuthority (same rows) |
+| CarpoolRegistrationChangesIntegrationTest#passengerUnregisters | B05-P1 | EventTransportChoiceTest.ThroughTheEvent#unregisteringPassenger |
+| CarpoolRegistrationChangesIntegrationTest#passengerChoosesNoTransport | B05-P1 | EventTransportChoiceTest.ThroughTheEvent#passengerStopsWantingTransport |
+| CarpoolRegistrationChangesIntegrationTest#managementSaveWithNoTransport | B05-P1 | EventTransportChoiceTest.ThroughTheEvent#passengerStopsWantingTransport |
+| CarpoolRegistrationChangesIntegrationTest#driverSavesOwnTableRow | B05-P1 | EventTransportChoiceTest.ExistingRegistration#reofferingSameSeatsKeepsPassengers (added) |
+| CarpoolRegistrationChangesIntegrationTest#managerSavesDriverRow | B05-P1 | EventTransportChoiceTest#anotherUserKeepsCar |
+| CarpoolRegistrationChangesIntegrationTest#passengerExcusedAndWithdrawn | B05-P1 | EventTransportChoiceTest.ThroughTheEvent#passengerExcusedAndWithdrawn |
+| CarpoolRegistrationChangesIntegrationTest#driverExcusedAndWithdrawn | B05-P1 | EventTransportChoiceTest.ThroughTheEvent#driverExcusedAndWithdrawn |
+| RegistrationDefaultsAccessIntegrationTest#coordinatorIsDeniedDefaultsOfMember | B05-P2 | EventRegistrationServiceTest#deniesEventCoordinator (added) |
+| RegistrationDefaultsAccessIntegrationTest#memberIsDeniedDefaultsOfAnotherMember | B05-P2 | EventRegistrationServiceTest#deniesCallerWithoutAuthorityOverMember |
+| RegistrationDefaultsAccessIntegrationTest#memberGetsOwnDefaults | B05-P2 | EventRegistrationServiceTest#returnsEventAndMember; EventRegistrationControllerTest#shouldReturn200WithPrefillWhenPrincipalMatchesMemberId, #shouldReturn200WithNullSiCardWhenMemberHasNoSiCard (register template) |
+| RegistrationDefaultsAccessIntegrationTest#sortByRegistrationTimeDescIgnoredWithoutOverviewAccess | B05-P2 | EventRegistrationServiceTest#sortByRegistrationTimeAsUnauthorizedFallsBackToDefault, #sortByRegistrationTimeAsAuthorizedUser |
+| GuardianEventRegistrationIntegrationTest.MemberGuardian#noEventWideData | B05-P3 | EventControllerTest#registerMemberOverMembersOnlyGets403, #linkAbsentForRegisterMemberOverMembersOnly (added) |
+| GuardianEventRegistrationIntegrationTest.MemberGuardian#deniedUnrelatedMinor | B05-P3 | LegalGuardianGroupRelationshipSourceTest#shouldNotGrantOverOtherMinors; EventRegistrationControllerTest#shouldDenyWhenAuthorityHeldOverDifferentMember, #shouldReturn403WhenApplicationDeniesDefaults, #shouldReturn403WhenActingUserIsNotOwner, #shouldReturn403WhenMemberUnregistersAnotherMember, #plainMemberIsDeniedRegisteringAnotherMember |
+| GuardianEventRegistrationIntegrationTest.ExtGuardian#noEventWideData | B05-P3 | EventControllerTest#registerMemberOverMembersOnlyGets403, #linkAbsentForRegisterMemberOverMembersOnly (added) |
+| GuardianEventRegistrationIntegrationTest.ExtGuardian#deniedUnrelatedMinor | B05-P3 | LegalGuardianGroupRelationshipSourceTest#shouldNotGrantOverOtherMinors; EventRegistrationControllerTest#shouldDenyWhenAuthorityHeldOverDifferentMember, #shouldReturn403WhenApplicationDeniesDefaults, #shouldReturn403WhenActingUserIsNotOwner, #shouldReturn403WhenMemberUnregistersAnotherMember, #plainMemberIsDeniedRegisteringAnotherMember |
+| GuardianEventRegistrationIntegrationTest#managerSeesEventWideData | B05-P3 | EventRegistrationControllerTest#eventsRegistrationsAuthoritySeesRegistrationTime; EventControllerTest#eventsRegistrationsAuthorityGets200, #accommodationListLinkPresentForEventsRegistrationsUser |
+| GuardianEventRegistrationIntegrationTest.ExtGuardian#losesAccess | B05-P3 | GuardianEventRegistrationIntegrationTest.MemberGuardian#losesAccess; LegalGuardianGroupRelationshipSourceTest#shouldGrantNothingOverMinorWhoLeft |
+| OrisEventRegistrationSyncScenarioIntegrationTest#klabisRegistrationIsAdopted | B05-P4 | EventRegistrationSynchronizationTest#adoptsExistingRegistration |
+| OrisEventRegistrationSyncScenarioIntegrationTest#unknownMemberIsIgnored | B05-P4 | OrisEventRegistrationDiscoveryServiceTest#ignoresUnknownMembers |
+| OrisEventRegistrationSyncScenarioIntegrationTest#klabisOrisNoteEditConflicts | B05-P4 | EventRegistrationSynchronizationTest#projectsRegistration (ORIS note is projected); OrisEventRegistrationSyncScenarioIntegrationTest#klabisCategoryEditConflicts (a projection difference conflicts) |
+| OrisEventRegistrationSyncScenarioIntegrationTest#internalNoteAndSharedChoicesCauseNothing | B05-P4 | EventRegistrationSynchronizationTest#ignoresInternalNoteAndSharedChoices (added) |
+| OrisEventRegistrationSyncScenarioIntegrationTest#outwardNotOffered | B05-P4 | EventRegistrationSynchronizationTest#declaresCapabilities; SynchronizationServiceIntegrationTest#writesLocalAddsInward |
+| EventCoordinatorGrantsIntegrationTest#shouldGrantNothingToNonCoordinator | B05-P5 | EventCoordinatorRelationshipSourceTest#shouldGrantNothingWithoutCoordinatedEvents; EventJdbcRepositoryTest#shouldReturnOnlyCoordinatedEventIds |
+| EventJdbcRepositoryTest#shouldNotIncludeDraftEventsEvenWithPastDate | B05-P6 | EventJdbcRepositoryTest#shouldFindActiveEventsWithDateBefore |
+| EventJdbcRepositoryTest#shouldAndMultipleTokens | B05-P6 | EventJdbcRepositoryTest#shouldExcludeEventsWithMissingToken |
+| EventTypeRepositoryAdapterTest#shouldFindByDisciplineId | B05-P6 | EventTypeRepositoryAdapterTest#shouldReturnCompleteDisciplineIds |
+| EventJdbcRepositoryTest#shouldReloadLimitedCapacity | B05-C2 | EventJdbcRepositoryTest#shouldReloadBusCapacity (same value as a row) |
+| EventJdbcRepositoryTest#shouldReloadCapacityWithNoSubstitutes | B05-C2 | EventJdbcRepositoryTest#shouldReloadBusCapacity (same value as a row) |
+| EventJdbcRepositoryTest#shouldReloadCapacityWithUnlimitedSubstitutes | B05-C2 | EventJdbcRepositoryTest#shouldReloadBusCapacity (same value as a row) |
+| EventJdbcRepositoryTest#shouldReloadUnlimitedCapacity | B05-C2 | EventJdbcRepositoryTest#shouldReloadBusCapacity (same value as a row) |
+| OrisEventEntrySourceAdapterTest#evictsCache | B05-C5 | OrisEventEntriesTest#evictionForcesNewCall; none for the one-line forwarding |
+| DisciplinesPropertiesTest#appliesOverride | B05-C6 | none: framework property binding |
+| EventIdTest#shouldBeEqualWhenUuidsAreSame | B05-C7 | none: compiler generated record equality |
+| EventIdTest#shouldNotBeEqualWhenUuidsAreDifferent | B05-C7 | none: compiler generated record equality |
+| EventIdTest#shouldBeEqualToItself | B05-C7 | none: compiler generated record equality |
+| EventIdTest#shouldNotBeEqualToNull | B05-C7 | none: compiler generated record equality |
+| EventIdTest#shouldCreateEventIdFromUuidString | B05-C7 | EventIdTest#shouldCreateEventIdFromValidUuid |
+| EventCategoryTest#shouldBeEqualByValue | B05-C7 | none: compiler generated record equality |
 
 ## Findings not carried out
 
@@ -285,3 +323,4 @@ Not counted: Playwright E2E scenarios and the tests of `tools/openapi-bundle`.
 |---|---|---|
 | EventManagementServiceTest#hidesDraft | B02-P7 | the named replacement calls `getEvent`; this is the only test that `getEventDetail` hides a draft from a viewer who may not see drafts |
 | EventControllerTest#shouldReturn400ForInvalidField, rows negative category fee object and unknown siUsage | B03-C5 | field key not added: both inputs fail JSON binding and the 400 response has no fieldErrors (asserted as absent); the fee row is refused for its object shape, not for being negative, which #shouldReturnFieldErrorForRefusedCategoryFeeOnCreate covers |
+| EventJdbcRepositoryTest#shouldEnforceUniqueConstraintOnEventIdAndMemberId | B05-C1 | test kept unchanged: the stale-save replacement fails because the second save succeeds; EventMemento#copyAuditMetadata does not copy the version, so events have no optimistic locking (production change needed) |

@@ -4352,6 +4352,25 @@ class EventControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._links['accommodation-list']").doesNotExist());
         }
+
+        @Test
+        @DisplayName("accommodation-list link absent on getEvent for holder of EVENTS:REGISTER_MEMBER over specific members only")
+        @WithKlabisMockUser(memberId = "00000000-0000-0000-0000-000000000099", authorities = {Authority.EVENTS_READ}, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTER_MEMBER, type = TargetType.MEMBER, ids = "00000000-0000-0000-0000-000000000099"))
+        void linkAbsentForRegisterMemberOverMembersOnly() throws Exception {
+            Event event = EventTestDataBuilder.anEvent()
+                    .withSharedAccommodationEnabled(true)
+                    .buildPublished();
+
+            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
+            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
+
+            mockMvc.perform(
+                            get("/api/events/{id}", UUID.randomUUID())
+                                    .accept(MediaTypes.HAL_FORMS_JSON)
+                    )
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._links['accommodation-list']").doesNotExist());
+        }
     }
 
     @Nested
