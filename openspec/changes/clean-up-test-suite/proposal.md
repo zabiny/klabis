@@ -14,7 +14,7 @@ This change applies the agreed findings: every behaviour is tested once, at the 
 - **Matrices** written as separate tests become parameterized tests with the same inputs.
 - **New tests** close gaps found on the way, e.g. a stale save of an event (optimistic lock) and the wiring that removes a member who came of age from their legal guardian group.
 
-About 1,370 test methods are removed, moved or merged in 366 findings. The findings are in `findings/`, the rules and exceptions in `design.md`.
+About 1,370 test methods are removed, moved or merged in 366 findings. The findings are in `findings/`, the rules and exceptions in `design.md`. The final report compares line and branch coverage before and after.
 
 ## No Behavior Change Justification
 

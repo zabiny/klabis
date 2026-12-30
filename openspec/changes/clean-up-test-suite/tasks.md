@@ -4,6 +4,7 @@ Every task means one finding: its full text (all source methods, target, inputs,
 
 - [ ] 1.1 Create `removal-log.md` in this change with the columns: removed test method, finding id, replacement test or "none: <reason>"; every later task adds its rows
 - [ ] 1.2 Record the number of backend and frontend tests and the result of the full suites as the baseline in `removal-log.md`
+- [ ] 1.3 Measure the baseline coverage of lines and branches before any test changes: backend from the JaCoCo report of the full `test` run, per module; frontend with `npx vitest run --coverage`, per top-level directory of `src`. Save both and the measured commit to `coverage-report.md` in this change
 
 ## 2. Events: domain
 
@@ -493,9 +494,10 @@ Details: `findings/E01-e2e-scenarios.md`
 ## 22. Final verification
 
 - [ ] 22.1 Run the full backend and frontend suites; compare the number of tests with the baseline and explain the difference from `removal-log.md`
-- [ ] 22.2 Check that `git diff --stat origin/main` contains no file under `backend/src/main` or non-test files under `frontend/src`
-- [ ] 22.3 Search `docs/`, `.claude/` and `frontend/e2e/features` for names of removed tests and update the references
-- [ ] 22.4 Run code review over the whole branch and put its fixes into a follow-up commit
+- [ ] 22.2 Measure line and branch coverage again the same way as in 1.3 and complete `coverage-report.md` with before, after and difference per backend module and frontend directory (design D7). Explain every drop by finding ids or fix it by adding the missing lower test; put the summary into the final report and the pull request description
+- [ ] 22.3 Check that `git diff --stat origin/main` contains no file under `backend/src/main` or non-test files under `frontend/src`
+- [ ] 22.4 Search `docs/`, `.claude/` and `frontend/e2e/features` for names of removed tests and update the references
+- [ ] 22.5 Run code review over the whole branch and put its fixes into a follow-up commit
 
 ## Workflow follow-up
 

@@ -57,6 +57,15 @@ Knowingly left unchecked: the default client addresses in `application.yml` (B07
 
 Each section of `tasks.md` is committed on its own after its tests pass. Rewrites that replace mocks of own frontend components come last: they remove almost nothing and carry the highest risk. Backend tests run one module at a time.
 
+### D7. The final report compares line and branch coverage
+
+Coverage is measured before the first change and after the last one with the tools the project already has: JaCoCo on the backend, Vitest (v8) on the frontend. `coverage-report.md` shows covered lines and branches before and after, per backend module and per frontend directory.
+
+- Both measurements must be over the same production code. When `main` was merged in the meantime, the baseline is measured again on the merged `main`.
+- Every drop is explained by the findings that caused it (e.g. removed tests of generated or trivial code, D3) or fixed by adding the missing lower test. A drop in domain or application logic is always fixed.
+- E2E tests are not part of the numbers.
+- Unchanged coverage does not prove that nothing was lost: a line can run without being asserted. It is an extra check, D1 stays the rule for every removal.
+
 ## Risks / Trade-offs
 
 - [A replacement does not assert the same thing] → D1; when in doubt the test stays.
