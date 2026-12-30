@@ -22,6 +22,14 @@ _Avoid_: category update DTO, category patch
 Which actions a member may take on their registration to an event right now — register, edit, unregister — and why the others are refused. It combines the event's registration window, the member's registration sanction and whether the member is already registered. Separate from authorization, which decides who may act for which member.
 _Avoid_: registration permission, can-register check
 
+**Registrations manager** (správce přihlášek):
+A user who holds the right to manage the registrations of every member, on every event; may also register, edit and unregister after the deadline until the event date and sees event-wide registration data.
+_Avoid_: admin, registration admin, global REGISTER_MEMBER
+
+**Acting for a member** (správa přihlášek člena):
+Managing a member's registrations — registering, editing, unregistering, seating them in a car. Held by the member themself, their legal guardians, the trainers of their training group, leaders of a free group that delegates it, and the registrations manager; on one event also by its coordinators.
+_Avoid_: on behalf of, managed member check, can-register-other
+
 ### Members
 
 **Membership suspension** (ukončení členství):
