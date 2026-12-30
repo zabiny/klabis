@@ -111,7 +111,7 @@ Alternative rejected: deriving the destination from the back link. It leads to w
 - 2f: home page with "Domů" before "Více"
 - 2g: long name before "Více" at 320 px
 
-The order of administrative destinations in the wireframes is illustrative; the order of the desktop sidebar applies (D2). The mobile artboards of the other pages show the same bars.
+The order of administrative destinations in the wireframes is illustrative; the order of the desktop sidebar applies (D2). The menu and the bars are drawn only on this page; wireframes of the other pages contain only their own content.
 
 ## Glossary
 

@@ -10,4 +10,6 @@ Your task is to design UI wireframes using Claude Design artifact. Klabis wirefr
 
 # Requirements: 
 - Organize wireframes to Pages aligned with Klabis pages (one application page has 1 wireframew page in Wireframe artifact)  
+- Draw the application frame (sidebar, top bar, bottom bar, "Více" panel, toasts) only on the App Frame page ("Rám aplikace"). When the menu or a bar changes, change it only there.
+- Wireframes of all other pages contain only the content of the page: heading, back link, actions, tabs, filters, dialogs. Refer to the App Frame page by a short note. When the page title is shown only in the mobile top bar, name it in the artboard label.
 
