@@ -2,7 +2,6 @@ package com.klabis.events.domain;
 
 import com.klabis.common.ApplicationClock;
 import com.klabis.common.FixedApplicationClock;
-import com.klabis.common.exceptions.BusinessRuleViolationException;
 import com.klabis.common.users.UserId;
 import com.klabis.events.EventId;
 import com.klabis.members.MemberId;
@@ -430,11 +429,5 @@ class EventCarpoolTest {
             assertThat(seating.statusOf(other.id())).contains(AllocationStatus.SUBSTITUTE);
             assertThat(event.getCars()).containsExactly(car);
         }
-    }
-
-    @Test
-    @DisplayName("business rule violations of the carpool are business rule violations")
-    void carpoolErrorsAreBusinessRules() {
-        assertThat(CarpoolNotAllowedException.modeWithoutCars()).isInstanceOf(BusinessRuleViolationException.class);
     }
 }

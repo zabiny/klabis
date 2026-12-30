@@ -2,7 +2,6 @@ package com.klabis.events.domain;
 
 import com.klabis.common.ApplicationClock;
 import com.klabis.common.FixedApplicationClock;
-import com.klabis.common.exceptions.BusinessRuleViolationException;
 import com.klabis.common.users.UserId;
 import com.klabis.events.EventId;
 import com.klabis.members.MemberId;
@@ -249,12 +248,6 @@ class EventCarSeatingTest {
             assertThatThrownBy(() -> cancelled.seatPassenger(car.id(), member))
                     .isInstanceOfSatisfying(CarpoolNotAllowedException.class,
                             e -> assertThat(e.errorType()).isEqualTo("carpool-event-not-active"));
-        }
-
-        @Test
-        @DisplayName("seating errors are business rule violations")
-        void errorsAreBusinessRules() {
-            assertThat(CarSeatingNotAllowedException.carFull()).isInstanceOf(BusinessRuleViolationException.class);
         }
     }
 

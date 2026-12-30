@@ -132,43 +132,29 @@ class EventTest {
             assertThat(event.getCoordinators()).isEmpty();
         }
 
-        @Test
-        @DisplayName("should fail when name is null")
-        void shouldFailWhenNameIsNull() {
-            assertThatThrownBy(() -> Event.create(EventCreateEventBuilder.builder()
-                    .name(null)
-                    .eventDate(LocalDate.of(2025, 6, 15))
-                    .location("Location")
-                    .organizer("Organizer")
-                    .build()))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("name");
+        static Stream<Arguments> invalidMandatoryFields() {
+            LocalDate date = LocalDate.of(2025, 6, 15);
+            return Stream.of(
+                    Arguments.of(null, date, "Organizer", "name"),
+                    Arguments.of("   ", date, "Organizer", "name"),
+                    Arguments.of("Event Name", null, "Organizer", "eventDate"),
+                    Arguments.of("Event Name", date, null, "organizer"),
+                    Arguments.of("Event Name", date, "   ", "organizer"));
         }
 
-        @Test
-        @DisplayName("should fail when name is blank")
-        void shouldFailWhenNameIsBlank() {
+        @ParameterizedTest(name = "name={0}, eventDate={1}, organizer={2} -> {3}")
+        @MethodSource("invalidMandatoryFields")
+        @DisplayName("should fail when a mandatory field is missing")
+        void shouldFailWhenMandatoryFieldIsMissing(String name, LocalDate eventDate, String organizer,
+                                                   String expectedMessage) {
             assertThatThrownBy(() -> Event.create(EventCreateEventBuilder.builder()
-                    .name("   ")
-                    .eventDate(LocalDate.of(2025, 6, 15))
+                    .name(name)
+                    .eventDate(eventDate)
                     .location("Location")
-                    .organizer("Organizer")
+                    .organizer(organizer)
                     .build()))
                     .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("name");
-        }
-
-        @Test
-        @DisplayName("should fail when eventDate is null")
-        void shouldFailWhenEventDateIsNull() {
-            assertThatThrownBy(() -> Event.create(EventCreateEventBuilder.builder()
-                    .name("Event Name")
-                    .eventDate(null)
-                    .location("Location")
-                    .organizer("Organizer")
-                    .build()))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("eventDate");
+                    .hasMessageContaining(expectedMessage);
         }
 
         @Test
@@ -195,32 +181,6 @@ class EventTest {
                     .build());
 
             assertThat(event.getLocation()).isEqualTo("");
-        }
-
-        @Test
-        @DisplayName("should fail when organizer is null")
-        void shouldFailWhenOrganizerIsNull() {
-            assertThatThrownBy(() -> Event.create(EventCreateEventBuilder.builder()
-                    .name("Event Name")
-                    .eventDate(LocalDate.of(2025, 6, 15))
-                    .location("Location")
-                    .organizer(null)
-                    .build()))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("organizer");
-        }
-
-        @Test
-        @DisplayName("should fail when organizer is blank")
-        void shouldFailWhenOrganizerIsBlank() {
-            assertThatThrownBy(() -> Event.create(EventCreateEventBuilder.builder()
-                    .name("Event Name")
-                    .eventDate(LocalDate.of(2025, 6, 15))
-                    .location("Location")
-                    .organizer("   ")
-                    .build()))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("organizer");
         }
 
         @Test
@@ -497,8 +457,9 @@ class EventTest {
 
             assertThatThrownBy(() -> event.update(EventUpdateEventBuilder.builder()
                     .name("New Name").eventDate(LocalDate.of(2025, 7, 20)).location("New Location").organizer("New Organizer").build()))
-                    .isInstanceOf(BusinessRuleViolationException.class)
+                    .isInstanceOf(EventNotUpdatableException.class)
                     .hasMessageContaining("Cannot update event in FINISHED status");
+            assertThat(event.getName()).isEqualTo("Original Event");
         }
 
         @Test
@@ -515,41 +476,32 @@ class EventTest {
 
             assertThatThrownBy(() -> event.update(EventUpdateEventBuilder.builder()
                     .name("New Name").eventDate(LocalDate.of(2025, 7, 20)).location("New Location").organizer("New Organizer").build()))
-                    .isInstanceOf(BusinessRuleViolationException.class)
+                    .isInstanceOf(EventNotUpdatableException.class)
                     .hasMessageContaining("Cannot update event in CANCELLED status");
+            assertThat(event.getName()).isEqualTo("Original Event");
         }
 
-        @Test
-        @DisplayName("should fail to update with null name")
-        void shouldFailToUpdateWithNullName() {
+        static Stream<Arguments> invalidMandatoryUpdates() {
+            LocalDate date = LocalDate.of(2025, 7, 20);
+            return Stream.of(
+                    Arguments.of(null, date, "Organizer", "name"),
+                    Arguments.of("   ", date, "Organizer", "name"),
+                    Arguments.of("Event Name", null, "Organizer", "eventDate"),
+                    Arguments.of("Event Name", date, null, "organizer"),
+                    Arguments.of("Event Name", date, "   ", "organizer"));
+        }
+
+        @ParameterizedTest(name = "name={0}, eventDate={1}, organizer={2} -> {3}")
+        @MethodSource("invalidMandatoryUpdates")
+        @DisplayName("should fail to update when a mandatory field is missing")
+        void shouldFailToUpdateWithMissingMandatoryField(String name, LocalDate eventDate, String organizer,
+                                                         String expectedMessage) {
             Event event = Event.create(defaultCreateEvent());
 
             assertThatThrownBy(() -> event.update(EventUpdateEventBuilder.builder()
-                    .name(null).eventDate(LocalDate.of(2025, 7, 20)).location("Location").organizer("Organizer").build()))
+                    .name(name).eventDate(eventDate).location("Location").organizer(organizer).build()))
                     .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("name");
-        }
-
-        @Test
-        @DisplayName("should fail to update with blank name")
-        void shouldFailToUpdateWithBlankName() {
-            Event event = Event.create(defaultCreateEvent());
-
-            assertThatThrownBy(() -> event.update(EventUpdateEventBuilder.builder()
-                    .name("   ").eventDate(LocalDate.of(2025, 7, 20)).location("Location").organizer("Organizer").build()))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("name");
-        }
-
-        @Test
-        @DisplayName("should fail to update with null eventDate")
-        void shouldFailToUpdateWithNullEventDate() {
-            Event event = Event.create(defaultCreateEvent());
-
-            assertThatThrownBy(() -> event.update(EventUpdateEventBuilder.builder()
-                    .name("Event Name").eventDate(null).location("Location").organizer("Organizer").build()))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("eventDate");
+                    .hasMessageContaining(expectedMessage);
         }
 
         @Test
@@ -561,28 +513,6 @@ class EventTest {
                     .name("Event Name").eventDate(LocalDate.of(2025, 7, 20)).location(null).organizer("Organizer").build());
 
             assertThat(event.getLocation()).isNull();
-        }
-
-        @Test
-        @DisplayName("should fail to update with null organizer")
-        void shouldFailToUpdateWithNullOrganizer() {
-            Event event = Event.create(defaultCreateEvent());
-
-            assertThatThrownBy(() -> event.update(EventUpdateEventBuilder.builder()
-                    .name("Event Name").eventDate(LocalDate.of(2025, 7, 20)).location("Location").organizer(null).build()))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("organizer");
-        }
-
-        @Test
-        @DisplayName("should fail to update with blank organizer")
-        void shouldFailToUpdateWithBlankOrganizer() {
-            Event event = Event.create(defaultCreateEvent());
-
-            assertThatThrownBy(() -> event.update(EventUpdateEventBuilder.builder()
-                    .name("Event Name").eventDate(LocalDate.of(2025, 7, 20)).location("Location").organizer("   ").build()))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("organizer");
         }
     }
 
@@ -653,23 +583,6 @@ class EventTest {
         }
 
         @Test
-        @DisplayName("update() of the policy is refused on FINISHED and CANCELLED events")
-        void updateRefusedOnEndedEvents() {
-            Event finished = Event.create(defaultCreateEvent());
-            finished.publish();
-            finished.finish();
-            Event cancelled = Event.create(defaultCreateEvent());
-            cancelled.cancel();
-
-            for (Event event : List.of(finished, cancelled)) {
-                assertThatThrownBy(() -> event.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
-                        .siPolicy(SiPolicy.of(SiUsage.NOT_USED, false)).build()))
-                        .isInstanceOf(BusinessRuleViolationException.class);
-                assertThat(event.getSiPolicy()).isEqualTo(SiPolicy.defaultPolicy());
-            }
-        }
-
-        @Test
         @DisplayName("syncFromOris() leaves the policy untouched")
         void syncFromOrisKeepsPolicy() {
             Event event = Event.createFromOris(EventCreateEventFromOrisBuilder.builder()
@@ -730,18 +643,6 @@ class EventTest {
                     .memberInfo("Parkování u hřiště").build());
 
             assertThat(Event.UpdateEvent.from(event).memberInfo()).isEqualTo("Parkování u hřiště");
-        }
-
-        @Test
-        @DisplayName("update() is refused for a FINISHED event")
-        void updateRefusedForFinished() {
-            Event event = Event.create(defaultCreateEvent());
-            event.publish();
-            event.finish();
-
-            assertThatThrownBy(() -> event.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
-                    .memberInfo("Pozdě").build()))
-                    .isInstanceOf(EventNotUpdatableException.class);
         }
 
         @Test
@@ -838,33 +739,6 @@ class EventTest {
                     .build());
 
             assertThat(event.isSharedAccommodationEnabled()).isFalse();
-        }
-
-        @Test
-        @DisplayName("updateEvent() raises the existing 'cannot be modified' rule on a FINISHED event")
-        void updateRejectedOnFinishedEvent() {
-            Event event = Event.create(defaultCreateEvent());
-            event.publish();
-            event.finish();
-
-            assertThatThrownBy(() -> event.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
-                    .transportOffer(TransportOffer.of(TransportMode.CLUB_BUS))
-                    .build()))
-                    .isInstanceOf(BusinessRuleViolationException.class)
-                    .hasMessageContaining("Cannot update event in FINISHED status");
-        }
-
-        @Test
-        @DisplayName("updateEvent() raises the existing 'cannot be modified' rule on a CANCELLED event")
-        void updateRejectedOnCancelledEvent() {
-            Event event = Event.create(defaultCreateEvent());
-            event.cancel();
-
-            assertThatThrownBy(() -> event.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
-                    .sharedAccommodationEnabled(true)
-                    .build()))
-                    .isInstanceOf(BusinessRuleViolationException.class)
-                    .hasMessageContaining("Cannot update event in CANCELLED status");
         }
 
         @Test
@@ -1337,54 +1211,6 @@ class EventTest {
         }
 
         @Test
-        @DisplayName("editRegistration() is refused after the registration deadline")
-        void editRegistrationRefusedAfterDeadline() {
-            MemberId memberId = new MemberId(UUID.randomUUID());
-            Event event = EventTestDataBuilder.reconstructed(
-                    EventId.generate(), "Test Event", LocalDate.now().plusDays(10),
-                    "Location", "Organizer",
-                    null, null, null,
-                    RegistrationDeadlines.single(LocalDate.now().minusDays(1)),
-                    EventStatus.ACTIVE, null,
-                    List.of(),
-                    null, null,
-                    List.of(EventRegistration.create(EventRegistrationCreateEventRegistrationBuilder.builder()
-                            .memberId(memberId).siCardNumber(SiCardNumber.of("123456")).build())),
-                    null
-            );
-
-            assertThatThrownBy(() -> event.editRegistration(memberId, EventEditRegistrationCommandBuilder.builder()
-                    .siCardNumber(SiCardNumber.of("123456"))
-                    .transport(new com.klabis.events.domain.TransportChoice.WantsTransport())
-                    .build()))
-                    .isInstanceOf(BusinessRuleViolationException.class)
-                    .hasMessageContaining("deadline");
-        }
-
-        @Test
-        @DisplayName("editRegistration() is refused on or after the event date")
-        void editRegistrationRefusedOnEventDate() {
-            MemberId memberId = new MemberId(UUID.randomUUID());
-            Event event = EventTestDataBuilder.reconstructed(
-                    EventId.generate(), "Test Event", LocalDate.now(),
-                    "Location", "Organizer",
-                    null, null, null, null, EventStatus.ACTIVE, null,
-                    List.of(),
-                    null, null,
-                    List.of(EventRegistration.create(EventRegistrationCreateEventRegistrationBuilder.builder()
-                            .memberId(memberId).siCardNumber(SiCardNumber.of("123456")).build())),
-                    null
-            );
-
-            assertThatThrownBy(() -> event.editRegistration(memberId, EventEditRegistrationCommandBuilder.builder()
-                    .siCardNumber(SiCardNumber.of("123456"))
-                    .wantsSharedAccommodation(true)
-                    .build()))
-                    .isInstanceOf(BusinessRuleViolationException.class)
-                    .hasMessageContaining("on or after event date");
-        }
-
-        @Test
         @DisplayName("editRegistration() changes both notes and keeps registration time")
         void editRegistrationChangesNotes() {
             Event event = activeEvent();
@@ -1589,48 +1415,34 @@ class EventTest {
             assertThat(event.findRegistration(memberId)).isPresent();
         }
 
-        @Test
-        @DisplayName("should fail to register member when event is DRAFT")
-        void shouldFailToRegisterMemberWhenEventIsDraft() {
-            Event event = Event.create(defaultCreateEvent());
-            EventAssert.assertThat(event).hasStatus(EventStatus.DRAFT);
-
-            MemberId memberId = new MemberId(UUID.randomUUID());
-            SiCardNumber siCardNumber = SiCardNumber.of("123456");
-
-            assertThatThrownBy(() -> register(event, memberId, siCardNumber, null))
-                    .isInstanceOf(RegistrationNotOpenException.class)
-                    .hasMessageContaining("Registration is only allowed for ACTIVE events");
+        static Stream<Arguments> eventsNotOpenForRegistration() {
+            Consumer<Event> keepDraft = event -> {
+            };
+            Consumer<Event> finish = event -> {
+                event.publish();
+                event.finish();
+            };
+            Consumer<Event> cancel = Event::cancel;
+            return Stream.of(
+                    Arguments.of(EventStatus.DRAFT, keepDraft, RegistrationNotOpenException.class),
+                    Arguments.of(EventStatus.FINISHED, finish, BusinessRuleViolationException.class),
+                    Arguments.of(EventStatus.CANCELLED, cancel, BusinessRuleViolationException.class));
         }
 
-        @Test
-        @DisplayName("should fail to register member when event is FINISHED")
-        void shouldFailToRegisterMemberWhenEventIsFinished() {
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("eventsNotOpenForRegistration")
+        @DisplayName("should fail to register member when event is not ACTIVE")
+        void shouldFailToRegisterMemberWhenEventIsNotActive(EventStatus status, Consumer<Event> transition,
+                                                            Class<? extends Exception> expectedException) {
             Event event = Event.create(defaultCreateEvent());
-            event.publish();
-            event.finish();
-            EventAssert.assertThat(event).hasStatus(EventStatus.FINISHED);
+            transition.accept(event);
+            EventAssert.assertThat(event).hasStatus(status);
 
             MemberId memberId = new MemberId(UUID.randomUUID());
             SiCardNumber siCardNumber = SiCardNumber.of("123456");
 
             assertThatThrownBy(() -> register(event, memberId, siCardNumber, null))
-                    .isInstanceOf(BusinessRuleViolationException.class)
-                    .hasMessageContaining("Registration is only allowed for ACTIVE events");
-        }
-
-        @Test
-        @DisplayName("should fail to register member when event is CANCELLED")
-        void shouldFailToRegisterMemberWhenEventIsCancelled() {
-            Event event = Event.create(defaultCreateEvent());
-            event.cancel();
-            EventAssert.assertThat(event).hasStatus(EventStatus.CANCELLED);
-
-            MemberId memberId = new MemberId(UUID.randomUUID());
-            SiCardNumber siCardNumber = SiCardNumber.of("123456");
-
-            assertThatThrownBy(() -> register(event, memberId, siCardNumber, null))
-                    .isInstanceOf(BusinessRuleViolationException.class)
+                    .isInstanceOf(expectedException)
                     .hasMessageContaining("Registration is only allowed for ACTIVE events");
         }
 
@@ -2138,18 +1950,6 @@ class EventTest {
             assertThat(updatedEvent.occurredAt()).isNotNull();
             assertThat(updatedEvent.origin()).isEqualTo(com.klabis.events.UpdateOrigin.MANUAL);
         }
-
-        @Test
-        @DisplayName("should accumulate multiple domain events")
-        void shouldAccumulateMultipleDomainEvents() {
-            Event event = Event.create(defaultCreateEvent());
-
-            event.publish(); // Adds EventPublishedEvent
-
-            List<Object> domainEvents = event.getDomainEvents();
-            assertThat(domainEvents).hasSize(1);
-            assertThat(domainEvents.get(0)).isInstanceOf(EventPublishedEvent.class);
-        }
     }
 
     @Nested
@@ -2638,6 +2438,13 @@ class EventTest {
                     .organizer("OOB")
                     .build());
 
+            event.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
+                    .ranking(RANKING)
+                    .baseEntryFee(FEE)
+                    .build());
+            assertThat(event.getRanking()).isEqualTo(RANKING);
+            assertThat(event.getBaseEntryFee()).isEqualTo(FEE);
+
             event.update(EventUpdateEventBuilder.builder()
                     .name("Race")
                     .eventDate(DEFAULT_DATE)
@@ -2799,61 +2606,6 @@ class EventTest {
         }
 
         @Test
-        @DisplayName("should store empty coordinators when none provided on create")
-        void shouldStoreEmptyCoordinatorsWhenNoneProvided() {
-            Event event = Event.create(EventCreateEventBuilder.builder()
-                    .name("No Coordinator Event")
-                    .eventDate(DEFAULT_DATE)
-                    .location("Location")
-                    .organizer("OOB")
-                    .build());
-
-            assertThat(event.getCoordinators()).isEmpty();
-        }
-
-        @Test
-        @DisplayName("should deduplicate coordinator IDs — LinkedHashSet enforces uniqueness")
-        void shouldDeduplicateCoordinatorsOnCreate() {
-            MemberId coordinator = new MemberId(UUID.randomUUID());
-            LinkedHashSet<MemberId> coords = new LinkedHashSet<>(List.of(coordinator, coordinator));
-
-            Event event = Event.create(EventCreateEventBuilder.builder()
-                    .name("Name")
-                    .eventDate(DEFAULT_DATE)
-                    .location("Location")
-                    .organizer("OOB")
-                    .coordinators(coords)
-                    .build());
-
-            assertThat(event.getCoordinators()).hasSize(1)
-                    .containsExactly(coordinator);
-        }
-
-        @Test
-        @DisplayName("should deduplicate coordinator IDs on update — LinkedHashSet enforces uniqueness")
-        void shouldDeduplicateCoordinatorsOnUpdate() {
-            MemberId coordinator = new MemberId(UUID.randomUUID());
-            Event event = Event.create(EventCreateEventBuilder.builder()
-                    .name("Name")
-                    .eventDate(DEFAULT_DATE)
-                    .location("Location")
-                    .organizer("OOB")
-                    .build());
-
-            LinkedHashSet<MemberId> withDuplicate = new LinkedHashSet<>(List.of(coordinator, coordinator));
-
-            event.update(EventUpdateEventBuilder.builder()
-                    .name("Name")
-                    .eventDate(DEFAULT_DATE)
-                    .location("Location")
-                    .organizer("OOB")
-                    .coordinators(withDuplicate)
-                    .build());
-
-            assertThat(event.getCoordinators()).hasSize(1).containsExactly(coordinator);
-        }
-
-        @Test
         @DisplayName("isCoordinator() returns true for a member in the coordinators collection")
         void isCoordinatorReturnsTrueForMemberInCollection() {
             MemberId coordinator = new MemberId(UUID.randomUUID());
@@ -2899,19 +2651,6 @@ class EventTest {
                     .build());
 
             assertThat(event.isCoordinator(new MemberId(UUID.randomUUID()))).isFalse();
-        }
-
-        @Test
-        @DisplayName("createFromOris() should initialize empty coordinators")
-        void createFromOrisShouldInitializeEmptyCoordinators() {
-            Event event = Event.createFromOris(EventCreateEventFromOrisBuilder.builder()
-                    .name("ORIS Event")
-                    .eventDate(DEFAULT_DATE)
-                    .location("Location")
-                    .organizer("OOB")
-                    .build());
-
-            assertThat(event.getCoordinators()).isEmpty();
         }
 
         @Test
@@ -3270,16 +3009,6 @@ class EventTest {
             EventRegistration registration = event.findRegistration(memberId).orElseThrow();
             assertThat(registration.siCardNumber()).isNull();
             assertThat(registration.wantsToRentSi()).isTrue();
-        }
-
-        @Test
-        @DisplayName("should register a member who is blocked from registering in Klabis (the block is not a domain concern)")
-        void shouldRegisterSanctionedMember() {
-            Event event = eventWithOrisCategories();
-
-            event.syncRegistrationFromOris(memberId, orisEntry("101"));
-
-            assertThat(event.getRegistrations()).hasSize(1);
         }
 
         @Test

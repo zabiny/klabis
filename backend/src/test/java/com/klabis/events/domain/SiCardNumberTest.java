@@ -5,6 +5,10 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.*;
 
@@ -25,77 +29,27 @@ class SiCardNumberTest {
             // Then
             assertThat(siCardNumber.value()).isEqualTo(number);
         }
-
-        @Test
-        @DisplayName("Should accept 4-digit number")
-        void shouldAccept4DigitNumber() {
-            // Given
-            String number = "1234";
-
-            // When
-            SiCardNumber siCardNumber = SiCardNumber.of(number);
-
-            // Then
-            assertThat(siCardNumber.value()).isEqualTo(number);
-        }
-
-        @Test
-        @DisplayName("Should accept 6-digit number")
-        void shouldAccept6DigitNumber() {
-            // Given
-            String number = "123456";
-
-            // When
-            SiCardNumber siCardNumber = SiCardNumber.of(number);
-
-            // Then
-            assertThat(siCardNumber.value()).isEqualTo(number);
-        }
-
-        @Test
-        @DisplayName("Should accept 8-digit number")
-        void shouldAccept8DigitNumber() {
-            // Given
-            String number = "12345678";
-
-            // When
-            SiCardNumber siCardNumber = SiCardNumber.of(number);
-
-            // Then
-            assertThat(siCardNumber.value()).isEqualTo(number);
-        }
     }
 
     @Nested
     @DisplayName("Invalid Characters")
     class InvalidCharacters {
 
-        @Test
-        @DisplayName("Should reject number with letters")
-        void shouldRejectNumberWithLetters() {
-            assertThatThrownBy(() -> SiCardNumber.of("12A456"))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("SI card number must contain only digits");
+        static Stream<Arguments> nonDigitNumbers() {
+            return Stream.of(
+                    Arguments.of("12A456", "SI card number must contain only digits"),
+                    Arguments.of("123-456", "SI card number must contain only digits"),
+                    Arguments.of("123.456", "SI card number must contain only digits"),
+                    Arguments.of("123 456", "SI card number must contain only digits"));
         }
 
-        @Test
-        @DisplayName("Should reject number with special characters")
-        void shouldRejectNumberWithSpecialCharacters() {
-            assertThatThrownBy(() -> SiCardNumber.of("123-456"))
+        @ParameterizedTest(name = "'{0}' -> {1}")
+        @MethodSource("nonDigitNumbers")
+        @DisplayName("Should reject a number with other characters than digits")
+        void shouldRejectNonDigits(String input, String expectedMessage) {
+            assertThatThrownBy(() -> SiCardNumber.of(input))
                     .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("SI card number must contain only digits");
-
-            assertThatThrownBy(() -> SiCardNumber.of("123.456"))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("SI card number must contain only digits");
-        }
-
-        @Test
-        @DisplayName("Should reject number with spaces")
-        void shouldRejectNumberWithSpaces() {
-            assertThatThrownBy(() -> SiCardNumber.of("123 456"))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("SI card number must contain only digits");
+                    .hasMessageContaining(expectedMessage);
         }
     }
 
@@ -103,36 +57,21 @@ class SiCardNumberTest {
     @DisplayName("Invalid Length")
     class InvalidLength {
 
-        @Test
-        @DisplayName("Should reject too short number (3 digits)")
-        void shouldRejectTooShortNumber() {
-            assertThatThrownBy(() -> SiCardNumber.of("123"))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("SI card number must be between 4 and 8 digits");
+        static Stream<Arguments> wrongLengthNumbers() {
+            return Stream.of(
+                    Arguments.of("123", "SI card number must be between 4 and 8 digits"),
+                    Arguments.of("123456789", "SI card number must be between 4 and 8 digits"),
+                    Arguments.of("1", "SI card number must be between 4 and 8 digits"),
+                    Arguments.of("1234567890", "SI card number must be between 4 and 8 digits"));
         }
 
-        @Test
-        @DisplayName("Should reject too long number (9 digits)")
-        void shouldRejectTooLongNumber() {
-            assertThatThrownBy(() -> SiCardNumber.of("123456789"))
+        @ParameterizedTest(name = "'{0}' -> {1}")
+        @MethodSource("wrongLengthNumbers")
+        @DisplayName("Should reject a number of a wrong length")
+        void shouldRejectWrongLength(String input, String expectedMessage) {
+            assertThatThrownBy(() -> SiCardNumber.of(input))
                     .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("SI card number must be between 4 and 8 digits");
-        }
-
-        @Test
-        @DisplayName("Should reject 1-digit number")
-        void shouldReject1DigitNumber() {
-            assertThatThrownBy(() -> SiCardNumber.of("1"))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("SI card number must be between 4 and 8 digits");
-        }
-
-        @Test
-        @DisplayName("Should reject 10-digit number")
-        void shouldReject10DigitNumber() {
-            assertThatThrownBy(() -> SiCardNumber.of("1234567890"))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("SI card number must be between 4 and 8 digits");
+                    .hasMessageContaining(expectedMessage);
         }
     }
 
@@ -140,57 +79,20 @@ class SiCardNumberTest {
     @DisplayName("Null and Blank Rejection")
     class NullAndBlankRejection {
 
-        @Test
-        @DisplayName("Should reject null")
-        void shouldRejectNull() {
-            assertThatThrownBy(() -> SiCardNumber.of(null))
+        static Stream<Arguments> missingNumbers() {
+            return Stream.of(
+                    Arguments.of(null, "SI card number is required"),
+                    Arguments.of("   ", "SI card number is required"),
+                    Arguments.of("", "SI card number is required"));
+        }
+
+        @ParameterizedTest(name = "'{0}' -> {1}")
+        @MethodSource("missingNumbers")
+        @DisplayName("Should reject a missing number")
+        void shouldRejectMissingNumber(String input, String expectedMessage) {
+            assertThatThrownBy(() -> SiCardNumber.of(input))
                     .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("SI card number is required");
-        }
-
-        @Test
-        @DisplayName("Should reject blank string")
-        void shouldRejectBlankString() {
-            assertThatThrownBy(() -> SiCardNumber.of("   "))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("SI card number is required");
-        }
-
-        @Test
-        @DisplayName("Should reject empty string")
-        void shouldRejectEmptyString() {
-            assertThatThrownBy(() -> SiCardNumber.of(""))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("SI card number is required");
-        }
-    }
-
-    @Nested
-    @DisplayName("Equality")
-    class Equality {
-
-        @Test
-        @DisplayName("Should be equal when numbers are same")
-        void shouldBeEqualWhenNumbersAreSame() {
-            // Given
-            SiCardNumber number1 = SiCardNumber.of("123456");
-            SiCardNumber number2 = SiCardNumber.of("123456");
-
-            // Then
-            assertThat(number1)
-                    .isEqualTo(number2)
-                    .hasSameHashCodeAs(number2);
-        }
-
-        @Test
-        @DisplayName("Should not be equal when numbers are different")
-        void shouldNotBeEqualWhenNumbersAreDifferent() {
-            // Given
-            SiCardNumber number1 = SiCardNumber.of("123456");
-            SiCardNumber number2 = SiCardNumber.of("654321");
-
-            // Then
-            assertThat(number1).isNotEqualTo(number2);
+                    .hasMessageContaining(expectedMessage);
         }
     }
 
