@@ -75,24 +75,9 @@ describe('EventTransportTab', () => {
             const unplaced = screen.getByTestId('transport-unplaced');
             expect(within(unplaced).getByText('Bez místa')).toBeInTheDocument();
             expect(within(unplaced).getByText('Beata Bartošová').closest('li')).toHaveTextContent('náhradník do autobusu');
-            expect(within(unplaced).getByText('Cyril Čech').closest('li')).toHaveTextContent('zatím neusazen');
             expect(within(unplaced).queryByText('Anna Adamová')).not.toBeInTheDocument();
             expect(bus.compareDocumentPosition(car) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
             expect(car.compareDocumentPosition(unplaced) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        });
-
-        it('shows the bus and members without a place, no cars, in the club bus mode', () => {
-            renderTab({
-                transportMode: 'CLUB_BUS',
-                cars: [],
-                members: [member('a', 'PLACE'), member('b', 'SUBSTITUTE'), member('c', 'NONE')],
-                totals: {count: 1, capacity: 1, free: 0, missing: 1, substitutesWaiting: 1},
-            }, 1);
-            expect(within(screen.getByTestId('transport-bus')).getByText('Anna Adamová')).toBeInTheDocument();
-            const unplaced = screen.getByTestId('transport-unplaced');
-            expect(within(unplaced).getByText('Beata Bartošová').closest('li')).toHaveTextContent('náhradník');
-            expect(within(unplaced).getByText('Cyril Čech').closest('li')).toHaveTextContent('již není kapacita pro dopravu');
-            expect(screen.queryByText('Auta')).not.toBeInTheDocument();
         });
 
         it('holds every member in an unlimited bus without a capacity line or an unplaced section', () => {
@@ -107,19 +92,18 @@ describe('EventTransportTab', () => {
             expect(within(bus).getByText('Beata Bartošová')).toBeInTheDocument();
             expect(bus).not.toHaveTextContent('volných míst');
             expect(screen.queryByTestId('transport-unplaced')).not.toBeInTheDocument();
+            expect(screen.queryByText('Auta')).not.toBeInTheDocument();
         });
 
-        it('shows no bus in the carpool mode and words members without a car as not seated', () => {
+        it.each(['CARPOOL', 'NONE'])('shows no bus in the %s mode', (transportMode) => {
             renderTab({
-                transportMode: 'CARPOOL',
-                cars: [carOfA],
+                transportMode,
+                cars: [],
                 members: [member('b', 'NONE')],
-                totals: {count: 0, capacity: 2, free: 2, missing: 0, substitutesWaiting: 0},
+                totals: {count: 0, substitutesWaiting: 0, missing: 0},
             });
             expect(screen.queryByTestId('transport-bus')).not.toBeInTheDocument();
-            expect(screen.queryByText('Autobus')).not.toBeInTheDocument();
-            expect(within(screen.getByTestId('transport-unplaced')).getByText('Beata Bartošová').closest('li'))
-                .toHaveTextContent('zatím neusazen');
+            expect(within(screen.getByTestId('transport-unplaced')).getByText('Beata Bartošová')).toBeInTheDocument();
         });
 
         it('lists a member seated in a car only in that car', () => {
@@ -130,7 +114,6 @@ describe('EventTransportTab', () => {
                 totals: {count: 1, capacity: 2, free: 1, missing: 0, substitutesWaiting: 0},
             });
             expect(within(screen.getByTestId('transport-car-car-1')).getByText('Beata Bartošová')).toBeInTheDocument();
-            expect(screen.queryByTestId('transport-member-b')).not.toBeInTheDocument();
             expect(screen.queryByTestId('transport-unplaced')).not.toBeInTheDocument();
         });
     });

@@ -10,11 +10,12 @@ import {getFieldLabel, labels} from '../../localization';
 import {formatDateTime} from '../../utils/dateUtils';
 import {renderYesNo} from '../../utils/formatters';
 import {TransportChoiceValue} from './TransportChoiceValue';
+import type {TransportMode} from '../../utils/transportMode';
 import {AccommodationChoiceValue} from './AccommodationChoiceValue';
 
 interface OwnRegistrationColumnProps {
     ownRegistrationLink: HalResourceLinks;
-    transportMode?: string;
+    transportMode?: TransportMode;
     onEdit: (registration: HalLink) => void;
     onUnregister: (registration: HalLink) => void;
     className?: string;

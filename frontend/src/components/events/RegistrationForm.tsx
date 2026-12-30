@@ -7,7 +7,7 @@ import type {RegistrationDialogData} from '../../hooks/useRegistrationDialogData
 import {useTodayIso} from '../../hooks/useNow';
 import {useHalFormOptions} from '../../hooks/useHalFormOptions';
 import {getRelevantDeadlineIndex} from '../../utils/dateUtils';
-import {OFFERS_CAR, transportModeOffersTransport} from '../../utils/transportMode';
+import {OFFERS_CAR, transportHintText, transportModeOffersTransport, type TransportMode} from '../../utils/transportMode';
 import {Alert, Button} from '../UI';
 import {SyncStatusIndicator} from '../sync/SyncStatusIndicator.tsx';
 import {HalFormDisplay} from '../HalNavigator2/HalFormDisplay';
@@ -187,20 +187,13 @@ export const RegistrationForm = ({
     );
 };
 
-function TransportHint({hint, mode}: {hint: NonNullable<RegistrationDialogData['prefillData']>['transportHint']; mode?: string}) {
+function TransportHint({hint, mode}: {hint: NonNullable<RegistrationDialogData['prefillData']>['transportHint']; mode?: TransportMode}) {
     if (!hint) return null;
-    const hints = labels.events.registrationModal.transportHint;
-    const busText = (() => {
-        if (hint.status === undefined) return undefined;
-        if (hint.status === 'PLACE') return hint.freePlaces === undefined ? undefined : hints.PLACE(hint.freePlaces);
-        if (hint.status === 'SUBSTITUTE' && mode === 'COMBINED') return hints.SUBSTITUTE_COMBINED;
-        return hints[hint.status];
-    })();
-    const carText = hint.carFreeSeats === undefined ? undefined : hints.carFreeSeats(hint.carFreeSeats);
+    const {bus, cars} = transportHintText(hint, mode);
     return (
         <div data-testid="transport-hint" className="mt-1 flex flex-col text-sm text-text-muted">
-            {busText && <p>{busText}</p>}
-            {carText && <p>{carText}</p>}
+            {bus && <p>{bus}</p>}
+            {cars && <p>{cars}</p>}
         </div>
     );
 }

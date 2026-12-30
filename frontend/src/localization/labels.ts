@@ -1506,9 +1506,6 @@ export const labels = {
                 notSeated: 'zatím neusazen',
                 busPlace: 'autobus',
                 busSubstitute: 'náhradník do autobusu',
-                clubBusNone: 'již není kapacita pro dopravu',
-                clubBusPlace: 'má místo',
-                clubBusSubstitute: 'náhradník',
             },
         },
         accommodationTab: {

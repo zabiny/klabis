@@ -1,6 +1,6 @@
 import type {ReactElement} from 'react';
 import {renderYesNo} from '../../utils/formatters';
-import {offersCar, transportModeAllowsCars, transportStatusLabel, wantsTransport} from '../../utils/transportMode';
+import {offersCar, transportStatusText, wantsTransport, type TransportMode} from '../../utils/transportMode';
 import {labels} from '../../localization';
 import {MemberDisplay} from '../members/MemberDisplay';
 import type {Link as HalLink} from '../../api';
@@ -8,23 +8,13 @@ import type {Link as HalLink} from '../../api';
 interface TransportChoiceValueProps {
     choice: string | null | undefined;
     status?: string | null;
-    mode?: string | null;
+    mode?: TransportMode | null;
     driverLink?: HalLink;
 }
 
-const carModeStatusLabel = (status: string | null | undefined, mode: string | null | undefined): string | undefined => {
-    const statusLabels = labels.events.transportTab.status;
-    if (mode === 'COMBINED' && status === 'PLACE') return statusLabels.busPlace;
-    if (mode === 'COMBINED' && status === 'SUBSTITUTE') return statusLabels.busSubstitute;
-    return status ? statusLabels.notSeated : undefined;
-};
-
-const seatStatusLabel = (status: string | null | undefined, mode: string | null | undefined): string | undefined =>
-    transportModeAllowsCars(mode) ? carModeStatusLabel(status, mode) : transportStatusLabel(status);
-
 interface TransportStatusDetailProps {
     status?: string | null;
-    mode?: string | null;
+    mode?: TransportMode | null;
     driverLink?: HalLink;
 }
 
@@ -37,7 +27,7 @@ export const TransportStatusDetail = ({status, mode, driverLink}: TransportStatu
             </span>
         );
     }
-    const statusLabel = seatStatusLabel(status, mode);
+    const statusLabel = transportStatusText(mode, status);
     return statusLabel ? <span data-testid="transport-seat-status">{statusLabel}</span> : null;
 };
 
@@ -45,7 +35,7 @@ export const TransportChoiceValue = ({choice, status, mode, driverLink}: Transpo
     if (offersCar(choice)) return <span>{labels.events.offersCar}</span>;
 
     const wants = wantsTransport(choice);
-    const hasDetail = wants && (driverLink !== undefined || seatStatusLabel(status, mode) !== undefined);
+    const hasDetail = wants && (driverLink !== undefined || transportStatusText(mode, status) !== undefined);
     return (
         <span>
             {renderYesNo(wants)}
