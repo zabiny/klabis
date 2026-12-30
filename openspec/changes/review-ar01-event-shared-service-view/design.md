@@ -157,6 +157,26 @@ Both fixes ignore the value silently instead of rejecting it, the same as edit d
 - **B1 — Make `TransportChoice` a field stored on `EventRegistration`.** It would duplicate car ownership, which lives on `EventTransport.cars` (driver), and could disagree with it. The persisted model (ADR-020: passenger seat on `TransportRequest.carId`) is fine; only the decision logic needs a home. Rejected.
 - **B2 — Split `Event` into a separate `EventRegistrations` aggregate.** That is far bigger than this change needs, touches persistence, and is not justified by the load. Out of scope.
 
+### Extensibility — further kinds of shared service
+
+New kinds of service (SI chip rental moved among shared services, meal purchase, …) are **out of scope**. This section only records how far D1/D2 carry them, so a later change does not have to rediscover it. The domain design above is unchanged.
+
+**A new capacity-limited service** (a fixed number of places handed out by request order) fits as is:
+- `CapacityAllocation` is already generic (places, then substitutes, then none, by request time); the new service reuses it.
+- The "asked and not excused" filter is reused through `ServiceRequests.of(registrations, <request accessor>)`.
+- It adds one more implementation of `SharedServiceView` (one more `permits` entry) and one more component of `SharedServices`. That adds one field in `RegistrationDtoMapper`, the DTOs and the OpenAPI spec. The cost grows by one place per service and stays local.
+- An unlimited variant of such a service is covered: `ServiceTotals.capacity`/`free` are `null` while there is no limit.
+
+**A service that does not hand out places** (meals: an option, a quantity, a price; chip rental: a plain yes/no) does not fit `SharedServiceView` as is. `AllocationStatus` (place / substitute / none) and `ServiceTotals` (taken / free / missing) mean nothing for it. The first such service is the point to split the interface:
+- a general part that every service has: `offered()`, the requesters in order, `hintFor`;
+- an optional capacity part: `shownStatusOf`, `totals`. Only the capacity-limited services implement it.
+
+Doing the split now would be a speculative seam (one adapter shape only), so it waits for the real second shape.
+
+**Write side.** Each service keeps its own request on `EventRegistration` (`wantsSharedTransport`, `wantsSharedAccommodation`, `wantsToRentSi`), its own offer on `Event` and its own form field. D2 moves only the transport choice into `EventTransport`, so a new service still adds a request, an offer and a field. A generic "requested services" collection on the registration is not justified until several services share the same write rules.
+
+**SI chip rental today** is not a shared service. It lives on the SI policy (`siPolicy.rentalAllowed()`, `wantsToRentSi`), without a capacity or request order. Moving it among shared services would be a separate decision, which a future change would have to make explicitly (and probably spec-driven, if rental chips become limited).
+
 ## Testing
 
 Replace tests rather than layering new ones on top.
