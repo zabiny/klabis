@@ -15,7 +15,7 @@ On mobile devices, the bottom navigation SHALL end with a "Více" item. Choosing
 - **GIVEN** a member displays the event list
 - **WHEN** the member opens "Více"
 - **THEN** the panel offers "Domů", "Skupiny" and "Nastavení"
-- **AND** it does not offer "Kalendář", "Akce", "Finance" or "Členové"
+- **AND** it does not offer "Akce", "Finance", "Členové" or "Kalendář"
 
 #### Scenario: Closing the panel without choosing
 
@@ -25,25 +25,25 @@ On mobile devices, the bottom navigation SHALL end with a "Více" item. Choosing
 
 ### Requirement: Mobile Bottom Navigation Always Shows The Current Page
 
-When the current page belongs to a destination that is not in the default bar, the home page included, that destination SHALL replace the first item of the bar and be marked as active. The replaced destination SHALL be offered in "Více" until the user moves to a page of a default item. On a page that belongs to no menu destination of the user, the bar SHALL show its default items with none marked as active.
+When the current page belongs to a destination that is not in the default bar, the home page included, that destination SHALL replace the last default item, the one before "Více", and be marked as active. The replaced destination SHALL be offered in "Více" until the user moves to a page of a default item. On a page that belongs to no menu destination of the user, the bar SHALL show its default items with none marked as active.
 
-#### Scenario: Page opened from "Více" takes the first place in the bar
+#### Scenario: Page opened from "Více" takes the place of the calendar in the bar
 
 - **GIVEN** a member on a mobile device displays the event list
 - **WHEN** the member opens "Skupiny" from "Více"
-- **THEN** the bottom navigation shows "Skupiny", "Akce", "Finance", "Členové" and "Více", with "Skupiny" marked as active
+- **THEN** the bottom navigation shows "Akce", "Finance", "Členové", "Skupiny" and "Více", with "Skupiny" marked as active
 - **AND** "Více" offers "Kalendář" and does not offer "Skupiny"
 
 #### Scenario: Leaving the page returns the bar to its default
 
 - **GIVEN** a member displays the group list, so that "Skupiny" is in the bar instead of "Kalendář"
 - **WHEN** the member chooses "Akce"
-- **THEN** the bottom navigation shows "Kalendář", "Akce", "Finance", "Členové" and "Více", with "Akce" marked as active
+- **THEN** the bottom navigation shows "Akce", "Finance", "Členové", "Kalendář" and "Více", with "Akce" marked as active
 
-#### Scenario: Home page takes the first place in the bar
+#### Scenario: Home page takes the place of the calendar in the bar
 
 - **WHEN** a member on a mobile device opens the home page by the club logo or by "Domů" in "Více"
-- **THEN** the bottom navigation shows "Domů", "Akce", "Finance", "Členové" and "Více", with "Domů" marked as active
+- **THEN** the bottom navigation shows "Akce", "Finance", "Členové", "Domů" and "Více", with "Domů" marked as active
 - **AND** "Více" offers "Kalendář"
 
 #### Scenario: Detail page keeps its destination in the bar
@@ -116,12 +116,12 @@ On mobile devices, the choice between the light and dark theme and the logout SH
 
 ### Requirement: Mobile Bottom Navigation Shows Everyday Destinations
 
-On mobile devices, the system SHALL render a bottom navigation bar whose default items are "Kalendář", "Akce", "Finance" and "Členové", in this order and each shown only when the user is authorized for it, followed by the "Více" item. Any other destination, administrative ones and groups included, SHALL appear in the bar only while the user displays its page.
+On mobile devices, the system SHALL render a bottom navigation bar whose default items are "Akce", "Finance", "Členové" and "Kalendář", in this order and each shown only when the user is authorized for it, followed by the "Více" item. Any other destination, administrative ones and groups included, SHALL appear in the bar only while the user displays its page.
 
 #### Scenario: Manager on a mobile device sees only everyday destinations in the bottom nav
 
 - **WHEN** a user with administrative authorizations displays the event list on a mobile device
-- **THEN** the bottom navigation bar shows the everyday destinations (calendar, events, finance, members) and "Více"
+- **THEN** the bottom navigation bar shows the everyday destinations (events, finance, members, calendar) and "Více"
 - **AND** groups and administrative destinations (training groups, event settings, legal guardians) are not shown in the bar
 
 #### Scenario: Regular member on a mobile device sees the same bottom nav as a manager

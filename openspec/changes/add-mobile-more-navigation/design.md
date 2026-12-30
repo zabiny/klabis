@@ -30,28 +30,28 @@ See `proposal.md` for the motivation. Current state:
 
 ### D1: "Více" replaces "Domů" in the bar
 
-The default bar is "Kalendář, Akce, Finance, Členové, Více". Six items would leave about 52 px per item on a 320 px phone, less than the 56 px highlight of the active icon. The home page is the one destination that already has another entry on every page: the logo in the top bar.
+The default bar is "Akce, Finance, Členové, Kalendář, Více". "Kalendář" comes last because it has the lowest priority of the four: upcoming events are also on the home page and in the event list. The order of the desktop sidebar does not change. Six items would leave about 52 px per item on a 320 px phone, less than the 56 px highlight of the active icon. The home page is the one destination that already has another entry on every page: the logo in the top bar.
 
 Alternatives rejected: six items (too narrow); "Členové" moved to "Více" as in the design-system sample (puts an everyday destination one tap further, while "Domů" would duplicate the logo).
 
-### D2: The current page takes the first place in the bar
+### D2: The current page takes the place before "Více"
 
 "Domů" becomes an item of the frontend menu model, placed before the items of the root resource. The bar and the panel are both derived from one list and the active destination:
 
 1. The default bar is the items of `BOTTOM_NAV_RELS` the user has.
-2. When the active destination is not among them, it replaces the first one.
+2. When the active destination is not among them, it replaces the last one, normally "Kalendář", which every user has.
 3. "Více" offers "Domů" and all `main` and `admin` items that are not in the bar after step 2, in the order they arrive. `personal` items are left out, as in the sidebar.
 
 | Current page | Bar | Moved to "Více" |
 |---|---|---|
-| Event list | Kalendář, **Akce**, Finance, Členové, Více | – |
-| Home page | **Domů**, Akce, Finance, Členové, Více | Kalendář |
-| Group detail | **Skupiny**, Akce, Finance, Členové, Více | Kalendář |
-| Notifications | Kalendář, Akce, Finance, Členové, Více | – (no menu destination) |
+| Event list | **Akce**, Finance, Členové, Kalendář, Více | – |
+| Home page | Akce, Finance, Členové, **Domů**, Více | Kalendář |
+| Group detail | Akce, Finance, Členové, **Skupiny**, Více | Kalendář |
+| Notifications | Akce, Finance, Členové, Kalendář, Více | – (no menu destination) |
 
 The bar is a function of the address only. Nothing is remembered: after the user leaves the page, the default returns, and the other items never move. A new link in the root resource appears in "Více" by itself, already filtered by authorization.
 
-Alternatives rejected: marking "Více" as active instead (does not tell the user where they are); keeping the last opened page in the bar (state to store, and the bar would differ between visits); an explicit list of rels for "Více" (forgetting to extend it would bring back the gap this change closes).
+Alternatives rejected: replacing the first item (the page would appear at the far end from "Více", where it was opened, and with "Kalendář" first the replaced item would be the most prominent one); marking "Více" as active instead (does not tell the user where they are); keeping the last opened page in the bar (state to store, and the bar would differ between visits); an explicit list of rels for "Více" (forgetting to extend it would bring back the gap this change closes).
 
 Long names ("Tréninkové skupiny", "Členské příspěvky") are cut with an ellipsis in the bar, as `BottomNavigation` does today. The full name is in the title of the top bar and stays the accessible name of the item.
 
@@ -107,9 +107,9 @@ Alternative rejected: deriving the destination from the back link. It leads to w
 - 2b: limited menu, loading and error state, each with "Více"
 - 2c: "Více" opened by an administrator on the event list
 - 2d: "Více" opened by a regular member on the group list
-- 2e: group list with "Skupiny" in the first place
-- 2f: home page with "Domů" in the first place
-- 2g: long name in the first place at 320 px
+- 2e: group list with "Skupiny" before "Více"
+- 2f: home page with "Domů" before "Více"
+- 2g: long name before "Více" at 320 px
 
 The order of administrative destinations in the wireframes is illustrative; the order of the desktop sidebar applies (D2). Mobile artboards of other pages still show the old bars; section 2 takes precedence.
 
@@ -122,8 +122,8 @@ The order of administrative destinations in the wireframes is illustrative; the 
 
 ## Risks / Trade-offs
 
-- [Risk] The application opens on the home page, where "Domů" replaces "Kalendář", so the calendar is two taps away right after start. → Decided by the product owner as part of the rule for the first place. If it proves annoying, changing which item is replaced is a one-line change.
-- [Risk] The first item changes under the user's finger between pages. → Only the first place changes; the other four stay.
+- [Risk] The application opens on the home page, where "Domů" replaces "Kalendář", so the calendar is two taps away right after start. → Accepted by the product owner: the home page and the event list show the upcoming events too.
+- [Risk] One item of the bar changes between pages. → It is always the one before "Více"; the other four never move.
 - [Risk] Users used to "Domů" in the bar do not find the way home. → It is in "Více" and under the logo on every page.
 - [Risk] Logout is one tap further on mobile. → Accepted; it is rarely used on a personal phone and can no longer be hit by mistake next to the bell.
 - [Risk] Administrative pages were designed mainly for desktop and some may be awkward on a phone. → Every administrative page is opened at 375 px in the integration check; findings become separate changes.

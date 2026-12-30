@@ -8,8 +8,8 @@ The mobile bottom navigation holds five everyday destinations ("Domů", "Kalend�
 
 - The mobile bottom navigation ends with a "Více" item. It opens a panel with "Domů" and every menu destination the user is authorized for that is not in the bar.
 - Administrative destinations are included, under their own "Administrace" heading. The documented gap "administrative pages are reachable only on desktop" is closed.
-- "Domů" leaves the default items of the bar, so the bar stays at five items: "Kalendář", "Akce", "Finance", "Členové", "Více". The home page is reached through the club logo in the top bar and through "Více".
-- The bar always contains the current page: a page opened from "Více", or the home page, takes the first place in the bar and the replaced item ("Kalendář") moves to "Více" until the user leaves that page.
+- "Domů" leaves the default items of the bar, so the bar stays at five items: "Akce", "Finance", "Členové", "Kalendář", "Více". The home page is reached through the club logo in the top bar and through "Více".
+- The bar always contains the current page: a page opened from "Více", or the home page, takes the place before "Více", and the replaced item ("Kalendář") moves to "Více" until the user leaves that page.
 - The main menu marks the right entry also on tabs and detail pages where none is marked today (other tabs of event settings, fee selection campaigns, fee groups). This applies to the desktop sidebar too.
 - The theme switch and logout move from the mobile top bar into "Více".
 - Apart from that, the desktop sidebar and top bar do not change.
