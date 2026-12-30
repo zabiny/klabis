@@ -25,19 +25,19 @@
 
 ## 6. Member detail page
 
-- [ ] 6.1 Move `MemberDetailPage` onto `useInlineEditing` with `renderContent` as the layout and `onClose: navigate(-1)` when opened with `state.editing`; `MemberDetailHeader` takes `canEdit`; verify `MemberDetailPage.test.tsx` (self-edit read-only fields, return to the list on cancel and after save) and `MemberDetailPage.groups.test.tsx` pass, and `grep -rn "useInlineEditing" frontend/src` shows only the new hook and its callers.
+- [x] 6.1 Move `MemberDetailPage` onto `useInlineEditing` with `renderContent` as the layout and `onClose: navigate(-1)` when opened with `state.editing`; `MemberDetailHeader` takes `canEdit`; verify `MemberDetailPage.test.tsx` (self-edit read-only fields, return to the list on cancel and after save) and `MemberDetailPage.groups.test.tsx` pass, and `grep -rn "useInlineEditing" frontend/src` shows only the new hook and its callers.
 
 ## 7. Inline create
 
-- [ ] 7.1 Write `hooks/useInlineCreate.test.tsx`: no action → `open` is a no-op; open shows the heading (`action.dialogTitle`) and the layout; submit goes to `action.href` (fallback included); success with `Location` navigates to it; cancel closes and calls the request's `onCancel`; a request `layout` replaces the default; unmounting drops the open form; verify it fails.
-- [ ] 7.2 Implement `useInlineCreate` over the core; verify its test passes.
-- [ ] 7.3 Move `EventsPage` (`createEvent`) and `MembersPage` (`registerMember`) onto it; change `useTakeOverRegistration` to take the create handle and call `open({layout, onCancel})`; move `RegistrationForm` and `EventsPage` to the `InlineFormLayout` type; verify `EventsPage.test.tsx`, `MembersPage.test.tsx`, `RegistrationForm.test.tsx` and `MemberRegistration.integration.test.tsx` pass, including the takeover's return to the guardian page.
-- [ ] 7.4 Delete `contexts/HalFormContext.tsx`, `contexts/halFormContext.ts`, `HalFormsPageLayout.tsx`, `HalFormPanel.tsx`, the provider and wrapper in `pages/Layout.tsx`, `HalFormButton`'s `modal`/`children`/`submitButtonLabel`, `HalFormsSection`'s `modal`; drop the provider from tests (`CalendarItemDetailPage.test.tsx`, `GenericHalPage.test.tsx` mocks); verify `npm run build` and the full frontend suite pass.
+- [x] 7.1 Write `hooks/useInlineCreate.test.tsx`: no action → `open` is a no-op; open shows the heading (`action.dialogTitle`) and the layout; submit goes to `action.href` (fallback included); success with `Location` navigates to it; cancel closes and calls the request's `onCancel`; a request `layout` replaces the default; unmounting drops the open form; verify it fails.
+- [x] 7.2 Implement `useInlineCreate` over the core; verify its test passes.
+- [x] 7.3 Move `EventsPage` (`createEvent`) and `MembersPage` (`registerMember`) onto it; change `useTakeOverRegistration` to take the create handle and call `open({layout, onCancel})`; move `RegistrationForm` and `EventsPage` to the `InlineFormLayout` type; verify `EventsPage.test.tsx`, `MembersPage.test.tsx`, `RegistrationForm.test.tsx` and `MemberRegistration.integration.test.tsx` pass, including the takeover's return to the guardian page.
+- [x] 7.4 Delete `contexts/HalFormContext.tsx`, `contexts/halFormContext.ts`, `HalFormsPageLayout.tsx`, `HalFormPanel.tsx`, the provider and wrapper in `pages/Layout.tsx`, `HalFormButton`'s `modal`/`children`/`submitButtonLabel`, `HalFormsSection`'s `modal`; drop the provider from tests (`CalendarItemDetailPage.test.tsx`, `GenericHalPage.test.tsx` mocks); verify `npm run build` and the full frontend suite pass.
 
 ## 8. Target-only submissions
 
-- [ ] 8.1 Extend `MembersPage.orisSync.test.tsx`, `EventsPage.orisSync.test.tsx` and the `FinanceTransactionDialog` test with a template without `target`: the submission goes to the self link; verify they fail.
-- [ ] 8.2 Switch the three sites to `halResource(resource).template(name)?.href`; verify the tests pass.
+- [x] 8.1 Extend `MembersPage.orisSync.test.tsx`, `EventsPage.orisSync.test.tsx` and the `FinanceTransactionDialog` test with a template without `target`: the submission goes to the self link; verify they fail.
+- [x] 8.2 Switch the three sites to `halResource(resource).template(name)?.href`; verify the tests pass.
 
 ## 9. No raw `_templates` outside `src/api/` (after review-ar02 lands)
 
