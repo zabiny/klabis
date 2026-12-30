@@ -4,6 +4,7 @@ import com.klabis.sync.domain.DependencyNotReadyException;
 import com.klabis.sync.domain.FailureCategory;
 import com.klabis.sync.domain.RetryableSyncFailureException;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 
@@ -39,8 +40,7 @@ final class SyncFailurePolicy {
     }
 
     /**
-     * Whether another call a second later can plausibly succeed. An open breaker will still refuse it,
-     * and a missing dependency cannot arrive while the current pass is waiting.
+     * Whether another call a second later can plausibly succeed. An open breaker will still refuse it.
      */
     static boolean retryWithinAttempt(Throwable failure) {
         if (anyInChain(failure, CallNotPermittedException.class::isInstance)) {
@@ -49,7 +49,7 @@ final class SyncFailurePolicy {
         if (anyInChain(failure, SyncFailurePolicy::isOutageShaped)) {
             return true;
         }
-        if (anyInChain(failure, DependencyNotReadyException.class::isInstance)) {
+        if (anyInChain(failure, SyncFailurePolicy::needsNextPass)) {
             return false;
         }
         return anyInChain(failure, SyncFailurePolicy::isRetryable);
@@ -63,7 +63,7 @@ final class SyncFailurePolicy {
         if (anyInChain(failure, SyncFailurePolicy::isOutageShaped)) {
             return false;
         }
-        if (anyInChain(failure, DependencyNotReadyException.class::isInstance)) {
+        if (anyInChain(failure, SyncFailurePolicy::needsNextPass)) {
             return true;
         }
         return !anyInChain(failure, SyncFailurePolicy::isRetryable);
@@ -87,9 +87,19 @@ final class SyncFailurePolicy {
                 || failure instanceof TimeoutException;
     }
 
+    /**
+     * A missing dependency cannot arrive while the current pass is waiting. After a concurrent local change,
+     * only a new pass re-reads both sides; repeating the call would skip the concurrent-edit guard.
+     */
+    private static boolean needsNextPass(Throwable failure) {
+        return failure instanceof DependencyNotReadyException
+                || failure instanceof ConcurrencyFailureException;
+    }
+
     private static boolean isRetryable(Throwable failure) {
         return failure instanceof IOException
                 || failure instanceof RetryableSyncFailureException
+                || failure instanceof ConcurrencyFailureException
                 || isServerErrorOrThrottling(failure);
     }
 

@@ -11,6 +11,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.client.HttpClientErrorException;
@@ -66,6 +67,12 @@ class SyncFailurePolicyTest {
                 // another call a second later cannot bring the missing dependency in
                 argumentSet("dependency not ready",
                         new DependencyNotReadyException("category not synchronised yet"), RETRYABLE, false, true),
+                // the next pass re-reads both sides; an immediate re-run would skip the concurrent-edit guard
+                argumentSet("optimistic lock",
+                        new OptimisticLockingFailureException("stale"), RETRYABLE, false, true),
+                argumentSet("wrapped optimistic lock",
+                        new IllegalStateException("save failed", new OptimisticLockingFailureException("stale")),
+                        RETRYABLE, false, true),
                 argumentSet("server error", serverError(), RETRYABLE, true, false),
                 argumentSet("throttling", clientError(HttpStatus.TOO_MANY_REQUESTS), RETRYABLE, true, false),
                 argumentSet("wrapped server error",

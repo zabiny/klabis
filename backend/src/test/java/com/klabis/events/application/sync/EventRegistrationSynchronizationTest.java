@@ -327,14 +327,15 @@ class EventRegistrationSynchronizationTest {
         }
 
         @Test
-        @DisplayName("wraps an optimistic locking failure as retryable")
+        @DisplayName("lets an optimistic locking failure propagate unchanged")
         void optimisticLock() {
             OrisEventRegistrationProjection projection = readExternalOf(entry().build());
             when(eventRepository.findById(event.getId())).thenReturn(Optional.of(event));
-            when(eventRepository.save(any())).thenThrow(new OptimisticLockingFailureException("stale"));
+            OptimisticLockingFailureException failure = new OptimisticLockingFailureException("stale");
+            when(eventRepository.save(any())).thenThrow(failure);
 
             assertThatThrownBy(() -> adapter.createLocal(projection))
-                    .isInstanceOf(RetryableSyncFailureException.class);
+                    .isSameAs(failure);
         }
     }
 

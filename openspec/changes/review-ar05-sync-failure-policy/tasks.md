@@ -20,8 +20,8 @@
 
 ## 5. Concurrency failures in the policy
 
-- [ ] 5.1 Add failing rows: `OptimisticLockingFailureException` (and wrapped) → RETRYABLE, not retried in-attempt, ignored by the breaker; change `EventRegistrationSynchronizationTest`'s optimistic-lock case to expect the original exception to propagate; verify they fail.
-- [ ] 5.2 Add the "local concurrency" shape (`ConcurrencyFailureException`) and delete the `catch (OptimisticLockingFailureException)` translation in `EventRegistrationSynchronization`; verify the tests pass, and that `EventSynchronization`, `DisciplineSynchronization` and `MemberSynchronization` need no change.
+- [x] 5.1 Add failing rows: `OptimisticLockingFailureException` (and wrapped) → RETRYABLE, not retried in-attempt, ignored by the breaker; change `EventRegistrationSynchronizationTest`'s optimistic-lock case to expect the original exception to propagate; verify they fail.
+- [x] 5.2 Add the "local concurrency" shape (`ConcurrencyFailureException`) and delete the `catch (OptimisticLockingFailureException)` translation in `EventRegistrationSynchronization`; verify the tests pass, and that `EventSynchronization`, `DisciplineSynchronization` and `MemberSynchronization` need no change.
 
 ## 6. Documentation and integration
 
