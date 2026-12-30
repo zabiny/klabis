@@ -33,7 +33,7 @@
 
 - [x] 6.1 Search the repository for the names of all removed items and for both error types; only OpenSpec changes and the committed frontend build may still mention them
 - [ ] 6.2 Run the full backend and frontend suites
-- [ ] 6.3 Run code review over the whole branch and put its fixes into a follow-up commit
+- [x] 6.3 Run code review over the whole branch and put its fixes into a follow-up commit
 
 ## Workflow follow-up
 
