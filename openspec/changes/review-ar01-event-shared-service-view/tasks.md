@@ -33,10 +33,10 @@
 
 ## 5. Phase A.4 — single factory and one request filter
 
-- [ ] 5.1 Write a failing test for `TransportSeating.of(TransportOffer, List<Car>, List<EventRegistration>)` covering a "Sdílená" event with no car yet (cars allowed although none is offered)
-- [ ] 5.2 Add the factory deriving `hasBus` and `allowsCars` from the offer; add package-private `ServiceRequests.of(registrations, accessor)` holding the "asked and not excused" filter, used by `AccommodationOffer` and `EventTransport`
-- [ ] 5.3 Delete the four `TransportSeating` constructors, `empty()` and the `order()`/`registrationIds()` split; rewrite `TransportSeatingTest` against the factory and fold it into `SharedServiceViewTest`
-- [ ] 5.4 Run the events test suite
+- [x] 5.1 Write a failing test for `TransportSeating.of(TransportOffer, List<Car>, List<EventRegistration>)` covering a "Sdílená" event with no car yet (cars allowed although none is offered)
+- [x] 5.2 Add the factory deriving `hasBus` and `allowsCars` from the offer (it holds the whole seating computation; `EventTransport.seating()` only calls it); add package-private `ServiceRequests.of(registrations, accessor)` holding the "asked and not excused" filter, used by `AccommodationOffer` and `TransportSeating`; `CapacityAllocation` becomes package-private
+- [x] 5.3 Delete the four `TransportSeating` constructors, `empty()` and the `order()`/`registrationIds()` split; rewrite `TransportSeatingTest` against the factory and fold it into `SharedServiceViewTest`; without an offer both views give the same totals
+- [x] 5.4 Run the events test suite
 
 ## 6. Phase B.1 — domain transport choice owned by EventTransport
 

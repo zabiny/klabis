@@ -270,7 +270,9 @@ class EventTransportTest {
             Event event = eventIn(TransportMode.CARPOOL, capacity15);
             register(event, true);
 
-            assertThat(event.transportSeating().order()).isEmpty();
+            assertThat(event.transportSeating().requesters())
+                    .extracting(SharedServiceView.Requester::status)
+                    .containsExactly(AllocationStatus.NONE);
         }
 
         @Test
@@ -653,10 +655,12 @@ class EventTransportTest {
             registerAt(event, a, Instant.parse(REGISTERED).plusSeconds(60), false);
             registerAt(event, b, Instant.parse(REGISTERED).plusSeconds(120), true);
 
-            assertThat(event.transportSeating().order()).containsExactly(
-                    event.findRegistration(d).orElseThrow().id(),
-                    event.findRegistration(b).orElseThrow().id());
-            assertThat(Event.create(createCommand(TransportOffer.none())).transportSeating().order()).isEmpty();
+            assertThat(event.transportSeating().requesters())
+                    .extracting(SharedServiceView.Requester::registration)
+                    .containsExactly(
+                            event.findRegistration(d).orElseThrow(),
+                            event.findRegistration(b).orElseThrow());
+            assertThat(Event.create(createCommand(TransportOffer.none())).transportSeating().requesters()).isEmpty();
         }
 
         @Test

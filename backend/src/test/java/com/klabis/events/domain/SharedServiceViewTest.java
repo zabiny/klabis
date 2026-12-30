@@ -135,7 +135,8 @@ class SharedServiceViewTest {
         @Test
         @DisplayName("an event without transport has empty totals")
         void offerOff() {
-            assertThat(totals(TransportOffer.none(), wanting(2))).isEqualTo(new ServiceTotals(0, 0, 0, 0, 0, 0));
+            assertThat(totals(TransportOffer.none(), wanting(2)))
+                    .isEqualTo(new ServiceTotals(0, null, 0, 0, null, 0));
         }
     }
 
@@ -526,6 +527,89 @@ class SharedServiceViewTest {
 
             assertThat(services.transport().offered()).isTrue();
             assertThat(services.accommodation().offered()).isTrue();
+        }
+    }
+
+    @Nested
+    @DisplayName("transport seating of an offer")
+    class SeatingOfAnOffer {
+
+        private final EventRegistration first = asking(0);
+        private final EventRegistration second = asking(1);
+
+        private TransportSeating seating(TransportOffer offer, List<Car> cars) {
+            return TransportSeating.of(offer, cars, List.of(second, first));
+        }
+
+        private Capacity oneWithOneSubstitute() {
+            return Capacity.limited(1, Substitutes.limited(1));
+        }
+
+        private List<SharedServiceView.Requester> requesters(AllocationStatus firstStatus,
+                                                             AllocationStatus secondStatus) {
+            return List.of(new SharedServiceView.Requester(first, firstStatus),
+                    new SharedServiceView.Requester(second, secondStatus));
+        }
+
+        @Test
+        @DisplayName("a shared mode allows cars although no car is offered yet")
+        void carsAllowedWithoutACar() {
+            TransportSeating seating = seating(TransportOffer.of(TransportMode.CARPOOL), List.of());
+
+            assertThat(seating.allowsCars()).isTrue();
+            assertThat(seating.shownStatusOf(first)).contains(AllocationStatus.NONE);
+            assertThat(seating.hintFor(null)).contains(new TransportHint(null, 0));
+        }
+
+        @ParameterizedTest
+        @EnumSource(value = TransportMode.class, names = {"CLUB_BUS", "COMBINED"})
+        @DisplayName("a mode with a bus hands out the bus places while there are no cars")
+        void busPlaces(TransportMode mode) {
+            TransportSeating seating = seating(TransportOffer.of(mode, oneWithOneSubstitute()), List.of());
+
+            assertThat(seating.requesters())
+                    .isEqualTo(requesters(AllocationStatus.PLACE, AllocationStatus.SUBSTITUTE));
+        }
+
+        @Test
+        @DisplayName("a mode without a bus ignores the bus capacity and leaves everybody not seated")
+        void withoutBus() {
+            TransportSeating seating =
+                    seating(TransportOffer.of(TransportMode.CARPOOL, oneWithOneSubstitute()), List.of());
+
+            assertThat(seating.requesters()).isEqualTo(requesters(AllocationStatus.NONE, AllocationStatus.NONE));
+            assertThat(seating.totals()).isEqualTo(new ServiceTotals(0, 0, 0, 2, 0, 2));
+        }
+
+        @Test
+        @DisplayName("an unlimited bus gives everybody a place")
+        void unlimitedBus() {
+            TransportSeating seating = seating(TransportOffer.of(TransportMode.CLUB_BUS), List.of());
+
+            assertThat(seating.requesters()).isEqualTo(requesters(AllocationStatus.PLACE, AllocationStatus.PLACE));
+        }
+
+        @Test
+        @DisplayName("a mode without cars hides the cars of the event")
+        void hiddenCars() {
+            Car car = new Car(CarId.newId(), UserId.newId(), new CarSeats(3), null);
+
+            TransportSeating seating = seating(TransportOffer.of(TransportMode.CLUB_BUS), List.of(car));
+
+            assertThat(seating.cars()).isEmpty();
+            assertThat(seating.allowsCars()).isFalse();
+        }
+
+        @Test
+        @DisplayName("without transport there are no cars and nobody is listed")
+        void notOffered() {
+            Car car = new Car(CarId.newId(), UserId.newId(), new CarSeats(3), null);
+
+            TransportSeating seating = seating(TransportOffer.none(), List.of(car));
+
+            assertThat(seating.offered()).isFalse();
+            assertThat(seating.cars()).isEmpty();
+            assertThat(seating.requesters()).isEmpty();
         }
     }
 }

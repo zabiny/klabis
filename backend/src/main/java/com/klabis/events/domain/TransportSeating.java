@@ -4,10 +4,14 @@ import com.klabis.common.users.UserId;
 import org.jmolecules.ddd.annotation.ValueObject;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Derived transport order of an event: the seat status of every registered, not excused member who asked for
@@ -17,8 +21,7 @@ import java.util.UUID;
 @ValueObject
 public final class TransportSeating implements SharedServiceView<TransportHint> {
 
-    private static final TransportSeating EMPTY = new TransportSeating(CapacityAllocation.empty(), false);
-
+    private final boolean offered;
     private final CapacityAllocation bus;
     private final boolean hasBus;
     private final List<Car> cars;
@@ -26,36 +29,47 @@ public final class TransportSeating implements SharedServiceView<TransportHint> 
     private final List<EventRegistration> requesting;
     private final boolean allowsCars;
 
-    TransportSeating(CapacityAllocation bus) {
-        this(bus, true);
-    }
-
-    /**
-     * @param bus    allocation of all members who want transport; without a bus against no places at all
-     * @param hasBus whether the allocation is made against the capacity of a club bus
-     */
-    TransportSeating(CapacityAllocation bus, boolean hasBus) {
-        this(bus, hasBus, List.of(), Map.of(), List.of(), false);
-    }
-
-    /**
-     * @param cars       cars shown in the current transport mode
-     * @param seated     car of every registration seated in one of them
-     * @param requesting every member who wants transport, in the order of requests
-     * @param allowsCars whether the transport mode of the event allows cars
-     */
-    TransportSeating(CapacityAllocation bus, boolean hasBus, List<Car> cars, Map<UUID, CarId> seated,
-                     List<EventRegistration> requesting, boolean allowsCars) {
-        this.allowsCars = allowsCars;
+    private TransportSeating(TransportOffer offer, CapacityAllocation bus, List<Car> cars, Map<UUID, CarId> seated,
+                             List<EventRegistration> requesting) {
+        this.offered = offer.offersTransport();
+        this.hasBus = offer.hasBus();
+        this.allowsCars = offer.allowsCars();
         this.bus = bus;
-        this.hasBus = hasBus;
         this.cars = cars;
         this.seated = seated;
         this.requesting = requesting;
     }
 
-    static TransportSeating empty() {
-        return EMPTY;
+    /**
+     * @param cars          cars of the event; those the transport mode does not allow are left out
+     * @param registrations registrations of the event
+     */
+    static TransportSeating of(TransportOffer offer, List<Car> cars, List<EventRegistration> registrations) {
+        if (!offer.offersTransport()) {
+            return new TransportSeating(offer, CapacityAllocation.empty(), List.of(), Map.of(), List.of());
+        }
+        List<Car> visibleCars = offer.allowsCars() ? List.copyOf(cars) : List.of();
+        Set<CarId> carIds = visibleCars.stream().map(Car::id).collect(Collectors.toSet());
+        List<CapacityAllocation.Entry> entries =
+                ServiceRequests.of(registrations, EventRegistration::transportRequest);
+
+        Map<UUID, CarId> seated = new HashMap<>();
+        List<CapacityAllocation.Entry> busEntries = new ArrayList<>();
+        for (CapacityAllocation.Entry entry : entries) {
+            CarId carId = ((TransportRequest) entry.request()).carId();
+            if (carId != null && carIds.contains(carId)) {
+                seated.put(entry.registrationId(), carId);
+            } else {
+                busEntries.add(entry);
+            }
+        }
+
+        CapacityAllocation bus = offer.hasBus()
+                ? CapacityAllocation.of(offer.busCapacity(), busEntries)
+                : CapacityAllocation.withoutPlaces(busEntries);
+        List<EventRegistration> requesting = ServiceRequests.inOrder(
+                CapacityAllocation.withoutPlaces(entries).order(), registrations);
+        return new TransportSeating(offer, bus, visibleCars, seated, requesting);
     }
 
     /**
@@ -94,7 +108,7 @@ public final class TransportSeating implements SharedServiceView<TransportHint> 
 
     @Override
     public boolean offered() {
-        return this != EMPTY;
+        return offered;
     }
 
     @Override
@@ -149,27 +163,6 @@ public final class TransportSeating implements SharedServiceView<TransportHint> 
                 ? Optional.empty() : Optional.of(new TransportHint(busHint, freeCarSeats));
     }
 
-    /**
-     * Limit of the places; unlimited while the event has no bus.
-     */
-    public Capacity capacity() {
-        return hasBus ? bus.capacity() : Capacity.unlimited();
-    }
-
-    /**
-     * Registration ids in the order of requests; empty while the event has no bus.
-     */
-    public List<UUID> order() {
-        return hasBus ? bus.order() : List.of();
-    }
-
-    /**
-     * Registration ids of every member who wants transport, in the order of requests, whatever their status.
-     */
-    public List<UUID> registrationIds() {
-        return requesting.stream().map(EventRegistration::id).toList();
-    }
-
     public int placesTaken() {
         return hasBus ? bus.placesTaken() : 0;
     }
@@ -178,13 +171,20 @@ public final class TransportSeating implements SharedServiceView<TransportHint> 
         return hasBus ? bus.substitutesWaiting() : 0;
     }
 
+    /**
+     * Limit of the places; unlimited while the event has no bus.
+     */
+    private Capacity capacity() {
+        return hasBus ? bus.capacity() : Capacity.unlimited();
+    }
+
     private Optional<ServiceHint> prospectiveBusHint() {
         return hasBus ? bus.prospectiveHint() : Optional.empty();
     }
 
     @Override
     public ServiceTotals totals() {
-        boolean unlimited = hasBus && !capacity().isLimited();
+        boolean unlimited = !offered || hasBus && !capacity().isLimited();
         int busSeats = hasBus && capacity().placesOrNull() != null ? capacity().placesOrNull() : 0;
         int seats = busSeats + cars.stream().mapToInt(car -> car.seats().value()).sum();
         int taken = placesTaken() + seated.size();

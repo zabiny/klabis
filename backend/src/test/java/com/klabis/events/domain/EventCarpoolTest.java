@@ -194,7 +194,7 @@ class EventCarpoolTest {
 
             EventRegistration registration = event.findRegistration(memberOf(driver)).orElseThrow();
             assertThat(registration.wantsSharedTransport()).isFalse();
-            assertThat(event.transportSeating().registrationIds()).isEmpty();
+            assertThat(event.transportSeating().requesters()).isEmpty();
         }
 
         @Test
@@ -350,7 +350,8 @@ class EventCarpoolTest {
             assertThat(seating.carOf(waiting.id())).isEmpty();
             assertThat(seating.passengersOf(car.id())).containsExactly(passenger);
             assertThat(seating.freeSeatsOf(car.id())).isEqualTo(2);
-            assertThat(seating.registrationIds()).containsExactly(passenger.id(), waiting.id());
+            assertThat(seating.requesters()).extracting(SharedServiceView.Requester::registration)
+                    .containsExactly(passenger, waiting);
         }
 
         @Test

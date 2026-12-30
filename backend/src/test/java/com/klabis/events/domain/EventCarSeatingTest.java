@@ -403,7 +403,7 @@ class EventCarSeatingTest {
 
             assertThat(event.findRegistration(new MemberId(driver.uuid())).orElseThrow().wantsSharedTransport())
                     .isFalse();
-            assertThat(event.transportSeating().registrationIds()).isEmpty();
+            assertThat(event.transportSeating().requesters()).isEmpty();
         }
     }
 }

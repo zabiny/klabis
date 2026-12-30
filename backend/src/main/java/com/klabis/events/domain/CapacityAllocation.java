@@ -20,7 +20,7 @@ import java.util.UUID;
  * capacity gives everybody a place.
  */
 @ValueObject
-public final class CapacityAllocation {
+final class CapacityAllocation {
 
     /**
      * One request to allocate. The registration id and time are needed to order requests made at the same time.
