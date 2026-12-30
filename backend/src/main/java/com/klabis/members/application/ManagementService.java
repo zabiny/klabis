@@ -11,7 +11,6 @@ import com.klabis.members.MemberId;
 import com.klabis.common.domain.Money;
 import com.klabis.members.OwnedGroup;
 import com.klabis.members.domain.Member;
-import com.klabis.members.domain.MemberFilter;
 import com.klabis.members.domain.MemberRepository;
 import com.klabis.members.legalguardiangroup.LegalGuardianGroupId;
 import org.jmolecules.ddd.annotation.Service;
@@ -54,12 +53,6 @@ public class ManagementService implements ManagementPort {
         this.memberCompletenessPort = memberCompletenessPort;
         this.legalGuardianCascadePort = legalGuardianCascadePort;
         this.authorizationEvaluator = authorizationEvaluator;
-    }
-
-    @Transactional(readOnly = true)
-    @Override
-    public List<Member> listActiveMembers() {
-        return memberRepository.findAll(MemberFilter.activeOnly());
     }
 
     @Override

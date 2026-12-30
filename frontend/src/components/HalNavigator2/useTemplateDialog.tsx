@@ -25,10 +25,7 @@ export interface TemplateDialogOptions {
 export type TemplateDialogOverrides = Pick<
     TemplateDialogOptions,
     'title' | 'note' | 'submitLabel' | 'onSubmitSuccess' | 'successMessage' | 'navigateOnSuccess' | 'initialData' | 'fieldsFactory'
-> & {
-    /** Renders a variant of the action's template (e.g. a client-injected property) without touching the resource. */
-    template?: HalFormsTemplate;
-};
+>;
 
 export interface TemplateDialog {
     open: (action: HalTemplateAction | null | undefined, overrides?: TemplateDialogOverrides) => void;
@@ -60,7 +57,7 @@ export function useTemplateDialog(options: TemplateDialogOptions = {}): Template
     if (opened) {
         const {action} = opened;
         const effective = {...options, ...opened.overrides};
-        const template = effective.template ?? action.template;
+        const {template} = action;
         const title = typeof effective.title === 'function'
             ? effective.title(template, action.name)
             : effective.title ?? action.dialogTitle;

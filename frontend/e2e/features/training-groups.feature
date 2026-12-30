@@ -25,6 +25,17 @@ Feature: Training groups
       When Eva moves member "Novák" from training group "Dorost" to training group "Žáci"
       Then Tomáš is notified about member "Novák" joining the group they train
 
+  Rule: A dialog that selects a member for a group does not offer members who cannot be added
+
+    Scenario: Training group "add trainee" dialog excludes trainees of other training groups
+      Given training group "Dorost" exists
+      And training group "Žáci" exists
+      And member "Novák" is a trainee of training group "Žáci"
+      And member "Svoboda" belongs to no training group
+      When Jan starts adding a trainee to training group "Dorost"
+      Then member "Svoboda" is offered as the new trainee
+      And member "Novák" is not offered as the new trainee
+
   Rule: A trainee whose age falls outside the group's age range is marked
 
     Scenario: Trainer sees a member who is outside the age range of the group

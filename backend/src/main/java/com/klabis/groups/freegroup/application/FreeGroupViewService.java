@@ -10,6 +10,7 @@ import com.klabis.groups.freegroup.domain.FreeGroup;
 import com.klabis.groups.freegroup.domain.FreeGroupRepository;
 import com.klabis.groups.freegroup.domain.Invitation;
 import com.klabis.members.MemberId;
+import com.klabis.members.Members;
 import org.jmolecules.ddd.annotation.Service;
 import org.jspecify.annotations.Nullable;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,10 +22,13 @@ class FreeGroupViewService implements FreeGroupViewPort {
 
     private final FreeGroupRepository freeGroupRepository;
     private final AuthorizationEvaluator authorizationEvaluator;
+    private final Members members;
 
-    FreeGroupViewService(FreeGroupRepository freeGroupRepository, AuthorizationEvaluator authorizationEvaluator) {
+    FreeGroupViewService(FreeGroupRepository freeGroupRepository, AuthorizationEvaluator authorizationEvaluator,
+                         Members members) {
         this.freeGroupRepository = freeGroupRepository;
         this.authorizationEvaluator = authorizationEvaluator;
+        this.members = members;
     }
 
     @Transactional(readOnly = true)
@@ -41,6 +45,14 @@ class FreeGroupViewService implements FreeGroupViewPort {
         }
 
         return new FreeGroupDetail(group, isOwner, pendingInvitationsVisibleTo(group, viewerMember));
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public List<Members.MemberOption> listInvitationCandidates(FreeGroupId id) {
+        FreeGroup group = freeGroupRepository.findById(id)
+                .orElseThrow(() -> new GroupNotFoundException("Members", id));
+        return members.activeMemberOptionsExcluding(group.nonInvitable());
     }
 
     private List<Invitation> pendingInvitationsVisibleTo(FreeGroup group, @Nullable MemberId viewer) {

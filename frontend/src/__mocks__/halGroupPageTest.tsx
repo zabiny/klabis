@@ -19,6 +19,16 @@ export const MEMBER_OPTIONS = [
 export const memberOptionsResponse = (url: string): unknown | undefined =>
     url.includes('/members/options') ? MEMBER_OPTIONS : undefined;
 
+// Answers only the given candidate endpoint, so a picker shows options only when it follows the template's link
+export const candidatesResponse = (href: string) => (url: string): unknown | undefined =>
+    url.endsWith(href) ? MEMBER_OPTIONS : undefined;
+
+export const candidatePickerTemplate = (href: string, overrides?: Partial<HalFormsTemplate>): HalFormsTemplate =>
+    memberPickerTemplate({
+        properties: [{name: 'memberId', prompt: 'Člen', type: 'MemberId', required: true, options: {link: {href}}}],
+        ...overrides,
+    });
+
 export const memberPickerTemplate = (overrides?: Partial<HalFormsTemplate>): HalFormsTemplate => mockHalFormsTemplate({
     properties: [{
         name: 'memberId',
@@ -34,6 +44,12 @@ export const confirmTemplate = (overrides?: Partial<HalFormsTemplate>): HalForms
     method: 'DELETE',
     target: undefined,
     properties: [],
+    ...overrides,
+});
+
+// The DELETE templates of free group removal, leave and invitation cancellation carry this optional body field
+export const reasonConfirmTemplate = (overrides?: Partial<HalFormsTemplate>): HalFormsTemplate => confirmTemplate({
+    properties: [{name: 'reason', type: 'textarea', required: false}],
     ...overrides,
 });
 

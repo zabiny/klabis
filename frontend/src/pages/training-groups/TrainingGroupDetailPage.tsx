@@ -3,7 +3,6 @@ import {type ReactElement, useMemo, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {Badge, Button, Tooltip} from '../../components/UI';
 import {useTemplateDialog} from '../../components/HalNavigator2/useTemplateDialog.tsx';
-import {createMemberFilteredFactory} from '../../components/KlabisFieldsFactory.tsx';
 import type {
     GetTrainingGroupResource,
 } from '../../api';
@@ -42,17 +41,8 @@ const TrainingGroupDetailContent = ({resourceData}: {resourceData: GetTrainingGr
 
     const actionDialog = useTemplateDialog();
 
-    const openAddMember = (action: HalTemplateAction) => {
-        // A trainer is never a trainee of the group they train, so the picker must not offer them.
-        const nonTraineeIds = [...memberIdsOf(members), ...memberIdsOf(trainers)];
-        actionDialog.open(action, {fieldsFactory: createMemberFilteredFactory(nonTraineeIds)});
-    };
-
     const openAddTrainer = (action: HalTemplateAction) => {
-        actionDialog.open(action, {
-            successMessage: labels.ui.savedSuccessfully,
-            fieldsFactory: createMemberFilteredFactory(memberIdsOf(trainers)),
-        });
+        actionDialog.open(action, {successMessage: labels.ui.savedSuccessfully});
     };
 
     const openDeleteTrainingGroup = (action: HalTemplateAction) => {
@@ -127,7 +117,7 @@ const TrainingGroupDetailContent = ({resourceData}: {resourceData: GetTrainingGr
                         actions={addMemberAction && (
                             <Button
                                 variant="primary"
-                                onClick={() => openAddMember(addMemberAction)}
+                                onClick={() => actionDialog.open(addMemberAction)}
                                 startIcon={<UserPlus className="w-4 h-4"/>}
                             >
                                 {labels.templates.addTrainingGroupMember}

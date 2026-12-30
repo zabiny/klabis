@@ -250,6 +250,17 @@ public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> {
                 .anyMatch(inv -> inv.isForMember(memberId));
     }
 
+    /**
+     * Everyone an invitation to this group would be rejected for: members, owners and the invitees of pending
+     * invitations from any inviter.
+     */
+    public Set<MemberId> nonInvitable() {
+        Set<MemberId> nonInvitable = new HashSet<>(getOwners());
+        getMembers().forEach(membership -> nonInvitable.add(membership.memberId()));
+        getPendingInvitations().forEach(invitation -> nonInvitable.add(invitation.getInvitedMember()));
+        return Set.copyOf(nonInvitable);
+    }
+
     private void assertCanBeInvited(MemberId target) {
         Assert.notNull(target, "invitee is required");
         if (hasMember(target) || isOwner(target)) {

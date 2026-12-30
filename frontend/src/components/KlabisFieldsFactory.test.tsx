@@ -5,7 +5,7 @@ import {vi} from 'vitest';
 import userEvent from '@testing-library/user-event';
 import {QueryClientProvider} from '@tanstack/react-query';
 import {createTestQueryClient} from '../__mocks__/halDialogTest.tsx';
-import {createMemberFilteredFactory, klabisFieldsFactory} from './KlabisFieldsFactory';
+import {klabisFieldsFactory} from './KlabisFieldsFactory';
 import type {HalFormsInputProps} from './HalNavigator2/halforms';
 import {HalFormsForm} from './HalNavigator2/halforms/HalFormsForm.tsx';
 
@@ -37,14 +37,13 @@ vi.mock('./HalNavigator2/halforms/fields', async () => {
         HalFormsInput: ({prop}: HalFormsInputProps) => (
             <div data-testid={`hal-input-${prop.name}`}>{prop.prompt}</div>
         ),
-        HalFormsMemberId: ({prop, errorText, excludeIds}: HalFormsInputProps & {excludeIds?: string[]}) => (
+        HalFormsMemberId: ({prop, errorText}: HalFormsInputProps) => (
             <div data-testid="hal-forms-memberid-mock">
                 <span data-testid="select-name">{prop.name}</span>
                 <span data-testid="select-prompt">{prop.prompt}</span>
                 {prop.options?.link?.href && (
                     <span data-testid="select-href">{prop.options.link.href}</span>
                 )}
-                {excludeIds && <span data-testid="select-excluded">{excludeIds.join(',')}</span>}
                 {errorText && <span data-testid="select-error">{errorText}</span>}
             </div>
         ),
@@ -620,55 +619,6 @@ describe('KlabisFieldsFactory', () => {
 
             const result = klabisFieldsFactory('unknownType', mockConf);
             expect(result).toBeNull();
-        });
-    });
-
-    describe('createMemberFilteredFactory', () => {
-        it('returns klabisFieldsFactory itself when no filter is provided', () => {
-            expect(createMemberFilteredFactory()).toBe(klabisFieldsFactory);
-        });
-
-        it('applies excludeIds to a single MemberId field', () => {
-            const factory = createMemberFilteredFactory(['1']);
-            const mockConf = createMockConf({
-                prop: {name: 'memberId', prompt: 'Vedoucí', type: 'MemberId'},
-            });
-
-            const result = factory('MemberId', mockConf);
-            render(result!);
-
-            expect(screen.getByTestId('hal-forms-memberid-mock')).toBeInTheDocument();
-            expect(screen.getByTestId('select-excluded')).toHaveTextContent('1');
-        });
-
-        it('applies excludeIds per row when the property is multi, via HalFormsCollectionField', () => {
-            const factory = createMemberFilteredFactory(['1']);
-            const mockConf = createMockConf({
-                prop: {name: 'memberIds', prompt: 'Členové', type: 'MemberId', multiple: true},
-            });
-
-            const result = factory('MemberId', mockConf);
-            render(
-                <Formik initialValues={{memberIds: ['2', '3']}} onSubmit={vi.fn()}>
-                    <Form>{result}</Form>
-                </Formik>
-            );
-
-            expect(screen.getAllByTestId('hal-forms-memberid-mock')).toHaveLength(2);
-        });
-
-        it('applies the filter to a UserId field as well, so already-in-group parents are hidden', () => {
-            const factory = createMemberFilteredFactory(['1']);
-            const mockConf = createMockConf({
-                prop: {name: 'userId', prompt: 'Rodič', type: 'UserId'},
-            });
-
-            const result = factory('UserId', mockConf);
-            expect(result).not.toBeNull();
-            render(result!);
-
-            expect(screen.getByTestId('hal-forms-memberid-mock')).toBeInTheDocument();
-            expect(screen.getByTestId('select-excluded')).toHaveTextContent('1');
         });
     });
 });

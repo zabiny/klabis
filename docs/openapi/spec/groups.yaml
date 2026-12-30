@@ -74,7 +74,7 @@ servers:
 paths:
 
   # ---------------------------------------------------------------------------------------------
-  # Groups (FreeGroupController, /api/groups) — 13 operations
+  # Groups (FreeGroupController, /api/groups) — 14 operations
   #
   # Owner-only operations declare x-klabis-authority: GROUPS_OWNER (see the module header comment, pattern a).
   # removeGroupMember and getGroup stay imperative (patterns b, c); accept/reject invitation are identity rules.
@@ -458,6 +458,47 @@ paths:
         '422':
           $ref: './_shared/responses.yaml#/components/responses/UnprocessableEntity'
 
+  /api/groups/{id}/invitation-candidates:
+    get:
+      operationId: listInvitationCandidates
+      tags: [Groups]
+      summary: List the members who can be invited to the group
+      description: >-
+        Value/prompt pairs of the active members an invitation to this group would be accepted for: everyone but its
+        members, owners and the invitees of pending invitations from any inviter. Requires GROUPS:INVITATIONS over
+        this group.
+      security:
+        - KlabisAuth: [MEMBERS]
+      x-klabis-authority: GROUPS_INVITATIONS
+      parameters:
+        - $ref: '#/components/parameters/FreeGroupIdParam'
+      responses:
+        '200':
+          description: Candidates retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MemberOptionResponse'
+            application/prs.hal-forms+json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MemberOptionResponse'
+        '400':
+          $ref: './_shared/responses.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './_shared/responses.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './_shared/responses.yaml#/components/responses/NotFound'
+        '409':
+          $ref: './_shared/responses.yaml#/components/responses/Conflict'
+        '422':
+          $ref: './_shared/responses.yaml#/components/responses/UnprocessableEntity'
+
   /api/groups/{id}/invitations/{invitationId}:
     delete:
       operationId: cancelInvitation
@@ -626,7 +667,7 @@ paths:
           $ref: './_shared/responses.yaml#/components/responses/UnprocessableEntity'
 
   # ---------------------------------------------------------------------------------------------
-  # TrainingGroups (TrainingGroupController, /api/training-groups) — 9 operations
+  # TrainingGroups (TrainingGroupController, /api/training-groups) — 12 operations
   # ---------------------------------------------------------------------------------------------
 
   /api/training-groups:
@@ -949,6 +990,85 @@ paths:
         '422':
           $ref: './_shared/responses.yaml#/components/responses/UnprocessableEntity'
 
+  /api/training-groups/{id}/trainee-candidates:
+    get:
+      operationId: listTraineeCandidates
+      tags: [TrainingGroups]
+      summary: List the members who can be added as trainees
+      description: >-
+        Value/prompt pairs of the active members who can be added as a trainee of the group: everyone but its trainees
+        and trainers and the trainees of other training groups. Requires GROUPS:TRAINING.
+      security:
+        - KlabisAuth: [MEMBERS]
+      x-klabis-authority: GROUPS_TRAINING
+      parameters:
+        - $ref: '#/components/parameters/TrainingGroupIdParam'
+      responses:
+        '200':
+          description: Candidates retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MemberOptionResponse'
+            application/prs.hal-forms+json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MemberOptionResponse'
+        '400':
+          $ref: './_shared/responses.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './_shared/responses.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './_shared/responses.yaml#/components/responses/NotFound'
+        '409':
+          $ref: './_shared/responses.yaml#/components/responses/Conflict'
+        '422':
+          $ref: './_shared/responses.yaml#/components/responses/UnprocessableEntity'
+
+  /api/training-groups/{id}/trainer-candidates:
+    get:
+      operationId: listTrainerCandidates
+      tags: [TrainingGroups]
+      summary: List the members who can be added as trainers
+      description: >-
+        Value/prompt pairs of the active members who are not trainers of the group yet. Requires GROUPS:TRAINING.
+      security:
+        - KlabisAuth: [MEMBERS]
+      x-klabis-authority: GROUPS_TRAINING
+      parameters:
+        - $ref: '#/components/parameters/TrainingGroupIdParam'
+      responses:
+        '200':
+          description: Candidates retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MemberOptionResponse'
+            application/prs.hal-forms+json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MemberOptionResponse'
+        '400':
+          $ref: './_shared/responses.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './_shared/responses.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './_shared/responses.yaml#/components/responses/NotFound'
+        '409':
+          $ref: './_shared/responses.yaml#/components/responses/Conflict'
+        '422':
+          $ref: './_shared/responses.yaml#/components/responses/UnprocessableEntity'
+
   /api/training-groups/{id}/trainers:
     post:
       operationId: addTrainer
@@ -1078,6 +1198,21 @@ components:
 
   schemas:
 
+    # Copy of the members.yaml schema: the generator inlines a cross-module $ref under an operation-specific name,
+    # and groups must not import members' restapi models. The bundler fails when the two copies differ.
+    MemberOptionResponse:
+      type: object
+      description: Member option for select components
+      properties:
+        value:
+          type: string
+          description: Member UUID
+          example: 123e4567-e89b-12d3-a456-426614174000
+        prompt:
+          type: string
+          description: Display name with registration number
+          example: Jan Novák (ZBM0001)
+
     # === Groups (FreeGroup) ======================================================================
 
     # The permissions a free group may delegate: exactly FreeGroup.delegatableAuthorities(). Owners hold all but
@@ -1145,6 +1280,7 @@ components:
         reason:
           type: string
           maxLength: 500
+          x-hal-input-type: textarea
 
     RemoveGroupMemberRequest:
       type: object
@@ -1152,6 +1288,7 @@ components:
         reason:
           type: string
           maxLength: 500
+          x-hal-input-type: textarea
 
     RejectInvitationRequest:
       type: object

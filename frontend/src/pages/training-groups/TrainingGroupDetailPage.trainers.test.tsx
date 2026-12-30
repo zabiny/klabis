@@ -9,6 +9,8 @@ import {stubFetch} from '../../__mocks__/halDialogTest';
 import {
     buildTrainee,
     buildTrainingGroupDetail,
+    candidatePickerTemplate,
+    candidatesResponse,
     confirmTemplate,
     memberOptionsResponse,
     memberPickerTemplate,
@@ -93,19 +95,22 @@ describe('TrainingGroupDetailPage — trainer management', () => {
         expect(screen.queryByRole('button', {name: /přidat trenéra/i})).not.toBeInTheDocument();
     });
 
-    it('"Přidat trenéra" dialog hides current trainers and submits to the template target', async () => {
+    it('"Přidat trenéra" dialog uses the template\'s options link and submits to the template target', async () => {
         const user = userEvent.setup();
+        ({writeCalls} = stubFetch(candidatesResponse('/api/training-groups/tg-1/trainer-candidates')));
         renderPage(buildTrainingGroupDetail({
             trainers: [buildTrainer()],
-            members: [buildTrainee()],
-            _templates: {addTrainer: memberPickerTemplate({title: 'Přidat trenéra', target: '/api/training-groups/tg-1/trainers'})},
+            _templates: {
+                addTrainer: candidatePickerTemplate('/api/training-groups/tg-1/trainer-candidates', {
+                    title: 'Přidat trenéra',
+                    target: '/api/training-groups/tg-1/trainers',
+                }),
+            },
         }));
         await user.click(screen.getByRole('button', {name: /přidat trenéra/i}));
 
         expect(await screen.findByTestId('modal-title')).toHaveTextContent('Přidat trenéra');
-        expect(await screen.findByRole('option', {name: 'Karel Dvořák'})).toBeInTheDocument();
-        expect(screen.getByRole('option', {name: 'Jana Nováková'})).toBeInTheDocument();
-        expect(screen.queryByRole('option', {name: 'Petr Svoboda'})).not.toBeInTheDocument();
+        expect(await screen.findByRole('option', {name: 'Petr Svoboda'})).toBeInTheDocument();
 
         await user.selectOptions(screen.getByRole('combobox', {name: /člen/i}), 'member-3');
         await user.click(screen.getByRole('button', {name: /odeslat/i}));
@@ -206,19 +211,22 @@ describe('TrainingGroupDetailPage — trainees and deletion', () => {
         vi.unstubAllGlobals();
     });
 
-    it('"Přidat člena" dialog hides current trainees and trainers', async () => {
+    it('"Přidat člena" dialog uses the template\'s options link', async () => {
         const user = userEvent.setup();
+        stubFetch(candidatesResponse('/api/training-groups/tg-1/trainee-candidates'));
         renderPage(buildTrainingGroupDetail({
-            trainers: [buildTrainer()],
-            members: [buildTrainee()],
-            _templates: {addTrainingGroupMember: memberPickerTemplate({title: 'Přidat člena'})},
+            members: [buildTrainee({memberId: 'member-1'})],
+            _templates: {
+                addTrainingGroupMember: candidatePickerTemplate('/api/training-groups/tg-1/trainee-candidates', {
+                    title: 'Přidat člena',
+                }),
+            },
         }));
         await user.click(screen.getByRole('button', {name: /přidat člena/i}));
 
         expect(await screen.findByTestId('modal-title')).toHaveTextContent('Přidat člena');
-        expect(await screen.findByRole('option', {name: 'Karel Dvořák'})).toBeInTheDocument();
-        expect(screen.queryByRole('option', {name: 'Petr Svoboda'})).not.toBeInTheDocument();
-        expect(screen.queryByRole('option', {name: 'Jana Nováková'})).not.toBeInTheDocument();
+        expect(await screen.findByRole('option', {name: 'Petr Svoboda'})).toBeInTheDocument();
+        expect(screen.getByRole('option', {name: 'Karel Dvořák'})).toBeInTheDocument();
     });
 
     it('removing a trainee uses the template title and submits to the member self link', async () => {

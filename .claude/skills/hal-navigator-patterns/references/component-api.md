@@ -163,18 +163,21 @@ interface TemplateDialogOptions {
 ```
 
 - `open(action, overrides?)` is a no-op for an `undefined` action — that is how the server says the action is unavailable, so render the trigger only when the action is defined.
-- `overrides` (`title`, `note`, `onSubmitSuccess`, `successMessage`, `navigateOnSuccess`, `initialData`, `fieldsFactory`, `template`) apply to this opening only — one hook serves all actions of a page.
+- `overrides` (`title`, `note`, `onSubmitSuccess`, `successMessage`, `navigateOnSuccess`, `initialData`, `fieldsFactory`) apply to this opening only — one hook serves all actions of a page.
 - `HalTemplateAction` carries the resource it was resolved from (what the form edits and prefills from) and `href` (template target, falling back to the resource's self link).
 - Render `{dialog.dialog}` once; it is a portal of `Modal` + `HalFormDisplay`.
-- Member filtering goes through `fieldsFactory` with `createMemberFilteredFactory(excludeIds?, includeOnlyIds?)` from `KlabisFieldsFactory.tsx`; `HalFormDisplay` has no member-filter props. A factory passed to `open()` is kept for that opening; one passed as the hook option is read on every render, so memoize it there.
+- A factory passed to `open()` is kept for that opening; one passed as the hook option is read on every render, so memoize it there.
+- The template the client receives is the form it renders; the client adds no property and removes no option:
+  - Member pickers (`HalFormsMemberId`) get their candidates from the server through the template's `options` link. The server leaves out members who cannot be chosen (already in the group, pending invitation, trainer…); the client does not filter the list.
+  - A DELETE template's optional reason (remove member, leave group, cancel invitation) comes from the server as the template's `reason` property. The client only fills its prompt from `templateFieldPrompts` when the property has none.
 
 ```tsx
 const actionDialog = useTemplateDialog();
-const addMemberAction = halResource(group).template('addGroupMember');
+const inviteAction = halResource(group).template('inviteMember');
 
-{addMemberAction && (
-  <Button onClick={() => actionDialog.open(addMemberAction, {fieldsFactory: createMemberFilteredFactory(memberIds)})}>
-    {addMemberAction.label}
+{inviteAction && (
+  <Button onClick={() => actionDialog.open(inviteAction, {title: labels.templates.inviteMember})}>
+    {inviteAction.label}
   </Button>
 )}
 {actionDialog.dialog}

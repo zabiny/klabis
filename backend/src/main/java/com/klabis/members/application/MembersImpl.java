@@ -1,5 +1,6 @@
 package com.klabis.members.application;
 
+import com.klabis.common.text.CzechCollation;
 import com.klabis.members.MemberAccommodationDto;
 import com.klabis.members.MemberDto;
 import com.klabis.members.MemberId;
@@ -18,7 +19,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -159,6 +162,17 @@ class MembersImpl implements Members {
         } else {
             return Optional.empty();
         }
+    }
+
+    @Override
+    public List<MemberOption> activeMemberOptionsExcluding(Collection<MemberId> excluded) {
+        Set<MemberId> excludedIds = Set.copyOf(excluded);
+        return memberRepository.findAll(MemberFilter.activeOnly()).stream()
+                .filter(member -> !excludedIds.contains(member.getId()))
+                .map(member -> new MemberOption(member.getId(), MemberOptionPrompt.of(
+                        member.getFirstName(), member.getLastName(), member.getRegistrationNumber().getValue())))
+                .sorted(Comparator.comparing(MemberOption::prompt, CzechCollation.comparator()))
+                .toList();
     }
 
     private MemberDto fromMember(Member member) {

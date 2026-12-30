@@ -227,6 +227,8 @@ paths:
     $ref: './groups.yaml#/paths/~1api~1groups~1{id}~1owners~1{memberId}'
   /api/groups/{id}/invitations:
     $ref: './groups.yaml#/paths/~1api~1groups~1{id}~1invitations'
+  /api/groups/{id}/invitation-candidates:
+    $ref: './groups.yaml#/paths/~1api~1groups~1{id}~1invitation-candidates'
   /api/groups/{id}/invitations/{invitationId}:
     $ref: './groups.yaml#/paths/~1api~1groups~1{id}~1invitations~1{invitationId}'
   /api/groups/{id}/invitations/{invitationId}/accept:
@@ -241,12 +243,16 @@ paths:
     $ref: './groups.yaml#/paths/~1api~1training-groups~1{id}'
   /api/training-groups/{id}/members:
     $ref: './groups.yaml#/paths/~1api~1training-groups~1{id}~1members'
+  /api/training-groups/{id}/trainee-candidates:
+    $ref: './groups.yaml#/paths/~1api~1training-groups~1{id}~1trainee-candidates'
   /api/training-groups/{id}/members/{memberId}:
     $ref: './groups.yaml#/paths/~1api~1training-groups~1{id}~1members~1{memberId}'
   /api/training-groups/{id}/members/{memberId}/move:
     $ref: './groups.yaml#/paths/~1api~1training-groups~1{id}~1members~1{memberId}~1move'
   /api/training-groups/{id}/trainers:
     $ref: './groups.yaml#/paths/~1api~1training-groups~1{id}~1trainers'
+  /api/training-groups/{id}/trainer-candidates:
+    $ref: './groups.yaml#/paths/~1api~1training-groups~1{id}~1trainer-candidates'
   /api/training-groups/{id}/trainers/{memberId}:
     $ref: './groups.yaml#/paths/~1api~1training-groups~1{id}~1trainers~1{memberId}'
   /api:

@@ -7,9 +7,10 @@ import {vi} from 'vitest';
 import type {HalResponse} from '../../api';
 import {stubFetch} from '../../__mocks__/halDialogTest';
 import {
+    candidatesResponse,
     confirmTemplate,
     memberOptionsResponse,
-    memberPickerTemplate,
+    reasonConfirmTemplate,
     renderDetailPage,
 } from '../../__mocks__/halGroupPageTest';
 
@@ -100,7 +101,7 @@ const inviteMembersTemplate = () => mockHalFormsTemplate({
         type: 'MemberId',
         multi: true,
         required: true,
-        options: {link: {href: '/api/members/options'}},
+        options: {link: {href: '/api/groups/group-1/invitation-candidates'}},
     }],
 });
 
@@ -216,50 +217,6 @@ describe('GroupDetailPage', () => {
         });
     });
 
-    it('shows "Přidat člena" button when addGroupMember template exists', () => {
-        const resourceData = buildGroupDetail({
-            _templates: {addGroupMember: mockHalFormsTemplate({title: 'Přidat člena', method: 'POST'})},
-        });
-        renderPage(resourceData);
-        expect(screen.getByRole('button', {name: /přidat člena/i})).toBeInTheDocument();
-    });
-
-    it('does not show "Přidat člena" button when addGroupMember template is absent', () => {
-        renderPage(buildGroupDetail());
-        expect(screen.queryByRole('button', {name: /přidat člena/i})).not.toBeInTheDocument();
-    });
-
-    it('clicking "Přidat člena" opens dialog titled "Přidat člena"', async () => {
-        const resourceData = buildGroupDetail({
-            _templates: {addGroupMember: memberPickerTemplate({title: 'Přidat člena'})},
-        });
-        renderPage(resourceData);
-        await userEvent.click(screen.getByRole('button', {name: /přidat člena/i}));
-        expect(await screen.findByTestId('modal-title')).toHaveTextContent('Přidat člena');
-    });
-
-    it('"Přidat člena" picker does not offer current members and submits to the template target', async () => {
-        const user = userEvent.setup();
-        const resourceData = buildGroupDetail({
-            members: [buildMember()],
-            _templates: {addGroupMember: memberPickerTemplate({title: 'Přidat člena', target: '/api/groups/group-1/members'})},
-        });
-        renderPage(resourceData);
-        await user.click(screen.getByRole('button', {name: /přidat člena/i}));
-
-        expect(await screen.findByRole('option', {name: 'Jana Nováková'})).toBeInTheDocument();
-        expect(screen.getByRole('option', {name: 'Karel Dvořák'})).toBeInTheDocument();
-        expect(screen.queryByRole('option', {name: 'Petr Svoboda'})).not.toBeInTheDocument();
-
-        await user.selectOptions(screen.getByRole('combobox', {name: /člen/i}), 'member-2');
-        await user.click(screen.getByRole('button', {name: /odeslat/i}));
-
-        await waitFor(() => expect(writeCalls()).toHaveLength(1));
-        expect(writeCalls()[0][0]).toBe('/api/groups/group-1/members');
-        expect((writeCalls()[0][1] as RequestInit).method).toBe('POST');
-        await waitFor(() => expect(screen.getByTestId('toast')).toHaveTextContent('Úspěšně uloženo'));
-    });
-
     it('renders member rows with names from the group detail and joined dates', () => {
         const resourceData = buildGroupDetail({
             members: [buildMember()],
@@ -303,11 +260,11 @@ describe('GroupDetailPage', () => {
     it('offers an optional removal reason and sends it as the DELETE body', async () => {
         const user = userEvent.setup();
         const member = buildMember({
-            _templates: {removeGroupMember: confirmTemplate({title: 'Odebrat člena'})},
+            _templates: {removeGroupMember: reasonConfirmTemplate({title: 'Odebrat člena'})},
         });
         renderPage(buildGroupDetail({members: [member]}));
         await user.click(screen.getByRole('button', {name: /odebrat/i}));
-        await user.type(await screen.findByRole('textbox', {name: 'Důvod odebrání (volitelné)'}), 'Neplatí příspěvky');
+        await user.type(await screen.findByRole('textbox', {name: 'Důvod (volitelné)'}), 'Neplatí příspěvky');
         await user.click(within(screen.getByRole('dialog')).getByRole('button', {name: 'Odebrat'}));
 
         await waitFor(() => expect(writeCalls()).toHaveLength(1));
@@ -317,11 +274,11 @@ describe('GroupDetailPage', () => {
     it('removes the member without a reason when the field stays empty', async () => {
         const user = userEvent.setup();
         const member = buildMember({
-            _templates: {removeGroupMember: confirmTemplate({title: 'Odebrat člena'})},
+            _templates: {removeGroupMember: reasonConfirmTemplate({title: 'Odebrat člena'})},
         });
         renderPage(buildGroupDetail({members: [member]}));
         await user.click(screen.getByRole('button', {name: /odebrat/i}));
-        await screen.findByRole('textbox', {name: 'Důvod odebrání (volitelné)'});
+        await screen.findByRole('textbox', {name: 'Důvod (volitelné)'});
         await user.click(within(screen.getByRole('dialog')).getByRole('button', {name: 'Odebrat'}));
 
         await waitFor(() => expect(writeCalls()).toHaveLength(1));
@@ -384,45 +341,25 @@ describe('GroupDetailPage', () => {
             expect(screen.queryByRole('button', {name: /pozvat člena/i})).not.toBeInTheDocument();
         });
 
-        it('clicking "Pozvat člena" opens the dialog and its picker does not offer current members', async () => {
+        it('clicking "Pozvat člena" opens the dialog and its picker uses the template\'s options link', async () => {
             const user = userEvent.setup();
-            const resourceData = buildGroupDetail({
-                members: [buildMember()],
-                _templates: {inviteMember: memberPickerTemplate({title: 'Pozvat člena'})},
-            });
-            renderPage(resourceData);
-            await user.click(screen.getByRole('button', {name: /pozvat člena/i}));
-
-            expect(await screen.findByTestId('modal-title')).toHaveTextContent('Pozvat člena');
-            expect(await screen.findByRole('option', {name: 'Jana Nováková'})).toBeInTheDocument();
-            expect(screen.queryByRole('option', {name: 'Petr Svoboda'})).not.toBeInTheDocument();
-        });
-
-        const excludedKinds: [string, Record<string, unknown>, string][] = [
-            ['a member', {members: [buildMember({memberId: 'member-1'})]}, 'Petr Svoboda'],
-            ['an owner', {owners: [buildOwner({memberId: 'member-1'})]}, 'Petr Svoboda'],
-            [
-                'a pending invitee',
-                {pendingInvitations: [buildPendingInvitation({memberId: 'member-1'})]},
-                'Petr Svoboda',
-            ],
-        ];
-
-        it.each(excludedKinds)('the invite picker does not offer %s', async (_kind, groupOverrides, excludedName) => {
-            const user = userEvent.setup();
+            ({writeCalls} = stubFetch(candidatesResponse('/api/groups/group-1/invitation-candidates')));
             renderPage(buildGroupDetail({
-                ...groupOverrides,
+                members: [buildMember()],
                 _templates: {inviteMember: inviteMembersTemplate()},
             }));
             await user.click(screen.getByRole('button', {name: /pozvat člena/i}));
-            await user.click(await screen.findByRole('button', {name: /přidat/i}));
 
-            expect(await screen.findByRole('option', {name: 'Jana Nováková'})).toBeInTheDocument();
-            expect(screen.queryByRole('option', {name: excludedName})).not.toBeInTheDocument();
+            expect(await screen.findByTestId('modal-title')).toHaveTextContent('Pozvat člena');
+            await user.click(await screen.findByRole('button', {name: /přidat/i}));
+            // The server decides who can be invited; the page removes nobody, not even a listed member
+            expect(await screen.findByRole('option', {name: 'Petr Svoboda'})).toBeInTheDocument();
+            expect(screen.getByRole('option', {name: 'Jana Nováková'})).toBeInTheDocument();
         });
 
         it('submits every selected member in one request', async () => {
             const user = userEvent.setup();
+            ({writeCalls} = stubFetch(candidatesResponse('/api/groups/group-1/invitation-candidates')));
             renderPage(buildGroupDetail({_templates: {inviteMember: inviteMembersTemplate()}}));
             await user.click(screen.getByRole('button', {name: /pozvat člena/i}));
 

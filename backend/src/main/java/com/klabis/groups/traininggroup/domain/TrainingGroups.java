@@ -1,5 +1,6 @@
 package com.klabis.groups.traininggroup.domain;
 
+import com.klabis.common.groups.domain.GroupMembership;
 import com.klabis.common.groups.domain.GroupNotFoundException;
 import com.klabis.common.users.UserId;
 import com.klabis.groups.traininggroup.PlacementKind;
@@ -11,6 +12,9 @@ import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * All training groups of the club, loaded together in one transaction. Owns the placement rules that span
@@ -73,6 +77,19 @@ public final class TrainingGroups {
             toPlace.forEach(member -> group.addTrainee(member, PlacementKind.GROUP_CREATION, null));
             return toPlace.isEmpty() ? Optional.empty() : Optional.of(group);
         });
+    }
+
+    /**
+     * Everyone {@link #placeByHand} would reject for the group: its trainees and trainers and the trainees of every
+     * other training group.
+     *
+     * @throws GroupNotFoundException the target is not a training group
+     */
+    public Set<MemberId> nonTraineeCandidates(TrainingGroupId target) {
+        return Stream.concat(
+                        require(target).getTrainers().stream(),
+                        groups.stream().flatMap(group -> group.getMembers().stream()).map(GroupMembership::memberId))
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     /**
