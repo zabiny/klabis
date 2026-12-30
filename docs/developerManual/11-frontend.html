@@ -309,18 +309,31 @@ expandHref(href, params);     // odstraní URI template a doplní query parametr
     přes <code>halResource()</code> a otevřete ji hookem <code>useTemplateDialog</code>. Jeden hook
     obslouží všechny akce stránky — co se mezi nimi liší (<code>title</code>, <code>note</code>,
     <code>fieldsFactory</code>, <code>initialData</code>, <code>onSubmitSuccess</code>,
-    <code>successMessage</code>, <code>navigateOnSuccess</code>, <code>template</code>), se předá
-    při otevření.
+    <code>successMessage</code>, <code>navigateOnSuccess</code>), se předá při otevření.
 </p>
 
 <pre class="signature"><code>const actionDialog = useTemplateDialog({size: 'md'});
-const addMemberAction = halResource(group).template('addGroupMember');
+const inviteAction = halResource(group).template('inviteMember');
 
-actionDialog.open(addMemberAction, {
-    fieldsFactory: createMemberFilteredFactory(memberIds),
+actionDialog.open(inviteAction, {
+    title: labels.templates.inviteMember,
 });
 
 {actionDialog.dialog}   // jednou kdekoli ve stránce</code></pre>
+
+<p>
+    Šablona, kterou klient dostane, je formulář, který vykreslí — klient do ní nic nepřidává ani
+    z ní nic neodebírá:
+</p>
+
+<ul>
+    <li>Výběr člena (<code>HalFormsMemberId</code>) bere kandidáty ze serveru přes odkaz
+        <code>options</code> v šabloně. Členy, které vybrat nelze (už jsou ve skupině, mají
+        čekající pozvánku, jsou trenéry…), vyřadí server; klient seznam dál nefiltruje.</li>
+    <li>Volitelný důvod u DELETE šablony (odebrání člena, odchod ze skupiny, zrušení pozvánky)
+        posílá server jako property <code>reason</code> šablony. Klient ho do šablony nepřidává,
+        jen doplní popisek přes <code>templateFieldPrompts</code>, pokud ho šablona nemá.</li>
+</ul>
 
 <h3>Dialogy se mountují při otevření</h3>
 
