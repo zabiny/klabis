@@ -36,7 +36,7 @@ Alternatives rejected: six items (too narrow); "Členové" moved to "Více" as i
 
 ### D2: The current page takes the place before "Více"
 
-"Domů" becomes an item of the frontend menu model, placed before the items of the root resource. The bar and the panel are both derived from one list and the active destination:
+"Domů" is an item of the mobile navigation only, placed before the items of the root resource; the shared menu data and the desktop sidebar do not contain it. The bar and the panel are both derived from one list and the active destination:
 
 1. The default bar is the items of `BOTTOM_NAV_RELS` the user has.
 2. When the active destination is not among them, it replaces the last one, normally "Kalendář", which every user has.
@@ -95,7 +95,7 @@ The bar can show the current page only when its destination is known. `useActive
 | `legalGuardianGroups` | `/legal-guardians` |
 | `settings` | `/settings` |
 
-"Domů" matches only the address of the home page itself. The table corrects the desktop sidebar as well, which marks nothing on these pages today.
+"Domů" matches only the addresses of the home page itself, `/` and `/index.html`. The table corrects the desktop sidebar as well, which marks nothing on these pages today.
 
 Alternative rejected: deriving the destination from the back link. It leads to where the user came from, not to the destination the page belongs to.
 
@@ -111,7 +111,7 @@ Alternative rejected: deriving the destination from the back link. It leads to w
 - 2f: home page with "Domů" before "Více"
 - 2g: long name before "Více" at 320 px
 
-The order of administrative destinations in the wireframes is illustrative; the order of the desktop sidebar applies (D2). Mobile artboards of other pages still show the old bars; section 2 takes precedence.
+The order of administrative destinations in the wireframes is illustrative; the order of the desktop sidebar applies (D2). The mobile artboards of the other pages show the same bars.
 
 ## Glossary
 
