@@ -73,4 +73,13 @@ Open it with `gh pr create --base main --head <branch> --title "<type>(<scope>):
 
 ### 9. Report
 
-Report the PR URL, the worktree path (kept for review fixes; remove it after the merge) and any unfixed findings.
+Once the PR is open and its work is finished (review fixes committed, verification passed), mark it ready for review and request `dapolach` as reviewer:
+
+```bash
+gh api -X POST repos/{owner}/{repo}/pulls/<n>/ccr/ready_for_review   # or `gh pr ready <n>` where porcelain works
+gh api -X POST repos/{owner}/{repo}/pulls/<n>/requested_reviewers -f "reviewers[]=dapolach"
+```
+
+The same applies when the PR later gets fixes: mark it ready again once they are done.
+
+Then report the PR URL, the worktree path (kept for review fixes; remove it after the merge) and any unfixed findings.
