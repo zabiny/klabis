@@ -38,6 +38,16 @@ _Avoid_: offer (that is the event's setting), extra service
 What a member says about transport in their registration: no transport, wants transport, or offers a car with a number of seats. A car is offered, changed or cancelled only by the member themself and only while the transport mode allows cars; an edit by someone else keeps the member's car.
 _Avoid_: transport flag, wants-shared-transport, transport request (that is the recorded request)
 
+### Groups
+
+**Trainee** (svěřenec):
+A member of a training group who is trained there; a member is a trainee of at most one training group. The group's trainers are never its trainees.
+_Avoid_: member of a training group (ambiguous with club member), student
+
+**Placement** (zařazení):
+Making a member a trainee of a training group — by age when the member registers or a group is created, by hand, or by moving them from another group. Placement never takes a member out of another group except by a move. All placement goes through `TrainingGroups`.
+_Avoid_: assignment, auto-assign, enrolment
+
 ### Members
 
 **Membership suspension** (ukončení členství):

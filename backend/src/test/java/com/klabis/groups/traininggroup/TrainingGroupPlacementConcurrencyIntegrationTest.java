@@ -40,7 +40,6 @@ import java.time.LocalDate;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -157,13 +156,13 @@ class TrainingGroupPlacementConcurrencyIntegrationTest {
                 .thenReturn(List.of(candidate));
         AtomicBoolean changed = new AtomicBoolean();
         doAnswer(invocation -> {
-            Object loaded = invocation.callRealMethod();
-            if (changed.compareAndSet(false, true)) {
-                addTraineeInAnotherThread(((TrainingGroup) ((Optional<?>) loaded).orElseThrow()).getId(),
-                        addedByHand);
+            List<?> loaded = (List<?>) invocation.callRealMethod();
+            // the load of the creation itself sees no group yet, the placement's load is the first to see it
+            if (!loaded.isEmpty() && changed.compareAndSet(false, true)) {
+                addTraineeInAnotherThread(((TrainingGroup) loaded.getFirst()).getId(), addedByHand);
             }
             return loaded;
-        }).when(trainingGroupRepository).findById(any());
+        }).when(trainingGroupRepository).findAll(any(TrainingGroupFilter.class));
 
         TrainingGroup group = trainingGroupManagement.createTrainingGroup(
                 new TrainingGroup.CreateTrainingGroup("Žáci", TRAINER, new AgeRange(10, 12)));

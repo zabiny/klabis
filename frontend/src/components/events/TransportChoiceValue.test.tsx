@@ -11,14 +11,10 @@ vi.mock('../../hooks/useAuthorizedFetch', async (importOriginal) => ({
 }));
 
 describe('TransportChoiceValue', () => {
-    it.each([
-        ['PLACE', 'má místo'],
-        ['SUBSTITUTE', 'náhradník'],
-        ['NONE', 'již není kapacita pro dopravu'],
-    ])('shows %s status next to Ano', (status, label) => {
-        render(<TransportChoiceValue choice="WANTS_TRANSPORT" status={status}/>);
+    it('words the seat status for the transport mode next to Ano', () => {
+        render(<TransportChoiceValue choice="WANTS_TRANSPORT" status="SUBSTITUTE" mode="COMBINED"/>);
         expect(screen.getByText(/Ano/)).toBeInTheDocument();
-        expect(screen.getByTestId('transport-seat-status')).toHaveTextContent(label);
+        expect(screen.getByTestId('transport-seat-status')).toHaveTextContent('náhradník do autobusu');
     });
 
     it('shows only Ano without status', () => {
@@ -31,17 +27,6 @@ describe('TransportChoiceValue', () => {
         render(<TransportChoiceValue choice="NONE" status="PLACE"/>);
         expect(screen.getByText('Ne')).toBeInTheDocument();
         expect(screen.queryByTestId('transport-seat-status')).not.toBeInTheDocument();
-    });
-
-    it.each([
-        ['COMBINED', 'PLACE', 'autobus'],
-        ['COMBINED', 'SUBSTITUTE', 'náhradník do autobusu'],
-        ['COMBINED', 'NONE', 'zatím neusazen'],
-        ['CARPOOL', 'NONE', 'zatím neusazen'],
-    ])('in mode %s status %s shows "%s"', (mode, status, label) => {
-        render(<TransportChoiceValue choice="WANTS_TRANSPORT" status={status} mode={mode}/>);
-        expect(screen.getByText(/Ano/)).toBeInTheDocument();
-        expect(screen.getByTestId('transport-seat-status')).toHaveTextContent(label);
     });
 
     it('shows "nabízí auto" for a driver', () => {

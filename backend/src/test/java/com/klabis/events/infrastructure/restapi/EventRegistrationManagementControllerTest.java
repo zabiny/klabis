@@ -245,6 +245,30 @@ class EventRegistrationManagementControllerTest {
         }
 
         @Test
+        @DisplayName("the templates of a driver's row carry the car offer read-only")
+        @WithKlabisMockUser(memberId = ACTOR_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
+        void driverRowCarriesReadOnlyCarOffer() throws Exception {
+            Event event = EventTestDataBuilder.anEventWithId(new EventId(UUID.fromString(EVENT_ID)))
+                    .withDate(LocalDate.now().plusDays(30))
+                    .withRegistrationDeadline(LocalDate.now().plusDays(10))
+                    .withTransportMode(com.klabis.events.domain.TransportMode.CARPOOL)
+                    .addRegistration(aRegistration(id(NOVAK_ID), SiCardNumber.of("654321")))
+                    .build();
+            event.publish();
+            event.offerCar(id(NOVAK_ID).toUserId(), new com.klabis.events.domain.CarSeats(3), null);
+            when(eventManagementMock.getEvent(any(), anyBoolean())).thenReturn(event);
+            stubAllActiveMembers();
+
+            mockMvc.perform(get(URL, EVENT_ID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.rows[2].registration.transportChoice").value("OFFERS_CAR"))
+                    .andExpect(jsonPath("$.rows[2]._templates.editRegistration.properties[?(@.name=='transportChoice')].readOnly")
+                            .value(true))
+                    .andExpect(jsonPath("$.rows[2]._templates.editRegistration.properties[?(@.name=='offeredCarSeats')].readOnly")
+                            .value(true));
+        }
+
+        @Test
         @DisplayName("a blocked member's row names the reason and offers no registration")
         @WithKlabisMockUser(memberId = ACTOR_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
         void blockedRowOffersNoRegistration() throws Exception {

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import type {HalFormsProperty, HalFormsTemplate} from '../../../api';
 import {HalFormsForm, HalFormsFormField} from './HalFormsForm.tsx';
 import {vi} from 'vitest';
+import {useFormikContext} from 'formik';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import type {HalFormFieldFactory, HalFormsInputProps} from './types.ts';
 import {ApiError} from '../../../api/authorizedFetch.ts';
@@ -571,5 +572,64 @@ describe('HalFormsForm field width of the application composite fields', () => {
         );
 
         expect(container.querySelector('[data-full-width]')).toBeInTheDocument();
+    });
+});
+
+describe('HalFormsForm — a property missing from the template is neither rendered nor sent', () => {
+    const StrayValueField = ({conf}: {conf: HalFormsInputProps}) => {
+        const {setFieldValue} = useFormikContext();
+        return (
+            <button type="button" onClick={() => void setFieldValue('offeredCarSeats', 3)}>
+                {conf.prop.prompt}
+            </button>
+        );
+    };
+
+    it('sends only the keys of template.properties on submit', async () => {
+        const onSubmit = vi.fn().mockResolvedValue(undefined);
+        const user = userEvent.setup();
+        render(
+            <HalFormsForm
+                data={{testField: 'kept'}}
+                template={createTemplate([createProperty({prompt: 'Set stray value'})])}
+                onSubmit={onSubmit}
+                submitButtonLabel="Send"
+                fieldsFactory={(_type, conf) => <StrayValueField conf={conf}/>}
+            />
+        );
+
+        await user.click(screen.getByRole('button', {name: 'Set stray value'}));
+        await user.click(screen.getByRole('button', {name: 'Send'}));
+
+        await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+        expect(onSubmit.mock.calls[0][0]).toStrictEqual({testField: 'kept'});
+    });
+
+    it('reports the presence of a property through helpers.hasField', () => {
+        render(
+            <HalFormsForm
+                data={{}}
+                template={createTemplate([createProperty()])}
+                onSubmit={vi.fn()}
+                renderForm={({hasField}) => (
+                    <p>{`testField: ${hasField('testField')}, missing: ${hasField('missing')}`}</p>
+                )}
+            />
+        );
+
+        expect(screen.getByText('testField: true, missing: false')).toBeInTheDocument();
+    });
+
+    it('still shows an error alert when renderField asks for a missing property', () => {
+        render(
+            <HalFormsForm
+                data={{}}
+                template={createTemplate([createProperty()])}
+                onSubmit={vi.fn()}
+                renderForm={({renderField}) => renderField('missing')}
+            />
+        );
+
+        expect(screen.getByRole('alert')).toHaveTextContent(labels.errors.unexpectedError);
     });
 });

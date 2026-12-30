@@ -1,6 +1,7 @@
 package com.klabis.membershipfees.infrastructure.restapi;
 
 import com.klabis.common.mvc.MvcComponent;
+import com.klabis.common.ui.HalFormsCustomization;
 import com.klabis.common.ui.HalFormsOptionsDef;
 import com.klabis.common.ui.HalResponseContext;
 import com.klabis.common.ui.ModelWithDomainPostprocessor;
@@ -20,7 +21,6 @@ import java.util.Map;
 import java.util.UUID;
 
 import static com.klabis.common.ui.HalFormsSupport.klabisAfford;
-import static com.klabis.common.ui.HalFormsSupport.klabisAffordWithOptions;
 import static com.klabis.common.ui.HalFormsSupport.klabisLinkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
@@ -107,9 +107,9 @@ class MemberFeeSummaryDetailsPostprocessor
                 .ifPresent(link -> {
                     var self = link.withSelfRel();
                     if (info.votingOpen()) {
-                        self = self.andAffordances(klabisAffordWithOptions(
+                        self = self.andAffordances(klabisAfford(
                                 methodOn(MemberFeeChoiceApi.class).chooseFeeType(memberId, year, null),
-                                Map.of("membershipFeeGroupId", HalFormsOptionsDef.remote(methodOn(FeeSelectionCampaignsApi.class).listGroupsForYear(year)))));
+                                HalFormsCustomization.options(Map.of("membershipFeeGroupId", HalFormsOptionsDef.remote(methodOn(FeeSelectionCampaignsApi.class).listGroupsForYear(year))))));
                         if (info.groupId() != null) {
                             self = self.andAffordances(klabisAfford(
                                     methodOn(MemberFeeChoiceApi.class).removeChoice(memberId, year)));

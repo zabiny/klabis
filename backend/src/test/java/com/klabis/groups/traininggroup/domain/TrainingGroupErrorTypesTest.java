@@ -2,7 +2,6 @@ package com.klabis.groups.traininggroup.domain;
 
 import com.klabis.common.exceptions.InvalidDataException;
 import com.klabis.groups.traininggroup.TrainingGroupId;
-import com.klabis.groups.traininggroup.application.MemberAlreadyInTrainingGroupException;
 import com.klabis.members.MemberId;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -38,12 +37,14 @@ class TrainingGroupErrorTypesTest {
     }
 
     @Test
-    @DisplayName("an overlapping age range reports the refused range")
+    @DisplayName("an overlapping age range reports the refused range and the conflicting group")
     void overlappingAgeRange() {
-        AgeRange.OverlappingAgeRangeException ex = new AgeRange.OverlappingAgeRangeException(new AgeRange(10, 12));
+        AgeRange.OverlappingAgeRangeException ex =
+                new AgeRange.OverlappingAgeRangeException(new AgeRange(10, 12), "Žáci");
 
         assertThat(ex.errorType()).isEqualTo("overlapping-age-range");
-        assertThat(ex.messageParameters()).containsOnly(Map.entry("minAge", 10), Map.entry("maxAge", 12));
+        assertThat(ex.messageParameters()).containsOnly(Map.entry("minAge", 10), Map.entry("maxAge", 12),
+                Map.entry("conflictingGroup", "Žáci"));
     }
 
     @Test

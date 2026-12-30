@@ -2,6 +2,7 @@ package com.klabis.membershipfees.infrastructure.restapi;
 
 import com.klabis.common.authorization.AuthorizationEvaluator;
 import com.klabis.common.mvc.MvcComponent;
+import com.klabis.common.ui.HalFormsCustomization;
 import com.klabis.common.ui.HalFormsInlineOption;
 import com.klabis.common.ui.HalFormsOptionsDef;
 import com.klabis.common.users.Authority;
@@ -12,7 +13,7 @@ import org.springframework.hateoas.Affordance;
 import java.util.List;
 import java.util.Map;
 
-import static com.klabis.common.ui.HalFormsSupport.klabisAffordWithOptions;
+import static com.klabis.common.ui.HalFormsSupport.klabisAfford;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
 /**
@@ -49,8 +50,8 @@ class PublishYearAffordance {
         List<HalFormsInlineOption> typeOptions = typeManagementPort.listFeeTypes().stream()
                 .map(type -> new HalFormsInlineOption(type.getId().value().toString(), type.getName()))
                 .toList();
-        return klabisAffordWithOptions(
+        return klabisAfford(
                 methodOn(FeeSelectionCampaignsApi.class).publishYear(null),
-                Map.of("typeIds", new HalFormsOptionsDef.Inline(typeOptions)));
+                HalFormsCustomization.options(Map.of("typeIds", new HalFormsOptionsDef.Inline(typeOptions))));
     }
 }

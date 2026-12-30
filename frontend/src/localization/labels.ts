@@ -398,12 +398,14 @@ const errorTypes: Record<ErrorType, (params: ErrorParams) => string> = {
             ? `Maximální věk (${max}) nesmí být nižší než minimální věk (${min}).`
             : 'Maximální věk nesmí být nižší než minimální věk.';
     },
-    '/errors/overlapping-age-range': ({minAge, maxAge}) => {
+    '/errors/overlapping-age-range': ({minAge, maxAge, conflictingGroup}) => {
         const min = finiteNumber(minAge);
         const max = finiteNumber(maxAge);
-        return min !== undefined && max !== undefined
-            ? `Věkové rozmezí ${min}–${max} se překrývá s jinou tréninkovou skupinou.`
-            : 'Věkové rozmezí se překrývá s jinou tréninkovou skupinou.';
+        const group = nonEmptyString(conflictingGroup);
+        const range = min !== undefined && max !== undefined ? `Věkové rozmezí ${min}–${max}` : 'Věkové rozmezí';
+        return group
+            ? `${range} se překrývá se skupinou „${group}“.`
+            : `${range} se překrývá s jinou tréninkovou skupinou.`;
     },
     '/errors/user-not-found': () => 'Uživatel nebyl nalezen.',
     '/errors/cannot-remove-last-permission-manager': () =>
@@ -1506,9 +1508,6 @@ export const labels = {
                 notSeated: 'zatím neusazen',
                 busPlace: 'autobus',
                 busSubstitute: 'náhradník do autobusu',
-                clubBusNone: 'již není kapacita pro dopravu',
-                clubBusPlace: 'má místo',
-                clubBusSubstitute: 'náhradník',
             },
         },
         accommodationTab: {

@@ -1220,6 +1220,13 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
         return carpoolWindowViolation().isEmpty();
     }
 
+    /**
+     * Whether the actor may offer, change or withdraw a car in the member's registration.
+     */
+    public boolean isCarOfferChangeable(MemberId member, @Nullable UserId actor) {
+        return transport.isCarOfferChangeable(member.toUserId(), actor);
+    }
+
     public boolean canOfferCar(UserId user) {
         return carpoolWindowViolation().isEmpty() && transport.offerViolation(user, registrations).isEmpty();
     }

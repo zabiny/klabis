@@ -53,10 +53,10 @@ const editTemplate = (memberId: string, extra: Array<Record<string, unknown>> = 
     properties: writeProperties(extra),
 });
 
-const unregisterTemplate = (memberId: string, reasonRequired: boolean) => ({
+const unregisterTemplate = (memberId: string) => ({
     method: 'DELETE',
     target: rowUrl(memberId),
-    properties: [{name: 'reason', type: 'text', required: reasonRequired}],
+    properties: [{name: 'reason', type: 'text', required: true}],
 });
 
 const unregisteredRow = (memberId: string, lastName: string, overrides: Record<string, unknown> = {}, extra: Array<Record<string, unknown>> = []) => ({
@@ -70,7 +70,7 @@ const unregisteredRow = (memberId: string, lastName: string, overrides: Record<s
     ...overrides,
 });
 
-const registeredRow = (memberId: string, lastName: string, overrides: Record<string, unknown> = {}, extra: Array<Record<string, unknown>> = [], reasonRequired = true) => ({
+const registeredRow = (memberId: string, lastName: string, overrides: Record<string, unknown> = {}, extra: Array<Record<string, unknown>> = []) => ({
     memberId,
     firstName: 'Petr',
     lastName,
@@ -85,7 +85,7 @@ const registeredRow = (memberId: string, lastName: string, overrides: Record<str
     _links: {self: {href: rowUrl(memberId)}, registration: {href: rowUrl(memberId)}},
     _templates: {
         editRegistration: editTemplate(memberId, extra),
-        unregisterFromEvent: unregisterTemplate(memberId, reasonRequired),
+        unregisterFromEvent: unregisterTemplate(memberId),
     },
     ...overrides,
 });
@@ -238,11 +238,14 @@ describe('RegistrationManagementPage', () => {
             expect(authorizedFetch).not.toHaveBeenCalled();
         });
 
-        it('sends DELETE without body when reason is not required and left empty', async () => {
-            renderPage(buildPage([registeredRow('m-1', 'Dvořák', {}, [], false)]));
+        it('shows no reason field and sends DELETE without body when the template has no reason', async () => {
+            renderPage(buildPage([registeredRow('m-1', 'Dvořák', {
+                _templates: {unregisterFromEvent: {method: 'DELETE', target: rowUrl('m-1'), properties: []}},
+            })]));
             const row = rowOf('Dvořák');
 
             fireEvent.click(within(row).getByRole('button', {name: 'Odhlásit'}));
+            expect(within(row).queryByLabelText('Důvod odhlášení')).not.toBeInTheDocument();
             fireEvent.click(screen.getByRole('button', {name: 'Uložit'}));
 
             await waitFor(() => expect(authorizedFetch).toHaveBeenCalledTimes(1));
@@ -333,23 +336,51 @@ describe('RegistrationManagementPage', () => {
         });
     });
 
-    describe('service columns', () => {
-        it('hides transport, accommodation and SI rental columns when templates do not offer them', () => {
-            renderPage(buildPage([unregisteredRow('m-1', 'Novák')]));
-
-            expect(screen.queryByRole('columnheader', {name: 'Doprava'})).not.toBeInTheDocument();
-            expect(screen.queryByRole('columnheader', {name: 'Ubytování'})).not.toBeInTheDocument();
-            expect(screen.queryByRole('columnheader', {name: 'Půjčit čip'})).not.toBeInTheDocument();
+    describe('columns', () => {
+        const OPTIONAL_COLUMNS = ['SI čip', 'Půjčit čip', 'Kategorie', 'Doprava', 'Ubytování', 'Interní poznámka'];
+        const only = (...names: string[]) => ({
+            _templates: {registerForEvent: {method: 'POST', target: rowUrl('m-1'), properties: names.map(name => ({name, type: 'text'}))}},
         });
 
-        it('shows only offered service columns', async () => {
-            const transport = [{name: 'transportChoice', type: 'checkbox'}];
-            renderPage(buildPage([unregisteredRow('m-1', 'Novák', {}, transport)]));
+        it.each([
+            ['SI čip', 'siCardNumber'],
+            ['Půjčit čip', 'wantsToRentSi'],
+            ['Kategorie', 'categoryId'],
+            ['Doprava', 'transportChoice'],
+            ['Ubytování', 'accommodationChoice'],
+            ['Interní poznámka', 'internalNote'],
+        ])('shows the %s column only when a row template has %s', (column, property) => {
+            renderPage(buildPage([unregisteredRow('m-1', 'Novák', only(property))]));
 
-            expect(screen.getByRole('columnheader', {name: 'Doprava'})).toBeInTheDocument();
-            expect(screen.queryByRole('columnheader', {name: 'Ubytování'})).not.toBeInTheDocument();
+            expect(screen.getByRole('columnheader', {name: column})).toBeInTheDocument();
+            OPTIONAL_COLUMNS.filter(name => name !== column)
+                .forEach(name => expect(screen.queryByRole('columnheader', {name})).not.toBeInTheDocument());
+        });
 
+        it('registers a member on an event without categories and SI cards, sending neither', async () => {
+            renderPage(buildPage([unregisteredRow('m-1', 'Novák', only('internalNote'))]));
+
+            fireEvent.click(within(rowOf('Novák')).getByRole('checkbox'));
+            fireEvent.click(screen.getByRole('button', {name: 'Uložit'}));
+
+            await waitFor(() => expect(authorizedFetch).toHaveBeenCalledTimes(1));
+            expect(requestsOf()[0].body).toEqual({});
+        });
+
+        it('disables the cells of a row whose template lacks the property', () => {
+            renderPage(buildPage([
+                unregisteredRow('m-1', 'Novák'),
+                registeredRow('m-2', 'Dvořák', {_templates: {}}),
+            ]));
+
+            expect(within(rowOf('Dvořák')).getByLabelText('SI čip')).toBeDisabled();
+            expect(within(rowOf('Dvořák')).getByLabelText('Kategorie')).toBeDisabled();
+        });
+
+        it('sends the transport choice made by the tick box', async () => {
+            renderPage(buildPage([unregisteredRow('m-1', 'Novák', {}, [{name: 'transportChoice', type: 'checkbox'}])]));
             const row = rowOf('Novák');
+
             fireEvent.click(within(row).getByRole('checkbox', {name: /Vybrat/}));
             fireEvent.click(within(row).getByRole('checkbox', {name: TRANSPORT_CHECKBOX}));
             fireEvent.click(screen.getByRole('button', {name: 'Uložit'}));
@@ -357,39 +388,6 @@ describe('RegistrationManagementPage', () => {
             await waitFor(() => expect(authorizedFetch).toHaveBeenCalledTimes(1));
             expect(requestsOf()[0].body).toMatchObject({transportChoice: 'WANTS_TRANSPORT'});
             expect(within(row).getByRole('checkbox', {name: TRANSPORT_CHECKBOX})).toHaveAttribute('title', TRANSPORT_CHECKBOX);
-        });
-
-        const allServices = [
-            {name: 'transportChoice', type: 'checkbox'},
-            {name: 'accommodationChoice', type: 'checkbox'},
-            {name: 'wantsToRentSi', type: 'checkbox'},
-        ];
-
-        it.each([
-            ['Doprava', 'transport mode is "Bez dopravy"', {transportMode: 'NONE'}],
-            ['Ubytování', 'shared accommodation is not offered', {sharedAccommodationEnabled: false}],
-            ['Půjčit čip', 'SI card rental is not allowed', {siRentalAllowed: false}],
-        ])('hides the %s column when %s although templates contain the field', (column, _, settings) => {
-            renderPage(buildPage([unregisteredRow('m-1', 'Novák', {}, allServices)], settings));
-
-            const expected = ['Doprava', 'Ubytování', 'Půjčit čip'].filter(name => name !== column);
-            expected.forEach(name => expect(screen.getByRole('columnheader', {name})).toBeInTheDocument());
-            expect(screen.queryByRole('columnheader', {name: column})).not.toBeInTheDocument();
-        });
-
-        it('offers only the tick box in a mode with cars, not offering a car', () => {
-            renderPage(buildPage(
-                [unregisteredRow('m-1', 'Novák', {}, [
-                    ...allServices,
-                    {name: 'offeredCarSeats', type: 'number'},
-                ])],
-                {transportMode: 'COMBINED'},
-            ));
-            const row = rowOf('Novák');
-
-            expect(within(row).getByRole('checkbox', {name: TRANSPORT_CHECKBOX})).toBeInTheDocument();
-            expect(within(row).queryByRole('radio')).not.toBeInTheDocument();
-            expect(within(row).queryByRole('spinbutton')).not.toBeInTheDocument();
         });
     });
 
@@ -444,10 +442,15 @@ describe('RegistrationManagementPage', () => {
     describe('transport in a mode with cars', () => {
         const transport = [{name: 'transportChoice', type: 'checkbox'}];
 
-        it('shows a driver as "nabízí auto" that cannot be changed and does not send the choice back', async () => {
+        const driverProperties = [
+            {name: 'transportChoice', type: 'TransportChoice', readOnly: true},
+            {name: 'offeredCarSeats', type: 'number', readOnly: true},
+        ];
+
+        it('shows a driver as "nabízí auto" that cannot be changed and sends the choice and seats back', async () => {
             renderPage(buildPage([registeredRow('m-1', 'Novák', {
                 registration: {siCardNumber: '1', transportChoice: 'OFFERS_CAR', offeredCarSeats: 3},
-            }, transport)]));
+            }, driverProperties)]));
 
             const row = rowOf('Novák');
             expect(within(row).getByText('nabízí auto')).toBeInTheDocument();
@@ -457,31 +460,21 @@ describe('RegistrationManagementPage', () => {
             fireEvent.click(screen.getByRole('button', {name: 'Uložit'}));
 
             await waitFor(() => expect(authorizedFetch).toHaveBeenCalledTimes(1));
-            expect(requestsOf()[0].body).not.toHaveProperty('transportChoice');
-        });
-
-        it('keeps the car of a driver editing their own row by sending the choice and seats', async () => {
-            renderPage(buildPage([registeredRow('m-1', 'Novák', {
-                registration: {siCardNumber: '1', transportChoice: 'OFFERS_CAR', offeredCarSeats: 3},
-            }, [...transport, {name: 'offeredCarSeats', type: 'number'}])]));
-
-            fireEvent.change(within(rowOf('Novák')).getByLabelText('Interní poznámka'), {target: {value: 'změna'}});
-            fireEvent.click(screen.getByRole('button', {name: 'Uložit'}));
-
-            await waitFor(() => expect(authorizedFetch).toHaveBeenCalledTimes(1));
             expect(requestsOf()[0].body).toMatchObject({transportChoice: 'OFFERS_CAR', offeredCarSeats: 3});
         });
 
-        it('omits the transport fields for a driver row without the transport template properties', async () => {
-            renderPage(buildPage([registeredRow('m-1', 'Novák', {
-                registration: {siCardNumber: '1', transportChoice: 'OFFERS_CAR', offeredCarSeats: 3},
-            }, [])]));
+        it('offers no tick box for a read-only choice without a value and offers no car for it', async () => {
+            renderPage(buildPage([unregisteredRow('m-1', 'Novák', {}, driverProperties)]));
+            const row = rowOf('Novák');
 
-            fireEvent.change(within(rowOf('Novák')).getByLabelText('Interní poznámka'), {target: {value: 'změna'}});
+            expect(within(row).queryByRole('checkbox', {name: TRANSPORT_CHECKBOX})).not.toBeInTheDocument();
+            expect(within(row).queryByText('nabízí auto')).not.toBeInTheDocument();
+
+            fireEvent.click(within(row).getByRole('checkbox', {name: /Vybrat/}));
             fireEvent.click(screen.getByRole('button', {name: 'Uložit'}));
 
             await waitFor(() => expect(authorizedFetch).toHaveBeenCalledTimes(1));
-            expect(requestsOf()[0].body).not.toHaveProperty('transportChoice');
+            expect(requestsOf()[0].body.transportChoice).toBe('NONE');
             expect(requestsOf()[0].body).not.toHaveProperty('offeredCarSeats');
         });
 
@@ -659,7 +652,7 @@ describe('RegistrationManagementPage', () => {
         renderPage(buildPage([registeredRow('m-1', 'Dvořák', {_templates: {}})]));
         const row = rowOf('Dvořák');
 
-        expect(within(row).getByLabelText('SI čip')).toBeDisabled();
+        expect(within(row).queryByRole('textbox')).not.toBeInTheDocument();
         expect(within(row).queryByRole('button', {name: 'Odhlásit'})).not.toBeInTheDocument();
     });
 });

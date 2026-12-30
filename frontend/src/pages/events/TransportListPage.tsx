@@ -8,6 +8,7 @@ import {labels} from '../../localization';
 import type {GetTransportListResource} from '../../api';
 import {PrintListHeader} from './PrintListHeader.tsx';
 import {formatPersonName} from '../../components/members/formatPersonName.ts';
+import {transportModeAllowsCars} from '../../utils/transportMode.ts';
 
 type TransportRow = NonNullable<GetTransportListResource['rows']>[number];
 
@@ -64,7 +65,7 @@ export const TransportListPage = (): ReactElement => {
         useAuthorizedQuery<GetTransportListResource>(transportListUrl);
 
     const rows = list?.rows ?? [];
-    const grouped = eventData?.transportMode === 'CARPOOL' || eventData?.transportMode === 'COMBINED';
+    const grouped = transportModeAllowsCars(eventData?.transportMode);
     const seated = rows.filter(row => !row.substitute);
     const substitutes = rows.filter(row => row.substitute);
 

@@ -44,6 +44,7 @@ vi.mock('./HalFormDisplay.tsx', () => ({
                         renderField: (name: string) => <div data-testid={`render-field-${name}`}>{name} field</div>,
                         renderInput: (name: string) => <input data-testid={`render-input-${name}`} aria-label={name}/>,
                         renderLabel: (name: string) => `Label for ${name}`,
+                        hasField: () => false,
                     })}
                 </div>
             );
@@ -352,6 +353,7 @@ describe('HalFormPanel', () => {
                                 renderField: () => <div/>,
                                 renderInput: () => <input/>,
                                 renderLabel: () => undefined,
+                                hasField: () => false,
                             }) : null}
                         </div>
                     );

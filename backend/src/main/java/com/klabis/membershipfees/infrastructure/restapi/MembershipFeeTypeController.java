@@ -2,6 +2,7 @@ package com.klabis.membershipfees.infrastructure.restapi;
 
 import com.klabis.common.authorization.AuthorizationEvaluator;
 import com.klabis.common.mvc.MvcComponent;
+import com.klabis.common.ui.HalFormsCustomization;
 import com.klabis.common.ui.HalFormsOptionsDef;
 import com.klabis.common.ui.HalResponseContext;
 import com.klabis.common.ui.ModelWithDomainPostprocessor;
@@ -275,12 +276,12 @@ class PaymentRuleDetailsPostprocessor
         String ranking = domain.rule().rankingShortName();
         klabisLinkTo(methodOn(MembershipFeeTypesApi.class).getRule(typeId, eventTypeId, ranking))
                 .map(link -> link.withSelfRel()
-                        .andAffordances(klabisAffordWithOptions(
+                        .andAffordances(klabisAfford(
                                 methodOn(MembershipFeeTypesApi.class).editRule(typeId,
                                         eventTypeId,
                                         ranking,
                                         null),
-                                Map.of("ruleType", HalFormsOptionsDef.values(RULE_TYPE_OPTIONS))))
+                                HalFormsCustomization.options(Map.of("ruleType", HalFormsOptionsDef.values(RULE_TYPE_OPTIONS)))))
                         .andAffordances(klabisAfford(
                                 methodOn(MembershipFeeTypesApi.class).removeRule(typeId, eventTypeId, ranking))))
                 .ifPresent(dtoModel::add);
@@ -308,11 +309,11 @@ class MembershipFeeTypeListRulesPostprocessor
         Optional<UUID> typeId = currentTypeId();
         if (typeId.isPresent()) {
             model.mapLink(org.springframework.hateoas.IanaLinkRelations.SELF, link -> (Link) link
-                    .andAffordances(klabisAffordWithOptions(
+                    .andAffordances(klabisAfford(
                             methodOn(MembershipFeeTypesApi.class).addRule(typeId.get(), null),
-                            Map.of("ruleType", HalFormsOptionsDef.values(List.of("PERCENTAGE", "FIXED_AMOUNT")),
+                            HalFormsCustomization.options(Map.of("ruleType", HalFormsOptionsDef.values(List.of("PERCENTAGE", "FIXED_AMOUNT")),
                                     "rankingShortName", new HalFormsOptionsDef.Inline(optionsPort.listRankingOptions()),
-                                    "eventTypeId", new HalFormsOptionsDef.Inline(optionsPort.listEventTypeOptions())))));
+                                    "eventTypeId", new HalFormsOptionsDef.Inline(optionsPort.listEventTypeOptions()))))));
         }
         return model;
     }

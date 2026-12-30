@@ -3,7 +3,7 @@ package com.klabis.groups.traininggroup.infrastructure.restapi;
 import com.klabis.common.exceptions.UserFacingErrorResponses;
 import com.klabis.common.groups.domain.MemberNameLookup;
 import com.klabis.common.groups.infrastructure.restapi.MemberNameParameter;
-import com.klabis.groups.traininggroup.application.MemberAlreadyInTrainingGroupException;
+import com.klabis.groups.traininggroup.domain.MemberAlreadyInTrainingGroupException;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;

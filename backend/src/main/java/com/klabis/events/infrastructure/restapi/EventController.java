@@ -11,6 +11,7 @@ import com.klabis.common.tagging.infrastructure.restapi.*;
 import com.klabis.common.ui.*;
 import com.klabis.common.users.ActingUser;
 import com.klabis.common.users.Authority;
+import com.klabis.common.users.UserId;
 import com.klabis.events.EventId;
 import com.klabis.events.EventTypeId;
 import com.klabis.events.application.*;
@@ -526,15 +527,17 @@ class EventAffordanceSupport {
 
         switch (event.getStatus()) {
             case DRAFT:
-                selfLink = selfLink.andAffordances(klabisAffordWithOptions(
-                        methodOn(EventsApi.class).updateEvent(eventId, null), updateOptions));
+                selfLink = selfLink.andAffordances(klabisAfford(
+                        methodOn(EventsApi.class).updateEvent(eventId, null),
+                                HalFormsCustomization.options(updateOptions)));
                 selfLink = selfLink.andAffordances(klabisAfford(methodOn(EventsApi.class).publishEvent(eventId)));
                 selfLink = selfLink.andAffordances(klabisAfford(methodOn(EventsApi.class).cancelEvent(eventId, null)));
                 break;
 
             case ACTIVE:
-                selfLink = selfLink.andAffordances(klabisAffordWithOptions(
-                        methodOn(EventsApi.class).updateEvent(eventId, null), updateOptions));
+                selfLink = selfLink.andAffordances(klabisAfford(
+                        methodOn(EventsApi.class).updateEvent(eventId, null),
+                                HalFormsCustomization.options(updateOptions)));
                 selfLink = selfLink.andAffordances(klabisAfford(methodOn(EventsApi.class).cancelEvent(eventId, null)));
                 break;
 
@@ -558,40 +561,33 @@ class EventAffordanceSupport {
             klabisLinkTo(methodOn(EventRegistrationsApi.class).getRegistration(currentMemberId.value(), event.getId().value(), true))
                     .ifPresent(link -> dtoModel.add(link.withRel("newRegistration")));
         }
-        return withRegistrationAffordances(selfLink, options, event, currentMemberId, actions, false,
-                event.getTransportOffer().allowsCars());
+        return withRegistrationAffordances(selfLink, options, event, currentMemberId, actions,
+                RegistrationTemplates.forCurrentUser(event, currentMemberId, RegistrationTemplates.Place.REGISTRATION,
+                        false));
     }
 
     static Link withRegistrationAffordances(Link selfLink, RegistrationOptions options, Event event,
                                             MemberId memberId, List<RegistrationAction> rendered,
-                                            boolean unregisterReasonRequired, boolean carOfferAvailable) {
-        List<String> transportChoices = carOfferAvailable
-                ? List.of("NONE", "WANTS_TRANSPORT", "OFFERS_CAR") : List.of("NONE", "WANTS_TRANSPORT");
-        Map<String, HalFormsOptionsDef> categoryOptions = Map.of(
-                "categoryId", new HalFormsOptionsDef.Inline(categoryInlineOptions(event)),
-                "transportChoice", HalFormsOptionsDef.values(transportChoices));
-
+                                            RegistrationTemplates templates) {
         List<Affordance> affordances = rendered.stream()
                 .filter(options::allows)
-                .flatMap(action -> registrationAffordance(action, event.getId().value(), memberId, categoryOptions,
-                        unregisterReasonRequired).stream())
+                .flatMap(action -> registrationAffordance(action, event.getId().value(), memberId, templates).stream())
                 .toList();
         return selfLink.andAffordances(affordances);
     }
 
     private static List<Affordance> registrationAffordance(RegistrationAction action, UUID eventId, MemberId memberId,
-                                                     Map<String, HalFormsOptionsDef> categoryOptions,
-                                                     boolean unregisterReasonRequired) {
+                                                           RegistrationTemplates templates) {
         return switch (action) {
-            case REGISTER -> klabisAffordWithOptions(
+            case REGISTER -> klabisAfford(
                     methodOn(EventRegistrationsApi.class).registerForEvent(eventId, memberId.value(), null, null),
-                    categoryOptions);
-            case EDIT -> klabisAffordWithOptions(
+                    templates.write());
+            case EDIT -> klabisAfford(
                     methodOn(EventRegistrationsApi.class).editRegistration(eventId, memberId.value(), null, null),
-                    categoryOptions);
-            case UNREGISTER -> klabisAffordWithDeleteBody(
+                    templates.write());
+            case UNREGISTER -> klabisAfford(
                     methodOn(EventRegistrationsApi.class).unregisterFromEvent(eventId, memberId.value(), null, null),
-                    unregisterReasonRequired ? Set.of("reason") : Set.of());
+                    templates.unregister());
             case EXCUSE -> klabisAfford(
                     methodOn(EventRegistrationsApi.class).excuseRegistration(eventId, memberId.value(), null));
             case WITHDRAW_EXCUSE -> klabisAfford(
@@ -599,14 +595,11 @@ class EventAffordanceSupport {
         };
     }
 
-    /**
-     * A car is offered only in the caller's own registration, in a mode with cars.
-     */
-    static boolean carOfferAvailable(Event event, MemberId memberId) {
-        return event.getTransportOffer().allowsCars()
-                && CurrentUserData.from(SecurityContextHolder.getContext().getAuthentication())
-                .map(user -> user.userId().uuid().equals(memberId.uuid()))
-                .orElse(false);
+    @Nullable
+    static UserId currentActor() {
+        return CurrentUserData.from(SecurityContextHolder.getContext().getAuthentication())
+                .map(CurrentUserData::userId)
+                .orElse(null);
     }
 
     static void addCoordinatorAndEventTypeLinks(RepresentationModel<?> dtoModel, Event event, MemberLinks memberLinks) {
@@ -627,12 +620,6 @@ class EventAffordanceSupport {
                     .orElse(null);
         }
         return null;
-    }
-
-    static List<HalFormsInlineOption> categoryInlineOptions(Event event) {
-        return event.getCategories().stream()
-                .map(category -> new HalFormsInlineOption(category.id().toString(), category.name()))
-                .toList();
     }
 }
 
@@ -686,10 +673,10 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
             }
 
             if (offersTagChange(event)) {
-                selfLink = selfLink.andAffordances(klabisAffordWithOptions(
+                selfLink = selfLink.andAffordances(klabisAfford(
                         methodOn(EventsApi.class).changeEventTags(eventId, null),
-                        Map.of("tagIds", HalFormsOptionsDef.remote(
-                                methodOn(TagsApi.class).listTagOptions(TaggableObjectTypeParam.EVENT, true)))));
+                        HalFormsCustomization.options(Map.of("tagIds", HalFormsOptionsDef.remote(
+                                methodOn(TagsApi.class).listTagOptions(TaggableObjectTypeParam.EVENT, true))))));
             }
 
             dtoModel.add(selfLink);
@@ -838,9 +825,9 @@ class EventListPostprocessor implements RepresentationModelProcessor<PagedModel<
         boolean hasManageAuthority = authorizationEvaluator.has(Authority.EVENTS_MANAGE);
 
         model.mapLink(IanaLinkRelations.SELF, selfLink -> {
-            Link link = (Link) selfLink.andAffordances(klabisAffordWithOptions(
+            Link link = (Link) selfLink.andAffordances(klabisAfford(
                     methodOn(EventsApi.class).createEvent(null),
-                    Map.of("coordinators", memberLinks.memberOptions())));
+                    HalFormsCustomization.options(Map.of("coordinators", memberLinks.memberOptions()))));
             if (orisIntegrationActive && hasManageAuthority) {
                 link = link.andAffordances(klabisAfford(methodOn(OrisEventsApi.class).importEvent(null)));
                 link = link.andAffordances(klabisAfford(methodOn(OrisEventsApi.class).importEventsBatch(null)));

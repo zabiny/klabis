@@ -4,7 +4,6 @@ import com.klabis.common.users.UserId;
 import com.klabis.common.groups.domain.GroupNotFoundException;
 import com.klabis.common.tagging.TaggableType;
 import com.klabis.common.tagging.application.TaggingPort;
-import com.klabis.groups.traininggroup.PlacementKind;
 import com.klabis.groups.traininggroup.TrainingGroupId;
 import com.klabis.groups.traininggroup.TrainingGroupTagSource;
 import com.klabis.groups.traininggroup.domain.*;
@@ -43,7 +42,7 @@ class TrainingGroupManagementService implements TrainingGroupManagementPort {
     @Transactional
     @Override
     public TrainingGroup createTrainingGroup(TrainingGroup.CreateTrainingGroup command) {
-        validateNoOverlappingAgeRange(command.ageRange(), null);
+        trainingGroupRepository.loadAll().requireFreeAgeRange(command.ageRange(), null);
         TrainingGroup group = TrainingGroup.create(command);
         TrainingGroup saved = trainingGroupRepository.save(group);
         taggingPort.defineTag(TrainingGroupTagSource.of(saved.getId()), saved.getName(),
@@ -65,7 +64,7 @@ class TrainingGroupManagementService implements TrainingGroupManagementPort {
         group.rename(command.name());
 
         if (!Objects.equals(group.getAgeRange(), command.ageRange())) {
-            validateNoOverlappingAgeRange(command.ageRange(), id);
+            trainingGroupRepository.loadAll().requireFreeAgeRange(command.ageRange(), id);
             group.updateAgeRange(command.ageRange());
         }
 
@@ -103,14 +102,7 @@ class TrainingGroupManagementService implements TrainingGroupManagementPort {
     @Transactional
     @Override
     public void addMemberToTrainingGroup(TrainingGroupId id, MemberId memberId, UserId actor) {
-        trainingGroupRepository.findOne(TrainingGroupFilter.all().withMemberIs(memberId))
-                .filter(existing -> !existing.getId().equals(id))
-                .ifPresent(existing -> {
-                    throw new MemberAlreadyInTrainingGroupException(memberId, existing.getId(), existing.getName());
-                });
-        TrainingGroup group = loadTrainingGroup(id);
-        group.addTrainee(memberId, PlacementKind.MANUAL_ADD, actor);
-        trainingGroupRepository.save(group);
+        trainingGroupRepository.save(trainingGroupRepository.loadAll().placeByHand(id, memberId, actor));
     }
 
     @Transactional
@@ -125,28 +117,13 @@ class TrainingGroupManagementService implements TrainingGroupManagementPort {
     @Override
     public void moveTrainingGroupMember(TrainingGroupId id, MemberId memberId, TrainingGroupId targetGroupId,
                                         UserId actor) {
-        if (id.equals(targetGroupId)) {
-            throw new IllegalArgumentException("Target group must differ from the current group");
-        }
-        TrainingGroup from = loadTrainingGroup(id);
-        TrainingGroup to = trainingGroupRepository.findById(targetGroupId)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Target group %s is not a training group".formatted(targetGroupId)));
-
-        from.removeMember(memberId);
-        trainingGroupRepository.save(from);
-        to.addMovedTrainee(memberId, actor, from);
-        trainingGroupRepository.save(to);
+        TrainingGroups.Moved moved = trainingGroupRepository.loadAll().move(id, memberId, targetGroupId, actor);
+        trainingGroupRepository.save(moved.from());
+        trainingGroupRepository.save(moved.to());
     }
 
     private TrainingGroup loadTrainingGroup(TrainingGroupId id) {
         return trainingGroupRepository.findById(id)
                 .orElseThrow(() -> new GroupNotFoundException("Training", id));
-    }
-
-    private void validateNoOverlappingAgeRange(AgeRange ageRange, TrainingGroupId excludeId) {
-        if (trainingGroupRepository.exists(TrainingGroupFilter.all().withOverlap(new AgeRangeOverlap(ageRange, excludeId)))) {
-            throw new AgeRange.OverlappingAgeRangeException(ageRange);
-        }
     }
 }

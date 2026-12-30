@@ -1,12 +1,12 @@
 # HATEOAS & HAL-FORMS
 
 How responses get `_links`, `_templates` and `_embedded`: `HalResponseContext`,
-`HalResponseBodyAdvice`, postprocessors, `klabisLinkTo`/`klabisAfford`/`klabisAffordWithOptions`.
+`HalResponseBodyAdvice`, postprocessors, `klabisLinkTo`/`klabisAfford`, `HalFormsCustomization`.
 
 ## Contents
 - Controllers Return Plain DTOs; HalResponseBodyAdvice Wraps Them
 - HATEOAS Rules
-- HAL-FORMS options
+- Template customisation (HAL-FORMS options, hidden/read-only/required properties)
 - Root Navigation Postprocessors
 - Choosing the postprocessor type
 
@@ -92,8 +92,8 @@ class MemberListPostprocessor implements RepresentationModelProcessor<PagedModel
 
 ## HATEOAS Rules
 
-Use `klabisLinkTo()` (returns `Optional<WebMvcLinkBuilder>`), `klabisAfford()` and — when a property
-needs a non-default option set — `klabisAffordWithOptions()`; never the standard Spring HATEOAS helpers
+Use `klabisLinkTo()` (returns `Optional<WebMvcLinkBuilder>`) and `klabisAfford()` — with a
+`HalFormsCustomization` when the template is tailored to this request; never the standard Spring HATEOAS helpers
 (they skip the authorization check, see `authorization.md`).
 
 - **`methodOn(...)` takes the generated `*Api` interface, never the controller class.** The override
@@ -116,7 +116,9 @@ needs a non-default option set — `klabisAffordWithOptions()`; never the standa
 
 A new foreign link means a method on the target's link port (or a contributor), never a processor on the foreign DTO. `ModuleStructureVerificationTest` fails on a cross-module `restapi` reference.
 
-## HAL-FORMS options
+## Template customisation
+
+### HAL-FORMS options
 
 Enum-typed request properties get their options **automatically** — never hand-write them.
 `EnumOptionsAutoConfiguration` (ADR-007) scans records in `*.infrastructure.restapi` and registers
@@ -126,12 +128,13 @@ in enum declaration order, serialized as value-only `options.inline: ["A","B"]`;
 localises them (see `x-hal-input-type` in `klabis-api-spec`).
 
 Use explicit options only when the offered set is **not** "all enum constants" — a filtered subset
-or data-driven values. The single entry point is `klabisAffordWithOptions`:
+or data-driven values. Pass them in a `HalFormsCustomization` (`options(map)` for several properties,
+`withOptions(property, def)` for one):
 
 ```java
-klabisAffordWithOptions(
+klabisAfford(
         methodOn(PermissionsApi.class).updatePermissions(id, null),
-        Map.of("authorities", HalFormsOptionsDef.values(assignableAuthorities)));
+        HalFormsCustomization.options(Map.of("authorities", HalFormsOptionsDef.values(assignableAuthorities))));
 ```
 
 | `HalFormsOptionsDef` | Wire format | Use for |
@@ -150,6 +153,43 @@ Rules:
   register the dependency in the owning module's `*WebMvcMockitoBeans` (see `testing-webmvc.md`). Real examples: `PermissionController` (assignable
   authorities), `SyncStatePostprocessor` (`SynchronizationPort.supportedResolutions`),
   `MembershipFeeTypeController` (`Inline`).
+
+### Hidden, read-only and required properties (ADR-024)
+
+`klabisAfford(invocation, HalFormsCustomization)` is the single entry point for tailoring a template to
+the instance and the acting user. Start from `HalFormsCustomization.none()` (or `options(map)`) and chain:
+
+| Method | Effect on the template |
+|---|---|
+| `hide(props…)` / `hideUnless(condition, props…)` | property not emitted, nor its options |
+| `readOnly(props…)` | property emitted with `readOnly: true` — the client shows it and sends it back unchanged |
+| `require(props…)` / `requireIf(condition, props…)` | property emitted with `required: true` |
+| `withOptions(prop, def)` | options for one property (see above) |
+| `withDeleteBody()` | a `DELETE` template keeps its body properties (built as PUT, written back as DELETE); ignored for other methods |
+
+```java
+klabisAfford(methodOn(EventRegistrationsApi.class).unregisterFromEvent(eventId, memberId.value(), null, null),
+        HalFormsCustomization.none()
+                .hideUnless(reasonRequired, "reason")
+                .requireIf(reasonRequired, "reason")
+                .withDeleteBody());
+```
+
+Rules:
+- **Precedence:** hidden > read-only > required. A property that is read-only and required is emitted
+  read-only without `required`.
+- Field security (`@HalForms` access, field-level `@HasAuthority`) applies first; the customisation only
+  narrows, never widens.
+- Every name must be a property of the request body: an unknown name throws `IllegalStateException`
+  when the affordance is built, so a MockMvc test catches typos.
+- `withDeleteBody()` with every property hidden yields a plain `DELETE` without properties.
+- Decide what to hide/lock from **domain predicates**; the customisation only maps them to property names
+  (ADR-017 keeps that mapping in infrastructure).
+- The request handler must still accept a body without a hidden property — ignore it or keep the recorded
+  value. The frontend renders and sends exactly the properties the template carries
+  (`hal-navigator-patterns`), so never rely on the client re-deriving the rule.
+- The OpenAPI `x-hal-templates` and request schema describe the maximal variant; the description says when
+  a property is absent (`klabis-api-spec`).
 
 ## Root Navigation Postprocessors
 

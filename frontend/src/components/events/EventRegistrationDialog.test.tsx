@@ -37,30 +37,38 @@ const eventData = (overrides: Record<string, unknown> = {}) => ({
     ...overrides,
 });
 
-const newRegistrationTemplate = (): HalFormsTemplate => mockHalFormsTemplate({
+/** What the server sends for an event: it leaves out every property the event or the actor has no use for. */
+interface Tailoring {
+    si?: 'required' | 'optional' | 'notUsed';
+    rent?: boolean;
+    transport?: boolean;
+    accommodation?: boolean;
+    category?: boolean;
+}
+
+const tailoredProperties = (
+    {si = 'required', rent = false, transport = true, accommodation = true, category = true}: Tailoring,
+    categoryRequired: boolean,
+) => [
+    ...(si === 'notUsed' ? [] : [{name: 'siCardNumber', prompt: 'SI čip', type: 'text', regex: '\\d{6,7}', required: si === 'required'}]),
+    ...(rent ? [{name: 'wantsToRentSi', prompt: 'Chci si půjčit čip', type: 'Boolean'}] : []),
+    ...(category ? [{name: 'categoryId', prompt: 'Kategorie', type: 'text', required: categoryRequired, options: CATEGORY_OPTIONS}] : []),
+    ...(transport ? [{name: 'transportChoice', prompt: 'Společná doprava', type: 'Boolean'}] : []),
+    ...(accommodation ? [{name: 'accommodationChoice', prompt: 'Společné ubytování', type: 'AccommodationChoice'}] : []),
+];
+
+const newRegistrationTemplate = (tailoring: Tailoring = {}): HalFormsTemplate => mockHalFormsTemplate({
     method: 'POST',
     target: '/api/events/evt-1/registrations/M001',
     title: 'Přihlásit se',
-    properties: [
-        {name: 'siCardNumber', prompt: 'SI čip', type: 'text', regex: '\\d{6,7}'},
-        {name: 'wantsToRentSi', prompt: 'Chci si půjčit čip', type: 'Boolean'},
-        {name: 'categoryId', prompt: 'Kategorie', type: 'text', required: true, options: CATEGORY_OPTIONS},
-        {name: 'transportChoice', prompt: 'Společná doprava', type: 'Boolean'},
-        {name: 'accommodationChoice', prompt: 'Společné ubytování', type: 'AccommodationChoice'},
-    ],
+    properties: tailoredProperties(tailoring, true),
 });
 
-const editRegistrationTemplate = (): HalFormsTemplate => mockHalFormsTemplate({
+const editRegistrationTemplate = (tailoring: Tailoring = {}): HalFormsTemplate => mockHalFormsTemplate({
     method: 'PUT',
     target: EDIT_URL,
     title: 'Upravit přihlášku',
-    properties: [
-        {name: 'siCardNumber', prompt: 'SI čip', type: 'text', regex: '\\d{6,7}'},
-        {name: 'wantsToRentSi', prompt: 'Chci si půjčit čip', type: 'Boolean'},
-        {name: 'categoryId', prompt: 'Kategorie', type: 'text', options: CATEGORY_OPTIONS},
-        {name: 'transportChoice', prompt: 'Společná doprava', type: 'Boolean'},
-        {name: 'accommodationChoice', prompt: 'Společné ubytování', type: 'AccommodationChoice'},
-    ],
+    properties: tailoredProperties(tailoring, false),
 });
 
 const prefillData = (overrides: Record<string, unknown> = {}) => ({
@@ -274,16 +282,30 @@ describe('EventRegistrationDialog', () => {
         expect(screen.queryByRole('checkbox', {name: labels.fields.accommodationChoice})).not.toBeInTheDocument();
     });
 
-    it('hides shared-service checkboxes the event does not offer even when the template has the properties', async () => {
-        mockRoutes((url) => url === PREFILL_URL ? jsonOk(prefillData()) : jsonOk(eventData({
-            transportMode: 'NONE',
-            sharedAccommodationEnabled: false,
-        })));
-        renderDialog();
+    it('renders exactly the fields of the template and sends only those', async () => {
+        const user = userEvent.setup();
+        mockRoutes((url, options) => {
+            if (options?.method) return writeOk();
+            return url === EDIT_URL
+                ? jsonOk(editInitialData({_templates: {editRegistration: editRegistrationTemplate({transport: false})}}))
+                : jsonOk(eventData());
+        });
+        renderDialog({registration: {href: EDIT_URL}});
 
         await screen.findByLabelText(/SI čip/);
         expect(screen.queryByRole('checkbox', {name: labels.fields.transportChoice})).not.toBeInTheDocument();
-        expect(screen.queryByRole('checkbox', {name: labels.fields.accommodationChoice})).not.toBeInTheDocument();
+        expect(screen.getByRole('checkbox', {name: labels.fields.accommodationChoice})).toBeInTheDocument();
+        await user.click(screen.getByRole('button', {name: labels.events.registrationModal.confirmEdit}));
+
+        await waitFor(() => {
+            const putCall = vi.mocked(authorizedFetch).mock.calls.find(([, options]) =>
+                (options as RequestInit | undefined)?.method === 'PUT');
+            expect(JSON.parse((putCall?.[1] as RequestInit).body as string)).toEqual({
+                siCardNumber: '7654321',
+                categoryId: 'cat-2',
+                accommodationChoice: 'NONE',
+            });
+        });
     });
 
     describe('transport seat hint', () => {
@@ -352,66 +374,6 @@ describe('EventRegistrationDialog', () => {
 
             await screen.findByLabelText(/SI čip/);
             expect(screen.queryByTestId('accommodation-hint')).not.toBeInTheDocument();
-        });
-    });
-
-    it('hides only the shared-service checkbox whose offer is disabled', async () => {
-        mockRoutes((url) => url === PREFILL_URL ? jsonOk(prefillData()) : jsonOk(eventData({
-            sharedAccommodationEnabled: false,
-        })));
-        renderDialog();
-
-        await screen.findByLabelText(/SI čip/);
-        expect(screen.getByRole('checkbox', {name: labels.fields.transportChoice})).toBeInTheDocument();
-        expect(screen.queryByRole('checkbox', {name: labels.fields.accommodationChoice})).not.toBeInTheDocument();
-    });
-
-    it('omits shared-service fields from the POST body when the event offers neither service', async () => {
-        const user = userEvent.setup();
-        mockRoutes((url, options) => {
-            if (options?.method) return writeOk();
-            if (url === EVENT_URL) return jsonOk(eventData({transportMode: 'NONE', sharedAccommodationEnabled: false}));
-            if (url === PREFILL_URL) return jsonOk(prefillData());
-            return jsonOk({});
-        });
-        renderDialog();
-
-        await screen.findByLabelText(/SI čip/);
-        await user.selectOptions(screen.getByLabelText(/Kategorie/), 'cat-1');
-        await user.click(screen.getByRole('button', {name: labels.events.registrationModal.confirmNew}));
-
-        await waitFor(() => {
-            const postCall = vi.mocked(authorizedFetch).mock.calls.find(([, options]) =>
-                (options as RequestInit | undefined)?.method === 'POST');
-            expect(postCall).toBeDefined();
-            expect(JSON.parse((postCall?.[1] as RequestInit).body as string)).toEqual({
-                siCardNumber: '1234567',
-                categoryId: 'cat-1',
-            });
-        });
-    });
-
-    it('edit mode omits hidden shared-service fields from the PUT body', async () => {
-        const user = userEvent.setup();
-        mockRoutes((url, options) => {
-            if (options?.method) return writeOk();
-            if (url === EDIT_URL) return jsonOk(editInitialData());
-            if (url === EVENT_URL) return jsonOk(eventData({transportMode: 'NONE', sharedAccommodationEnabled: false}));
-            return jsonOk({});
-        });
-        renderDialog({registration: {href: EDIT_URL}});
-
-        await screen.findByLabelText(/SI čip/);
-        await user.click(screen.getByRole('button', {name: labels.events.registrationModal.confirmEdit}));
-
-        await waitFor(() => {
-            const putCall = vi.mocked(authorizedFetch).mock.calls.find(([, options]) =>
-                (options as RequestInit | undefined)?.method === 'PUT');
-            expect(putCall).toBeDefined();
-            expect(JSON.parse((putCall?.[1] as RequestInit).body as string)).toEqual({
-                siCardNumber: '7654321',
-                categoryId: 'cat-2',
-            });
         });
     });
 
@@ -626,10 +588,20 @@ describe('EventRegistrationDialog', () => {
                 expect(deleteBody()).toEqual({reason: 'Nemoc'});
             });
 
-            it('shows no reason field to the member themself or a guardian, whose template does not require it', async () => {
+            it('shows the reason field whenever the template carries it', async () => {
+                const user = userEvent.setup();
+                routesWith({editRegistration: editRegistrationTemplate(), unregisterFromEvent: withReason(false)});
+                renderDialog({registration: {href: EDIT_URL}});
+
+                await user.click(await screen.findByRole('button', {name: labels.buttons.unregister}));
+
+                expect(await screen.findByLabelText(/Důvod/)).toBeInTheDocument();
+            });
+
+            it('shows no reason field to the member themself or a guardian, whose template has none', async () => {
                 const user = userEvent.setup();
                 const onChanged = vi.fn();
-                routesWith({editRegistration: editRegistrationTemplate(), unregisterFromEvent: withReason(false)});
+                routesWith({editRegistration: editRegistrationTemplate(), unregisterFromEvent: {...unregisterTemplate(), properties: []}});
                 renderDialog({registration: {href: EDIT_URL}, onChanged});
 
                 await user.click(await screen.findByRole('button', {name: labels.buttons.unregister}));
@@ -856,13 +828,13 @@ describe('EventRegistrationDialog', () => {
             ...editRegistrationTemplate(),
             target: SHARED_EDIT_URL,
             properties: [
-                ...editRegistrationTemplate().properties,
+                ...editRegistrationTemplate({si: 'optional', rent: true}).properties,
                 {name: 'internalNote', prompt: 'Interní poznámka', type: 'textarea', maxLength: 255},
                 {name: 'orisNote', prompt: 'Poznámka do ORIS', type: 'textarea', maxLength: 255},
             ],
         };
         mockRoutes((url) => {
-            if (url === EVENT_URL) return jsonOk(eventData({siRentalAllowed: true}));
+            if (url === EVENT_URL) return jsonOk(eventData());
             if (url === SHARED_EDIT_URL) {
                 return jsonOk(editInitialData({
                     wantsToRentSi: true,
@@ -1005,7 +977,7 @@ describe('EventRegistrationDialog', () => {
                 }));
             }
             if (options?.method) return writeOk();
-            if (url === EVENT_URL) return jsonOk(eventData({siRentalAllowed: true}));
+            if (url === EVENT_URL) return jsonOk(eventData());
             if (url === EDIT_URL) return jsonOk(editInitialData({_templates: {editRegistration: template}}));
             return jsonOk({});
         });
@@ -1118,64 +1090,32 @@ describe('EventRegistrationDialog', () => {
         });
 
         const openWith = (categoryProp: Record<string, unknown>) => {
-            mockRoutes((url, options) => {
-                if (options?.method) return writeOk();
-                if (url === PREFILL_URL) {
-                    return jsonOk(prefillData({_templates: {registerForEvent: templateWithCategory(categoryProp)}}));
-                }
-                return jsonOk(eventData({transportMode: 'NONE', sharedAccommodationEnabled: false}));
-            });
+            mockRoutes((url) => url === PREFILL_URL
+                ? jsonOk(prefillData({_templates: {registerForEvent: templateWithCategory(categoryProp)}}))
+                : jsonOk(eventData()));
             renderDialog();
         };
 
-        it('hides the category field and submits without categoryId when inline options are empty', async () => {
+        it('shows no category field and submits without categoryId when the template lacks it', async () => {
             const user = userEvent.setup();
-            openWith({required: true, options: {inline: []}});
-
-            await screen.findByLabelText(/SI čip/);
-            expect(screen.queryByLabelText(/Kategorie/)).not.toBeInTheDocument();
-            await user.click(screen.getByRole('button', {name: labels.events.registrationModal.confirmNew}));
-
-            await waitFor(() => {
-                const postCall = vi.mocked(authorizedFetch).mock.calls.find(([, options]) =>
-                    (options as RequestInit | undefined)?.method === 'POST');
-                expect(postCall).toBeDefined();
-                expect(JSON.parse((postCall?.[1] as RequestInit).body as string)).toEqual({siCardNumber: '1234567'});
-            });
-        });
-
-        it('hides the category field and omits categoryId when the property has no options at all', async () => {
-            const user = userEvent.setup();
-            openWith({});
-
-            await screen.findByLabelText(/SI čip/);
-            expect(screen.queryByLabelText(/Kategorie/)).not.toBeInTheDocument();
-            await user.click(screen.getByRole('button', {name: labels.events.registrationModal.confirmNew}));
-
-            await waitFor(() => {
-                const postCall = vi.mocked(authorizedFetch).mock.calls.find(([, options]) =>
-                    (options as RequestInit | undefined)?.method === 'POST');
-                expect(postCall).toBeDefined();
-                expect(JSON.parse((postCall?.[1] as RequestInit).body as string)).toEqual({siCardNumber: '1234567'});
-            });
-        });
-
-        it('hides the category field when link options resolve to an empty list', async () => {
-            const optionsUrl = '/api/events/evt-1/category-options';
             mockRoutes((url, options) => {
                 if (options?.method) return writeOk();
-                if (url === optionsUrl) return jsonOk([]);
-                if (url === PREFILL_URL) {
-                    return jsonOk(prefillData({
-                        _templates: {registerForEvent: templateWithCategory({required: true, options: {link: {href: optionsUrl}}})},
-                    }));
-                }
-                return jsonOk(eventData({transportMode: 'NONE', sharedAccommodationEnabled: false}));
+                return url === PREFILL_URL
+                    ? jsonOk(prefillData({_templates: {registerForEvent: newRegistrationTemplate({category: false})}}))
+                    : jsonOk(eventData());
             });
             renderDialog();
 
             await screen.findByLabelText(/SI čip/);
-            await waitFor(() => expect(screen.queryByLabelText(/Kategorie/)).not.toBeInTheDocument());
+            expect(screen.queryByLabelText(/Kategorie/)).not.toBeInTheDocument();
+            await user.click(screen.getByRole('button', {name: labels.events.registrationModal.confirmNew}));
+
+            await waitFor(() => {
+                const postCall = vi.mocked(authorizedFetch).mock.calls.find(([, options]) =>
+                    (options as RequestInit | undefined)?.method === 'POST');
+                expect(postCall).toBeDefined();
+                expect(JSON.parse((postCall?.[1] as RequestInit).body as string)).not.toHaveProperty('categoryId');
+            });
         });
 
         it('marks the category field as required only when the template property is required', async () => {
@@ -1218,18 +1158,30 @@ describe('EventRegistrationDialog', () => {
             const call = vi.mocked(authorizedFetch).mock.calls.find(([, o]) => (o as RequestInit | undefined)?.method === 'POST');
             return call ? JSON.parse((call[1] as RequestInit).body as string) : undefined;
         };
-        const openNew = async (event: Record<string, unknown>, registration: Record<string, unknown> = {}) => {
+        const openNew = async (
+            tailoring: Tailoring,
+            registration: Record<string, unknown> = {},
+            event: Record<string, unknown> = {},
+        ) => {
             mockRoutes((url, options) => {
                 if (options?.method === 'POST') return writeOk();
-                return url === PREFILL_URL ? jsonOk(prefillData(registration)) : jsonOk(eventData(event));
+                return url === PREFILL_URL
+                    ? jsonOk(prefillData({
+                        category: {id: 'cat-1'},
+                        _templates: {registerForEvent: newRegistrationTemplate(tailoring)},
+                        ...registration,
+                    }))
+                    : jsonOk(eventData(event));
             });
             renderDialog();
             await screen.findByTestId('event-registration-form');
         };
+        const requiredMarker = () =>
+            document.querySelector(`label[for="${screen.getByLabelText(/SI čip/).id}"]`)?.textContent?.includes('*');
 
-        it('NOT_USED hides SI field and rental, and does not send the prefilled profile number', async () => {
+        it('shows neither SI field nor rental when the template lacks them, and sends neither', async () => {
             const user = userEvent.setup();
-            await openNew({siUsage: 'NOT_USED', siRentalAllowed: true}, {categoryId: undefined, category: {id: 'cat-1'}});
+            await openNew({si: 'notUsed'}, {}, {siUsage: 'NOT_USED'});
             expect(screen.queryByLabelText(/SI čip/)).not.toBeInTheDocument();
             expect(screen.queryByLabelText(RENT_LABEL)).not.toBeInTheDocument();
             await submit(user);
@@ -1238,39 +1190,37 @@ describe('EventRegistrationDialog', () => {
             expect(postBody()).not.toHaveProperty('wantsToRentSi');
         });
 
-        it('OPTIONAL shows SI field without required marker, allows empty, rental only when allowed', async () => {
+        it('leaves an optional SI number without the required marker and allows it empty', async () => {
             const user = userEvent.setup();
-            await openNew({siUsage: 'OPTIONAL', siRentalAllowed: false}, {siCardNumber: '', category: {id: 'cat-1'}});
-            const input = screen.getByLabelText(/SI čip/);
-            expect(input.closest('div')!.parentElement!.querySelector('label span.text-red-600')).toBeNull();
+            await openNew({si: 'optional'}, {siCardNumber: ''}, {siUsage: 'OPTIONAL'});
+            expect(requiredMarker()).toBe(false);
             expect(screen.queryByLabelText(RENT_LABEL)).not.toBeInTheDocument();
-            await user.selectOptions(screen.getByLabelText(/Kategorie/), 'cat-1');
             await submit(user);
             await waitFor(() => expect(postBody()).toBeDefined());
         });
 
-        it('OPTIONAL with rental allowed shows the rental tick box', async () => {
-            await openNew({siUsage: 'OPTIONAL', siRentalAllowed: true});
+        it('shows the rental tick box when the template carries it', async () => {
+            await openNew({si: 'optional', rent: true}, {}, {siUsage: 'OPTIONAL'});
             expect(screen.getByLabelText(RENT_LABEL)).toBeInTheDocument();
         });
 
-        it('REQUIRED without rental shows SI as required and hides rental', async () => {
+        it('requires the SI number when the template property is required', async () => {
             const user = userEvent.setup();
-            await openNew({siUsage: 'REQUIRED', siRentalAllowed: false}, {siCardNumber: ''});
-            expect(screen.queryByLabelText(RENT_LABEL)).not.toBeInTheDocument();
+            await openNew({si: 'required'}, {siCardNumber: ''}, {siUsage: undefined});
+            expect(requiredMarker()).toBe(true);
             await submit(user);
             expect(await screen.findByText(labels.events.registrationModal.siChipRequired)).toBeInTheDocument();
+            expect(postBody()).toBeUndefined();
         });
 
-        it('REQUIRED with rental requires SI unless the rental box is ticked', async () => {
+        it('requires the SI number unless renting, when SI is required and the template offers rental', async () => {
             const user = userEvent.setup();
-            await openNew({siUsage: 'REQUIRED', siRentalAllowed: true}, {siCardNumber: ''});
+            await openNew({si: 'optional', rent: true}, {siCardNumber: ''}, {siUsage: 'REQUIRED'});
             await submit(user);
             expect(await screen.findByText(labels.events.registrationModal.siChipRequiredUnlessRenting)).toBeInTheDocument();
             expect(postBody()).toBeUndefined();
 
             await user.click(screen.getByLabelText(RENT_LABEL));
-            await user.selectOptions(screen.getByLabelText(/Kategorie/), 'cat-1');
             await submit(user);
             await waitFor(() => expect(postBody()).toBeDefined());
             expect(postBody().wantsToRentSi).toBe(true);
@@ -1278,7 +1228,7 @@ describe('EventRegistrationDialog', () => {
 
         it('submits wantsToRentSi as a boolean when the defaults carry no value for it', async () => {
             const user = userEvent.setup();
-            await openNew({siUsage: 'REQUIRED', siRentalAllowed: true}, {siCardNumber: '', wantsToRentSi: undefined});
+            await openNew({si: 'optional', rent: true}, {siCardNumber: '', wantsToRentSi: undefined});
             await user.click(screen.getByLabelText(RENT_LABEL));
             await user.selectOptions(screen.getByLabelText(/Kategorie/), 'cat-1');
             await submit(user);
@@ -1288,7 +1238,7 @@ describe('EventRegistrationDialog', () => {
 
         it('never submits wantsToRentSi as an array when ticked and unticked again', async () => {
             const user = userEvent.setup();
-            await openNew({siUsage: 'OPTIONAL', siRentalAllowed: true}, {wantsToRentSi: undefined});
+            await openNew({si: 'optional', rent: true}, {wantsToRentSi: undefined}, {siUsage: 'OPTIONAL'});
             await user.click(screen.getByLabelText(RENT_LABEL));
             await user.click(screen.getByLabelText(RENT_LABEL));
             await user.selectOptions(screen.getByLabelText(/Kategorie/), 'cat-1');
@@ -1299,7 +1249,7 @@ describe('EventRegistrationDialog', () => {
 
         it('submits an unticked rental box as boolean false', async () => {
             const user = userEvent.setup();
-            await openNew({siUsage: 'OPTIONAL', siRentalAllowed: true}, {wantsToRentSi: undefined});
+            await openNew({si: 'optional', rent: true}, {wantsToRentSi: undefined}, {siUsage: 'OPTIONAL'});
             await user.selectOptions(screen.getByLabelText(/Kategorie/), 'cat-1');
             await submit(user);
             await waitFor(() => expect(postBody()).toBeDefined());
@@ -1308,7 +1258,7 @@ describe('EventRegistrationDialog', () => {
 
         it('still validates the format when a value is entered while renting', async () => {
             const user = userEvent.setup();
-            await openNew({siUsage: 'REQUIRED', siRentalAllowed: true}, {siCardNumber: ''});
+            await openNew({si: 'optional', rent: true}, {siCardNumber: ''});
             await user.click(screen.getByLabelText(RENT_LABEL));
             await user.type(screen.getByLabelText(/SI čip/), 'abc');
             await submit(user);
@@ -1317,8 +1267,11 @@ describe('EventRegistrationDialog', () => {
 
         it('edit mode applies the same rules and prefills the rental request', async () => {
             mockRoutes((url) => url === EDIT_URL
-                ? jsonOk(editInitialData({siCardNumber: undefined, wantsToRentSi: true}))
-                : jsonOk(eventData({siUsage: 'REQUIRED', siRentalAllowed: true})));
+                ? jsonOk(editInitialData({
+                    siCardNumber: undefined, wantsToRentSi: true,
+                    _templates: {editRegistration: editRegistrationTemplate({si: 'optional', rent: true})},
+                }))
+                : jsonOk(eventData()));
             renderDialog({registration: {href: EDIT_URL}});
             expect(await screen.findByLabelText(RENT_LABEL)).toBeChecked();
         });
@@ -1328,10 +1281,12 @@ describe('EventRegistrationDialog', () => {
                 user.click(screen.getByRole('button', {name: labels.events.registrationModal.confirmEdit}));
             const putCalls = () => vi.mocked(authorizedFetch).mock.calls
                 .filter(([, o]) => (o as RequestInit | undefined)?.method === 'PUT');
-            const openEdit = async (event: Record<string, unknown>, registration: Record<string, unknown>) => {
+            const openEdit = async (tailoring: Tailoring, registration: Record<string, unknown>) => {
                 mockRoutes((url, options) => {
                     if (options?.method === 'PUT') return writeOk();
-                    return url === EDIT_URL ? jsonOk(editInitialData(registration)) : jsonOk(eventData(event));
+                    return url === EDIT_URL
+                        ? jsonOk(editInitialData({_templates: {editRegistration: editRegistrationTemplate(tailoring)}, ...registration}))
+                        : jsonOk(eventData());
                 });
                 renderDialog({registration: {href: EDIT_URL}});
                 await screen.findByLabelText(/SI čip/);
@@ -1339,7 +1294,7 @@ describe('EventRegistrationDialog', () => {
 
             it('REQUIRED without rental: no SI number and no rental shows the required error and blocks submit until a number is entered', async () => {
                 const user = userEvent.setup();
-                await openEdit({siUsage: 'REQUIRED', siRentalAllowed: false}, {siCardNumber: undefined});
+                await openEdit({si: 'required'}, {siCardNumber: undefined});
                 await confirmEdit(user);
                 expect(await screen.findByText(labels.events.registrationModal.siChipRequired)).toBeInTheDocument();
                 expect(putCalls()).toHaveLength(0);
@@ -1351,26 +1306,12 @@ describe('EventRegistrationDialog', () => {
 
             it('REQUIRED with rental allowed: neither number nor tick shows the error', async () => {
                 const user = userEvent.setup();
-                await openEdit({siUsage: 'REQUIRED', siRentalAllowed: true}, {siCardNumber: undefined, wantsToRentSi: false});
+                await openEdit({si: 'optional', rent: true}, {siCardNumber: undefined, wantsToRentSi: false});
                 await confirmEdit(user);
                 expect(await screen.findByText(labels.events.registrationModal.siChipRequiredUnlessRenting)).toBeInTheDocument();
                 expect(putCalls()).toHaveLength(0);
             });
 
-            it('NOT_USED never shows an SI error', async () => {
-                const user = userEvent.setup();
-                mockRoutes((url, options) => {
-                    if (options?.method === 'PUT') return writeOk();
-                    return url === EDIT_URL
-                        ? jsonOk(editInitialData({siCardNumber: undefined}))
-                        : jsonOk(eventData({siUsage: 'NOT_USED'}));
-                });
-                renderDialog({registration: {href: EDIT_URL}});
-                await screen.findByLabelText(/Kategorie/);
-                await confirmEdit(user);
-                await waitFor(() => expect(putCalls()).toHaveLength(1));
-                expect(screen.queryByText(labels.events.registrationModal.siChipRequired)).not.toBeInTheDocument();
-            });
         });
 
         it('read-only detail shows the rental request', async () => {
@@ -1669,7 +1610,7 @@ describe('EventRegistrationDialog', () => {
             });
         });
 
-        it('does not send the seats when the car offer is switched away', async () => {
+        it('sends no number of seats when the car offer is switched away', async () => {
             const user = userEvent.setup();
             mockRoutes((url, options) => {
                 if (options?.method) return writeOk();
@@ -1687,7 +1628,7 @@ describe('EventRegistrationDialog', () => {
                     (options as RequestInit | undefined)?.method === 'POST');
                 const body = JSON.parse((postCall?.[1] as RequestInit).body as string);
                 expect(body.transportChoice).toBe('WANTS_TRANSPORT');
-                expect(body).not.toHaveProperty('offeredCarSeats');
+                expect(body.offeredCarSeats).toBeNull();
             });
         });
 
@@ -1747,12 +1688,20 @@ describe('EventRegistrationDialog', () => {
             expect(screen.getByLabelText(labels.fields.offeredCarSeats)).toHaveValue(3);
         });
 
-        it("shows a driver's car offer read-only when editing someone else's registration", async () => {
+        const readOnlyCarTemplate = (method: 'POST' | 'PUT') => {
+            const template = carTemplate(['NONE', 'WANTS_TRANSPORT'], method);
+            return {...template, properties: template.properties.map(property => ({...property, readOnly: true}))};
+        };
+
+        it("shows a driver's read-only car offer and sends it back unchanged", async () => {
             const user = userEvent.setup();
             mockRoutes((url, options) => {
                 if (options?.method) return writeOk();
                 return url === EDIT_URL
-                    ? jsonOk(editData(['NONE', 'WANTS_TRANSPORT'], {transportChoice: 'OFFERS_CAR', offeredCarSeats: 3}))
+                    ? jsonOk(editInitialData({
+                        transportChoice: 'OFFERS_CAR', offeredCarSeats: 3,
+                        _templates: {editRegistration: readOnlyCarTemplate('PUT')},
+                    }))
                     : jsonOk(carEvent());
             });
             renderDialog({registration: {href: EDIT_URL}});
@@ -1765,9 +1714,30 @@ describe('EventRegistrationDialog', () => {
             await waitFor(() => {
                 const putCall = vi.mocked(authorizedFetch).mock.calls.find(([, options]) =>
                     (options as RequestInit | undefined)?.method === 'PUT');
-                const body = JSON.parse((putCall?.[1] as RequestInit).body as string);
-                expect(body).not.toHaveProperty('transportChoice');
-                expect(body).not.toHaveProperty('offeredCarSeats');
+                expect(JSON.parse((putCall?.[1] as RequestInit).body as string))
+                    .toEqual({transportChoice: 'OFFERS_CAR', offeredCarSeats: 3});
+            });
+        });
+
+        it('disables a read-only choice without a value and offers no car for it', async () => {
+            const user = userEvent.setup();
+            mockRoutes((url, options) => {
+                if (options?.method) return writeOk();
+                return url === PREFILL_URL
+                    ? jsonOk(prefillData({transportChoice: undefined, _templates: {registerForEvent: readOnlyCarTemplate('POST')}}))
+                    : jsonOk(carEvent());
+            });
+            renderDialog();
+
+            expect(await screen.findByRole('radio', {name: choiceLabels.NONE})).toBeDisabled();
+            expect(choice(choiceLabels.WANTS_TRANSPORT)).toBeDisabled();
+            expect(screen.queryByText(labels.events.registrationModal.offeredCarReadOnly)).not.toBeInTheDocument();
+
+            await user.click(screen.getByRole('button', {name: labels.events.registrationModal.confirmNew}));
+            await waitFor(() => {
+                const postCall = vi.mocked(authorizedFetch).mock.calls.find(([, options]) =>
+                    (options as RequestInit | undefined)?.method === 'POST');
+                expect(JSON.parse((postCall?.[1] as RequestInit).body as string).transportChoice).not.toBe('OFFERS_CAR');
             });
         });
 
