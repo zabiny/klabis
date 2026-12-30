@@ -185,6 +185,32 @@ class CarpoolRegistrationChangesIntegrationTest {
                 .andExpect(jsonPath("$.cars[0].freeSeats").value(1));
     }
 
+    private void resendCarOffer(RequestPostProcessor user) throws Exception {
+        mockMvc.perform(put(REGISTRATION_URL, event.getId().value(), driver.getId().uuid()).with(user)
+                        .contentType("application/json")
+                        .content("{\"siCardNumber\":\"111111\",\"transportChoice\":\"OFFERS_CAR\",\"offeredCarSeats\":2}"))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    @DisplayName("a driver saving their own row of the registrations table keeps the car and its passengers")
+    void driverSavesOwnTableRow() throws Exception {
+        resendCarOffer(fixture.tokenFor(driver));
+
+        transport().andExpect(jsonPath("$.cars.length()").value(1))
+                .andExpect(jsonPath("$.cars[0].passengers.length()").value(2))
+                .andExpect(jsonPath("$.cars[0].freeSeats").value(0));
+    }
+
+    @Test
+    @DisplayName("somebody else saving a driver's row with the read-only car offer keeps the car")
+    void managerSavesDriverRow() throws Exception {
+        resendCarOffer(managerToken());
+
+        transport().andExpect(jsonPath("$.cars.length()").value(1))
+                .andExpect(jsonPath("$.cars[0].passengers.length()").value(2));
+    }
+
     @Test
     @DisplayName("an excused passenger leaves the car and is not seated again when the excuse is withdrawn")
     void passengerExcusedAndWithdrawn() throws Exception {

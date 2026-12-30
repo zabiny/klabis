@@ -2668,7 +2668,7 @@ class EventRegistrationControllerTest {
         }
 
         @Test
-        @DisplayName("the template does not require reason from the member themself")
+        @DisplayName("the template of the member themself is a DELETE without a reason")
         @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
         void templateDoesNotRequireReasonFromMember() throws Exception {
             UUID eventId = UUID.randomUUID();
@@ -2677,8 +2677,8 @@ class EventRegistrationControllerTest {
             mockMvc.perform(get("/api/events/{eventId}/registrations/{memberId}", eventId, MEMBER_1_ID)
                             .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._templates.unregisterFromEvent.properties[?(@.name=='reason')]").exists())
-                    .andExpect(jsonPath("$._templates.unregisterFromEvent.properties[?(@.name=='reason')].required").isEmpty());
+                    .andExpect(jsonPath("$._templates.unregisterFromEvent.method").value("DELETE"))
+                    .andExpect(jsonPath("$._templates.unregisterFromEvent.properties[*]").isEmpty());
         }
 
     }
@@ -2915,18 +2915,33 @@ class EventRegistrationControllerTest {
                     .andExpect(jsonPath("$.transportHint.freePlaces").doesNotExist());
         }
 
+        // The rules are covered by RegistrationTemplatesTest; these check that the postprocessors apply them.
         @Test
-        @DisplayName("the edit template of the own registration offers OFFERS_CAR, of somebody else's does not")
+        @DisplayName("the detail's edit template is tailored to the member and the caller")
         @WithKlabisMockUser(memberId = MEMBER_1_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
-        void editTemplateOptions() throws Exception {
+        void detailTemplateIsTailored() throws Exception {
             detailOf(eventWithCar(), caller)
                     .andExpect(jsonPath("$._templates.editRegistration.properties[?(@.name=='transportChoice')].options.inline")
                             .value(org.hamcrest.Matchers.contains(
                                     org.hamcrest.Matchers.contains("NONE", "WANTS_TRANSPORT", "OFFERS_CAR"))));
             detailOf(eventWithCar(), passenger)
-                    .andExpect(jsonPath("$._templates.editRegistration.properties[?(@.name=='transportChoice')].options.inline")
-                            .value(org.hamcrest.Matchers.contains(
-                                    org.hamcrest.Matchers.contains("NONE", "WANTS_TRANSPORT"))));
+                    .andExpect(jsonPath("$._templates.editRegistration.properties[?(@.name=='offeredCarSeats')]").isEmpty())
+                    .andExpect(jsonPath("$._templates.editRegistration.properties[?(@.name=='accommodationChoice')]").isEmpty());
+        }
+
+        @Test
+        @DisplayName("the list's edit template shows the driver's own car offer changeable only to the driver")
+        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
+        void listTemplateIsTailored() throws Exception {
+            UUID eventId = UUID.randomUUID();
+            stubMembers(eventWithCar(), eventId);
+
+            mockMvc.perform(get("/api/events/{eventId}/registrations", eventId)
+                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[?(@.transportChoice=='OFFERS_CAR')]"
+                            + "._templates.editRegistration.properties[?(@.name=='transportChoice')].readOnly")
+                            .value(true));
         }
 
         @Test

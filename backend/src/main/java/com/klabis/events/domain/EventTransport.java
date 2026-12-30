@@ -99,11 +99,17 @@ class EventTransport {
     }
 
     /**
+     * A car is offered, changed or cancelled only by the member themself, in a mode with cars.
+     */
+    boolean isCarOfferChangeable(UserId member, @Nullable UserId actor) {
+        return offer.allowsCars() && member.equals(actor);
+    }
+
+    /**
      * Applies the member's requested choice and returns {@code subject} carrying the resulting transport request.
      * All checks run before any change to cars or other registrations, so a refused choice leaves them untouched.
      * <p>
-     * A car is offered, changed or cancelled only by the member themself; an edit by another user, or in a mode that
-     * hides the car, keeps the car and the current choice. While the event offers no transport the current choice is
+     * A car offer that is not {@link #isCarOfferChangeable changeable} keeps the car and the current choice. While the event offers no transport the current choice is
      * kept.
      *
      * @param registrations registrations of the event; {@code subject} is a new one when none of them belongs to
@@ -118,7 +124,7 @@ class EventTransport {
         boolean own = member.equals(actor);
         boolean newRegistration = registrationOf(member, registrations).isEmpty();
         Optional<Car> car = carOf(member);
-        boolean keepsCar = !newRegistration && car.isPresent() && (!own || !offer.allowsCars());
+        boolean keepsCar = !newRegistration && car.isPresent() && !isCarOfferChangeable(member, actor);
 
         if (requested instanceof TransportChoice.OffersCar offered) {
             if (!own && !keepsCar) {
