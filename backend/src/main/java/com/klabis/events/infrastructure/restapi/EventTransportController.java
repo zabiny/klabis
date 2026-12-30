@@ -12,7 +12,7 @@ import com.klabis.events.domain.Car;
 import com.klabis.events.domain.CarId;
 import com.klabis.events.domain.CarSeats;
 import com.klabis.events.domain.EventRegistration;
-import com.klabis.events.domain.SeatTotals;
+import com.klabis.events.domain.ServiceTotals;
 import com.klabis.events.domain.TransportSeating;
 import com.klabis.members.CurrentUserData;
 import com.klabis.members.MemberId;
@@ -64,7 +64,7 @@ class EventTransportController implements EventTransportApi {
                 .members(overview.members().stream()
                         .map(registration -> EntityModel.of(toMemberDto(registration, seating)))
                         .toList())
-                .totals(toTotalsDto(seating.totals(), seating.registrationIds().size()))
+                .totals(toTotalsDto(seating.totals()))
                 .build();
 
         HalResponseContext.setDomain(overview);
@@ -135,13 +135,13 @@ class EventTransportController implements EventTransportApi {
                 .build();
     }
 
-    private static SharedServiceSummaryDto toTotalsDto(SeatTotals totals, int interested) {
+    private static SharedServiceSummaryDto toTotalsDto(ServiceTotals totals) {
         return SharedServiceSummaryDtoBuilder.builder()
                 .count(totals.taken())
-                .capacity(totals.unlimited() ? null : totals.seats())
+                .capacity(totals.capacity())
                 .substitutesWaiting(totals.substitutesWaiting())
-                .interested(interested)
-                .free(totals.unlimited() ? null : totals.free())
+                .interested(totals.interested())
+                .free(totals.free())
                 .missing(totals.missing())
                 .build();
     }

@@ -180,11 +180,12 @@ class EventTransport {
         if (!offer.offersTransport()) {
             return false;
         }
-        SeatTotals totals = seating(registrations).totals();
-        if (totals.unlimited() || totals.seats() == 0) {
+        ServiceTotals totals = seating(registrations).totals();
+        Integer seats = totals.capacity();
+        if (seats == null || seats == 0) {
             return false;
         }
-        return offer.allowsCars() ? totals.missing() > 0 : totals.free() == 0;
+        return offer.allowsCars() ? totals.missing() > 0 : totals.taken() >= seats;
     }
 
     TransportSeating seating(Collection<EventRegistration> registrations) {

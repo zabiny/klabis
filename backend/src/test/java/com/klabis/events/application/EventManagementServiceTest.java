@@ -121,8 +121,8 @@ class EventManagementServiceTest {
 
             assertThat(detail.event()).isSameAs(event);
             assertThat(detail.sharedServicesSummary())
-                    .isEqualTo(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(2, null, 0, 2, null, 0),
-                            new EventDetail.ServiceSummary(1, null, 0, 1, null, 0)));
+                    .isEqualTo(new EventDetail.SharedServicesSummary(new ServiceTotals(2, null, 0, 2, null, 0),
+                            new ServiceTotals(1, null, 0, 1, null, 0)));
         }
 
         @Test
@@ -132,189 +132,17 @@ class EventManagementServiceTest {
             allowRegistrationOverview(event, true);
 
             assertThat(service.getEventDetail(event.getId(), false).sharedServicesSummary())
-                    .isEqualTo(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(1, null, 0, 1, null, 0), null));
+                    .isEqualTo(new EventDetail.SharedServicesSummary(new ServiceTotals(1, null, 0, 1, null, 0), null));
         }
 
-        private Event busEvent(Capacity capacity, int requests, int excused) {
-            List<EventRegistration> registrations = new java.util.ArrayList<>();
-            Instant base = Instant.parse("2026-01-01T10:00:00Z");
-            for (int i = 0; i < requests; i++) {
-                registrations.add(com.klabis.events.EventTestDataBuilder.aRegistrationRequestingTransport(
-                        new MemberId(UUID.randomUUID()), base.plusSeconds(i)));
-            }
-            for (int i = 0; i < excused; i++) {
-                registrations.add(com.klabis.events.EventTestDataBuilder.aRegistrationRequestingTransport(
-                        new MemberId(UUID.randomUUID()), base.plusSeconds(1000 + i),
-                        new com.klabis.events.domain.Excuse(
-                                com.klabis.events.domain.ExcuseReason.of("Nemoc"), base.plusSeconds(2000))));
-            }
-            return com.klabis.events.EventTestDataBuilder.anEvent()
-                    .withDate(LocalDate.now().plusDays(30))
-                    .withTransportOffer(TransportOffer.of(TransportMode.CLUB_BUS, capacity))
-                    .addRegistrations(registrations)
-                    .buildPublished();
-        }
-
-        private EventDetail.ServiceSummary transportSummary(Event event) {
+        @Test
+        @DisplayName("an event offering only accommodation has no transport tally")
+        void accommodationOnly() {
+            Event event = publishedEvent(false, true, 0, 2);
             allowRegistrationOverview(event, true);
-            return service.getEventDetail(event.getId(), false).sharedServicesSummary().sharedTransport();
-        }
 
-        @Test
-        @DisplayName("limited capacity reports places taken, capacity and no substitutes")
-        void limitedCapacityWithFreePlaces() {
-            Event event = busEvent(Capacity.limited(15, Substitutes.limited(3)), 12, 0);
-
-            assertThat(transportSummary(event)).isEqualTo(new EventDetail.ServiceSummary(12, 15, 0, 12, 3, 0));
-        }
-
-        @Test
-        @DisplayName("full limited capacity reports the substitutes waiting")
-        void limitedCapacityWithSubstitutes() {
-            Event event = busEvent(Capacity.limited(15, Substitutes.limited(3)), 17, 0);
-
-            assertThat(transportSummary(event)).isEqualTo(new EventDetail.ServiceSummary(15, 15, 2, 17, 0, 2));
-        }
-
-        @Test
-        @DisplayName("unlimited capacity reports all requests, no capacity and no substitutes")
-        void unlimitedCapacity() {
-            Event event = busEvent(Capacity.unlimited(), 4, 0);
-
-            assertThat(transportSummary(event)).isEqualTo(new EventDetail.ServiceSummary(4, null, 0, 4, null, 0));
-        }
-
-        @Test
-        @DisplayName("excused members are not counted")
-        void excusedNotCounted() {
-            Event event = busEvent(Capacity.limited(15, Substitutes.limited(3)), 3, 2);
-
-            assertThat(transportSummary(event)).isEqualTo(new EventDetail.ServiceSummary(3, 15, 0, 3, 12, 0));
-        }
-
-        @Test
-        @DisplayName("no requests reports zero")
-        void zeroRequests() {
-            Event event = busEvent(Capacity.unlimited(), 0, 0);
-
-            assertThat(transportSummary(event)).isEqualTo(new EventDetail.ServiceSummary(0, null, 0, 0, null, 0));
-        }
-
-        private Event carEvent(TransportOffer offer, List<com.klabis.events.domain.Car> cars, int inCars,
-                                int notInCars) {
-            Instant base = Instant.parse("2026-01-01T10:00:00Z");
-            List<EventRegistration> registrations = new java.util.ArrayList<>();
-            for (int i = 0; i < inCars; i++) {
-                registrations.add(com.klabis.events.EventTestDataBuilder.aRegistrationSeatedInCar(
-                        new MemberId(UUID.randomUUID()), base.plusSeconds(i), cars.get(i % cars.size()).id()));
-            }
-            for (int i = 0; i < notInCars; i++) {
-                registrations.add(com.klabis.events.EventTestDataBuilder.aRegistrationRequestingTransport(
-                        new MemberId(UUID.randomUUID()), base.plusSeconds(100 + i)));
-            }
-            return com.klabis.events.EventTestDataBuilder.anEvent()
-                    .withDate(LocalDate.now().plusDays(30))
-                    .withTransportOffer(offer)
-                    .withCars(cars)
-                    .addRegistrations(registrations)
-                    .buildPublished();
-        }
-
-        private static com.klabis.events.domain.Car aCar(int seats) {
-            return new com.klabis.events.domain.Car(com.klabis.events.domain.CarId.newId(),
-                    com.klabis.common.users.UserId.newId(), new com.klabis.events.domain.CarSeats(seats), null);
-        }
-
-        @Test
-        @DisplayName("carpool mode counts car seats and seated passengers")
-        void carpoolCountsCarSeats() {
-            Event event = carEvent(TransportOffer.of(TransportMode.CARPOOL), List.of(aCar(3), aCar(2)), 4, 2);
-
-            assertThat(transportSummary(event)).isEqualTo(new EventDetail.ServiceSummary(4, 5, 0, 6, 1, 1));
-        }
-
-        @Test
-        @DisplayName("carpool mode without any car reports zero of zero places")
-        void carpoolWithoutCars() {
-            Event event = carEvent(TransportOffer.of(TransportMode.CARPOOL), List.of(), 0, 3);
-
-            assertThat(transportSummary(event)).isEqualTo(new EventDetail.ServiceSummary(0, 0, 0, 3, 0, 3));
-        }
-
-        @Test
-        @DisplayName("combined mode adds car seats to the bus capacity and keeps bus substitutes")
-        void combinedCountsBusAndCars() {
-            Event event = carEvent(
-                    TransportOffer.of(TransportMode.COMBINED, Capacity.limited(10, Substitutes.limited(5))),
-                    List.of(aCar(3)), 3, 12);
-
-            assertThat(transportSummary(event)).isEqualTo(new EventDetail.ServiceSummary(13, 13, 2, 15, 0, 2));
-        }
-
-        @Test
-        @DisplayName("combined mode with an unlimited bus reports all members who want transport")
-        void combinedUnlimitedBus() {
-            Event event = carEvent(TransportOffer.of(TransportMode.COMBINED), List.of(aCar(3)), 3, 5);
-
-            assertThat(transportSummary(event)).isEqualTo(new EventDetail.ServiceSummary(8, null, 0, 8, null, 0));
-        }
-
-        private Event accommodationEvent(Capacity capacity, int requests, int excused) {
-            List<EventRegistration> registrations = new java.util.ArrayList<>();
-            Instant base = Instant.parse("2026-01-01T10:00:00Z");
-            for (int i = 0; i < requests; i++) {
-                registrations.add(com.klabis.events.EventTestDataBuilder.aRegistrationRequestingAccommodation(
-                        new MemberId(UUID.randomUUID()), base.plusSeconds(i)));
-            }
-            for (int i = 0; i < excused; i++) {
-                registrations.add(com.klabis.events.EventTestDataBuilder.aRegistrationRequestingAccommodation(
-                        new MemberId(UUID.randomUUID()), base.plusSeconds(1000 + i),
-                        new com.klabis.events.domain.Excuse(
-                                com.klabis.events.domain.ExcuseReason.of("Nemoc"), base.plusSeconds(2000))));
-            }
-            return com.klabis.events.EventTestDataBuilder.anEvent()
-                    .withDate(LocalDate.now().plusDays(30))
-                    .withSharedAccommodationEnabled(true)
-                    .withAccommodationCapacity(capacity)
-                    .addRegistrations(registrations)
-                    .buildPublished();
-        }
-
-        private EventDetail.ServiceSummary accommodationSummary(Event event) {
-            allowRegistrationOverview(event, true);
-            return service.getEventDetail(event.getId(), false).sharedServicesSummary().sharedAccommodation();
-        }
-
-        @Test
-        @DisplayName("accommodation line shows beds taken, capacity and substitutes waiting")
-        void accommodationLineWithCapacityAndSubstitutes() {
-            Event event = accommodationEvent(Capacity.limited(20, Substitutes.limited(3)), 23, 0);
-
-            assertThat(accommodationSummary(event)).isEqualTo(new EventDetail.ServiceSummary(20, 20, 3, 23, 0, 3));
-        }
-
-        @Test
-        @DisplayName("accommodation line without capacity counts all requests")
-        void accommodationLineWithoutCapacity() {
-            Event event = accommodationEvent(Capacity.unlimited(), 4, 0);
-
-            assertThat(accommodationSummary(event)).isEqualTo(new EventDetail.ServiceSummary(4, null, 0, 4, null, 0));
-        }
-
-        @Test
-        @DisplayName("excused members are not counted in the accommodation line")
-        void accommodationLineSkipsExcused() {
-            Event event = accommodationEvent(Capacity.unlimited(), 2, 1);
-
-            assertThat(accommodationSummary(event)).isEqualTo(new EventDetail.ServiceSummary(2, null, 0, 2, null, 0));
-        }
-
-        @Test
-        @DisplayName("accommodation line is present with zero when nobody asked")
-        void accommodationLineWithNobody() {
-            Event event = accommodationEvent(Capacity.limited(5, Substitutes.limited(1)), 0, 0);
-
-            assertThat(accommodationSummary(event)).isEqualTo(new EventDetail.ServiceSummary(0, 5, 0, 0, 5, 0));
+            assertThat(service.getEventDetail(event.getId(), false).sharedServicesSummary())
+                    .isEqualTo(new EventDetail.SharedServicesSummary(null, new ServiceTotals(2, null, 0, 2, null, 0)));
         }
 
         @Test

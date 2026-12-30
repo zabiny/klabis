@@ -134,7 +134,7 @@ class TransportSeatingTest {
             assertThat(seating.statusOf(a.id())).contains(AllocationStatus.PLACE);
             assertThat(seating.statusOf(b.id())).contains(AllocationStatus.SUBSTITUTE);
             assertThat(seating.statusOf(c.id())).contains(AllocationStatus.NONE);
-            assertThat(seating.totals()).isEqualTo(new SeatTotals(1, 1, 0, 2, 1, false));
+            assertThat(seating.totals()).isEqualTo(new ServiceTotals(1, 1, 1, 3, 0, 2));
         }
 
         @Test
@@ -146,7 +146,7 @@ class TransportSeatingTest {
 
             assertThat(seating.statusOf(a.id())).contains(AllocationStatus.PLACE);
             assertThat(seating.statusOf(b.id())).contains(AllocationStatus.SUBSTITUTE);
-            assertThat(seating.totals()).isEqualTo(new SeatTotals(1, 1, 0, 1, 1, false));
+            assertThat(seating.totals()).isEqualTo(new ServiceTotals(1, 1, 1, 2, 0, 1));
         }
 
         @Test
@@ -158,14 +158,14 @@ class TransportSeatingTest {
 
             assertThat(seating.statusOf(a.id())).contains(AllocationStatus.NONE);
             assertThat(seating.statusOf(b.id())).contains(AllocationStatus.NONE);
-            assertThat(seating.totals()).isEqualTo(new SeatTotals(0, 0, 0, 2, 0, false));
+            assertThat(seating.totals()).isEqualTo(new ServiceTotals(0, 0, 0, 2, 0, 2));
         }
 
         @Test
         @DisplayName("CARPOOL without anybody has zero seats of zero")
         void carpoolWithoutMembers() {
             assertThat(seating(TransportMode.CARPOOL, Capacity.unlimited()).totals())
-                    .isEqualTo(new SeatTotals(0, 0, 0, 0, 0, false));
+                    .isEqualTo(new ServiceTotals(0, 0, 0, 0, 0, 0));
         }
 
         @Test
@@ -176,7 +176,7 @@ class TransportSeatingTest {
             TransportSeating seating = seating(TransportMode.COMBINED, Capacity.unlimited(), a, b);
 
             assertThat(seating.statusOf(a.id())).contains(AllocationStatus.PLACE);
-            assertThat(seating.totals()).isEqualTo(new SeatTotals(0, 2, 0, 0, 0, true));
+            assertThat(seating.totals()).isEqualTo(new ServiceTotals(2, null, 0, 2, null, 0));
         }
 
         @Test
@@ -202,7 +202,7 @@ class TransportSeatingTest {
             TransportSeating seating = seating(TransportMode.NONE, bus, a);
 
             assertThat(seating.statusOf(a.id())).isEmpty();
-            assertThat(seating.totals()).isEqualTo(new SeatTotals(0, 0, 0, 0, 0, false));
+            assertThat(seating.totals()).isEqualTo(new ServiceTotals(0, 0, 0, 0, 0, 0));
         }
     }
 }

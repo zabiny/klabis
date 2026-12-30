@@ -18,6 +18,7 @@ import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventFilter;
 import com.klabis.events.domain.EventRanking;
 import com.klabis.events.domain.EventRegistration;
+import com.klabis.events.domain.ServiceTotals;
 import com.klabis.members.CurrentUserData;
 import com.klabis.members.MemberAccommodationDto;
 import com.klabis.members.MemberId;
@@ -187,12 +188,12 @@ public class EventController implements EventsApi {
     }
 
     @Nullable
-    private static SharedServiceSummaryDto toDto(@Nullable EventDetail.ServiceSummary summary) {
+    private static SharedServiceSummaryDto toDto(@Nullable ServiceTotals summary) {
         if (summary == null) {
             return null;
         }
         return SharedServiceSummaryDtoBuilder.builder()
-                .count(summary.count())
+                .count(summary.taken())
                 .capacity(summary.capacity())
                 .substitutesWaiting(summary.substitutesWaiting())
                 .interested(summary.interested())

@@ -1343,7 +1343,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
      * Bed status of every member who asked for shared accommodation, derived from the registrations and the
      * accommodation capacity. Empty while the offer is off.
      */
-    public CapacityAllocation accommodationAllocation() {
+    public AccommodationAllocation accommodationAllocation() {
         return accommodation.allocate(registrations);
     }
 

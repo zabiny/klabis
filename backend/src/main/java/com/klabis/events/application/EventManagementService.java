@@ -8,12 +8,10 @@ import com.klabis.common.tagging.TaggableType;
 import com.klabis.common.tagging.application.TaggingPort;
 import com.klabis.common.users.Authority;
 import com.klabis.events.EventId;
-import com.klabis.events.domain.CapacityAllocation;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventFilter;
 import com.klabis.events.domain.EventRepository;
 import com.klabis.events.domain.EventStatus;
-import com.klabis.events.domain.SeatTotals;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
 import org.jmolecules.ddd.annotation.Service;
@@ -169,23 +167,8 @@ public class EventManagementService implements EventManagementPort {
             return null;
         }
         return new EventDetail.SharedServicesSummary(
-                event.getTransportOffer().offersTransport() ? transportSummary(event) : null,
-                event.isSharedAccommodationEnabled() ? accommodationSummary(event) : null);
-    }
-
-    private static EventDetail.ServiceSummary accommodationSummary(Event event) {
-        CapacityAllocation allocation = event.accommodationAllocation();
-        Integer beds = allocation.capacity().placesOrNull();
-        int taken = allocation.placesTaken();
-        return new EventDetail.ServiceSummary(taken, beds, allocation.substitutesWaiting(),
-                allocation.interested(), beds == null ? null : allocation.free(), allocation.missing());
-    }
-
-    private static EventDetail.ServiceSummary transportSummary(Event event) {
-        SeatTotals totals = event.transportSeating().totals();
-        return new EventDetail.ServiceSummary(totals.taken(), totals.unlimited() ? null : totals.seats(),
-                totals.substitutesWaiting(), event.transportSeating().registrationIds().size(),
-                totals.unlimited() ? null : totals.free(), totals.missing());
+                event.getTransportOffer().offersTransport() ? event.transportSeating().totals() : null,
+                event.isSharedAccommodationEnabled() ? event.accommodationAllocation().totals() : null);
     }
 
     @Override
