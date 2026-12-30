@@ -23,15 +23,19 @@ import com.klabis.members.Members;
 import com.klabis.groups.freegroup.domain.Invitation;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.ResultActions;
 
+import java.util.stream.Stream;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -114,6 +118,28 @@ class FreeGroupControllerTest {
         GroupMembership membership = GroupMembership.of(member);
         return FreeGroup.reconstruct(
                 new FreeGroupId(groupUuid), name, Set.of(owner), Set.of(membership), Set.of(), Set.of(), null);
+    }
+
+    @Nested
+    @DisplayName("Access matrix")
+    class AccessMatrix {
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("com.klabis.groups.freegroup.infrastructure.restapi.FreeGroupControllerTest#endpoints")
+        @DisplayName("should return 401 when unauthenticated")
+        void shouldReturn401WhenUnauthenticated(MockHttpServletRequestBuilder request) throws Exception {
+            mockMvc.perform(request.accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("com.klabis.groups.freegroup.infrastructure.restapi.FreeGroupControllerTest#endpointsActingAsMember")
+        @DisplayName("should return 403 when user has no member profile")
+        @WithKlabisMockUser
+        void shouldReturn403WhenNoMemberProfile(MockHttpServletRequestBuilder request) throws Exception {
+            mockMvc.perform(request.accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isForbidden());
+        }
     }
 
     @Nested
@@ -242,21 +268,6 @@ class FreeGroupControllerTest {
         }
 
         @Test
-        @DisplayName("should return 403 when user has no member profile")
-        @WithKlabisMockUser
-        void shouldReturn403WhenNoMemberProfile() throws Exception {
-            mockMvc.perform(
-                            post("/api/groups")
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content("""
-                                            {"name": "Trail Runners"}
-                                            """)
-                    )
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
         @DisplayName("should return 400 when name is blank")
         @WithKlabisMockUser(memberId = MEMBER_ID)
         void shouldReturn400WhenNameIsBlank() throws Exception {
@@ -269,20 +280,6 @@ class FreeGroupControllerTest {
                                             """)
                     )
                     .andExpect(status().isBadRequest());
-        }
-
-        @Test
-        @DisplayName("should return 401 when unauthenticated")
-        void shouldReturn401WhenUnauthenticated() throws Exception {
-            mockMvc.perform(
-                            post("/api/groups")
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content("""
-                                            {"name": "Trail Runners"}
-                                            """)
-                    )
-                    .andExpect(status().isUnauthorized());
         }
     }
 
@@ -301,7 +298,8 @@ class FreeGroupControllerTest {
                             get("/api/groups")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                     )
-                    .andExpect(status().isOk());
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._embedded.groupSummaryResponseList[0].name").value("Trail Runners"));
         }
 
         @Test
@@ -335,27 +333,6 @@ class FreeGroupControllerTest {
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                     )
                     .andExpect(status().isOk());
-        }
-
-        @Test
-        @DisplayName("should return 403 when user has no member profile")
-        @WithKlabisMockUser
-        void shouldReturn403WhenNoMemberProfile() throws Exception {
-            mockMvc.perform(
-                            get("/api/groups")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
-        @DisplayName("should return 401 when unauthenticated")
-        void shouldReturn401WhenUnauthenticated() throws Exception {
-            mockMvc.perform(
-                            get("/api/groups")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isUnauthorized());
         }
     }
 
@@ -741,20 +718,6 @@ class FreeGroupControllerTest {
         }
 
         @Test
-        @DisplayName("should return 403 when user has no member profile")
-        @WithKlabisMockUser
-        void shouldReturn403WhenNoMemberProfile() throws Exception {
-            when(groupViews.getGroupDetail(any(FreeGroupId.class), any()))
-                    .thenThrow(new InsufficientAuthorityException("not allowed"));
-
-            mockMvc.perform(
-                            get("/api/groups/{id}", GROUP_UUID)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
         @DisplayName("should return 404 when group not found")
         @WithGroupOwner
         void shouldReturn404WhenGroupNotFound() throws Exception {
@@ -766,56 +729,6 @@ class FreeGroupControllerTest {
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                     )
                     .andExpect(status().isNotFound());
-        }
-
-        @Test
-        @DisplayName("should return 401 when unauthenticated")
-        void shouldReturn401WhenUnauthenticated() throws Exception {
-            mockMvc.perform(
-                            get("/api/groups/{id}", GROUP_UUID)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isUnauthorized());
-        }
-
-        @Test
-        @DisplayName("should include cancel affordance on each pending invitation row when acting member is owner")
-        @WithGroupOwner
-        void shouldIncludeCancelAffordanceOnPendingInvitationsForOwner() throws Exception {
-            MemberId owner = new MemberId(UUID.fromString(MEMBER_ID));
-            MemberId invitee = new MemberId(UUID.fromString(OTHER_MEMBER_ID));
-            com.klabis.groups.freegroup.domain.Invitation invitation = com.klabis.groups.freegroup.domain.Invitation.reconstruct(
-                    INVITATION_ID, invitee, owner, InvitationStatus.PENDING, Instant.now(), null, null, null);
-            FreeGroup group = FreeGroup.reconstruct(
-                    GROUP_ID, "Sprint Team", Set.of(owner), Set.of(), Set.of(invitation), Set.of(), null);
-            stubDetail(group);
-
-            mockMvc.perform(
-                            get("/api/groups/{id}", GROUP_UUID)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.pendingInvitations[0]._templates.cancelInvitation").exists());
-        }
-
-        @Test
-        @DisplayName("should NOT include cancel affordance on pending invitations when acting member is not owner")
-        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID)
-        void shouldNotIncludeCancelAffordanceForNonOwner() throws Exception {
-            MemberId owner = new MemberId(UUID.fromString(MEMBER_ID));
-            MemberId nonOwner = new MemberId(UUID.fromString(OTHER_MEMBER_ID));
-            GroupMembership membership = GroupMembership.of(nonOwner);
-            FreeGroup group = FreeGroup.reconstruct(
-                    GROUP_ID, "Sprint Team", Set.of(owner), Set.of(membership), Set.of(), Set.of(), null);
-            stubDetail(group);
-
-            mockMvc.perform(
-                            get("/api/groups/{id}", GROUP_UUID)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.pendingInvitations").isArray())
-                    .andExpect(jsonPath("$.pendingInvitations").isEmpty());
         }
     }
 
@@ -873,21 +786,6 @@ class FreeGroupControllerTest {
         }
 
         @Test
-        @DisplayName("should return 403 when user has no member profile")
-        @WithKlabisMockUser
-        void shouldReturn403WhenNoMemberProfile() throws Exception {
-            mockMvc.perform(
-                            patch("/api/groups/{id}", GROUP_UUID)
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content("""
-                                            {"name": "New Name"}
-                                            """)
-                    )
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
         @DisplayName("should return 404 when group not found")
         @WithGroupOwner
         void shouldReturn404WhenGroupNotFound() throws Exception {
@@ -925,17 +823,6 @@ class FreeGroupControllerTest {
         @DisplayName("should return 403 when acting member is not owner")
         @WithKlabisMockUser(memberId = OTHER_MEMBER_ID)
         void shouldReturn403WhenNotOwner() throws Exception {
-            mockMvc.perform(
-                            delete("/api/groups/{id}", GROUP_UUID)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
-        @DisplayName("should return 403 when user has no member profile")
-        @WithKlabisMockUser
-        void shouldReturn403WhenNoMemberProfile() throws Exception {
             mockMvc.perform(
                             delete("/api/groups/{id}", GROUP_UUID)
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
@@ -1054,17 +941,6 @@ class FreeGroupControllerTest {
         }
 
         @Test
-        @DisplayName("should return 403 when user has no member profile")
-        @WithKlabisMockUser
-        void shouldReturn403WhenNoMemberProfile() throws Exception {
-            mockMvc.perform(
-                            delete("/api/groups/{id}/members/{memberId}", GROUP_UUID, UUID.randomUUID())
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
         @DisplayName("should return 404 when group not found")
         @WithKlabisMockUser(memberId = MEMBER_ID)
         void shouldReturn404WhenGroupNotFound() throws Exception {
@@ -1127,21 +1003,6 @@ class FreeGroupControllerTest {
         }
 
         @Test
-        @DisplayName("should return 403 when user has no member profile")
-        @WithKlabisMockUser
-        void shouldReturn403WhenNoMemberProfile() throws Exception {
-            mockMvc.perform(
-                            post("/api/groups/{id}/owners", GROUP_UUID)
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content("""
-                                            {"memberId": "%s"}
-                                            """.formatted(OTHER_MEMBER_ID))
-                    )
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
         @DisplayName("should return 409 when promoting a non-member to owner")
         @WithGroupOwner
         void shouldReturn409WhenPromotingNonMemberToOwner() throws Exception {
@@ -1164,19 +1025,6 @@ class FreeGroupControllerTest {
                     .andExpect(jsonPath("$.groupName").value("Pátečníci"))
                     .andExpect(jsonPath("$.memberName").value("Jan Novák"))
                     .andExpect(noIdentifiersInParameters());
-        }
-
-        @Test
-        @DisplayName("should return 401 when unauthenticated")
-        void shouldReturn401WhenUnauthenticated() throws Exception {
-            mockMvc.perform(
-                            post("/api/groups/{id}/owners", GROUP_UUID)
-                                    .contentType("application/json")
-                                    .content("""
-                                            {"memberId": "%s"}
-                                            """.formatted(OTHER_MEMBER_ID))
-                    )
-                    .andExpect(status().isUnauthorized());
         }
     }
 
@@ -1217,17 +1065,6 @@ class FreeGroupControllerTest {
         }
 
         @Test
-        @DisplayName("should not offer the removeGroupOwner template when the group has a single owner")
-        @WithGroupOwner
-        void shouldNotOfferTemplateForSoleOwner() throws Exception {
-            stubDetail(buildGroup(GROUP_UUID, "Sprint Team", MEMBER_ID));
-
-            mockMvc.perform(get("/api/groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.owners[0]._templates").doesNotExist());
-        }
-
-        @Test
         @DisplayName("should return 403 when acting member is not owner")
         @WithKlabisMockUser(memberId = OTHER_MEMBER_ID)
         void shouldReturn403WhenNotOwner() throws Exception {
@@ -1256,15 +1093,6 @@ class FreeGroupControllerTest {
                     .andExpect(jsonPath("$.groupName").value("Pátečníci"))
                     .andExpect(jsonPath("$.memberName").value("Jan Novák"))
                     .andExpect(noIdentifiersInParameters());
-        }
-
-        @Test
-        @DisplayName("should return 401 when unauthenticated")
-        void shouldReturn401WhenUnauthenticated() throws Exception {
-            mockMvc.perform(
-                            delete("/api/groups/{id}/owners/{memberId}", GROUP_UUID, UUID.randomUUID())
-                    )
-                    .andExpect(status().isUnauthorized());
         }
     }
 
@@ -1396,24 +1224,6 @@ class FreeGroupControllerTest {
                     .andExpect(jsonPath("$.memberName").value("Jan Novák"));
         }
 
-        @Test
-        @DisplayName("should return 403 when the service refuses the acting member")
-        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID)
-        void shouldReturn403WhenNotAllowedToInvite() throws Exception {
-            doThrow(new InsufficientAuthorityException("Not allowed to invite"))
-                    .when(membersGroupManagementService).inviteMembers(any(FreeGroupId.class), any(MemberId.class), anySet());
-
-            mockMvc.perform(
-                            post("/api/groups/{id}/invitations", GROUP_UUID)
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content("""
-                                            {"memberIds": ["%s"]}
-                                            """.formatted(OTHER_MEMBER_ID))
-                    )
-                    .andExpect(status().isForbidden());
-        }
-
     @Test
         @DisplayName("should return 400 when memberId is missing")
         @WithGroupOwner
@@ -1425,35 +1235,6 @@ class FreeGroupControllerTest {
                                     .content("{}")
                     )
                     .andExpect(status().isBadRequest());
-        }
-
-        @Test
-        @DisplayName("should return 403 when user has no member profile")
-        @WithKlabisMockUser
-        void shouldReturn403WhenNoMemberProfile() throws Exception {
-            mockMvc.perform(
-                            post("/api/groups/{id}/invitations", GROUP_UUID)
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content("""
-                                            {"memberIds": ["%s"]}
-                                            """.formatted(OTHER_MEMBER_ID))
-                    )
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
-        @DisplayName("should return 401 when unauthenticated")
-        void shouldReturn401WhenUnauthenticated() throws Exception {
-            mockMvc.perform(
-                            post("/api/groups/{id}/invitations", GROUP_UUID)
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content("""
-                                            {"memberIds": ["%s"]}
-                                            """.formatted(OTHER_MEMBER_ID))
-                    )
-                    .andExpect(status().isUnauthorized());
         }
 
         @Test
@@ -1526,29 +1307,6 @@ class FreeGroupControllerTest {
                     .andExpect(jsonPath("$.type").value("/errors/invitation-not-found"))
                     .andExpect(noIdentifiersInParameters());
         }
-
-        @Test
-        @DisplayName("should return 403 when user has no member profile")
-        @WithKlabisMockUser
-        void shouldReturn403WhenNoMemberProfile() throws Exception {
-            mockMvc.perform(
-                            post("/api/groups/{id}/invitations/{invitationId}/accept",
-                                    GROUP_UUID, INVITATION_UUID)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
-        @DisplayName("should return 401 when unauthenticated")
-        void shouldReturn401WhenUnauthenticated() throws Exception {
-            mockMvc.perform(
-                            post("/api/groups/{id}/invitations/{invitationId}/accept",
-                                    GROUP_UUID, INVITATION_UUID)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isUnauthorized());
-        }
     }
 
     @Nested
@@ -1614,29 +1372,6 @@ class FreeGroupControllerTest {
                     )
                     .andExpect(status().isBadRequest());
         }
-
-        @Test
-        @DisplayName("should return 403 when user has no member profile")
-        @WithKlabisMockUser
-        void shouldReturn403WhenNoMemberProfile() throws Exception {
-            mockMvc.perform(
-                            post("/api/groups/{id}/invitations/{invitationId}/reject",
-                                    GROUP_UUID, INVITATION_UUID)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
-        @DisplayName("should return 401 when unauthenticated")
-        void shouldReturn401WhenUnauthenticated() throws Exception {
-            mockMvc.perform(
-                            post("/api/groups/{id}/invitations/{invitationId}/reject",
-                                    GROUP_UUID, INVITATION_UUID)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isUnauthorized());
-        }
     }
 
     @Nested
@@ -1670,6 +1405,9 @@ class FreeGroupControllerTest {
                                             """)
                     )
                     .andExpect(status().isNoContent());
+
+            verify(membersGroupManagementService).cancelInvitation(GROUP_ID, INVITATION_ID,
+                    new MemberId(UUID.fromString(MEMBER_ID)), "No longer needed");
         }
 
         @Test
@@ -1713,52 +1451,11 @@ class FreeGroupControllerTest {
                     )
                     .andExpect(status().isForbidden());
         }
-
-        @Test
-        @DisplayName("should return 403 when user has no member profile")
-        @WithKlabisMockUser
-        void shouldReturn403WhenNoMemberProfile() throws Exception {
-            mockMvc.perform(
-                            delete("/api/groups/{id}/invitations/{invitationId}", GROUP_UUID, INVITATION_UUID)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
-        @DisplayName("should return 401 when unauthenticated")
-        void shouldReturn401WhenUnauthenticated() throws Exception {
-            mockMvc.perform(
-                            delete("/api/groups/{id}/invitations/{invitationId}", GROUP_UUID, INVITATION_UUID)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isUnauthorized());
-        }
     }
 
     @Nested
     @DisplayName("GET /api/invitations/pending")
     class GetPendingInvitationsTests {
-
-        @Test
-        @DisplayName("should return 200 with list of pending invitations")
-        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID)
-        void shouldReturnPendingInvitations() throws Exception {
-            MemberId owner = new MemberId(UUID.fromString(MEMBER_ID));
-            MemberId invitedMember = new MemberId(UUID.fromString(OTHER_MEMBER_ID));
-            com.klabis.groups.freegroup.domain.Invitation invitation = com.klabis.groups.freegroup.domain.Invitation.reconstruct(
-                    INVITATION_ID, invitedMember, owner, InvitationStatus.PENDING, Instant.now(), null, null, null);
-            PendingInvitationView view = new PendingInvitationView(GROUP_ID, "Trail Runners", invitation, Set.of(), Set.of());
-            when(membersGroupManagementService.getPendingInvitationsForMember(any(MemberId.class)))
-                    .thenReturn(List.of(view));
-
-            mockMvc.perform(
-                            get("/api/invitations/pending")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._embedded.pendingInvitationResponseList").isArray());
-        }
 
         @Test
         @DisplayName("should show the names of the inviter and of the group owners")
@@ -1819,27 +1516,6 @@ class FreeGroupControllerTest {
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                     )
                     .andExpect(status().isOk());
-        }
-
-        @Test
-        @DisplayName("should return 403 when user has no member profile")
-        @WithKlabisMockUser
-        void shouldReturn403WhenNoMemberProfile() throws Exception {
-            mockMvc.perform(
-                            get("/api/invitations/pending")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
-        @DisplayName("should return 401 when unauthenticated")
-        void shouldReturn401WhenUnauthenticated() throws Exception {
-            mockMvc.perform(
-                            get("/api/invitations/pending")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isUnauthorized());
         }
     }
 
@@ -2012,18 +1688,55 @@ class FreeGroupControllerTest {
                             .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isForbidden());
         }
+    }
 
-        @Test
-        @DisplayName("should get 409 when promoting a non-member")
-        @WithKlabisMockUser(authorities = {Authority.MEMBERS_MANAGE})
-        void shouldRejectPromotionOfNonMember() throws Exception {
-            doThrow(new CannotPromoteNonMemberToOwnerException(new MemberId(UUID.fromString(OTHER_MEMBER_ID)), "Pátečníci"))
-                    .when(membersGroupManagementService).addOwner(any(FreeGroupId.class), any(MemberId.class), any());
+    private static Stream<Named<MockHttpServletRequestBuilder>> endpoints() {
+        return Stream.of(
+                Named.of("POST /api/groups", post("/api/groups")
+                        .contentType("application/json")
+                        .content("{\"name\": \"Trail Runners\"}")),
+                Named.of("GET /api/groups", get("/api/groups")),
+                Named.of("GET /api/groups/{id}", get("/api/groups/{id}", GROUP_UUID)),
+                Named.of("PATCH /api/groups/{id}", patch("/api/groups/{id}", GROUP_UUID)
+                        .contentType("application/json")
+                        .content("{\"name\": \"Trail Runners\"}")),
+                Named.of("DELETE /api/groups/{id}", delete("/api/groups/{id}", GROUP_UUID)),
+                Named.of("DELETE /api/groups/{id}/members/{memberId}", delete("/api/groups/{id}/members/{memberId}", GROUP_UUID, OTHER_MEMBER_ID)),
+                Named.of("POST /api/groups/{id}/owners", post("/api/groups/{id}/owners", GROUP_UUID)
+                        .contentType("application/json")
+                        .content("{\"memberId\": \"%s\"}".formatted(OTHER_MEMBER_ID))),
+                Named.of("DELETE /api/groups/{id}/owners/{memberId}", delete("/api/groups/{id}/owners/{memberId}", GROUP_UUID, OTHER_MEMBER_ID)),
+                Named.of("POST /api/groups/{id}/invitations", post("/api/groups/{id}/invitations", GROUP_UUID)
+                        .contentType("application/json")
+                        .content("{\"memberIds\": [\"%s\"]}".formatted(OTHER_MEMBER_ID))),
+                Named.of("POST /api/groups/{id}/invitations/{invitationId}/accept", post("/api/groups/{id}/invitations/{invitationId}/accept", GROUP_UUID, INVITATION_UUID)),
+                Named.of("POST /api/groups/{id}/invitations/{invitationId}/reject", post("/api/groups/{id}/invitations/{invitationId}/reject", GROUP_UUID, INVITATION_UUID)),
+                Named.of("DELETE /api/groups/{id}/invitations/{invitationId}", delete("/api/groups/{id}/invitations/{invitationId}", GROUP_UUID, INVITATION_UUID)),
+                Named.of("GET /api/invitations/pending", get("/api/invitations/pending")),
+                Named.of("GET /api/groups/{id}/invitation-candidates", get("/api/groups/{id}/invitation-candidates", GROUP_UUID)));
+    }
 
-            mockMvc.perform(post("/api/groups/{id}/owners", GROUP_UUID).contentType("application/json")
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                            .content("{\"memberId\": \"%s\"}".formatted(OTHER_MEMBER_ID)))
-                    .andExpect(status().isConflict());
-        }
+    private static Stream<Named<MockHttpServletRequestBuilder>> endpointsActingAsMember() {
+        return Stream.of(
+                Named.of("POST /api/groups", post("/api/groups")
+                        .contentType("application/json")
+                        .content("{\"name\": \"Trail Runners\"}")),
+                Named.of("GET /api/groups", get("/api/groups")),
+                Named.of("PATCH /api/groups/{id}", patch("/api/groups/{id}", GROUP_UUID)
+                        .contentType("application/json")
+                        .content("{\"name\": \"Trail Runners\"}")),
+                Named.of("DELETE /api/groups/{id}", delete("/api/groups/{id}", GROUP_UUID)),
+                Named.of("DELETE /api/groups/{id}/members/{memberId}", delete("/api/groups/{id}/members/{memberId}", GROUP_UUID, OTHER_MEMBER_ID)),
+                Named.of("POST /api/groups/{id}/owners", post("/api/groups/{id}/owners", GROUP_UUID)
+                        .contentType("application/json")
+                        .content("{\"memberId\": \"%s\"}".formatted(OTHER_MEMBER_ID))),
+                Named.of("DELETE /api/groups/{id}/owners/{memberId}", delete("/api/groups/{id}/owners/{memberId}", GROUP_UUID, OTHER_MEMBER_ID)),
+                Named.of("POST /api/groups/{id}/invitations", post("/api/groups/{id}/invitations", GROUP_UUID)
+                        .contentType("application/json")
+                        .content("{\"memberIds\": [\"%s\"]}".formatted(OTHER_MEMBER_ID))),
+                Named.of("POST /api/groups/{id}/invitations/{invitationId}/accept", post("/api/groups/{id}/invitations/{invitationId}/accept", GROUP_UUID, INVITATION_UUID)),
+                Named.of("POST /api/groups/{id}/invitations/{invitationId}/reject", post("/api/groups/{id}/invitations/{invitationId}/reject", GROUP_UUID, INVITATION_UUID)),
+                Named.of("DELETE /api/groups/{id}/invitations/{invitationId}", delete("/api/groups/{id}/invitations/{invitationId}", GROUP_UUID, INVITATION_UUID)),
+                Named.of("GET /api/invitations/pending", get("/api/invitations/pending")));
     }
 }

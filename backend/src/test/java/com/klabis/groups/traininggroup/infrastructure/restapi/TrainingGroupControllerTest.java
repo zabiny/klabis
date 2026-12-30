@@ -19,14 +19,18 @@ import com.klabis.members.MemberId;
 import com.klabis.members.Members;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.util.stream.Stream;
 import java.time.Instant;
 import java.util.*;
 
@@ -95,26 +99,30 @@ class TrainingGroupControllerTest {
     }
 
     @Nested
-    @DisplayName("POST /api/training-groups")
-    class CreateTrainingGroupTests {
+    @DisplayName("Access matrix")
+    class AccessMatrix {
 
-        @Test
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("com.klabis.groups.traininggroup.infrastructure.restapi.TrainingGroupControllerTest#endpoints")
+        @DisplayName("should return 401 when unauthenticated")
+        void shouldReturn401WhenUnauthenticated(MockHttpServletRequestBuilder request) throws Exception {
+            mockMvc.perform(request.accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("com.klabis.groups.traininggroup.infrastructure.restapi.TrainingGroupControllerTest#endpointsRequiringTraining")
         @DisplayName("should return 403 when user lacks GROUPS:TRAINING authority")
         @WithKlabisMockUser(memberId = MEMBER_ID)
-        void shouldReturn403WhenMissingTrainingAuthority() throws Exception {
-            when(trainingGroupManagementService.createTrainingGroup(any(TrainingGroup.CreateTrainingGroup.class)))
-                    .thenReturn(buildTrainingGroup(GROUP_UUID, "Juniors", new AgeRange(10, 18), TRAINER_ID));
-
-            mockMvc.perform(
-                            post("/api/training-groups")
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content("""
-                                            {"name": "Juniors", "trainerId": "%s", "minAge": 10, "maxAge": 18}
-                                            """.formatted(TRAINER_ID))
-                    )
+        void shouldReturn403WhenMissingTrainingAuthority(MockHttpServletRequestBuilder request) throws Exception {
+            mockMvc.perform(request.accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isForbidden());
         }
+    }
+
+    @Nested
+    @DisplayName("POST /api/training-groups")
+    class CreateTrainingGroupTests {
 
         @Test
         @DisplayName("should return 201 with Location header when user has GROUPS:TRAINING")
@@ -150,20 +158,6 @@ class TrainingGroupControllerTest {
                     )
                     .andExpect(status().isBadRequest());
         }
-
-        @Test
-        @DisplayName("should return 401 when unauthenticated")
-        void shouldReturn401WhenUnauthenticated() throws Exception {
-            mockMvc.perform(
-                            post("/api/training-groups")
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content("""
-                                            {"name": "Juniors", "trainerId": "%s", "minAge": 10, "maxAge": 18}
-                                            """.formatted(TRAINER_ID))
-                    )
-                    .andExpect(status().isUnauthorized());
-        }
     }
 
     @Nested
@@ -182,20 +176,6 @@ class TrainingGroupControllerTest {
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                     )
                     .andExpect(status().isForbidden());
-        }
-
-        @Test
-        @DisplayName("should return 200 with collection when user has GROUPS:TRAINING")
-        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.GROUPS_TRAINING})
-        void shouldReturnCollectionWhenAuthorized() throws Exception {
-            TrainingGroup group = buildTrainingGroup(GROUP_UUID, "Juniors", new AgeRange(10, 18), TRAINER_ID);
-            when(trainingGroupViewService.listTrainingGroups()).thenReturn(List.of(group));
-
-            mockMvc.perform(
-                            get("/api/training-groups")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isOk());
         }
 
         @Test
@@ -278,16 +258,6 @@ class TrainingGroupControllerTest {
                     .andExpect(jsonPath("$._templates.createTrainingGroup.properties[?(@.name=='delegatedAuthorities')]")
                             .isEmpty());
         }
-
-        @Test
-        @DisplayName("should return 401 when unauthenticated")
-        void shouldReturn401WhenUnauthenticated() throws Exception {
-            mockMvc.perform(
-                            get("/api/training-groups")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isUnauthorized());
-        }
     }
 
     @Nested
@@ -317,22 +287,6 @@ class TrainingGroupControllerTest {
                     .andExpect(jsonPath("$.trainers").isArray())
                     .andExpect(jsonPath("$.members").isArray())
                     .andExpect(jsonPath("$.owners").doesNotExist());
-        }
-
-        @Test
-        @DisplayName("should return 200 with the limited view when the port returns it")
-        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.MEMBERS_READ})
-        void shouldReturnGroupDetailsForGroupMember() throws Exception {
-            stubDetail(limitedDetail(buildTrainingGroupWithMember(GROUP_UUID, "Juniors", new AgeRange(10, 18), TRAINER_ID, MEMBER_ID)));
-
-            mockMvc.perform(
-                            get("/api/training-groups/{id}", GROUP_UUID)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.id").exists())
-                    .andExpect(jsonPath("$.name").value("Juniors"))
-                    .andExpect(jsonPath("$.trainers").isArray());
         }
 
         @Test
@@ -388,30 +342,6 @@ class TrainingGroupControllerTest {
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                     )
                     .andExpect(status().isForbidden());
-        }
-
-        @Test
-        @DisplayName("should offer addTrainer template to an administrator with MEMBERS:MANAGE and GROUPS:TRAINING")
-        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE, Authority.GROUPS_TRAINING})
-        void shouldOfferAddTrainerToMembersManageWithTrainingAuthority() throws Exception {
-            stubDetail(fullDetail(buildTrainingGroup(GROUP_UUID, "Juniors", new AgeRange(10, 18), TRAINER_ID), true));
-
-            mockMvc.perform(
-                            get("/api/training-groups/{id}", GROUP_UUID)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._templates.addTrainer").exists());
-        }
-
-        @Test
-        @DisplayName("should return 401 when unauthenticated")
-        void shouldReturn401WhenUnauthenticated() throws Exception {
-            mockMvc.perform(
-                            get("/api/training-groups/{id}", GROUP_UUID)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isUnauthorized());
         }
 
         @Test
@@ -698,25 +628,6 @@ class TrainingGroupControllerTest {
             org.assertj.core.api.Assertions.assertThat(capturedCommand().trainers())
                     .containsExactly(new MemberId(UUID.fromString(TRAINER_ID)));
         }
-
-        @Test
-        @DisplayName("should return 403 when user lacks GROUPS:TRAINING authority")
-        @WithKlabisMockUser(memberId = MEMBER_ID)
-        void shouldReturn403WhenMissingTrainingAuthority() throws Exception {
-            stubPrefill();
-            when(trainingGroupManagementService.updateTrainingGroup(any(TrainingGroupId.class), any()))
-                    .thenReturn(stubGroup());
-
-            mockMvc.perform(
-                            patch("/api/training-groups/{id}", GROUP_UUID)
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content("""
-                                            {"name": "Updated"}
-                                            """)
-                    )
-                    .andExpect(status().isForbidden());
-        }
     }
 
     @Nested
@@ -925,21 +836,6 @@ class TrainingGroupControllerTest {
                     )
                     .andExpect(status().isNoContent());
         }
-
-        @Test
-        @DisplayName("should return 403 when user lacks GROUPS:TRAINING authority")
-        @WithKlabisMockUser(memberId = MEMBER_ID)
-        void shouldReturn403WhenMissingTrainingAuthority() throws Exception {
-            mockMvc.perform(
-                            post("/api/training-groups/{id}/trainers", GROUP_UUID)
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content("""
-                                            {"memberId": "%s"}
-                                            """.formatted(UUID.randomUUID()))
-                    )
-                    .andExpect(status().isForbidden());
-        }
     }
 
     @Nested
@@ -974,17 +870,6 @@ class TrainingGroupControllerTest {
                     )
                     .andExpect(status().isNoContent());
         }
-
-        @Test
-        @DisplayName("should return 403 when user lacks GROUPS:TRAINING authority")
-        @WithKlabisMockUser(memberId = MEMBER_ID)
-        void shouldReturn403WhenMissingTrainingAuthority() throws Exception {
-            mockMvc.perform(
-                            delete("/api/training-groups/{id}/trainers/{memberId}", GROUP_UUID, UUID.fromString(TRAINER_ID))
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isForbidden());
-        }
     }
 
     @Nested
@@ -1000,17 +885,6 @@ class TrainingGroupControllerTest {
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                     )
                     .andExpect(status().isNoContent());
-        }
-
-        @Test
-        @DisplayName("should return 403 when user lacks GROUPS:TRAINING authority")
-        @WithKlabisMockUser(memberId = MEMBER_ID)
-        void shouldReturn403WhenMissingTrainingAuthority() throws Exception {
-            mockMvc.perform(
-                            delete("/api/training-groups/{id}", GROUP_UUID)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isForbidden());
         }
     }
 
@@ -1069,5 +943,46 @@ class TrainingGroupControllerTest {
             mockMvc.perform(get(TRAINEE_PATH, GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isNotFound());
         }
+    }
+
+    private static Stream<Named<MockHttpServletRequestBuilder>> endpoints() {
+        return Stream.of(
+                Named.of("POST /api/training-groups", post("/api/training-groups")
+                        .contentType("application/json")
+                        .content("{\"name\": \"Juniors\", \"trainerId\": \"%s\", \"minAge\": 10, \"maxAge\": 18}".formatted(TRAINER_ID))),
+                Named.of("GET /api/training-groups", get("/api/training-groups")),
+                Named.of("GET /api/training-groups/{id}", get("/api/training-groups/{id}", GROUP_UUID)),
+                Named.of("PATCH /api/training-groups/{id}", patch("/api/training-groups/{id}", GROUP_UUID)
+                        .contentType("application/json")
+                        .content("{\"name\": \"Updated\"}")),
+                Named.of("DELETE /api/training-groups/{id}", delete("/api/training-groups/{id}", GROUP_UUID)),
+                Named.of("POST /api/training-groups/{id}/members", post("/api/training-groups/{id}/members", GROUP_UUID)
+                        .contentType("application/json")
+                        .content("{\"memberId\": \"%s\"}".formatted(OTHER_MEMBER_ID))),
+                Named.of("DELETE /api/training-groups/{id}/members/{memberId}", delete("/api/training-groups/{id}/members/{memberId}", GROUP_UUID, OTHER_MEMBER_ID)),
+                Named.of("POST /api/training-groups/{id}/members/{memberId}/move", post("/api/training-groups/{id}/members/{memberId}/move", GROUP_UUID, OTHER_MEMBER_ID)
+                        .contentType("application/json")
+                        .content("{\"targetGroupId\": \"%s\"}".formatted(OTHER_GROUP_UUID))),
+                Named.of("POST /api/training-groups/{id}/trainers", post("/api/training-groups/{id}/trainers", GROUP_UUID)
+                        .contentType("application/json")
+                        .content("{\"memberId\": \"%s\"}".formatted(OTHER_MEMBER_ID))),
+                Named.of("DELETE /api/training-groups/{id}/trainers/{memberId}", delete("/api/training-groups/{id}/trainers/{memberId}", GROUP_UUID, TRAINER_ID)),
+                Named.of("GET /api/training-groups/{id}/trainee-candidates", get("/api/training-groups/{id}/trainee-candidates", GROUP_UUID)),
+                Named.of("GET /api/training-groups/{id}/trainer-candidates", get("/api/training-groups/{id}/trainer-candidates", GROUP_UUID)));
+    }
+
+    private static Stream<Named<MockHttpServletRequestBuilder>> endpointsRequiringTraining() {
+        return Stream.of(
+                Named.of("POST /api/training-groups", post("/api/training-groups")
+                        .contentType("application/json")
+                        .content("{\"name\": \"Juniors\", \"trainerId\": \"%s\", \"minAge\": 10, \"maxAge\": 18}".formatted(TRAINER_ID))),
+                Named.of("PATCH /api/training-groups/{id}", patch("/api/training-groups/{id}", GROUP_UUID)
+                        .contentType("application/json")
+                        .content("{\"name\": \"Updated\"}")),
+                Named.of("POST /api/training-groups/{id}/trainers", post("/api/training-groups/{id}/trainers", GROUP_UUID)
+                        .contentType("application/json")
+                        .content("{\"memberId\": \"%s\"}".formatted(OTHER_MEMBER_ID))),
+                Named.of("DELETE /api/training-groups/{id}/trainers/{memberId}", delete("/api/training-groups/{id}/trainers/{memberId}", GROUP_UUID, TRAINER_ID)),
+                Named.of("DELETE /api/training-groups/{id}", delete("/api/training-groups/{id}", GROUP_UUID)));
     }
 }

@@ -103,17 +103,6 @@ class TrainingGroupDetailHalParityTest {
     }
 
     @Test
-    @DisplayName("plain group member gets the limited response: trainers with member links only, no members")
-    @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.MEMBERS_READ})
-    void limitedResponseForGroupMember() throws Exception {
-        String body = getGroupBody(Set.of(member(TRAINER_ID), member(SECOND_TRAINER_ID)), false);
-
-        assertThat(item(body, "trainers", SECOND_TRAINER_ID)).isEqualTo(List.of("link member -> /api/members/" + SECOND_TRAINER_ID));
-        assertThat(com.jayway.jsonpath.JsonPath.<java.util.Map<String, Object>>read(body, "$"))
-                .doesNotContainKeys("members", "ageRange");
-    }
-
-    @Test
     @DisplayName("legal guardian of a trainee gets the trainee's shape: trainer member links, no members, no range, no templates, no collection")
     @WithKlabisMockUser(memberId = GUARDIAN_ID, authorities = {Authority.MEMBERS_READ})
     void limitedResponseForGuardian() throws Exception {

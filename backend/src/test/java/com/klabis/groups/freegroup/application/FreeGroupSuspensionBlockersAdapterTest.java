@@ -1,5 +1,6 @@
 package com.klabis.groups.freegroup.application;
 
+import com.klabis.groups.freegroup.FreeGroupId;
 import com.klabis.groups.freegroup.domain.FreeGroup;
 import com.klabis.groups.freegroup.domain.FreeGroupFilter;
 import com.klabis.groups.freegroup.domain.FreeGroupRepository;
@@ -13,7 +14,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Set;
-import java.net.URI;
 import java.util.List;
 import java.util.UUID;
 
@@ -51,7 +51,8 @@ class FreeGroupSuspensionBlockersAdapterTest {
     @Test
     @DisplayName("does not report group when member is not its last owner")
     void ignoresGroupWhenMemberIsNotLast() {
-        FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Volná skupina", OTHER, Set.of()));
+        FreeGroup group = FreeGroup.reconstruct(new FreeGroupId(UUID.randomUUID()), "Volná skupina", Set.of(MEMBER, OTHER), Set.of(),
+                Set.of(), Set.of(), null);
         when(repository.findAll(any(FreeGroupFilter.class))).thenReturn(List.of(group));
 
         assertThat(adapter.findGroupsBlockingSuspension(MEMBER)).isEmpty();

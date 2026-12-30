@@ -83,28 +83,4 @@ class MemberSuspendedEventIntegrationTest {
                             .contains("Member was deactivated");
                 });
     }
-
-    @Test
-    @DisplayName("should publish FreeGroupInvitationCancelledEvent with correct invitee and empty actor when MemberSuspendedEvent is received")
-    void shouldPublishCancelledEventWithCorrectFields(Scenario scenario) {
-        FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Running Group", OWNER, Set.of()));
-        group.invite(OWNER, Set.of(INVITEE));
-        FreeGroup saved = freeGroupRepository.save(group);
-
-        MemberSuspendedEvent suspendedEvent = new MemberSuspendedEvent(INVITEE, Instant.now());
-
-        scenario.publish(suspendedEvent)
-                .andWaitForStateChange(() -> {
-                    FreeGroup reloaded = freeGroupRepository.findById(saved.getId()).orElseThrow();
-                    var cancelledInvitations = reloaded.getInvitations().stream()
-                            .filter(inv -> inv.getStatus() == InvitationStatus.CANCELLED)
-                            .toList();
-                    return cancelledInvitations.isEmpty() ? null : cancelledInvitations.get(0);
-                })
-                .andVerify(cancelledInvitation -> {
-                    assertThat(cancelledInvitation.getInvitedMember()).isEqualTo(INVITEE);
-                    assertThat(cancelledInvitation.getCancellationReason())
-                            .contains("Member was deactivated");
-                });
-    }
 }

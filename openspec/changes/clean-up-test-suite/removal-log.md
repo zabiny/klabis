@@ -611,6 +611,110 @@ Not counted: Playwright E2E scenarios and the tests of `tools/openapi-bundle`.
 | InvocationRulesTest#shouldRejectTwoTargetParametersOfTheSameKind | B07-C23 | AuthorizationEvaluatorTest#shouldRejectTwoTargetParametersOfTheSameKind |
 | AuthorizationSnapshotTest#shouldCoverTargetCreatedLater | B07-C23 | AuthorizationSnapshotTest#shouldCoverEveryTarget |
 | TokenCleanupJobTest#deletesExpiredTokens | B07-C24 | none: one-line @ScheduledJob delegation, cleanup logic in PasswordSetupServiceTest |
+| FreeGroupAuthorizationIntegrationTest#delegatedInviterDoesNotSeeOwnersInvitee | B08-P1 | FreeGroupViewServiceTest#leavesOutNonInvitable; FreeGroupControllerTest#returnsCandidatesToDelegatedInviter |
+| FreeGroupAuthorizationIntegrationTest#ownerOnly (Rename) | B08-P1 | FreeGroupControllerTest RenameGroupTests #shouldRenameGroupAndReturn204, #shouldReturn403WhenNotOwner; FreeGroupRelationshipSourceTest#shouldNotGrantGroupOwnershipToMembersAndInvitees |
+| FreeGroupAuthorizationIntegrationTest#ownerOnly (Delete) | B08-P1 | FreeGroupControllerTest DeleteGroupTests #shouldDeleteGroupAndReturn204, #shouldReturn403WhenNotOwner |
+| FreeGroupAuthorizationIntegrationTest#ownerOnly (AddOwner) | B08-P1 | FreeGroupControllerTest AddOwnerTests #shouldReturn204WhenAddingOwner, #shouldReturn403WhenNotOwner |
+| FreeGroupAuthorizationIntegrationTest#ownerOnly (RemoveOwner) | B08-P1 | FreeGroupControllerTest RemoveOwnerTests #shouldReturn204WhenReturningOwnerToMembers, #shouldReturn403WhenNotOwner |
+| FreeGroupAuthorizationIntegrationTest#memberRejected (RemoveOwner) | B08-P1 | FreeGroupControllerTest RemoveOwnerTests#shouldReturn403WhenNotOwner |
+| FreeGroupAuthorizationIntegrationTest#ownerAllowedOutsiderRejected | B08-P1 | FreeGroupControllerTest#shouldInviteMemberAndReturn204, #shouldRefuseMemberWithoutInvitations |
+| FreeGroupAuthorizationIntegrationTest#memberRejected (Invite) | B08-P1 | FreeGroupControllerTest#shouldRefuseMemberWithoutInvitations |
+| FreeGroupAuthorizationIntegrationTest#ownerOnly (CancelInvitation) | B08-P1 | FreeGroupControllerTest#shouldCancelInvitationWithoutReasonAndReturn204, #shouldReturn403WhenCallerIsNotOwner |
+| FreeGroupAuthorizationIntegrationTest#ownerOrSelf | B08-P1 | FreeGroupControllerTest RemoveMemberTests; FreeGroupManagementServiceTest#shouldRemoveMemberAndSave, #shouldLetMemberRemoveThemselves, #shouldThrowWhenNotOwner |
+| FreeGroupAuthorizationIntegrationTest#ownerAndMemberOnly | B08-P1 | FreeGroupViewServiceTest#ownerSeesGroup, #memberSeesGroup, #outsiderIsRefused |
+| FreeGroupAuthorizationIntegrationTest#ownerTemplates | B08-P1 | FreeGroupControllerTest#shouldReturnOwnerAffordancesForGroupOwner, #shouldNotExposeSelfRemoveGroupMemberForOwner |
+| FreeGroupAuthorizationIntegrationTest#memberTemplates | B08-P1 | FreeGroupControllerTest#shouldNotReturnOwnerAffordancesForNonOwnerMember, #shouldExposeSelfRemoveGroupMemberAffordanceForMember |
+| FreeGroupAuthorizationIntegrationTest#pendingInvitations | B08-P1 | FreeGroupDetailHalParityTest#pendingInvitationsForOwner; FreeGroupControllerTest#shouldNotShowPendingInvitationsToMemberWithoutInvitations |
+| GroupDelegationIntegrationTest#ownerCannotEditOutsider | B08-P2 | FreeGroupRelationshipSourceTest#shouldGrantOwnerOverEachMember; GuardianEditsMinorApiTest#guardianSeesUnrelatedMinorWithoutEditAction; PATCH 403 without grant in GroupDelegationIntegrationTest#ownerLosesPermissionWhenMemberLeaves |
+| GroupDelegationIntegrationTest#memberCannotEditOtherMember | B08-P2 | FreeGroupRelationshipSourceTest#shouldNotGrantMembers |
+| GroupDelegationIntegrationTest#ownerOfPlainGroupCannotEditMember | B08-P2 | FreeGroupRelationshipSourceTest#shouldGrantNothingWhenNothingDelegated |
+| GroupDelegationIntegrationTest#formerOwnerLosesPermission | B08-P2 | FreeGroupRelationshipSourceTest#shouldGrantNothingToRemovedOwner |
+| GroupDelegationIntegrationTest#memberCannotInviteWithoutDelegation | B08-P3 | FreeGroupControllerTest#shouldRefuseMemberWithoutInvitations, #shouldNotOfferInviteMemberToMemberWithoutInvitations; FreeGroupRelationshipSourceTest#shouldNotGrantInvitationsToMemberWithoutDelegation |
+| GroupDelegationIntegrationTest#memberCancelsOwnInvitation | B08-P3 | FreeGroupControllerTest#shouldListOnlyOwnPendingInvitationsToMember, #shouldLetMemberHoldingInvitationsCancel; FreeGroupViewServiceTest#ownerSeesAll, #inviterSeesOwnOnly; FreeGroupTest#shouldLetInviterCancelOwnInvitation |
+| GroupDelegationIntegrationTest#founderCreatesDelegatingGroupThroughApi | B08-P3 | FreeGroupControllerTest#shouldPassDelegatedAuthorities, #shouldShowDelegatedAuthorities; FreeGroupPersistenceTest#shouldPersistDelegatedAuthorities |
+| GroupDelegationIntegrationTest#invitationShowsDelegatedAuthorities | B08-P4 | FreeGroupManagementServiceTest#shouldReturnFlatListOfPendingInvitations (assertions added); FreeGroupControllerTest#shouldShowDelegatedAuthoritiesOnInvitation |
+| GroupDelegationIntegrationTest#ownerManagesRegistrationsOfMembers | B08-P5 | FreeGroupRelationshipSourceTest#shouldGrantRegistrationManagementOverMembersOnly (added) |
+| GroupDelegationIntegrationTest#trainerCannotEditTrainee | B08-P6 | TrainingGroupRelationshipSourceTest#shouldGrantRegistrationOverTraineesOfTrainedGroupsOnly (assertion added) |
+| FreeGroupCreationIntegrationTest#shouldCreateFreeGroupAndReturn201 | B08-P7 | FreeGroupControllerTest#shouldCreateGroupAndReturn201; FreeGroupManagementServiceTest#shouldCreateGroupAndSaveIt; FreeGroupPersistenceTest#shouldSaveAndRetrieveGroup |
+| TrainingGroupCreationIntegrationTest#shouldCreateTrainingGroupAndReturn201 | B08-P7 | TrainingGroupControllerTest#shouldCreateTrainingGroupAndReturn201; ImportMemberUsualConsequencesTest#importedMemberIsAssignedToAgeMatchingTrainingGroup |
+| MemberSuspendedEventIntegrationTest#shouldPublishCancelledEventWithCorrectFields | B08-P8 | MemberSuspendedEventIntegrationTest#shouldCancelPendingInvitation; FreeGroupManagementServiceTest#shouldCancelAllPendingInvitationsOfMember |
+| FreeGroupControllerTest#shouldReturn401WhenUnauthenticated (CreateGroupTests) | B08-C1 | FreeGroupControllerTest AccessMatrix#shouldReturn401WhenUnauthenticated (row) |
+| FreeGroupControllerTest#shouldReturn401WhenUnauthenticated (ListGroupsTests) | B08-C1 | FreeGroupControllerTest AccessMatrix#shouldReturn401WhenUnauthenticated (row) |
+| FreeGroupControllerTest#shouldReturn401WhenUnauthenticated (GetGroupTests) | B08-C1 | FreeGroupControllerTest AccessMatrix#shouldReturn401WhenUnauthenticated (row) |
+| FreeGroupControllerTest#shouldReturn401WhenUnauthenticated (AddOwnerTests) | B08-C1 | FreeGroupControllerTest AccessMatrix#shouldReturn401WhenUnauthenticated (row) |
+| FreeGroupControllerTest#shouldReturn401WhenUnauthenticated (RemoveOwnerTests) | B08-C1 | FreeGroupControllerTest AccessMatrix#shouldReturn401WhenUnauthenticated (row) |
+| FreeGroupControllerTest#shouldReturn401WhenUnauthenticated (InviteMemberTests) | B08-C1 | FreeGroupControllerTest AccessMatrix#shouldReturn401WhenUnauthenticated (row) |
+| FreeGroupControllerTest#shouldReturn401WhenUnauthenticated (AcceptInvitationTests) | B08-C1 | FreeGroupControllerTest AccessMatrix#shouldReturn401WhenUnauthenticated (row) |
+| FreeGroupControllerTest#shouldReturn401WhenUnauthenticated (RejectInvitationTests) | B08-C1 | FreeGroupControllerTest AccessMatrix#shouldReturn401WhenUnauthenticated (row) |
+| FreeGroupControllerTest#shouldReturn401WhenUnauthenticated (CancelInvitationTests) | B08-C1 | FreeGroupControllerTest AccessMatrix#shouldReturn401WhenUnauthenticated (row) |
+| FreeGroupControllerTest#shouldReturn401WhenUnauthenticated (GetPendingInvitationsTests) | B08-C1 | FreeGroupControllerTest AccessMatrix#shouldReturn401WhenUnauthenticated (row) |
+| FreeGroupControllerTest#shouldReturn403WhenNoMemberProfile (CreateGroupTests) | B08-C1 | FreeGroupControllerTest AccessMatrix#shouldReturn403WhenNoMemberProfile (row) |
+| FreeGroupControllerTest#shouldReturn403WhenNoMemberProfile (ListGroupsTests) | B08-C1 | FreeGroupControllerTest AccessMatrix#shouldReturn403WhenNoMemberProfile (row) |
+| FreeGroupControllerTest#shouldReturn403WhenNoMemberProfile (RenameGroupTests) | B08-C1 | FreeGroupControllerTest AccessMatrix#shouldReturn403WhenNoMemberProfile (row) |
+| FreeGroupControllerTest#shouldReturn403WhenNoMemberProfile (DeleteGroupTests) | B08-C1 | FreeGroupControllerTest AccessMatrix#shouldReturn403WhenNoMemberProfile (row) |
+| FreeGroupControllerTest#shouldReturn403WhenNoMemberProfile (RemoveMemberTests) | B08-C1 | FreeGroupControllerTest AccessMatrix#shouldReturn403WhenNoMemberProfile (row) |
+| FreeGroupControllerTest#shouldReturn403WhenNoMemberProfile (AddOwnerTests) | B08-C1 | FreeGroupControllerTest AccessMatrix#shouldReturn403WhenNoMemberProfile (row) |
+| FreeGroupControllerTest#shouldReturn403WhenNoMemberProfile (InviteMemberTests) | B08-C1 | FreeGroupControllerTest AccessMatrix#shouldReturn403WhenNoMemberProfile (row) |
+| FreeGroupControllerTest#shouldReturn403WhenNoMemberProfile (AcceptInvitationTests) | B08-C1 | FreeGroupControllerTest AccessMatrix#shouldReturn403WhenNoMemberProfile (row) |
+| FreeGroupControllerTest#shouldReturn403WhenNoMemberProfile (RejectInvitationTests) | B08-C1 | FreeGroupControllerTest AccessMatrix#shouldReturn403WhenNoMemberProfile (row) |
+| FreeGroupControllerTest#shouldReturn403WhenNoMemberProfile (CancelInvitationTests) | B08-C1 | FreeGroupControllerTest AccessMatrix#shouldReturn403WhenNoMemberProfile (row) |
+| FreeGroupControllerTest#shouldReturn403WhenNoMemberProfile (GetPendingInvitationsTests) | B08-C1 | FreeGroupControllerTest AccessMatrix#shouldReturn403WhenNoMemberProfile (row) |
+| TrainingGroupControllerTest#shouldReturn401WhenUnauthenticated (CreateTrainingGroupTests) | B08-C1 | TrainingGroupControllerTest AccessMatrix#shouldReturn401WhenUnauthenticated (row) |
+| TrainingGroupControllerTest#shouldReturn401WhenUnauthenticated (ListTrainingGroupsTests) | B08-C1 | TrainingGroupControllerTest AccessMatrix#shouldReturn401WhenUnauthenticated (row) |
+| TrainingGroupControllerTest#shouldReturn401WhenUnauthenticated (GetTrainingGroupTests) | B08-C1 | TrainingGroupControllerTest AccessMatrix#shouldReturn401WhenUnauthenticated (row) |
+| TrainingGroupControllerTest#shouldReturn403WhenMissingTrainingAuthority (CreateTrainingGroupTests) | B08-C1 | TrainingGroupControllerTest AccessMatrix#shouldReturn403WhenMissingTrainingAuthority (row) |
+| TrainingGroupControllerTest#shouldReturn403WhenMissingTrainingAuthority (UpdateTrainingGroupTests) | B08-C1 | TrainingGroupControllerTest AccessMatrix#shouldReturn403WhenMissingTrainingAuthority (row) |
+| TrainingGroupControllerTest#shouldReturn403WhenMissingTrainingAuthority (AddTrainerTests) | B08-C1 | TrainingGroupControllerTest AccessMatrix#shouldReturn403WhenMissingTrainingAuthority (row) |
+| TrainingGroupControllerTest#shouldReturn403WhenMissingTrainingAuthority (RemoveTrainerTests) | B08-C1 | TrainingGroupControllerTest AccessMatrix#shouldReturn403WhenMissingTrainingAuthority (row) |
+| TrainingGroupControllerTest#shouldReturn403WhenMissingTrainingAuthority (DeleteTrainingGroupTests) | B08-C1 | TrainingGroupControllerTest AccessMatrix#shouldReturn403WhenMissingTrainingAuthority (row) |
+| FreeGroupControllerTest#shouldReturn403WhenNoMemberProfile (GetGroupTests) | B08-P9 | FreeGroupControllerTest#shouldReturn403WhenNotOwnerNorMember, #shouldPassNullViewerForCallerWithoutProfile; FreeGroupViewServiceTest#userWithoutProfileIsRefused |
+| FreeGroupControllerTest#shouldReturn403WhenNotAllowedToInvite | B08-P9 | FreeGroupControllerTest#shouldRefuseMemberWithoutInvitations |
+| FreeGroupControllerTest#shouldNotIncludeCancelAffordanceForNonOwner | B08-C2 | FreeGroupControllerTest#shouldNotShowPendingInvitationsToMemberWithoutInvitations |
+| FreeGroupControllerTest#shouldNotOfferTemplateForSoleOwner | B08-P10 | FreeGroupDetailHalParityTest#singleOwnerHasNoRemoval |
+| FreeGroupControllerTest#shouldIncludeCancelAffordanceOnPendingInvitationsForOwner | B08-P10 | FreeGroupDetailHalParityTest#pendingInvitationsForOwner; FreeGroupControllerTest#cancelInvitationOffersReason |
+| FreeGroupControllerTest#shouldRejectPromotionOfNonMember | B08-P10 | FreeGroupControllerTest#shouldReturn409WhenPromotingNonMemberToOwner, #shouldAddOwner |
+| TrainingGroupControllerTest#shouldReturnCollectionWhenAuthorized | B08-P11 | TrainingGroupControllerTest#shouldReturnAllGroupsTheViewPortLists |
+| TrainingGroupControllerTest#shouldReturnGroupDetailsForGroupMember | B08-P11 | TrainingGroupControllerTest#shouldReturnReducedDetails |
+| TrainingGroupControllerTest#shouldOfferAddTrainerToMembersManageWithTrainingAuthority | B08-P11 | TrainingGroupControllerTest#shouldExposeMemberOptionsLinkOnTemplates |
+| TrainingGroupDetailHalParityTest#limitedResponseForGroupMember | B08-P11 | TrainingGroupDetailHalParityTest#limitedResponseForGuardian |
+| FreeGroupControllerTest#shouldReturnPendingInvitations | B08-C4 | FreeGroupControllerTest#shouldShowInviterAndOwnerNames |
+| FreeGroupPersistenceTest#shouldPersistAuditMetadataAfterSave | B08-P12 | FreeGroupPersistenceTest#shouldSaveAndRetrieveGroup (createdAt assertion added) |
+| TrainingGroupPersistenceTest#shouldPersistAuditMetadataAfterSave | B08-P12 | TrainingGroupPersistenceTest#shouldSaveAndRetrieveTrainingGroup (createdAt assertion added) |
+| TrainingGroupPersistenceTest#shouldPreserveAgeRangeThroughRoundTrip | B08-P12 | TrainingGroupPersistenceTest#shouldSaveAndRetrieveTrainingGroup |
+| FreeGroupManagementServiceTest#shouldThrowWhenRemovingLastOwner | B08-P13 | FreeGroupTest#shouldThrowWhenReturningLastOwner |
+| FreeGroupManagementServiceTest#shouldThrowWhenWrongMemberAccepts | B08-P13 | FreeGroupTest#shouldThrowWhenNonInvitedMemberAccepts |
+| FreeGroupManagementServiceTest#shouldThrowWhenWrongMemberRejects | B08-P13 | FreeGroupTest#shouldThrowWhenNonInvitedMemberRejects |
+| FreeGroupManagementServiceTest#shouldThrowWhenGroupNotFound (GetGroupMethod) | B08-C8 | FreeGroupManagementServiceTest#shouldThrowWhenGroupNotFound (parameterized, row) |
+| FreeGroupManagementServiceTest#shouldThrowWhenGroupNotFound (RenameGroupMethod) | B08-C8 | FreeGroupManagementServiceTest#shouldThrowWhenGroupNotFound (parameterized, row) |
+| FreeGroupManagementServiceTest#shouldThrowWhenGroupNotFound (DeleteGroupMethod) | B08-C8 | FreeGroupManagementServiceTest#shouldThrowWhenGroupNotFound (parameterized, row) |
+| FreeGroupManagementServiceTest#shouldThrowWhenGroupNotFound (AddOwnerMethod) | B08-C8 | FreeGroupManagementServiceTest#shouldThrowWhenGroupNotFound (parameterized, row) |
+| FreeGroupManagementServiceTest#shouldThrowWhenGroupNotFound (ReturnOwnerToMembersMethod) | B08-C8 | FreeGroupManagementServiceTest#shouldThrowWhenGroupNotFound (parameterized, row) |
+| FreeGroupManagementServiceTest#shouldThrowWhenGroupNotFound (RemoveMemberMethod) | B08-C8 | FreeGroupManagementServiceTest#shouldThrowWhenGroupNotFound (parameterized, row) |
+| FreeGroupManagementServiceTest#shouldThrowWhenGroupNotFound (InviteMemberMethod) | B08-C8 | FreeGroupManagementServiceTest#shouldThrowWhenGroupNotFound (parameterized, row) |
+| FreeGroupManagementServiceTest#shouldThrowWhenGroupNotFound (AcceptInvitationMethod) | B08-C8 | FreeGroupManagementServiceTest#shouldThrowWhenGroupNotFound (parameterized, row) |
+| FreeGroupManagementServiceTest#shouldThrowWhenGroupNotFound (RejectInvitationMethod) | B08-C8 | FreeGroupManagementServiceTest#shouldThrowWhenGroupNotFound (parameterized, row) |
+| FreeGroupRelationshipSourceTest#shouldDropMemberRemovedByOwner | B08-P14 | FreeGroupRelationshipSourceTest#shouldDropMemberWhoLeft |
+| FreeGroupRelationshipSourceTest#shouldUniteWithGrantsOfOtherSources | B08-C10 | AuthorizationSnapshotTest#shouldUniteGrantsOfSeveralSources |
+| TrainingGroupTest#shouldMatchAtMinAgeBoundary | B08-P15 | TrainingGroupsTest#placesByAgeReachedInTodaysYear; AgeRangeTest#shouldCountAgeByBirthYear (row 2017-12-31) |
+| TrainingGroupTest#shouldCreateWithTrainerAsOwnerOnlyAndEmptyMembers | B08-P15 | TrainingGroupTest#shouldCreateGroupWithCorrectProperties |
+| TrainingGroupTest#shouldAddTrainer | B08-P15 | TrainingGroupTest#shouldAddTrainerAsOwnerOnlyNotAsMember |
+| TrainingGroupErrorTypesTest#boundFieldIsRequestProperty | B08-C11 | TrainingGroupControllerTest#shouldExposeMemberOptionsLinkOnTemplates |
+| TrainingGroupErrorTypesTest#trainersIsRequestProperty | B08-C11 | TrainingGroupControllerTest#shouldExposeMemberOptionsLinkOnTemplates |
+| FreeGroupErrorTypesTest#boundFieldsAreRequestProperties | B08-C11 | FreeGroupControllerTest#shouldExposeMemberIdOptionsLinkOnOwnerAndInviteTemplates |
+| DelegatedAuthoritiesTest#administratorAuthoritiesAreNotDelegatable | B08-C12 | FreeGroupTest#shouldNotListAdministratorAuthoritiesAsDelegatable (moved) |
+| DelegatedAuthoritiesTest#absentMeansNothingDelegated | B08-C12 | FreeGroupControllerTest#shouldDelegateNothingWhenOmitted |
+| DelegatedAuthoritiesTest#roundTrips | B08-C12 | FreeGroupControllerTest#shouldPassDelegatedAuthorities, #shouldShowDelegatedAuthorities |
+| FreeGroupTest#shouldDelegateNothingByDefault | B08-P16 | FreeGroupTest#shouldDelegateWhatWasChosenAtCreation (row nothing) |
+| FreeGroupTest#shouldDelegateNothingWithEmptySet | B08-P16 | FreeGroupTest#shouldDelegateWhatWasChosenAtCreation (row nothing) |
+| FreeGroupTest#shouldThrowWhenRemovingOwner | B08-P16 | FreeGroupTest#shouldNotLetOwnerUseLeavePath |
+| FreeGroupTest#shouldThrowWhenRemovingMemberNotInGroup | B08-P16 | FreeGroupTest#shouldRejectLeavingWhenNotAMember |
+| FreeGroupTest#shouldRemoveOneOfMultipleMembers | B08-P16 | FreeGroupTest#shouldLetMemberLeaveThemselves (size assertion added) |
+| FreeGroupTest#shouldReturnTrueForOwner | B08-P16 | FreeGroupTest#shouldCreateGroupWithNameAndCreator |
+| FreeGroupTest#shouldReturnTrueForMember | B08-P16 | FreeGroupTest#shouldAddMemberWhenInvitedMemberAccepts |
+| AgeRangeTest#shouldReturnFalseWhenOtherIsEntirelyBelow | B08-P17 | AgeRangeTest#shouldReturnFalseForStrictlyAdjacentRanges |
+| AgeRangeTest#shouldReturnFalseWhenOtherIsEntirelyAbove | B08-P17 | AgeRangeTest#shouldReturnFalseForStrictlyAdjacentRanges |
+| InvitationApplicationTimeTest#stampsCreatedAtFromApplicationClock | B08-C13 | FreeGroupTest InvitationApplicationTime#stampsCreatedAtFromApplicationClock (moved) |
+| InvitationApplicationTimeTest#stampsCancelledAtFromApplicationClock | B08-C13 | FreeGroupTest InvitationApplicationTime#stampsCancelledAtFromApplicationClock (moved) |
 
 ## Findings not carried out
 

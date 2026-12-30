@@ -1,18 +1,13 @@
 package com.klabis.groups.freegroup.domain;
 
-import com.klabis.common.exceptions.AuthorizationException;
 import com.klabis.common.exceptions.ConflictException;
 import com.klabis.common.exceptions.ResourceNotFoundException;
 import com.klabis.common.exceptions.UserFacingError;
-import com.klabis.groups.freegroup.FreeGroupId;
 import com.klabis.members.MemberId;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.RecordComponent;
-import java.util.Arrays;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -37,13 +32,6 @@ class FreeGroupErrorTypesTest {
             assertThat(error.messageParameters()).containsOnly(Map.entry("groupName", GROUP));
         });
         assertThat(new CannotPromoteNonMemberToOwnerException(MEMBER, GROUP)).isInstanceOf(ConflictException.class);
-    }
-
-    @Test
-    @DisplayName("bound fields exist as properties of the invite and add-owner requests")
-    void boundFieldsAreRequestProperties() throws Exception {
-        assertThat(recordComponents("com.klabis.common.groups.infrastructure.restapi.InviteMembersRequest")).contains("memberIds");
-        assertThat(recordComponents("com.klabis.common.groups.infrastructure.restapi.AddOwnerRequest")).contains("memberId");
     }
 
     @Test
@@ -83,10 +71,5 @@ class FreeGroupErrorTypesTest {
         assertThat(ex).isInstanceOf(ResourceNotFoundException.class);
         assertThat(ex.errorType()).isEqualTo("invitation-not-found");
         assertThat(ex.messageParameters()).isEmpty();
-    }
-
-    private static Set<String> recordComponents(String className) throws ClassNotFoundException {
-        return Set.copyOf(Arrays.stream(Class.forName(className).getRecordComponents())
-                .map(RecordComponent::getName).toList());
     }
 }

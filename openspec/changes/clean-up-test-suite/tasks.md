@@ -162,35 +162,35 @@ Details: `findings/B07-common-users-and-authorization-authorization-server.md`
 
 Details: `findings/B08-groups.md`
 
-- [ ] 9.1 **B08-P1** `FreeGroupAuthorizationIntegrationTest.java`: remove (duplicate of: FreeGroupControllerTest RenameGroupTests/DeleteGroupTests/AddOwnerTests/RemoveOwnerTests 204 + shouldReturn403WhenNotOwner, shouldInviteMemberAndReturn204, shouldRefuseMemberWithoutInvitations, …
-- [ ] 9.2 **B08-P2** `GroupDelegationIntegrationTest.java`: remove (duplicate of FreeGroupRelationshipSourceTest#shouldGrantOwnerOverEachMember, #shouldNotGrantMembers, #shouldGrantNothingWhenNothingDelegated, #shouldGrantNothingToRemovedOwner; "no grant => no updateMember template / 403" is covered by …
-- [ ] 9.3 **B08-P3** `GroupDelegationIntegrationTest.java`: remove (duplicate of FreeGroupControllerTest#shouldRefuseMemberWithoutInvitations, #shouldNotOfferInviteMemberToMemberWithoutInvitations, #shouldListOnlyOwnPendingInvitationsToMember, #shouldLetMemberHoldingInvitationsCancel, #shouldPassDelegatedAuthorities, …
-- [ ] 9.4 **B08-P4** `GroupDelegationIntegrationTest.java`: move (give the group a delegated authority in that test and assert delegatedAuthorities() and owners(); then remove the integration test; rendering already in FreeGroupControllerTest#shouldShowDelegatedAuthoritiesOnInvitation)
-- [ ] 9.5 **B08-P5** `GroupDelegationIntegrationTest.java`: move (add an EVENTS_REGISTER_MEMBER case: member granted, outsider not)
-- [ ] 9.6 **B08-P6** `GroupDelegationIntegrationTest.java`: move (add assertThat(grants).doesNotContainKey(Authority.MEMBERS_EDIT_PROFILE), then remove)
-- [ ] 9.7 **B08-P7** `FreeGroupCreationIntegrationTest.java`, `TrainingGroupCreationIntegrationTest.java`: remove both classes. Controller and service tests cover the parts; real creation with persistence stays covered by ImportMemberUsualConsequencesTest (POST /api/training-groups) and, through the port, by SuspensionResolvedByFreeGroupOwnershipIntegrationTest …
-- [ ] 9.8 **B08-P8** `MemberSuspendedEventIntegrationTest.java`: remove (duplicate of shouldCancelPendingInvitation; the published event is asserted by FreeGroupManagementServiceTest#shouldCancelAllPendingInvitationsOfMember)
-- [ ] 9.9 **B08-C1** `FreeGroupControllerTest.java`, `TrainingGroupControllerTest.java`: rewrite (one @ParameterizedTest per matrix per class, all endpoints as rows; drop the GET-detail no-profile row, see next finding)
-- [ ] 9.10 **B08-P9** `FreeGroupControllerTest.java`: remove (duplicate of #shouldReturn403WhenNotOwnerNorMember + #shouldPassNullViewerForCallerWithoutProfile + FreeGroupViewServiceTest#userWithoutProfileIsRefused; and of #shouldRefuseMemberWithoutInvitations)
-- [ ] 9.11 **B08-C2** `FreeGroupControllerTest.java`: remove (duplicate of #shouldNotShowPendingInvitationsToMemberWithoutInvitations, which does seed an invitation)
-- [ ] 9.12 **B08-P10** `FreeGroupControllerTest.java`: remove (duplicate of FreeGroupDetailHalParityTest#singleOwnerHasNoRemoval; of #pendingInvitationsForOwner and ReasonTemplates#cancelInvitationOffersReason; of AddOwnerTests#shouldReturn409WhenPromotingNonMemberToOwner - same stubbed exception, only the caller …
-- [ ] 9.13 **B08-P11** `TrainingGroupControllerTest.java`, `TrainingGroupDetailHalParityTest.java`: remove (duplicate of #shouldReturnAllGroupsTheViewPortLists; #shouldReturnReducedDetails; #shouldExposeMemberOptionsLinkOnTemplates (asserts $._templates.addTrainer with GROUPS:TRAINING only); TrainingGroupDetailHalParityTest#limitedResponseForGuardian - same …
-- [ ] 9.14 **B08-C4** `FreeGroupControllerTest.java`: rewrite (assert the group name in the list; verify cancelInvitation(..., "No longer needed")); remove shouldReturnPendingInvitations (duplicate of #shouldShowInviterAndOwnerNames)
-- [ ] 9.15 **B08-C5** `FreeGroupPersistenceTest.java`: rewrite (seed a group of another member, with a pending invitation of another member, first)
-- [ ] 9.16 **B08-P12** `FreeGroupPersistenceTest.java`, `TrainingGroupPersistenceTest.java`: remove (duplicate; move the getCreatedAt() assertion into the round-trip test)
-- [ ] 9.17 **B08-C6** `FreeGroupSuspensionBlockersAdapterTest.java`, `TrainingGroupSuspensionBlockersAdapterTest.java`: rewrite (group with two owners/trainers, one of them MEMBER)
-- [ ] 9.18 **B08-P13** `FreeGroupManagementServiceTest.java`: remove (duplicate of FreeGroupTest#shouldThrowWhenReturningLastOwner, #shouldThrowWhenNonInvitedMemberAccepts, #shouldThrowWhenNonInvitedMemberRejects)
-- [ ] 9.19 **B08-C8** `FreeGroupManagementServiceTest.java`: rewrite (one @ParameterizedTest over the operations)
-- [ ] 9.20 **B08-C9** `FreeGroupManagementServiceTest.java`: rewrite (real evaluator with a test authentication)
-- [ ] 9.21 **B08-P14** `FreeGroupRelationshipSourceTest.java`: remove (duplicate of shouldDropMemberWhoLeft)
-- [ ] 9.22 **B08-C10** `FreeGroupRelationshipSourceTest.java`: remove (duplicate of AuthorizationSnapshotTest#shouldUniteGrantsOfSeveralSources)
-- [ ] 9.23 **B08-P15** `TrainingGroupTest.java`: remove (duplicate of TrainingGroupsTest#placesByAgeReachedInTodaysYear + AgeRangeTest row 2017-12-31; of TrainingGroupTest.CreateMethod#shouldCreateGroupWithCorrectProperties; of #shouldAddTrainerAsOwnerOnlyNotAsMember)
-- [ ] 9.24 **B08-C11** `TrainingGroupErrorTypesTest.java`, `FreeGroupErrorTypesTest.java`: remove (duplicate: those slice tests assert properties memberId / memberIds / trainers by name, and the success requests send them)
-- [ ] 9.25 **B08-C12** `DelegatedAuthoritiesTest.java`: split (move the delegatable-set assertion to FreeGroupTest; remove the two mapping tests as duplicates of FreeGroupControllerTest#shouldDelegateNothingWhenOmitted, #shouldPassDelegatedAuthorities, #shouldShowDelegatedAuthorities; keep …
-- [ ] 9.26 **B08-P16** `FreeGroupTest.java`: remove (duplicate of the "nothing" row of #shouldDelegateWhatWasChosenAtCreation (both); #shouldNotLetOwnerUseLeavePath; #shouldRejectLeavingWhenNotAMember; #shouldLetMemberLeaveThemselves; #shouldCreateGroupWithNameAndCreator; …
-- [ ] 9.27 **B08-P17** `AgeRangeTest.java`: remove (duplicate of shouldReturnFalseForStrictlyAdjacentRanges; optionally turn the overlaps() cases into one @CsvSource)
-- [ ] 9.28 **B08-C13** `InvitationApplicationTimeTest.java`: move (same assertions via FreeGroup.invite / cancelInvitation under @FixedApplicationClock)
-- [ ] 9.29 Run the affected module tests, check that `removal-log.md` lists every removed method of this section, and commit
+- [x] 9.1 **B08-P1** `FreeGroupAuthorizationIntegrationTest.java`: remove (duplicate of: FreeGroupControllerTest RenameGroupTests/DeleteGroupTests/AddOwnerTests/RemoveOwnerTests 204 + shouldReturn403WhenNotOwner, shouldInviteMemberAndReturn204, shouldRefuseMemberWithoutInvitations, …
+- [x] 9.2 **B08-P2** `GroupDelegationIntegrationTest.java`: remove (duplicate of FreeGroupRelationshipSourceTest#shouldGrantOwnerOverEachMember, #shouldNotGrantMembers, #shouldGrantNothingWhenNothingDelegated, #shouldGrantNothingToRemovedOwner; "no grant => no updateMember template / 403" is covered by …
+- [x] 9.3 **B08-P3** `GroupDelegationIntegrationTest.java`: remove (duplicate of FreeGroupControllerTest#shouldRefuseMemberWithoutInvitations, #shouldNotOfferInviteMemberToMemberWithoutInvitations, #shouldListOnlyOwnPendingInvitationsToMember, #shouldLetMemberHoldingInvitationsCancel, #shouldPassDelegatedAuthorities, …
+- [x] 9.4 **B08-P4** `GroupDelegationIntegrationTest.java`: move (give the group a delegated authority in that test and assert delegatedAuthorities() and owners(); then remove the integration test; rendering already in FreeGroupControllerTest#shouldShowDelegatedAuthoritiesOnInvitation)
+- [x] 9.5 **B08-P5** `GroupDelegationIntegrationTest.java`: move (add an EVENTS_REGISTER_MEMBER case: member granted, outsider not)
+- [x] 9.6 **B08-P6** `GroupDelegationIntegrationTest.java`: move (add assertThat(grants).doesNotContainKey(Authority.MEMBERS_EDIT_PROFILE), then remove)
+- [x] 9.7 **B08-P7** `FreeGroupCreationIntegrationTest.java`, `TrainingGroupCreationIntegrationTest.java`: remove both classes. Controller and service tests cover the parts; real creation with persistence stays covered by ImportMemberUsualConsequencesTest (POST /api/training-groups) and, through the port, by SuspensionResolvedByFreeGroupOwnershipIntegrationTest …
+- [x] 9.8 **B08-P8** `MemberSuspendedEventIntegrationTest.java`: remove (duplicate of shouldCancelPendingInvitation; the published event is asserted by FreeGroupManagementServiceTest#shouldCancelAllPendingInvitationsOfMember)
+- [x] 9.9 **B08-C1** `FreeGroupControllerTest.java`, `TrainingGroupControllerTest.java`: rewrite (one @ParameterizedTest per matrix per class, all endpoints as rows; drop the GET-detail no-profile row, see next finding)
+- [x] 9.10 **B08-P9** `FreeGroupControllerTest.java`: remove (duplicate of #shouldReturn403WhenNotOwnerNorMember + #shouldPassNullViewerForCallerWithoutProfile + FreeGroupViewServiceTest#userWithoutProfileIsRefused; and of #shouldRefuseMemberWithoutInvitations)
+- [x] 9.11 **B08-C2** `FreeGroupControllerTest.java`: remove (duplicate of #shouldNotShowPendingInvitationsToMemberWithoutInvitations, which does seed an invitation)
+- [x] 9.12 **B08-P10** `FreeGroupControllerTest.java`: remove (duplicate of FreeGroupDetailHalParityTest#singleOwnerHasNoRemoval; of #pendingInvitationsForOwner and ReasonTemplates#cancelInvitationOffersReason; of AddOwnerTests#shouldReturn409WhenPromotingNonMemberToOwner - same stubbed exception, only the caller …
+- [x] 9.13 **B08-P11** `TrainingGroupControllerTest.java`, `TrainingGroupDetailHalParityTest.java`: remove (duplicate of #shouldReturnAllGroupsTheViewPortLists; #shouldReturnReducedDetails; #shouldExposeMemberOptionsLinkOnTemplates (asserts $._templates.addTrainer with GROUPS:TRAINING only); TrainingGroupDetailHalParityTest#limitedResponseForGuardian - same …
+- [x] 9.14 **B08-C4** `FreeGroupControllerTest.java`: rewrite (assert the group name in the list; verify cancelInvitation(..., "No longer needed")); remove shouldReturnPendingInvitations (duplicate of #shouldShowInviterAndOwnerNames)
+- [x] 9.15 **B08-C5** `FreeGroupPersistenceTest.java`: rewrite (seed a group of another member, with a pending invitation of another member, first)
+- [x] 9.16 **B08-P12** `FreeGroupPersistenceTest.java`, `TrainingGroupPersistenceTest.java`: remove (duplicate; move the getCreatedAt() assertion into the round-trip test)
+- [x] 9.17 **B08-C6** `FreeGroupSuspensionBlockersAdapterTest.java`, `TrainingGroupSuspensionBlockersAdapterTest.java`: rewrite (group with two owners/trainers, one of them MEMBER)
+- [x] 9.18 **B08-P13** `FreeGroupManagementServiceTest.java`: remove (duplicate of FreeGroupTest#shouldThrowWhenReturningLastOwner, #shouldThrowWhenNonInvitedMemberAccepts, #shouldThrowWhenNonInvitedMemberRejects)
+- [x] 9.19 **B08-C8** `FreeGroupManagementServiceTest.java`: rewrite (one @ParameterizedTest over the operations)
+- [x] 9.20 **B08-C9** `FreeGroupManagementServiceTest.java`: rewrite (real evaluator with a test authentication)
+- [x] 9.21 **B08-P14** `FreeGroupRelationshipSourceTest.java`: remove (duplicate of shouldDropMemberWhoLeft)
+- [x] 9.22 **B08-C10** `FreeGroupRelationshipSourceTest.java`: remove (duplicate of AuthorizationSnapshotTest#shouldUniteGrantsOfSeveralSources)
+- [x] 9.23 **B08-P15** `TrainingGroupTest.java`: remove (duplicate of TrainingGroupsTest#placesByAgeReachedInTodaysYear + AgeRangeTest row 2017-12-31; of TrainingGroupTest.CreateMethod#shouldCreateGroupWithCorrectProperties; of #shouldAddTrainerAsOwnerOnlyNotAsMember)
+- [x] 9.24 **B08-C11** `TrainingGroupErrorTypesTest.java`, `FreeGroupErrorTypesTest.java`: remove (duplicate: those slice tests assert properties memberId / memberIds / trainers by name, and the success requests send them)
+- [x] 9.25 **B08-C12** `DelegatedAuthoritiesTest.java`: split (move the delegatable-set assertion to FreeGroupTest; remove the two mapping tests as duplicates of FreeGroupControllerTest#shouldDelegateNothingWhenOmitted, #shouldPassDelegatedAuthorities, #shouldShowDelegatedAuthorities; keep …
+- [x] 9.26 **B08-P16** `FreeGroupTest.java`: remove (duplicate of the "nothing" row of #shouldDelegateWhatWasChosenAtCreation (both); #shouldNotLetOwnerUseLeavePath; #shouldRejectLeavingWhenNotAMember; #shouldLetMemberLeaveThemselves; #shouldCreateGroupWithNameAndCreator; …
+- [x] 9.27 **B08-P17** `AgeRangeTest.java`: remove (duplicate of shouldReturnFalseForStrictlyAdjacentRanges; optionally turn the overlaps() cases into one @CsvSource)
+- [x] 9.28 **B08-C13** `InvitationApplicationTimeTest.java`: move (same assertions via FreeGroup.invite / cancelInvitation under @FixedApplicationClock)
+- [x] 9.29 Run the affected module tests, check that `removal-log.md` lists every removed method of this section, and commit
 
 ## 10. Calendar and finance
 

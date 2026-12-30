@@ -91,18 +91,6 @@ class AgeRangeTest {
         private final AgeRange base = new AgeRange(10, 20);
 
         @Test
-        @DisplayName("should return false when other range is entirely below")
-        void shouldReturnFalseWhenOtherIsEntirelyBelow() {
-            assertThat(base.overlaps(new AgeRange(0, 9))).isFalse();
-        }
-
-        @Test
-        @DisplayName("should return false when other range is entirely above")
-        void shouldReturnFalseWhenOtherIsEntirelyAbove() {
-            assertThat(base.overlaps(new AgeRange(21, 30))).isFalse();
-        }
-
-        @Test
         @DisplayName("should return true when other range fully contains this range")
         void shouldReturnTrueWhenFullyContained() {
             assertThat(base.overlaps(new AgeRange(5, 25))).isTrue();

@@ -6,8 +6,6 @@ import com.klabis.members.MemberId;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.RecordComponent;
-import java.util.Arrays;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -27,13 +25,6 @@ class TrainingGroupErrorTypesTest {
         assertThat(ex.errorType()).isEqualTo("member-already-in-training-group");
         assertThat(ex.field()).isEqualTo("memberId");
         assertThat(ex.messageParameters()).containsOnly(Map.entry("groupName", "Žáci"));
-    }
-
-    @Test
-    @DisplayName("the member field exists on the add-member request")
-    void boundFieldIsRequestProperty() throws Exception {
-        assertThat(Arrays.stream(Class.forName("com.klabis.common.groups.infrastructure.restapi.TrainingGroupAddMemberRequest")
-                .getRecordComponents()).map(RecordComponent::getName)).contains("memberId");
     }
 
     @Test
@@ -70,12 +61,5 @@ class TrainingGroupErrorTypesTest {
                     assertThat(ex.field()).isEqualTo("trainers");
                     assertThat(ex.messageParameters()).containsOnly(Map.entry("groupName", "Žáci"));
                 });
-    }
-
-    @Test
-    @DisplayName("the trainers field exists on the update request")
-    void trainersIsRequestProperty() throws Exception {
-        assertThat(Arrays.stream(Class.forName("com.klabis.common.groups.infrastructure.restapi.UpdateTrainingGroupRequest")
-                .getRecordComponents()).map(RecordComponent::getName)).contains("trainers");
     }
 }
