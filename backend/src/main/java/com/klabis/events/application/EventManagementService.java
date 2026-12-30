@@ -1,7 +1,6 @@
 package com.klabis.events.application;
 
 import com.klabis.common.authorization.AuthorizationEvaluator;
-import com.klabis.common.authorization.TargetRef;
 import com.klabis.common.authorization.TargetType;
 import com.klabis.common.tagging.TagId;
 import com.klabis.common.tagging.TaggableRef;
@@ -42,14 +41,17 @@ public class EventManagementService implements EventManagementPort {
     private final TaggingPort taggingPort;
     private final AuthorizationEvaluator authorizationEvaluator;
     private final Clock clock;
+    private final EventActingCapacity actingCapacity;
 
     EventManagementService(EventRepository eventRepository, Members members, TaggingPort taggingPort,
-                           AuthorizationEvaluator authorizationEvaluator, Clock clock) {
+                           AuthorizationEvaluator authorizationEvaluator, Clock clock,
+                           EventActingCapacity actingCapacity) {
         this.eventRepository = eventRepository;
         this.members = members;
         this.taggingPort = taggingPort;
         this.authorizationEvaluator = authorizationEvaluator;
         this.clock = clock;
+        this.actingCapacity = actingCapacity;
     }
 
     @Transactional
@@ -163,9 +165,7 @@ public class EventManagementService implements EventManagementPort {
         boolean anyOfferEnabled = event.getTransportOffer().offersTransport() || event.isSharedAccommodationEnabled();
         if (event.getStatus() != EventStatus.ACTIVE
                 || !anyOfferEnabled
-                || !authorizationEvaluator.isAllowed(
-                        RegistrationEligibility.REGISTRATION_ACCESS_AUTHORITIES,
-                        TargetRef.event(event.getId().value()))) {
+                || !actingCapacity.actsForEveryoneAt(event.getId())) {
             return null;
         }
         return new EventDetail.SharedServicesSummary(

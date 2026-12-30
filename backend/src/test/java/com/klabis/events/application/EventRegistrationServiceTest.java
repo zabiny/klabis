@@ -1,16 +1,18 @@
 package com.klabis.events.application;
 
-import com.klabis.events.EventTestDataBuilder;
 import com.klabis.common.ApplicationClock;
 import com.klabis.common.FixedApplicationClock;
+import com.klabis.common.SecurityContextAuthorizationEvaluator;
 import com.klabis.common.authorization.AuthorizationEvaluator;
 import com.klabis.common.authorization.TargetRef;
+import com.klabis.common.authorization.TestSnapshots;
 import com.klabis.common.users.Authority;
 import com.klabis.common.exceptions.BusinessRuleViolationException;
 import com.klabis.common.users.UserId;
 import com.klabis.events.EventCategory;
 import com.klabis.events.EventCategoryId;
 import com.klabis.events.EventId;
+import com.klabis.events.EventTestDataBuilder;
 import com.klabis.events.MemberRegisteredForEventEvent;
 import com.klabis.events.MemberUnregisteredFromEventEvent;
 import com.klabis.events.domain.*;
@@ -68,9 +70,6 @@ class EventRegistrationServiceTest {
     private MemberRegistrationSanctionPort sanctionPort;
 
     @Mock
-    private AuthorizationEvaluator authorizationEvaluator;
-
-    @Mock
     private LegalGuardians legalGuardians;
 
     @Mock
@@ -78,6 +77,8 @@ class EventRegistrationServiceTest {
 
     @Mock
     private Members members;
+
+    private final AuthorizationEvaluator authorizationEvaluator = SecurityContextAuthorizationEvaluator.create();
 
     private EventRegistrationPort service;
 
@@ -87,9 +88,23 @@ class EventRegistrationServiceTest {
     }
 
     private EventRegistrationPort serviceWith(Clock clock) {
+        EventActingCapacity actingCapacity = new EventActingCapacity(authorizationEvaluator);
         return new EventRegistrationService(eventRepository,
-                new RegistrationEligibility(sanctionPort, authorizationEvaluator, clock),
-                new UnregisterReasonPolicy(legalGuardians), clock, eventManagement, members, authorizationEvaluator);
+                new RegistrationEligibility(sanctionPort, actingCapacity, clock),
+                new UnregisterReasonPolicy(legalGuardians), clock, eventManagement, members, authorizationEvaluator,
+                actingCapacity);
+    }
+
+    private void actingAs(Set<Authority> overAll, Map<Authority, Set<TargetRef>> overTargets) {
+        TestSnapshots.authenticate(new MemberId(UUID.randomUUID()), overAll, overTargets);
+    }
+
+    private void actingAsRegistrationsManager() {
+        actingAs(Set.of(Authority.EVENTS_REGISTER_MEMBER), Map.of());
+    }
+
+    private void actingFor(MemberId member) {
+        actingAs(Set.of(), Map.of(Authority.EVENTS_REGISTER_MEMBER, Set.of(TargetRef.member(member.uuid()))));
     }
 
     @Nested
@@ -722,8 +737,11 @@ class EventRegistrationServiceTest {
         }
 
         private void givenOverviewAccess(boolean allowed) {
-            when(authorizationEvaluator.isAllowed(eq(RegistrationEligibility.REGISTRATION_ACCESS_AUTHORITIES), any(TargetRef.class)))
-                    .thenReturn(allowed);
+            if (allowed) {
+                actingAsRegistrationsManager();
+            } else {
+                actingFor(member1);
+            }
         }
 
         private List<MemberId> sortedMembers(String sort) {
@@ -865,7 +883,7 @@ class EventRegistrationServiceTest {
             Event event = EventTestDataBuilder.anEvent().withDate(LocalDate.now().plusDays(30)).build();
             event.publish();
             MemberDto member = new MemberDto(memberId.value(), "John", "Doe", "j@example.com", null, null, "123456");
-            when(authorizationEvaluator.has(Authority.EVENTS_REGISTER_MEMBER, TargetRef.member(memberId.uuid()))).thenReturn(true);
+            actingFor(memberId);
             when(members.findById(memberId)).thenReturn(Optional.of(member));
             when(eventManagement.getEvent(eventId, false)).thenReturn(event);
 
@@ -878,7 +896,7 @@ class EventRegistrationServiceTest {
         @Test
         @DisplayName("denies a caller without EVENTS:REGISTER_MEMBER over the member")
         void deniesCallerWithoutAuthorityOverMember() {
-            when(authorizationEvaluator.has(Authority.EVENTS_REGISTER_MEMBER, TargetRef.member(memberId.uuid()))).thenReturn(false);
+            actingFor(new MemberId(UUID.randomUUID()));
 
             assertThatThrownBy(() -> service.registrationDefaults(eventId, memberId))
                     .isInstanceOf(AccessDeniedException.class);
@@ -903,11 +921,10 @@ class EventRegistrationServiceTest {
         }
 
         @Test
-        @DisplayName("returns the registration with the member profile; drafts are hidden from a caller without EVENTS:REGISTER_MEMBER")
-        void returnsRegistrationAndHidesDraftsWithoutAuthority() {
+        @DisplayName("returns the registration with the member profile; reads the event without drafts")
+        void returnsRegistrationWithMemberProfile() {
             Event event = eventRegistering(memberId);
             MemberDto member = new MemberDto(memberId.value(), "John", "Doe", "j@example.com", null, null, null);
-            when(authorizationEvaluator.has(Authority.EVENTS_REGISTER_MEMBER)).thenReturn(false);
             when(eventManagement.getEvent(eventId, false)).thenReturn(event);
             when(members.findById(memberId)).thenReturn(Optional.of(member));
 
@@ -919,21 +936,17 @@ class EventRegistrationServiceTest {
         }
 
         @Test
-        @DisplayName("lets a caller with EVENTS:REGISTER_MEMBER see a draft event")
-        void draftsAreVisibleWithAuthority() {
-            Event event = eventRegistering(memberId);
-            when(authorizationEvaluator.has(Authority.EVENTS_REGISTER_MEMBER)).thenReturn(true);
-            when(eventManagement.getEvent(eventId, true)).thenReturn(event);
-            when(members.findById(memberId)).thenReturn(Optional.of(
-                    new MemberDto(memberId.value(), "John", "Doe", "j@example.com", null, null, null)));
+        @DisplayName("does not serve a registration of a draft event, also not to the registrations manager")
+        void doesNotServeRegistrationOfDraftEvent() {
+            when(eventManagement.getEvent(eventId, false)).thenThrow(new EventNotFoundException(eventId));
 
-            assertThat(service.getRegistration(eventId, memberId).event()).isSameAs(event);
+            assertThatThrownBy(() -> service.getRegistration(eventId, memberId))
+                    .isInstanceOf(EventNotFoundException.class);
         }
 
         @Test
         @DisplayName("throws RegistrationNotFoundException when the member is not registered")
         void notRegistered() {
-            when(authorizationEvaluator.has(Authority.EVENTS_REGISTER_MEMBER)).thenReturn(false);
             when(eventManagement.getEvent(eventId, false)).thenReturn(eventRegistering(new MemberId(UUID.randomUUID())));
 
             assertThatThrownBy(() -> service.getRegistration(eventId, memberId))
@@ -1006,12 +1019,6 @@ class EventRegistrationServiceTest {
             when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
         }
 
-        private void actingAs(boolean managerOrCoordinator) {
-            when(authorizationEvaluator.isAllowed(
-                    List.of(Authority.EVENTS_REGISTER_MEMBER, Authority.EVENTS_MANAGE_REGISTRATIONS),
-                    TargetRef.event(eventId.value()))).thenReturn(managerOrCoordinator);
-        }
-
         private Event.RegisterCommand register() {
             return EventRegisterCommandBuilder.builder().siCardNumber("123456").build();
         }
@@ -1021,9 +1028,9 @@ class EventRegistrationServiceTest {
         }
 
         @Test
-        @DisplayName("registrations manager or coordinator may register, edit and unregister")
-        void managerOrCoordinatorMayChange() {
-            actingAs(true);
+        @DisplayName("somebody acting for everyone at the event may register, edit and unregister")
+        void actingForEveryoneMayChange() {
+            actingAsRegistrationsManager();
             MemberId newcomer = new MemberId(UUID.randomUUID());
 
             service.registerMember(eventId, newcomer, register(), TEST_USER_ID);
@@ -1037,7 +1044,7 @@ class EventRegistrationServiceTest {
         @Test
         @DisplayName("guardian or trainer holding grants over specific members is refused")
         void specificGrantHolderIsRefused() {
-            actingAs(false);
+            actingAs(Set.of(), Map.of(Authority.EVENTS_REGISTER_MEMBER, Set.of(TargetRef.member(registered.uuid()))));
 
             assertThatThrownBy(() -> service.registerMember(eventId, new MemberId(UUID.randomUUID()), register(), TEST_USER_ID))
                     .isInstanceOf(RegistrationNotOpenException.class);

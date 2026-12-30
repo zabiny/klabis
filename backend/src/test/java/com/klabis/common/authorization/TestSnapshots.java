@@ -1,6 +1,10 @@
 package com.klabis.common.authorization;
 
+import com.klabis.common.security.JwtParams;
+import com.klabis.common.security.KlabisAuthenticationFactory;
 import com.klabis.common.users.Authority;
+import com.klabis.members.MemberId;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -39,5 +43,16 @@ public final class TestSnapshots {
 
     public static AuthorizationSnapshot of(Set<Authority> overAll, Map<Authority, Set<TargetRef>> overTargets) {
         return AuthorizationSnapshot.of(overAll, overTargets);
+    }
+
+    public static void authenticate(MemberId member, Set<Authority> overAll,
+                                    Map<Authority, Set<TargetRef>> overTargets) {
+        authenticate(JwtParams.member(member), overAll, overTargets);
+    }
+
+    public static void authenticate(JwtParams params, Set<Authority> overAll,
+                                    Map<Authority, Set<TargetRef>> overTargets) {
+        SecurityContextHolder.getContext().setAuthentication(
+                KlabisAuthenticationFactory.createAuthenticationToken(params, of(overAll, overTargets)));
     }
 }

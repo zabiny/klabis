@@ -2,8 +2,11 @@ package com.klabis.events.application;
 
 import com.klabis.common.ApplicationClock;
 import com.klabis.common.FixedApplicationClock;
+import com.klabis.common.SecurityContextAuthorizationEvaluator;
 import com.klabis.common.authorization.AuthorizationEvaluator;
+import com.klabis.common.authorization.TargetRef;
 import com.klabis.common.authorization.TargetType;
+import com.klabis.common.authorization.TestSnapshots;
 import com.klabis.common.exceptions.BusinessRuleViolationException;
 import com.klabis.common.tagging.TagId;
 import com.klabis.common.tagging.TaggableRef;
@@ -66,12 +69,22 @@ class EventManagementServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new EventManagementService(eventRepository, members, taggingPort, authorizationEvaluator, ApplicationClock.asClock());
+        service = serviceDecidingOver(authorizationEvaluator);
+    }
+
+    private EventManagementPort serviceDecidingOver(AuthorizationEvaluator evaluator) {
+        return new EventManagementService(eventRepository, members, taggingPort, evaluator, ApplicationClock.asClock(),
+                new EventActingCapacity(evaluator));
     }
 
     @Nested
     @DisplayName("getEventDetail() method")
     class GetEventDetailMethod {
+
+        @BeforeEach
+        void decideOverTheSecurityContext() {
+            service = serviceDecidingOver(SecurityContextAuthorizationEvaluator.create());
+        }
 
         private Event publishedEvent(boolean transport, boolean accommodation, int transportTakers, int accommodationTakers) {
             List<EventRegistration> registrations = new java.util.ArrayList<>();
@@ -93,10 +106,9 @@ class EventManagementServiceTest {
 
         private void allowRegistrationOverview(Event event, boolean allowed) {
             when(eventRepository.findById(event.getId())).thenReturn(Optional.of(event));
-            when(authorizationEvaluator.isAllowed(
-                    eq(List.of(com.klabis.common.users.Authority.EVENTS_REGISTER_MEMBER,
-                            com.klabis.common.users.Authority.EVENTS_MANAGE_REGISTRATIONS)),
-                    eq(com.klabis.common.authorization.TargetRef.event(event.getId().value())))).thenReturn(allowed);
+            UUID coordinatedEvent = allowed ? event.getId().value() : UUID.randomUUID();
+            TestSnapshots.authenticate(new MemberId(UUID.randomUUID()), Set.of(), Map.of(
+                    Authority.EVENTS_MANAGE_REGISTRATIONS, Set.of(TargetRef.event(coordinatedEvent))));
         }
 
         @Test

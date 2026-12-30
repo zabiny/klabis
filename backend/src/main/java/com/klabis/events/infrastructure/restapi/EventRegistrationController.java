@@ -1,12 +1,12 @@
 package com.klabis.events.infrastructure.restapi;
 
-import com.klabis.common.authorization.AuthorizationEvaluator;
 import com.klabis.common.mvc.MvcComponent;
 import com.klabis.common.ui.HalResponseContext;
 import com.klabis.common.ui.ModelWithDomainPostprocessor;
 import com.klabis.common.users.ActingUser;
 import com.klabis.events.EventCategoryId;
 import com.klabis.events.EventId;
+import com.klabis.events.application.EventActingCapacity;
 import com.klabis.events.application.EventRegistrationPort;
 import com.klabis.events.application.RegistrationAction;
 import com.klabis.events.application.RegistrationDefaults;
@@ -70,16 +70,16 @@ class EventRegistrationController implements EventRegistrationsApi {
     private final EventRegistrationPort registrationService;
     private final Members members;
     private final RollCallPort rollCallService;
-    private final AuthorizationEvaluator authorizationEvaluator;
+    private final EventActingCapacity actingCapacity;
     private final RegistrationManagementQuery registrationManagementQuery;
 
     private static final String MEMBERSHIP_FEE_SELECTION_MISSED = "MEMBERSHIP_FEE_SELECTION_MISSED";
 
     public EventRegistrationController(EventRegistrationPort registrationService, Members members,
-                                       RollCallPort rollCallService, AuthorizationEvaluator authorizationEvaluator,
+                                       RollCallPort rollCallService, EventActingCapacity actingCapacity,
                                        RegistrationManagementQuery registrationManagementQuery) {
         this.rollCallService = rollCallService;
-        this.authorizationEvaluator = authorizationEvaluator;
+        this.actingCapacity = actingCapacity;
         this.registrationManagementQuery = registrationManagementQuery;
         this.registrationService = registrationService;
         this.members = members;
@@ -209,7 +209,7 @@ class EventRegistrationController implements EventRegistrationsApi {
 
     // Not declarative: see getRollCall in events.yaml.
     private void requireRollCallAccess(UUID eventId) {
-        if (!EventAffordanceSupport.canOverviewRegistrations(authorizationEvaluator, eventId)) {
+        if (!actingCapacity.actsForEveryoneAt(new EventId(eventId))) {
             throw new AccessDeniedException("Roll-call requires EVENTS:REGISTER_MEMBER or being the event coordinator");
         }
     }

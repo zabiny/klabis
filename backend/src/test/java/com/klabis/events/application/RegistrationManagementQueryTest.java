@@ -1,7 +1,9 @@
 package com.klabis.events.application;
 
+import com.klabis.common.SecurityContextAuthorizationEvaluator;
 import com.klabis.common.authorization.AuthorizationEvaluator;
-import com.klabis.common.authorization.TargetType;
+import com.klabis.common.authorization.TargetRef;
+import com.klabis.common.authorization.TestSnapshots;
 import com.klabis.common.users.Authority;
 import com.klabis.common.users.UserId;
 import com.klabis.events.EventId;
@@ -9,6 +11,7 @@ import com.klabis.events.EventTestDataBuilder;
 import com.klabis.events.application.RegistrationManagementQuery.GroupFilter;
 import com.klabis.events.application.RegistrationManagementQuery.RegistrationManagement;
 import com.klabis.events.application.RegistrationManagementQuery.Row;
+import com.klabis.events.domain.AllowedRegistrationWindow;
 import com.klabis.events.domain.Event;
 import com.klabis.groups.freegroup.FreeGroupId;
 import com.klabis.groups.freegroup.application.LedFreeGroups;
@@ -23,9 +26,11 @@ import com.klabis.members.Members;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.HashMap;
@@ -37,6 +42,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.mock;
@@ -53,7 +59,7 @@ class RegistrationManagementQueryTest {
     private final LedFreeGroups ledFreeGroups = mock(LedFreeGroups.class);
     private final LegalGuardians legalGuardians = mock(LegalGuardians.class);
     private final RegistrationEligibility eligibility = mock(RegistrationEligibility.class);
-    private final AuthorizationEvaluator authorization = mock(AuthorizationEvaluator.class);
+    private final AuthorizationEvaluator authorization = SecurityContextAuthorizationEvaluator.create();
 
     private final Event event = EventTestDataBuilder.anEventWithId(EventId.generate()).build();
 
@@ -63,6 +69,10 @@ class RegistrationManagementQueryTest {
     private final MemberId ward = newMember();
     private final MemberId freeMember = newMember();
 
+    private Set<Authority> overAll = Set.of();
+    private Map<Authority, Set<TargetRef>> actingGrants = Map.of();
+    private Set<TargetRef> ownedGroups = Set.of();
+
     private final Map<MemberId, TrainingGroupSummary> stubbedTrainingGroups = new HashMap<>();
 
     private RegistrationManagementQuery query;
@@ -70,12 +80,39 @@ class RegistrationManagementQueryTest {
     @BeforeEach
     void setUp() {
         query = new RegistrationManagementQuery(eventManagement, members, trainingGroups, ledFreeGroups,
-                legalGuardians, eligibility, mock(UnregisterReasonPolicy.class), authorization, CLOCK);
+                legalGuardians, eligibility, mock(UnregisterReasonPolicy.class), authorization,
+                new EventActingCapacity(authorization), CLOCK);
         when(eventManagement.getEvent(any(), anyBoolean())).thenReturn(event);
         when(eligibility.of(any(), any(), any())).thenReturn(mock(RegistrationOptions.class));
-        when(authorization.has(Authority.EVENTS_REGISTER_MEMBER)).thenReturn(true);
+        actingAsRegistrationsManager();
         when(members.findAllActive()).thenReturn(Stream.of(self, trainee, ward, freeMember)
                 .collect(Collectors.toMap(id -> id, RegistrationManagementQueryTest::dto)));
+    }
+
+    private void actingAsRegistrationsManager() {
+        actingWith(Set.of(Authority.EVENTS_REGISTER_MEMBER), Map.of());
+    }
+
+    private void actingAsCoordinator() {
+        actingWith(Set.of(), Map.of(Authority.EVENTS_MANAGE_REGISTRATIONS,
+                Set.of(TargetRef.event(event.getId().value()))));
+    }
+
+    private void actingFor(MemberId... managed) {
+        actingWith(Set.of(), Map.of(Authority.EVENTS_REGISTER_MEMBER,
+                Stream.of(managed).map(id -> TargetRef.member(id.uuid())).collect(Collectors.toSet())));
+    }
+
+    private void actingWith(Set<Authority> overAll, Map<Authority, Set<TargetRef>> overTargets) {
+        this.overAll = overAll;
+        this.actingGrants = overTargets;
+        authenticate();
+    }
+
+    private void authenticate() {
+        Map<Authority, Set<TargetRef>> overTargets = new HashMap<>(actingGrants);
+        overTargets.put(Authority.GROUPS_OWNER, ownedGroups);
+        TestSnapshots.authenticate(self, overAll, overTargets);
     }
 
     private static MemberId newMember() {
@@ -94,8 +131,8 @@ class RegistrationManagementQueryTest {
     }
 
     private void actorOwns(TrainingGroupSummary... groups) {
-        when(authorization.targetIdsOf(Authority.GROUPS_OWNER, TargetType.GROUP))
-                .thenReturn(Stream.of(groups).map(group -> group.id().uuid()).collect(Collectors.toSet()));
+        ownedGroups = Stream.of(groups).map(group -> TargetRef.group(group.id().uuid())).collect(Collectors.toSet());
+        authenticate();
     }
 
     private LedFreeGroup freeGroup(String name, MemberId... groupMembers) {
@@ -211,13 +248,59 @@ class RegistrationManagementQueryTest {
     @Test
     @DisplayName("is empty for a coordinator without personal groups")
     void emptyForCoordinatorWithoutGroups() {
-        when(authorization.has(Authority.EVENTS_REGISTER_MEMBER)).thenReturn(false);
-        when(authorization.isAllowed(any(), any())).thenReturn(true);
+        actingAsCoordinator();
         trainingGroup("Dospělí", trainee);
 
         RegistrationManagement result = forActor();
 
         assertThat(result.rows()).hasSize(4);
         assertThat(result.groupFilters()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("lists only the members a guardian manages, including themself")
+    void listsManagedMembersOfGuardian() {
+        actingFor(self, ward);
+        when(members.findActiveByIds(Set.of(self, ward)))
+                .thenReturn(Map.of(self, dto(self), ward, dto(ward)));
+
+        assertThat(forActor().rows()).extracting(row -> row.member().memberId())
+                .containsExactlyInAnyOrder(self.value(), ward.value());
+    }
+
+    @Test
+    @DisplayName("refuses a caller who manages nobody but themself")
+    void refusesCallerManagingOnlyThemself() {
+        actingFor(self);
+
+        assertThatThrownBy(this::forActor).isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    @DisplayName("lets somebody acting for others change their registrations")
+    void mayChangeRegistrationOfOthers() {
+        Event open = eventInDays(30);
+
+        assertThat(query.mayChangeRegistrationOfOthers(open, self)).isTrue();
+
+        actingFor(self, ward);
+        assertThat(query.mayChangeRegistrationOfOthers(open, self)).isTrue();
+
+        actingFor(self);
+        assertThat(query.mayChangeRegistrationOfOthers(open, self)).isFalse();
+    }
+
+    @Test
+    @DisplayName("lets nobody change registrations of others once registrations are closed")
+    void mayNotChangeRegistrationOfOthersWhenClosed() {
+        assertThat(query.mayChangeRegistrationOfOthers(eventInDays(-1), self)).isFalse();
+    }
+
+    private Event eventInDays(int days) {
+        Event published = EventTestDataBuilder.anEventWithId(event.getId())
+                .withDate(LocalDate.now().plusDays(days))
+                .buildPublished();
+        when(eligibility.windowFor(published)).thenReturn(AllowedRegistrationWindow.REGULAR);
+        return published;
     }
 }

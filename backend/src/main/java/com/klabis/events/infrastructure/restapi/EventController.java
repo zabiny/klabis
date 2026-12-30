@@ -80,6 +80,7 @@ public class EventController implements EventsApi {
     private final ConversionService conversionService;
     private final AuthorizationEvaluator authorizationEvaluator;
     private final EventRankings eventRankings;
+    private final EventActingCapacity actingCapacity;
 
     public EventController(
             EventManagementPort eventManagementService,
@@ -94,9 +95,8 @@ public class EventController implements EventsApi {
             TransportListCsvRenderer transportListCsvRenderer,
             ConversionService conversionService,
             AuthorizationEvaluator authorizationEvaluator,
-            EventRankings eventRankings) {
-        this.authorizationEvaluator = authorizationEvaluator;
-        this.eventRankings = eventRankings;
+            EventRankings eventRankings,
+            EventActingCapacity actingCapacity) {
         this.eventManagementService = eventManagementService;
         this.eventRegistrationService = eventRegistrationService;
         this.members = members;
@@ -107,6 +107,9 @@ public class EventController implements EventsApi {
         this.transportListService = transportListService;
         this.transportListCsvRenderer = transportListCsvRenderer;
         this.conversionService = conversionService;
+        this.authorizationEvaluator = authorizationEvaluator;
+        this.eventRankings = eventRankings;
+        this.actingCapacity = actingCapacity;
     }
 
     @Override
@@ -435,7 +438,7 @@ public class EventController implements EventsApi {
 
     // Not declarative: see getAccommodationList in events.yaml.
     private void requireOverviewAccess(UUID eventId) {
-        if (!EventAffordanceSupport.canOverviewRegistrations(authorizationEvaluator, eventId)) {
+        if (!actingCapacity.actsForEveryoneAt(new EventId(eventId))) {
             throw new AccessDeniedException(
                     "Event lists require EVENTS:REGISTER_MEMBER authority or being the event coordinator");
         }
@@ -474,7 +477,7 @@ public class EventController implements EventsApi {
     }
 
     private void requireAccommodationListAccess(EventId eventId) {
-        if (!EventAffordanceSupport.canOverviewRegistrations(authorizationEvaluator, eventId.value())) {
+        if (!actingCapacity.actsForEveryoneAt(eventId)) {
             throw AccommodationListAccessDeniedException.callerNotPermitted();
         }
     }
@@ -512,15 +515,6 @@ class EventAffordanceSupport {
             List.of(RegistrationAction.UNREGISTER, RegistrationAction.EDIT, RegistrationAction.REGISTER);
 
     static final List<RegistrationAction> DETAIL_ACTIONS = List.of(RegistrationAction.REGISTER);
-
-    /**
-     * Event-wide registration data (accommodation list, registration time, sorting by it). The
-     * registrations manager holds EVENTS_REGISTER_MEMBER over everybody and passes; a holder of it over
-     * specific members (a guardian, the member themself) does not, because the target kinds differ.
-     */
-    static boolean canOverviewRegistrations(AuthorizationEvaluator authorizationEvaluator, UUID eventId) {
-        return authorizationEvaluator.isAllowed(RegistrationEligibility.REGISTRATION_ACCESS_AUTHORITIES, TargetRef.event(eventId));
-    }
 
     static Link addManagementAffordances(Link selfLink, Event event, MemberLinks memberLinks) {
         UUID eventId = event.getId().value();
@@ -645,7 +639,7 @@ class EventAffordanceSupport {
 class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, Event> {
 
     private final RegistrationEligibility registrationEligibility;
-    private final AuthorizationEvaluator authorizationEvaluator;
+    private final EventActingCapacity actingCapacity;
     private final RegistrationManagementQuery registrationManagementQuery;
     private final SyncPairingLookup pairingLookup;
     private final SyncLinks syncLinks;
@@ -657,12 +651,12 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
                               RegistrationManagementQuery registrationManagementQuery, SyncPairingLookup pairingLookup,
                               SyncLinks syncLinks,
                               TaggingPort taggingPort,
-                              AuthorizationEvaluator authorizationEvaluator,
+                              EventActingCapacity actingCapacity,
                               Optional<OrisEventRegistrationDiscoveryPort> orisRegistrationDiscoveryPort,
                               MemberLinks memberLinks) {
         this.registrationEligibility = registrationEligibility;
         this.registrationManagementQuery = registrationManagementQuery;
-        this.authorizationEvaluator = authorizationEvaluator;
+        this.actingCapacity = actingCapacity;
         this.pairingLookup = pairingLookup;
         this.syncLinks = syncLinks;
         this.taggingPort = taggingPort;
@@ -739,15 +733,14 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
 
         EventAffordanceSupport.addCoordinatorAndEventTypeLinks(dtoModel, event, memberLinks);
 
-        boolean canOverviewRegistrations = EventAffordanceSupport.canOverviewRegistrations(
-                authorizationEvaluator, event.getId().value());
+        boolean actsForEveryone = actingCapacity.actsForEveryoneAt(event.getId());
 
-        if (canOverviewRegistrations && event.isSharedAccommodationEnabled()) {
+        if (actsForEveryone && event.isSharedAccommodationEnabled()) {
             klabisLinkTo(methodOn(EventsApi.class).getAccommodationList(eventId))
                     .ifPresent(link -> dtoModel.add(link.withRel("accommodation-list")));
         }
 
-        if (canOverviewRegistrations) {
+        if (actsForEveryone) {
             klabisLinkTo(methodOn(EventsApi.class).getRegisteredList(eventId))
                     .ifPresent(link -> dtoModel.add(link.withRel("registeredList")));
             if (event.getTransportOffer().offersTransport()) {
@@ -756,7 +749,7 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
             }
         }
 
-        if (canOverviewRegistrations && event.isRollCallOpen()) {
+        if (actsForEveryone && event.isRollCallOpen()) {
             klabisLinkTo(methodOn(EventRegistrationsApi.class).getRollCall(eventId))
                     .ifPresent(link -> dtoModel.add(link.withRel("rollCall")));
         }

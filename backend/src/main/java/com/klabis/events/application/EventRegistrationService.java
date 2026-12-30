@@ -37,18 +37,20 @@ public class EventRegistrationService implements EventRegistrationPort {
     private final EventManagementPort eventManagement;
     private final Members members;
     private final AuthorizationEvaluator authorizationEvaluator;
+    private final EventActingCapacity actingCapacity;
 
     EventRegistrationService(EventRepository eventRepository, RegistrationEligibility eligibility,
                              UnregisterReasonPolicy unregisterReasonPolicy, Clock clock,
                              EventManagementPort eventManagement, Members members,
-                             AuthorizationEvaluator authorizationEvaluator) {
-        this.eventManagement = eventManagement;
-        this.members = members;
-        this.authorizationEvaluator = authorizationEvaluator;
+                             AuthorizationEvaluator authorizationEvaluator, EventActingCapacity actingCapacity) {
         this.eventRepository = eventRepository;
         this.eligibility = eligibility;
         this.unregisterReasonPolicy = unregisterReasonPolicy;
         this.clock = clock;
+        this.eventManagement = eventManagement;
+        this.members = members;
+        this.authorizationEvaluator = authorizationEvaluator;
+        this.actingCapacity = actingCapacity;
     }
 
     @Override
@@ -134,8 +136,7 @@ public class EventRegistrationService implements EventRegistrationPort {
                 .map(EventRegistration::memberId)
                 .toList());
 
-        boolean callerCanSortByRegistrationTime = authorizationEvaluator.isAllowed(
-                RegistrationEligibility.REGISTRATION_ACCESS_AUTHORITIES, TargetRef.event(event.getId().value()));
+        boolean callerCanSortByRegistrationTime = actingCapacity.actsForEveryoneAt(event.getId());
         return new RegistrationList(event,
                 RegistrationSorting.sort(registrations, memberIndex, event, sort, callerCanSortByRegistrationTime),
                 memberIndex);
@@ -159,7 +160,7 @@ public class EventRegistrationService implements EventRegistrationPort {
     @Override
     @Transactional(readOnly = true)
     public RegistrationDetail getRegistration(@NonNull EventId eventId, @NonNull MemberId memberId) {
-        Event event = eventManagement.getEvent(eventId, authorizationEvaluator.has(Authority.EVENTS_REGISTER_MEMBER));
+        Event event = eventManagement.getEvent(eventId, false);
         EventRegistration registration = event.findRegistration(memberId)
                 .orElseThrow(() -> new RegistrationNotFoundException(memberId, eventId));
         MemberDto member = members.findById(memberId)

@@ -1,8 +1,5 @@
 package com.klabis.events.application;
 
-import com.klabis.common.authorization.AuthorizationEvaluator;
-import com.klabis.common.authorization.TargetRef;
-import com.klabis.common.users.Authority;
 import com.klabis.common.users.UserId;
 import com.klabis.events.EventId;
 import com.klabis.events.domain.Car;
@@ -37,15 +34,15 @@ class EventTransportService implements EventTransportPort {
 
     private final EventManagementPort eventManagement;
     private final EventRepository eventRepository;
-    private final AuthorizationEvaluator authorizationEvaluator;
+    private final EventActingCapacity actingCapacity;
     private final Members members;
 
     EventTransportService(EventManagementPort eventManagement, EventRepository eventRepository,
-                          AuthorizationEvaluator authorizationEvaluator, Members members) {
+                          EventActingCapacity actingCapacity, Members members) {
         this.members = members;
         this.eventManagement = eventManagement;
         this.eventRepository = eventRepository;
-        this.authorizationEvaluator = authorizationEvaluator;
+        this.actingCapacity = actingCapacity;
     }
 
     @Override
@@ -153,10 +150,7 @@ class EventTransportService implements EventTransportPort {
 
     private boolean maySeat(Event event, Car car, MemberId memberId, @Nullable CarId currentCar, UserId actor) {
         return (car.isDrivenBy(actor) && (currentCar == null || currentCar.equals(car.id())))
-                || authorizationEvaluator.isAllowed(List.of(Authority.EVENTS_REGISTER_MEMBER),
-                TargetRef.member(memberId.uuid()))
-                || authorizationEvaluator.isAllowed(List.of(Authority.EVENTS_MANAGE_REGISTRATIONS),
-                TargetRef.event(event.getId().value()));
+                || actingCapacity.actsForMemberAt(event.getId(), memberId);
     }
 
     @Override
@@ -199,9 +193,6 @@ class EventTransportService implements EventTransportPort {
     }
 
     private boolean mayManage(Event event, Car car, UserId actor) {
-        return car.isDrivenBy(actor)
-                || authorizationEvaluator.has(Authority.EVENTS_REGISTER_MEMBER)
-                || authorizationEvaluator.isAllowed(List.of(Authority.EVENTS_MANAGE_REGISTRATIONS),
-                TargetRef.event(event.getId().value()));
+        return car.isDrivenBy(actor) || actingCapacity.actsForEveryoneAt(event.getId());
     }
 }
