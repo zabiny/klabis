@@ -62,7 +62,7 @@ public sealed interface SharedServiceView<H> permits TransportSeating, Accommoda
      */
     Optional<AllocationStatus> shownStatusOf(EventRegistration registration);
 
-    /** Prospective hint for a registration that has not asked yet (null = new registration); empty when excused. */
+    /** Prospective hint for a registration that has not asked yet (null = new registration); empty when excused. Exception kept from today: in modes with cars, the car free seats stay in the transport hint after the member asked. */
     Optional<H> hintFor(@Nullable EventRegistration registration);
 
     ServiceTotals totals();

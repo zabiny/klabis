@@ -297,11 +297,13 @@ class EventRegistrationCarOfferTest {
                     registration(passenger, car.id(), true), registration(waiting, null, true));
 
             TransportSeating seating = event.transportSeating();
-            UUID passengerId = event.findRegistration(passenger).orElseThrow().id();
-            UUID waitingId = event.findRegistration(waiting).orElseThrow().id();
+            EventRegistration passengerRegistration = event.findRegistration(passenger).orElseThrow();
+            EventRegistration waitingRegistration = event.findRegistration(waiting).orElseThrow();
+            UUID passengerId = passengerRegistration.id();
+            UUID waitingId = waitingRegistration.id();
 
-            assertThat(seating.reportedStatusOf(passengerId)).contains(AllocationStatus.PLACE);
-            assertThat(seating.reportedStatusOf(waitingId)).contains(AllocationStatus.NONE);
+            assertThat(seating.shownStatusOf(passengerRegistration)).contains(AllocationStatus.PLACE);
+            assertThat(seating.shownStatusOf(waitingRegistration)).contains(AllocationStatus.NONE);
             assertThat(seating.driverOf(passengerId)).contains(driverUser);
             assertThat(seating.driverOf(waitingId)).isEmpty();
             assertThat(seating.carFreeSeats()).isEqualTo(2);
@@ -313,7 +315,7 @@ class EventRegistrationCarOfferTest {
         void noStatusWithoutCars() {
             Event event = event(TransportMode.CLUB_BUS, List.of(), registration(passenger, null, true));
 
-            assertThat(event.transportSeating().reportedStatusOf(event.findRegistration(passenger).orElseThrow().id()))
+            assertThat(event.transportSeating().shownStatusOf(event.findRegistration(passenger).orElseThrow()))
                     .isEmpty();
             assertThat(event.transportSeating().allowsCars()).isFalse();
         }

@@ -29,7 +29,7 @@ public record AccommodationOffer(boolean enabled, Capacity capacity) {
      */
     AccommodationAllocation allocate(Collection<EventRegistration> registrations) {
         if (!enabled) {
-            return new AccommodationAllocation(CapacityAllocation.empty(), List.of());
+            return new AccommodationAllocation(false, CapacityAllocation.empty(), List.of());
         }
         CapacityAllocation beds = CapacityAllocation.of(capacity, registrations.stream()
                 .filter(registration -> !registration.isExcused())
@@ -37,7 +37,7 @@ public record AccommodationOffer(boolean enabled, Capacity capacity) {
                         .map(request -> new CapacityAllocation.Entry(registration.id(), registration.registeredAt(), request))
                         .stream())
                 .toList());
-        return new AccommodationAllocation(beds, ServiceRequests.inOrder(beds.order(), registrations));
+        return new AccommodationAllocation(true, beds, ServiceRequests.inOrder(beds.order(), registrations));
     }
 
     /**

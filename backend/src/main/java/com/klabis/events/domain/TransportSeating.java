@@ -15,7 +15,7 @@ import java.util.UUID;
  * such member is not seated.
  */
 @ValueObject
-public final class TransportSeating implements SharedServiceView {
+public final class TransportSeating implements SharedServiceView<TransportHint> {
 
     private static final TransportSeating EMPTY = new TransportSeating(CapacityAllocation.empty(), false);
 
@@ -93,6 +93,11 @@ public final class TransportSeating implements SharedServiceView {
     }
 
     @Override
+    public boolean offered() {
+        return this != EMPTY;
+    }
+
+    @Override
     public List<Requester> requesters() {
         return requesting.stream()
                 .map(registration -> new Requester(registration, statusOf(registration.id()).orElseThrow()))
@@ -121,22 +126,27 @@ public final class TransportSeating implements SharedServiceView {
     }
 
     /**
-     * Status as shown to the viewers: it is meaningful only against a limited bus capacity or when cars can
-     * seat the members.
+     * Meaningful only against a limited bus capacity or when cars can seat the members.
      */
-    public Optional<AllocationStatus> reportedStatusOf(UUID registrationId) {
-        return capacity().isLimited() || allowsCars ? statusOf(registrationId) : Optional.empty();
+    @Override
+    public Optional<AllocationStatus> shownStatusOf(EventRegistration registration) {
+        return capacity().isLimited() || allowsCars ? statusOf(registration.id()) : Optional.empty();
     }
 
     /**
-     * Hint for the given registration, or for a not yet existing one when {@code null}: given only to a not excused
-     * registration that is not in the order yet.
+     * The bus part goes only to a registration that has not asked yet; the free car seats also to one that did,
+     * as it may still be waiting for a seat.
      */
-    public Optional<ServiceHint> hintFor(@Nullable EventRegistration registration) {
-        if (registration != null && (registration.isExcused() || registration.transportRequest().isPresent())) {
+    @Override
+    public Optional<TransportHint> hintFor(@Nullable EventRegistration registration) {
+        if (registration != null && registration.isExcused()) {
             return Optional.empty();
         }
-        return prospectiveHint();
+        ServiceHint busHint = registration != null && registration.transportRequest().isPresent()
+                ? null : prospectiveBusHint().orElse(null);
+        Integer freeCarSeats = allowsCars ? carFreeSeats() : null;
+        return busHint == null && freeCarSeats == null
+                ? Optional.empty() : Optional.of(new TransportHint(busHint, freeCarSeats));
     }
 
     /**
@@ -144,14 +154,6 @@ public final class TransportSeating implements SharedServiceView {
      */
     public Capacity capacity() {
         return hasBus ? bus.capacity() : Capacity.unlimited();
-    }
-
-    /**
-     * What a member without a transport request would get by asking now. Empty without a bus or without a
-     * limited capacity.
-     */
-    public Optional<ServiceHint> prospectiveHint() {
-        return hasBus ? bus.prospectiveHint() : Optional.empty();
     }
 
     /**
@@ -174,6 +176,10 @@ public final class TransportSeating implements SharedServiceView {
 
     public int substitutesWaiting() {
         return hasBus ? bus.substitutesWaiting() : 0;
+    }
+
+    private Optional<ServiceHint> prospectiveBusHint() {
+        return hasBus ? bus.prospectiveHint() : Optional.empty();
     }
 
     @Override

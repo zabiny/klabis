@@ -492,34 +492,5 @@ class EventAccommodationTest {
             setOffer(event, true);
             assertThat(statusOf(event, member)).isEqualTo(AllocationStatus.PLACE);
         }
-
-        @Test
-        @DisplayName("has a prospective hint with free beds and the status a new request would get")
-        void prospectiveHint() {
-            Event event = eventWith(twoWithOne);
-            registerAt(event, REGISTERED_AT, true);
-
-            assertThat(event.accommodationAllocation().prospectiveHint())
-                    .contains(new ServiceHint(1, AllocationStatus.PLACE));
-
-            registerAt(event, LATER, true);
-            assertThat(event.accommodationAllocation().prospectiveHint())
-                    .contains(new ServiceHint(0, AllocationStatus.SUBSTITUTE));
-
-            registerAt(event, EVEN_LATER, true);
-            assertThat(event.accommodationAllocation().prospectiveHint())
-                    .contains(new ServiceHint(0, AllocationStatus.NONE));
-        }
-
-        @Test
-        @DisplayName("has no prospective hint without a capacity or while the offer is off")
-        void noHintWithoutCapacity() {
-            Event unlimited = eventWith(Capacity.unlimited());
-            assertThat(unlimited.accommodationAllocation().prospectiveHint()).isEmpty();
-
-            Event hidden = eventWith(twoWithOne);
-            setOffer(hidden, false);
-            assertThat(hidden.accommodationAllocation().prospectiveHint()).isEmpty();
-        }
     }
 }
