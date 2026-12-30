@@ -23,6 +23,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -98,6 +99,22 @@ class DisciplineManagementServiceTest {
 
             assertThatThrownBy(() -> service.get(id))
                     .isInstanceOf(DisciplineNotFoundException.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("listActiveOptions()")
+    class ListActiveOptionsTests {
+
+        @Test
+        @DisplayName("should not offer archived disciplines")
+        void shouldExcludeArchivedDisciplines() {
+            Discipline active = Discipline.create(new Discipline.CreateDiscipline("OB", "Orientační běh"));
+            Discipline archived = Discipline.create(new Discipline.CreateDiscipline("MTBO", "MTBO"));
+            archived.archive();
+            when(disciplineRepository.findAllSorted()).thenReturn(List.of(active, archived));
+
+            assertThat(service.listActiveOptions()).containsExactly(active);
         }
     }
 

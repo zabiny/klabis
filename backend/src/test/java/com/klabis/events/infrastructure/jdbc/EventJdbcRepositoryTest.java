@@ -1265,6 +1265,31 @@ class EventJdbcRepositoryTest {
         }
 
         @Test
+        @DisplayName("should return the member's own cancelled event when also filtering by their registrations")
+        void shouldReturnOwnCancelledEventWhenFilteringByRegisteredBy() {
+            MemberId member = new MemberId(TEST_MEMBER_1_ID);
+
+            Event ownCancelled = Event.create(EventCreateEventBuilder.builder()
+                    .name("Own Cancelled")
+                    .eventDate(LocalDate.now().plusDays(30))
+                    .organizer("OOB")
+                    .build());
+            ownCancelled.publish();
+            register(ownCancelled, member, new SiCardNumber("111111"), null);
+            ownCancelled.cancel();
+            eventRepository.save(ownCancelled);
+
+            Page<Event> result = eventRepository.findAll(
+                    EventFilter.all().withRegisteredBy(member).withCancelledVisibleTo(member),
+                    PageRequest.of(0, 10)
+            );
+
+            assertThat(result.getContent())
+                    .extracting(Event::getName)
+                    .containsExactly("Own Cancelled");
+        }
+
+        @Test
         @DisplayName("should count only the visible rows so the page total matches the content")
         void shouldCountOnlyVisibleRows() {
             MemberId member = new MemberId(TEST_MEMBER_1_ID);

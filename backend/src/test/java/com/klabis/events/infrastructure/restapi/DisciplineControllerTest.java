@@ -15,18 +15,22 @@ import com.klabis.sync.domain.SyncEntityType;
 import com.klabis.sync.domain.SyncTarget;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
-import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
@@ -102,16 +106,6 @@ class DisciplineControllerTest {
         }
 
         @Test
-        @DisplayName("should return 403 for user with only EVENTS:READ")
-        @WithKlabisMockUser(authorities = {Authority.EVENTS_READ})
-        void shouldReturn403ForEventsReadOnly() throws Exception {
-            when(disciplineManagementService.list(any())).thenReturn(org.springframework.data.domain.Page.empty());
-
-            mockMvc.perform(get("/api/disciplines").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
         @DisplayName("should include first/last/next paging links when more than one page exists")
         @WithKlabisMockUser(authorities = {Authority.EVENTS_MANAGE})
         void shouldReturnPagingLinksForMultiplePages() throws Exception {
@@ -183,23 +177,6 @@ class DisciplineControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._embedded.disciplineDtoList[0]._links.sync").doesNotExist());
         }
-
-        @Test
-        @DisplayName("should return 401 when unauthenticated")
-        void shouldReturn401WhenUnauthenticated() throws Exception {
-            mockMvc.perform(get("/api/disciplines").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isUnauthorized());
-        }
-
-        @Test
-        @DisplayName("should return 403 when user has no event authorities at all")
-        @WithKlabisMockUser(authorities = {})
-        void shouldReturn403WhenMissingAuthority() throws Exception {
-            when(disciplineManagementService.list(any())).thenReturn(org.springframework.data.domain.Page.empty());
-
-            mockMvc.perform(get("/api/disciplines").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isForbidden());
-        }
     }
 
     @Nested
@@ -217,33 +194,6 @@ class DisciplineControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$[0].value").value(discipline.getId().value().toString()))
                     .andExpect(jsonPath("$[0].prompt").value("Orientační běh"));
-        }
-
-        @Test
-        @DisplayName("should exclude archived disciplines")
-        @WithKlabisMockUser(authorities = {Authority.EVENTS_MANAGE})
-        void shouldExcludeArchivedDisciplines() throws Exception {
-            when(disciplineManagementService.listActiveOptions()).thenReturn(List.of());
-
-            mockMvc.perform(get("/api/disciplines/options").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$").isArray())
-                    .andExpect(jsonPath("$", hasSize(0)));
-        }
-
-        @Test
-        @DisplayName("should return 403 for user with only EVENTS:READ")
-        @WithKlabisMockUser(authorities = {Authority.EVENTS_READ})
-        void shouldReturn403ForEventsReadOnly() throws Exception {
-            mockMvc.perform(get("/api/disciplines/options").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
-        @DisplayName("should return 401 when unauthenticated")
-        void shouldReturn401WhenUnauthenticated() throws Exception {
-            mockMvc.perform(get("/api/disciplines/options").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isUnauthorized());
         }
     }
 
@@ -332,16 +282,6 @@ class DisciplineControllerTest {
             mockMvc.perform(get("/api/disciplines/{id}", id).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isNotFound());
         }
-
-        @Test
-        @DisplayName("should return 403 when user has no event authorities at all")
-        @WithKlabisMockUser(authorities = {})
-        void shouldReturn403WhenMissingAuthority() throws Exception {
-            when(disciplineManagementService.get(any())).thenReturn(Discipline.create(new Discipline.CreateDiscipline("OB", "Orientační běh")));
-
-            mockMvc.perform(get("/api/disciplines/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isForbidden());
-        }
     }
 
     @Nested
@@ -377,20 +317,6 @@ class DisciplineControllerTest {
                                     {"name": "Orientační běh"}
                                     """))
                     .andExpect(status().isBadRequest());
-        }
-
-        @Test
-        @DisplayName("should return 403 when missing authority")
-        @WithKlabisMockUser(authorities = {})
-        void shouldReturn403WhenMissingAuthority() throws Exception {
-            when(disciplineManagementService.create(any())).thenReturn(Discipline.create(new Discipline.CreateDiscipline("OB", "Orientační běh")));
-
-            mockMvc.perform(post("/api/disciplines")
-                            .contentType("application/json")
-                            .content("""
-                                    {"code": "OB", "name": "Orientační běh"}
-                                    """))
-                    .andExpect(status().isForbidden());
         }
     }
 
@@ -447,20 +373,6 @@ class DisciplineControllerTest {
                                     """))
                     .andExpect(status().isNotFound());
         }
-
-        @Test
-        @DisplayName("should return 403 when missing authority")
-        @WithKlabisMockUser(authorities = {})
-        void shouldReturn403WhenMissingAuthority() throws Exception {
-            when(disciplineManagementService.update(any(), any(), any())).thenReturn(Discipline.create(new Discipline.CreateDiscipline("OB", "Orientační běh")));
-
-            mockMvc.perform(put("/api/disciplines/{id}", UUID.randomUUID())
-                            .contentType("application/json")
-                            .content("""
-                                    {"code": "OB2", "name": "Orientační běh 2"}
-                                    """))
-                    .andExpect(status().isForbidden());
-        }
     }
 
     @Nested
@@ -489,14 +401,6 @@ class DisciplineControllerTest {
 
             mockMvc.perform(delete("/api/disciplines/{id}", id))
                     .andExpect(status().isNotFound());
-        }
-
-        @Test
-        @DisplayName("should return 403 when missing authority")
-        @WithKlabisMockUser(authorities = {})
-        void shouldReturn403WhenMissingAuthority() throws Exception {
-            mockMvc.perform(delete("/api/disciplines/{id}", UUID.randomUUID()))
-                    .andExpect(status().isForbidden());
         }
     }
 
@@ -542,13 +446,52 @@ class DisciplineControllerTest {
             mockMvc.perform(post("/api/disciplines/{id}/restore", id))
                     .andExpect(status().isNotFound());
         }
+    }
 
-        @Test
-        @DisplayName("should return 403 when missing authority")
+    @Nested
+    @DisplayName("refused access")
+    class AuthorizationTests {
+
+        private static Stream<Named<MockHttpServletRequestBuilder>> readEndpoints() {
+            return Stream.of(
+                    Named.of("list", get("/api/disciplines").accept(MediaTypes.HAL_FORMS_JSON_VALUE)),
+                    Named.of("options", get("/api/disciplines/options").accept(MediaTypes.HAL_FORMS_JSON_VALUE)));
+        }
+
+        private static Stream<Named<MockHttpServletRequestBuilder>> allEndpoints() {
+            UUID id = UUID.randomUUID();
+            return Stream.of(
+                    Named.of("list", get("/api/disciplines").accept(MediaTypes.HAL_FORMS_JSON_VALUE)),
+                    Named.of("get", get("/api/disciplines/{id}", id).accept(MediaTypes.HAL_FORMS_JSON_VALUE)),
+                    Named.of("create", post("/api/disciplines").contentType("application/json")
+                            .content("{\"code\": \"OB\", \"name\": \"Orientační běh\"}")),
+                    Named.of("update", put("/api/disciplines/{id}", id).contentType("application/json")
+                            .content("{\"code\": \"OB2\", \"name\": \"Orientační běh 2\"}")),
+                    Named.of("archive", delete("/api/disciplines/{id}", id)),
+                    Named.of("restore", post("/api/disciplines/{id}/restore", id)));
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("readEndpoints")
+        @DisplayName("should return 403 for user with only EVENTS:READ")
+        @WithKlabisMockUser(authorities = {Authority.EVENTS_READ})
+        void shouldReturn403ForEventsReadOnly(MockHttpServletRequestBuilder request) throws Exception {
+            mockMvc.perform(request).andExpect(status().isForbidden());
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("allEndpoints")
+        @DisplayName("should return 403 when user has no event authorities at all")
         @WithKlabisMockUser(authorities = {})
-        void shouldReturn403WhenMissingAuthority() throws Exception {
-            mockMvc.perform(post("/api/disciplines/{id}/restore", UUID.randomUUID()))
-                    .andExpect(status().isForbidden());
+        void shouldReturn403WhenMissingAuthority(MockHttpServletRequestBuilder request) throws Exception {
+            mockMvc.perform(request).andExpect(status().isForbidden());
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("readEndpoints")
+        @DisplayName("should return 401 when unauthenticated")
+        void shouldReturn401WhenUnauthenticated(MockHttpServletRequestBuilder request) throws Exception {
+            mockMvc.perform(request).andExpect(status().isUnauthorized());
         }
     }
 }

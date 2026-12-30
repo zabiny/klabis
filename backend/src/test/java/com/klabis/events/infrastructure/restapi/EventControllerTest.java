@@ -22,6 +22,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageImpl;
@@ -36,6 +38,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static com.klabis.events.EventTestDataBuilder.aRegistrationWithSharedServices;
 import static org.hamcrest.Matchers.*;
@@ -87,9 +90,9 @@ class EventControllerTest {
     @Autowired
     private RankingLevelSource rankingLevelSource;
 
-    private void stubEventForAccommodationAuthorization(UUID eventId, boolean sharedAccommodationEnabled) {
+    private void stubEventForAccommodationAuthorization(UUID eventId) {
         Event event = EventTestDataBuilder.anEventWithId(new EventId(eventId))
-                .withSharedAccommodationEnabled(sharedAccommodationEnabled)
+                .withSharedAccommodationEnabled(true)
                 .buildPublished();
         when(eventManagementService.getEvent(new EventId(eventId), false)).thenReturn(event);
     }
@@ -102,6 +105,15 @@ class EventControllerTest {
                 .toList();
         when(accommodationListService.getAccommodationList(new EventId(eventId)))
                 .thenReturn(new AccommodationList(eventId, event.getName(), rows));
+    }
+
+    private void stubDraftVisibleOnlyWhenAllowed() {
+        when(eventManagementService.getEvent(any(), anyBoolean())).thenAnswer(invocation -> {
+            if (!(boolean) invocation.getArgument(1)) {
+                throw new EventNotFoundException(invocation.getArgument(0));
+            }
+            return EventTestDataBuilder.anEvent().build();
+        });
     }
 
     @BeforeEach
@@ -152,19 +164,6 @@ class EventControllerTest {
         }
 
         @Test
-        @DisplayName("should return 400 for member info longer than 2000 characters")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
-        void shouldReturn400ForTooLongMemberInfo() throws Exception {
-            mockMvc.perform(
-                            post("/api/events")
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content("{\"name\":\"Spring Cup\",\"eventDate\":\"2026-03-15\",\"organizer\":\"OOB\",\"siUsage\":\"REQUIRED\",\"memberInfo\":\"" + "x".repeat(2001) + "\"}"))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.fieldErrors.memberInfo").exists());
-        }
-
-        @Test
         @DisplayName("should return 403 without EVENTS:MANAGE authority")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.MEMBERS_READ})
         void shouldReturn403WithoutEventsManageAuthority() throws Exception {
@@ -179,51 +178,41 @@ class EventControllerTest {
                     .andExpect(status().isForbidden());
         }
 
-        @Test
-        @DisplayName("should return 400 with invalid data")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
-        void shouldReturn400WithInvalidData() throws Exception {
-            mockMvc.perform(
-                            post("/api/events")
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content("{\"name\":\"\",\"eventDate\":\"2026-05-01\",\"location\":\"Location\",\"organizer\":\"OOB\",\"siUsage\":\"REQUIRED\"}")
-                    )
-                    .andExpect(status().isBadRequest());
+        private static Stream<Arguments> invalidCreateRequests() {
+            String base = "\"name\":\"Spring Cup\",\"eventDate\":\"2026-03-15\",\"organizer\":\"OOB\",\"siUsage\":\"REQUIRED\"";
+            return Stream.of(
+                    Arguments.of("memberInfo", "{" + base + ",\"memberInfo\":\"" + "x".repeat(2001) + "\"}"),
+                    Arguments.of("name", "{\"name\":\"\",\"eventDate\":\"2026-05-01\",\"organizer\":\"OOB\",\"siUsage\":\"REQUIRED\"}"),
+                    Arguments.of("categories[0].name", "{" + base + ",\"categories\":[{\"name\":\"  \"}]}"),
+                    // a fee object and an unknown enum value fail JSON binding, so no field key is reported
+                    Arguments.of(null,
+                            "{" + base + ",\"categories\":[{\"name\":\"H21\",\"fee\":{\"amount\":-1,\"currency\":\"CZK\"}}]}"),
+                    Arguments.of(null,
+                            "{\"name\":\"Spring Cup\",\"eventDate\":\"2026-03-15\",\"organizer\":\"OOB\",\"siUsage\":\"SOMETIMES\"}"),
+                    Arguments.of("deadlines",
+                            "{\"name\":\"Too Many Deadlines\",\"eventDate\":\"2026-10-20\",\"organizer\":\"OOB\",\"siUsage\":\"REQUIRED\",\"deadlines\":[\"2026-08-01\",\"2026-08-15\",\"2026-09-01\",\"2026-09-15\"]}"));
         }
 
         /**
          * The hand-written CreateEventRequest had no @Valid on categories, so nested constraints
          * never ran: a blank name reached the domain and failed Assert.hasText as a 500, and a
          * negative fee amount was not rejected anywhere. Generating the record from the spec fixed
-         * both — this pins that they stay 400s.
+         * both — the category rows pin that they stay 400s.
          */
-        @Test
-        @DisplayName("should return 400 for a blank category name")
+        @ParameterizedTest(name = "{index}: field {0}")
+        @MethodSource("invalidCreateRequests")
+        @DisplayName("should return 400, naming the invalid field where validation reports one")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
-        void shouldReturn400ForBlankCategoryName() throws Exception {
+        void shouldReturn400ForInvalidField(String field, String body) throws Exception {
             mockMvc.perform(
                             post("/api/events")
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content("{\"name\":\"Test Event\",\"eventDate\":\"2026-05-01\",\"organizer\":\"OOB\",\"siUsage\":\"REQUIRED\","
-                                             + "\"categories\":[{\"name\":\"  \"}]}")
-                    )
-                    .andExpect(status().isBadRequest());
-        }
-
-        @Test
-        @DisplayName("should return 400 for a negative category fee")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
-        void shouldReturn400ForNegativeCategoryFee() throws Exception {
-            mockMvc.perform(
-                            post("/api/events")
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content("{\"name\":\"Test Event\",\"eventDate\":\"2026-05-01\",\"organizer\":\"OOB\",\"siUsage\":\"REQUIRED\","
-                                             + "\"categories\":[{\"name\":\"H21\",\"fee\":{\"amount\":-1,\"currency\":\"CZK\"}}]}")
-                    )
-                    .andExpect(status().isBadRequest());
+                                    .content(body))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(field == null
+                            ? jsonPath("$.fieldErrors").doesNotExist()
+                            : jsonPath("$.fieldErrors['" + field + "']").exists());
         }
 
         @Test
@@ -479,19 +468,6 @@ class EventControllerTest {
         }
 
         @Test
-        @DisplayName("should return 400 for an unknown siUsage")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
-        void shouldReturn400ForUnknownSiUsage() throws Exception {
-            mockMvc.perform(
-                            post("/api/events")
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content("{\"name\":\"Spring Cup 2026\",\"eventDate\":\"2026-03-15\",\"organizer\":\"OOB\",\"siUsage\":\"SOMETIMES\"}")
-                    )
-                    .andExpect(status().isBadRequest());
-        }
-
-        @Test
         @DisplayName("should pass the base entry fee with its currency to the service on create")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
         void shouldPassBaseEntryFeeOnCreate() throws Exception {
@@ -618,19 +594,6 @@ class EventControllerTest {
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.type").value("/errors/validation-failed"))
                     .andExpect(jsonPath("$.fieldErrors.deadlines").value("Termíny uzávěrek musí jít po sobě"));
-        }
-
-        @Test
-        @DisplayName("should return 400 when more than 3 deadlines are provided")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
-        void shouldRejectMoreThanThreeDeadlines() throws Exception {
-            mockMvc.perform(
-                            post("/api/events")
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content("{\"name\":\"Too Many Deadlines\",\"eventDate\":\"2026-10-20\",\"organizer\":\"OOB\",\"siUsage\":\"REQUIRED\",\"deadlines\":[\"2026-08-01\",\"2026-08-15\",\"2026-09-01\",\"2026-09-15\"]}")
-                    )
-                    .andExpect(status().isBadRequest());
         }
 
         @Test
@@ -1185,22 +1148,6 @@ class EventControllerTest {
         }
 
         @Test
-        @DisplayName("regression: PATCH with eventTypeId field must return 204 (not 405)")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
-        void shouldAcceptPatchWithEventTypeId() throws Exception {
-            UUID eventId = UUID.randomUUID();
-            UUID typeId = UUID.randomUUID();
-
-            mockMvc.perform(
-                            patch("/api/events/{id}", eventId)
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content("{\"name\":\"Typed Event\",\"eventDate\":\"2026-06-01\",\"organizer\":\"OOB\",\"eventTypeId\":\"" + typeId + "\"}")
-                    )
-                    .andExpect(status().isNoContent());
-        }
-
-        @Test
         @DisplayName("should return 400 when update deadlines are out of order")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
         void shouldRejectOutOfOrderDeadlinesOnUpdate() throws Exception {
@@ -1212,7 +1159,22 @@ class EventControllerTest {
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("{\"name\":\"Bad Deadlines\",\"eventDate\":\"2026-09-20\",\"organizer\":\"OOB\",\"deadlines\":[\"2026-09-10\",\"2026-09-01\"]}")
                     )
-                    .andExpect(status().isBadRequest());
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors.deadlines").value("Termíny uzávěrek musí jít po sobě"));
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"[\"2026-08-01\",\"2026-08-01\",\"2026-09-01\"]", "null"})
+        @DisplayName("should accept equal consecutive deadlines and an explicit null on update")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldAcceptOrderedOrClearedDeadlinesOnUpdate(String deadlines) throws Exception {
+            mockMvc.perform(
+                            patch("/api/events/{id}", UUID.randomUUID())
+                                    .contentType("application/json")
+                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                                    .content("{\"name\":\"Deadlines\",\"eventDate\":\"2026-09-20\",\"organizer\":\"OOB\",\"deadlines\":" + deadlines + "}")
+                    )
+                    .andExpect(status().isNoContent());
         }
 
         @Test
@@ -1731,99 +1693,6 @@ class EventControllerTest {
         }
 
         @Test
-        @DisplayName("regular user with EVENTS:READ only should not see DRAFT events — calls listEvents with none() and draftsLimitedTo=empty")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
-        void shouldExcludeDraftEventsForRegularUser() throws Exception {
-            Event activeEvent = EventTestDataBuilder.anEvent().build();
-            activeEvent.publish();
-
-            when(eventManagementService.listEvents(any(EventFilter.class), anyBoolean(), anyBoolean(), any(), any()))
-                    .thenReturn(new PageImpl<>(List.of(activeEvent), PageRequest.of(0, 10), 1));
-
-            mockMvc.perform(
-                            get("/api/events")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._embedded.eventSummaryDtoList").isArray());
-
-            verify(eventManagementService).listEvents(eq(EventFilter.all()), eq(false), eq(false), any(), any());
-        }
-
-        @Test
-        @DisplayName("manager with EVENTS:MANAGE should see all events including DRAFT — calls listEvents with none() and draftsLimitedTo=null (unrestricted)")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ, Authority.EVENTS_MANAGE})
-        void shouldCallListEventsForManager() throws Exception {
-            Event draftEvent = EventTestDataBuilder.anEvent().build();
-            Event activeEvent = EventTestDataBuilder.anEvent().buildPublished();
-
-            when(eventManagementService.listEvents(any(EventFilter.class), anyBoolean(), anyBoolean(), any(), any()))
-                    .thenReturn(new PageImpl<>(List.of(draftEvent, activeEvent), PageRequest.of(0, 10), 2));
-
-            mockMvc.perform(
-                            get("/api/events")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._embedded.eventSummaryDtoList").isArray());
-
-            verify(eventManagementService).listEvents(eq(EventFilter.all()), eq(false), eq(false), any(), any());
-        }
-
-        @Test
-        @DisplayName("should NOT include importFromOris affordance when oris profile is inactive")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ, Authority.EVENTS_MANAGE})
-        void shouldNotIncludeImportAffordanceWhenOrisInactive() throws Exception {
-            when(eventManagementService.listEvents(any(EventFilter.class), anyBoolean(), anyBoolean(), any(), any()))
-                    .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 10), 0));
-
-            mockMvc.perform(
-                            get("/api/events")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._templates.importEvent").doesNotExist());
-        }
-
-        @Test
-        @DisplayName("regular user filtering by DRAFT status should get empty results — service called with draftsLimitedTo=empty")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
-        void shouldReturnEmptyForDraftStatusFilterWithoutManageAuthority() throws Exception {
-            when(eventManagementService.listEvents(any(EventFilter.class), anyBoolean(), anyBoolean(), any(), any()))
-                    .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 10), 0));
-
-            mockMvc.perform(
-                            get("/api/events")
-                                    .param("status", "DRAFT")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.page.totalElements").value(0));
-
-            verify(eventManagementService).listEvents(eq(EventFilter.byStatus(EventStatus.DRAFT)), eq(false), eq(false), any(), any());
-        }
-
-        @Test
-        @DisplayName("manager filtering by DRAFT status should get DRAFT events — draftsLimitedTo=null (unrestricted)")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ, Authority.EVENTS_MANAGE})
-        void shouldReturnDraftEventsForDraftStatusFilterWithManageAuthority() throws Exception {
-            Event draftEvent = EventTestDataBuilder.anEvent().build();
-
-            when(eventManagementService.listEvents(any(EventFilter.class), anyBoolean(), anyBoolean(), any(), any()))
-                    .thenReturn(new PageImpl<>(List.of(draftEvent), PageRequest.of(0, 10), 1));
-
-            mockMvc.perform(
-                            get("/api/events")
-                                    .param("status", "DRAFT")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._embedded.eventSummaryDtoList[0].status").value("DRAFT"));
-
-            verify(eventManagementService).listEvents(eq(EventFilter.byStatus(EventStatus.DRAFT)), eq(false), eq(false), any(), any());
-        }
-
-        @Test
         @DisplayName("should filter by status")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
         void shouldFilterEventsByStatus() throws Exception {
@@ -1873,36 +1742,11 @@ class EventControllerTest {
             mockMvc.perform(get("/api/events/{id}", COORDINATED_EVENT_ID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isNotFound());
         }
-
-        private void stubDraftVisibleOnlyWhenAllowed() {
-            when(eventManagementService.getEvent(any(), anyBoolean())).thenAnswer(invocation -> {
-                if (!(boolean) invocation.getArgument(1)) {
-                    throw new EventNotFoundException(invocation.getArgument(0));
-                }
-                return EventTestDataBuilder.anEvent().build();
-            });
-        }
     }
 
     @Nested
     @DisplayName("GET /api/events/{id}")
     class GetEventTests {
-
-        @Test
-        @DisplayName("regular user should get 404 for DRAFT event — service enforces visibility")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
-        void shouldReturn404ForDraftEventWithoutManageAuthority() throws Exception {
-            UUID eventId = UUID.randomUUID();
-
-            when(eventManagementService.getEvent(any(), eq(false)))
-                    .thenThrow(new EventNotFoundException(new EventId(eventId)));
-
-            mockMvc.perform(
-                            get("/api/events/{id}", eventId)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isNotFound());
-        }
 
         @Test
         @DisplayName("should expose categoryPresets link to member with only EVENTS:READ")
@@ -1920,9 +1764,8 @@ class EventControllerTest {
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ, Authority.EVENTS_MANAGE})
         void shouldReturnDraftEventForManager() throws Exception {
             UUID eventId = UUID.randomUUID();
-            Event draftEvent = EventTestDataBuilder.anEvent().build();
 
-            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(draftEvent);
+            stubDraftVisibleOnlyWhenAllowed();
 
             mockMvc.perform(
                             get("/api/events/{id}", eventId)
@@ -2076,23 +1919,6 @@ class EventControllerTest {
         }
 
         @Test
-        @DisplayName("regular user should see ACTIVE event detail")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
-        void shouldReturnActiveEventForRegularUser() throws Exception {
-            UUID eventId = UUID.randomUUID();
-            Event activeEvent = EventTestDataBuilder.anEvent().buildPublished();
-
-            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(activeEvent);
-
-            mockMvc.perform(
-                            get("/api/events/{id}", eventId)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.status").value("ACTIVE"));
-        }
-
-        @Test
         @DisplayName("should return event detail with status-appropriate links")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ, Authority.EVENTS_MANAGE})
         void shouldGetEventWithHateoasLinks() throws Exception {
@@ -2212,27 +2038,6 @@ class EventControllerTest {
         }
 
         @Test
-        @DisplayName("should not include registerForEvent affordance for a user without a member profile")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ, Authority.EVENTS_REGISTER_MEMBER})
-        void shouldNotIncludeRegisterAffordanceWithoutMemberProfile() throws Exception {
-            UUID eventId = UUID.randomUUID();
-            Event activeEvent = EventTestDataBuilder.anEvent()
-                    .withDate(LocalDate.now().plusDays(30))
-                    .build();
-            activeEvent.publish();
-
-            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(activeEvent);
-
-            mockMvc.perform(
-                            get("/api/events/{id}", eventId)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._links.registrations.href").exists())
-                    .andExpect(jsonPath("$._templates.registerForEvent").doesNotExist());
-        }
-
-        @Test
         @DisplayName("should not include registrations link for DRAFT event")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ, Authority.EVENTS_MANAGE})
         void shouldNotIncludeRegistrationsLinkForDraftEvent() throws Exception {
@@ -2301,15 +2106,11 @@ class EventControllerTest {
         void shouldNotIncludeEditAndUnregisterTemplatesWhenUserIsRegistered() throws Exception {
             UUID eventId = UUID.randomUUID();
             MemberId memberId = new MemberId(UUID.fromString("00000000-0000-0000-0000-000000000001"));
-            Event activeEvent = spy(EventTestDataBuilder.anEvent()
+            Event activeEvent = EventTestDataBuilder.anEvent()
                     .withDate(LocalDate.now().plusDays(30))
-                    .build());
+                    .addRegistration(EventTestDataBuilder.aRegistration(memberId, new SiCardNumber("12345")))
+                    .build();
             activeEvent.publish();
-
-            EventRegistration registration = EventRegistration.create(
-                    EventRegistrationCreateEventRegistrationBuilder.builder()
-                            .memberId(memberId).siCardNumber(new SiCardNumber("12345")).build());
-            doReturn(java.util.Optional.of(registration)).when(activeEvent).findRegistration(memberId);
 
             when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(activeEvent);
 
@@ -2327,13 +2128,10 @@ class EventControllerTest {
         @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, username = ADMIN_USERNAME, memberId = "00000000-0000-0000-0000-000000000002", authorities = {Authority.EVENTS_READ})
         void shouldIncludeNewRegistrationLinkForEligibleUnregisteredMember() throws Exception {
             UUID eventId = UUID.randomUUID();
-            MemberId memberId = new MemberId(UUID.fromString("00000000-0000-0000-0000-000000000002"));
-            Event activeEvent = spy(EventTestDataBuilder.anEvent()
+            Event activeEvent = EventTestDataBuilder.anEvent()
                     .withDate(LocalDate.now().plusDays(30))
-                    .build());
+                    .build();
             activeEvent.publish();
-
-            doReturn(java.util.Optional.empty()).when(activeEvent).findRegistration(memberId);
 
             when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(activeEvent);
 
@@ -2352,15 +2150,11 @@ class EventControllerTest {
         void shouldNotIncludeNewRegistrationLinkWhenUserAlreadyRegistered() throws Exception {
             UUID eventId = UUID.randomUUID();
             MemberId memberId = new MemberId(UUID.fromString("00000000-0000-0000-0000-000000000001"));
-            Event activeEvent = spy(EventTestDataBuilder.anEvent()
+            Event activeEvent = EventTestDataBuilder.anEvent()
                     .withDate(LocalDate.now().plusDays(30))
-                    .build());
+                    .addRegistration(EventTestDataBuilder.aRegistration(memberId, new SiCardNumber("12345")))
+                    .build();
             activeEvent.publish();
-
-            EventRegistration registration = EventRegistration.create(
-                    EventRegistrationCreateEventRegistrationBuilder.builder()
-                            .memberId(memberId).siCardNumber(new SiCardNumber("12345")).build());
-            doReturn(java.util.Optional.of(registration)).when(activeEvent).findRegistration(memberId);
 
             when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(activeEvent);
 
@@ -2377,7 +2171,7 @@ class EventControllerTest {
         @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, username = ADMIN_USERNAME, memberId = "00000000-0000-0000-0000-000000000001", authorities = {Authority.EVENTS_READ})
         void shouldIncludeOwnRegistrationLinkForRegisteredMember() throws Exception {
             UUID eventId = UUID.randomUUID();
-            Event activeEvent = registeredEventSpy(LocalDate.now().plusDays(30), null);
+            Event activeEvent = registeredEvent(LocalDate.now().plusDays(30), null);
             when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(activeEvent);
 
             mockMvc.perform(get("/api/events/{id}", eventId).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
@@ -2391,7 +2185,7 @@ class EventControllerTest {
         @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, username = ADMIN_USERNAME, memberId = "00000000-0000-0000-0000-000000000001", authorities = {Authority.EVENTS_READ})
         void shouldKeepOwnRegistrationLinkAfterRegistrationDeadline() throws Exception {
             UUID eventId = UUID.randomUUID();
-            Event activeEvent = registeredEventSpy(LocalDate.now().plusDays(30), LocalDate.now().minusDays(1));
+            Event activeEvent = registeredEvent(LocalDate.now().plusDays(30), LocalDate.now().minusDays(1));
             when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(activeEvent);
 
             mockMvc.perform(get("/api/events/{id}", eventId).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
@@ -2405,7 +2199,7 @@ class EventControllerTest {
         @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, username = ADMIN_USERNAME, memberId = "00000000-0000-0000-0000-000000000001", authorities = {Authority.EVENTS_READ})
         void shouldKeepOwnRegistrationLinkAfterEventDate() throws Exception {
             UUID eventId = UUID.randomUUID();
-            Event activeEvent = registeredEventSpy(LocalDate.now().minusDays(3), null);
+            Event activeEvent = registeredEvent(LocalDate.now().minusDays(3), null);
             when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(activeEvent);
 
             mockMvc.perform(get("/api/events/{id}", eventId).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
@@ -2418,9 +2212,10 @@ class EventControllerTest {
         @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, username = ADMIN_USERNAME, memberId = "00000000-0000-0000-0000-000000000002", authorities = {Authority.EVENTS_READ})
         void shouldNotIncludeOwnRegistrationLinkWhenNotRegistered() throws Exception {
             UUID eventId = UUID.randomUUID();
-            Event activeEvent = spy(EventTestDataBuilder.anEvent().withDate(LocalDate.now().plusDays(30)).build());
+            Event activeEvent = EventTestDataBuilder.anEvent()
+                    .withDate(LocalDate.now().plusDays(30))
+                    .build();
             activeEvent.publish();
-            doReturn(java.util.Optional.empty()).when(activeEvent).findRegistration(any());
             when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(activeEvent);
 
             mockMvc.perform(get("/api/events/{id}", eventId).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
@@ -2434,11 +2229,10 @@ class EventControllerTest {
         void shouldNotIncludeOwnRegistrationLinkForDraftEvent() throws Exception {
             UUID eventId = UUID.randomUUID();
             MemberId memberId = new MemberId(UUID.fromString("00000000-0000-0000-0000-000000000001"));
-            Event draftEvent = spy(EventTestDataBuilder.anEvent().withDate(LocalDate.now().plusDays(30)).build());
-            EventRegistration registration = EventRegistration.create(
-                    EventRegistrationCreateEventRegistrationBuilder.builder()
-                            .memberId(memberId).siCardNumber(new SiCardNumber("12345")).build());
-            doReturn(java.util.Optional.of(registration)).when(draftEvent).findRegistration(memberId);
+            Event draftEvent = EventTestDataBuilder.anEvent()
+                    .withDate(LocalDate.now().plusDays(30))
+                    .addRegistration(EventTestDataBuilder.aRegistration(memberId, new SiCardNumber("12345")))
+                    .build();
             when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(draftEvent);
 
             mockMvc.perform(get("/api/events/{id}", eventId).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
@@ -2446,19 +2240,14 @@ class EventControllerTest {
                     .andExpect(jsonPath("$._links.ownRegistration").doesNotExist());
         }
 
-        private Event registeredEventSpy(LocalDate eventDate, LocalDate registrationDeadline) {
+        private Event registeredEvent(LocalDate eventDate, LocalDate registrationDeadline) {
             MemberId memberId = new MemberId(UUID.fromString("00000000-0000-0000-0000-000000000001"));
-            EventTestDataBuilder builder = EventTestDataBuilder.anEvent().withDate(eventDate);
+            EventTestDataBuilder builder = EventTestDataBuilder.anEvent().withDate(eventDate)
+                    .addRegistration(EventTestDataBuilder.aRegistration(memberId, new SiCardNumber("12345")));
             if (registrationDeadline != null) {
                 builder.withRegistrationDeadline(registrationDeadline);
             }
-            Event event = spy(builder.build());
-            event.publish();
-            EventRegistration registration = EventRegistration.create(
-                    EventRegistrationCreateEventRegistrationBuilder.builder()
-                            .memberId(memberId).siCardNumber(new SiCardNumber("12345")).build());
-            doReturn(java.util.Optional.of(registration)).when(event).findRegistration(memberId);
-            return event;
+            return builder.buildPublished();
         }
 
         @Test
@@ -2613,26 +2402,6 @@ class EventControllerTest {
                     )
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._links['accommodation-list'].href").exists());
-        }
-
-        @Test
-        @DisplayName("accommodation-list link absent for regular member")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, memberId = "00000000-0000-0000-0000-000000000099", authorities = {Authority.EVENTS_READ})
-        void accommodationListLinkAbsentForRegularMember() throws Exception {
-            UUID eventId = UUID.randomUUID();
-            Event event = EventTestDataBuilder.anEvent()
-                    .withSharedAccommodationEnabled(true)
-                    .buildPublished();
-
-            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
-
-            mockMvc.perform(
-                            get("/api/events/{id}", eventId)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._links['accommodation-list']").doesNotExist());
         }
 
         @Test
@@ -4237,7 +4006,9 @@ class EventControllerTest {
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                     )
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._embedded.accommodationList[0].firstName").value("Jane"));
+                    .andExpect(header().string("Content-Type", org.hamcrest.Matchers.startsWith("application/prs.hal-forms+json")))
+                    .andExpect(jsonPath("$._embedded.accommodationList[0].firstName").value("Jane"))
+                    .andExpect(jsonPath("$._embedded.accommodationList[0].lastName").value("Smith"));
         }
 
         @Test
@@ -4245,7 +4016,7 @@ class EventControllerTest {
         @WithKlabisMockUser(memberId = REGULAR_MEMBER_ID)
         void unauthorizedMemberGets403() throws Exception {
             UUID eventId = UUID.randomUUID();
-            stubEventForAccommodationAuthorization(eventId, true);
+            stubEventForAccommodationAuthorization(eventId);
 
             mockMvc.perform(
                             get("/api/events/{eventId}/accommodation-list", eventId)
@@ -4275,7 +4046,7 @@ class EventControllerTest {
         @WithKlabisMockUser(memberId = COORDINATOR_ID, authorities = {Authority.EVENTS_READ}, targetGrants = {@TargetGrant(authority = Authority.EVENTS_EDIT, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID), @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID)})
         void emptyListStillCarriesEventLink() throws Exception {
             UUID eventId = UUID.fromString(COORDINATED_EVENT_ID);
-            stubEventForAccommodationAuthorization(eventId, true);
+            stubEventForAccommodationAuthorization(eventId);
             when(accommodationListService.getAccommodationList(new EventId(eventId)))
                     .thenReturn(new AccommodationList(eventId, "Camp", List.of()));
 
@@ -4390,40 +4161,8 @@ class EventControllerTest {
                     .andExpect(header().string("Content-Type", org.hamcrest.Matchers.startsWith("text/csv")))
                     .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString("attachment")))
                     .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString("ubytovani-zimni-soustredeni-2026.csv")))
-                    .andExpect(content().string(org.hamcrest.Matchers.containsString("Jan")));
-        }
-
-        @Test
-        @DisplayName("2.2: Accept: application/prs.hal-forms+json still returns existing HAL collection unchanged (regression guard)")
-        @WithKlabisMockUser(memberId = COORDINATOR_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
-        void halAcceptHeaderReturnsHalCollectionUnchanged() throws Exception {
-            UUID eventId = UUID.randomUUID();
-            MemberId memberId = new MemberId(UUID.randomUUID());
-
-            List<EventRegistration> registrations = List.of(
-                    aRegistrationWithSharedServices(memberId, SiCardNumber.of("5555"), false, true)
-            );
-            Event event = EventTestDataBuilder.anEvent()
-                    .withSharedAccommodationEnabled(true)
-                    .withName("Test Event")
-                    .addRegistrations(registrations)
-                    .build();
-            event.publish();
-
-            MemberAccommodationDto accommodationDto = new MemberAccommodationDto(
-                    "Jane", "Smith", null, null,
-                    java.time.LocalDate.of(1985, 3, 20), "Oak Ave", "Brno", "60200", "CZ");
-
-            stubAccommodationList(eventId, event, Map.of(memberId, accommodationDto));
-
-            mockMvc.perform(
-                            get("/api/events/{eventId}/accommodation-list", eventId)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isOk())
-                    .andExpect(header().string("Content-Type", org.hamcrest.Matchers.startsWith("application/prs.hal-forms+json")))
-                    .andExpect(jsonPath("$._embedded.accommodationList[0].firstName").value("Jane"))
-                    .andExpect(jsonPath("$._embedded.accommodationList[0].lastName").value("Smith"));
+                    .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                            "\nJan;Novák;AB123456;2028-01-01;1990-05-10;Hlavní 1, 11000 Praha, CZ;Ne\r\n")));
         }
 
         @Test
@@ -4431,7 +4170,7 @@ class EventControllerTest {
         @WithKlabisMockUser(memberId = REGULAR_MEMBER_ID)
         void unauthorizedUserGets403ForCsvRequest() throws Exception {
             UUID eventId = UUID.randomUUID();
-            stubEventForAccommodationAuthorization(eventId, true);
+            stubEventForAccommodationAuthorization(eventId);
 
             mockMvc.perform(
                             get("/api/events/{eventId}/accommodation-list", eventId)
@@ -4444,20 +4183,6 @@ class EventControllerTest {
     @Nested
     @DisplayName("Section 5 — accommodation list filtered to wantsSharedAccommodation & gated on sharedAccommodationEnabled")
     class AccommodationListSharedAccommodationGateTests {
-
-        @Test
-        @DisplayName("authorized caller gets 403 when the event does not offer shared accommodation")
-        @WithKlabisMockUser(memberId = "cccccccc-cccc-cccc-cccc-cccccccccccc")
-        void forbiddenWhenOfferOff() throws Exception {
-            UUID eventId = UUID.randomUUID();
-            stubEventForAccommodationAuthorization(eventId, false);
-
-            mockMvc.perform(
-                            get("/api/events/{eventId}/accommodation-list", eventId)
-                                    .accept(MediaTypes.HAL_FORMS_JSON)
-                    )
-                    .andExpect(status().isForbidden());
-        }
 
         @Test
         @DisplayName("holder of EVENTS:REGISTER_MEMBER gets 403 typed as shared-accommodation-not-offered when the event does not offer it")
@@ -4473,27 +4198,6 @@ class EventControllerTest {
                     )
                     .andExpect(status().isForbidden())
                     .andExpect(jsonPath("$.type").value("/errors/shared-accommodation-not-offered"));
-        }
-
-        @Test
-        @DisplayName("5.4 accommodation-list link present on getEvent when offer on AND caller authorized")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ, Authority.EVENTS_REGISTER_MEMBER})
-        void linkPresentWhenOfferOnAndAuthorized() throws Exception {
-            UUID eventId = UUID.randomUUID();
-            Event event = EventTestDataBuilder.anEvent()
-                    .withSharedAccommodationEnabled(true)
-                    .withSharedAccommodationEnabled(true)
-                    .buildPublished();
-
-            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
-
-            mockMvc.perform(
-                            get("/api/events/{id}", eventId)
-                                    .accept(MediaTypes.HAL_FORMS_JSON)
-                    )
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._links['accommodation-list'].href").exists());
         }
 
         @Test
@@ -4569,30 +4273,8 @@ class EventControllerTest {
         }
 
         @Test
-        @DisplayName("non-blocked member receives registerForEvent affordance on event detail")
-        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, username = ADMIN_USERNAME, memberId = "00000000-0000-0000-0000-000000000099", authorities = {Authority.EVENTS_READ})
-        void nonBlockedMemberReceivesRegisterForEventAffordance() throws Exception {
-            UUID eventId = UUID.randomUUID();
-            MemberId memberId = new MemberId(UUID.fromString("00000000-0000-0000-0000-000000000099"));
-            Event activeEvent = EventTestDataBuilder.anEvent()
-                    .withDate(LocalDate.now().plusDays(30))
-                    .buildPublished();
-
-            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(activeEvent);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
-            when(memberRegistrationSanctionPort.isMemberBlocked(memberId)).thenReturn(false);
-
-            mockMvc.perform(
-                            get("/api/events/{id}", eventId)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._templates.registerForEvent.method").value("POST"));
-        }
-
-        @Test
         @DisplayName("user without member profile receives no registerForEvent affordance on ACTIVE event with open registration")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ, Authority.EVENTS_REGISTER_MEMBER})
         void userWithoutMemberProfileReceivesNoRegisterForEventAffordance() throws Exception {
             UUID eventId = UUID.randomUUID();
             Event activeEvent = EventTestDataBuilder.anEvent()
@@ -4607,6 +4289,7 @@ class EventControllerTest {
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                     )
                     .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._links.registrations.href").exists())
                     .andExpect(jsonPath("$._templates.registerForEvent").doesNotExist());
 
             // currentMemberId == null path must not call sanctionPort — no member to check
@@ -4637,26 +4320,6 @@ class EventControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._embedded.eventSummaryDtoList[0]._templates.registerForEvent").doesNotExist())
                     .andExpect(jsonPath("$._embedded.eventSummaryDtoList[0]._links.newRegistration").doesNotExist());
-        }
-
-        @Test
-        @DisplayName("non-blocked member receives registerForEvent affordance on list items")
-        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, username = ADMIN_USERNAME, memberId = "00000000-0000-0000-0000-000000000099", authorities = {Authority.EVENTS_READ})
-        void nonBlockedMemberReceivesRegisterForEventAffordanceOnListItems() throws Exception {
-            MemberId memberId = new MemberId(UUID.fromString("00000000-0000-0000-0000-000000000099"));
-            Event activeEvent = EventTestDataBuilder.anEvent()
-                    .withDate(LocalDate.now().plusDays(30))
-                    .buildPublished();
-
-            when(eventManagementService.listEvents(any(EventFilter.class), anyBoolean(), anyBoolean(), any(), any()))
-                    .thenReturn(new PageImpl<>(List.of(activeEvent), PageRequest.of(0, 10), 1));
-            when(memberRegistrationSanctionPort.isMemberBlocked(memberId)).thenReturn(false);
-
-            mockMvc.perform(
-                            get("/api/events").accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._embedded.eventSummaryDtoList[0]._templates.registerForEvent.method").value("POST"));
         }
 
         @Test

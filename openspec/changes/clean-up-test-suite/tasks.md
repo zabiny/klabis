@@ -52,20 +52,20 @@ Details: `findings/B02-events-application-sync-schedulers.md`
 
 Details: `findings/B03-events-event-rest-api.md`
 
-- [ ] 4.1 **B03-P1** `EventFilterCrossModuleTest.java`: remove (duplicate of the tests above)
-- [ ] 4.2 **B03-C1** `EventControllerTest.java`: split (remove the first six as duplicates of the targets; rewrite shouldReturnDraftEventForManager to use stubDraftVisibleOnlyWhenAllowed, L1877, so it proves the controller passes mayViewDraft=true)
-- [ ] 4.3 **B03-C2** `EventControllerTest.java`: remove (duplicate of the matching target)
-- [ ] 4.4 **B03-C3** `EventControllerTest.java`: remove (duplicate of #unauthorizedMemberGets403, L4246)
-- [ ] 4.5 **B03-C4** `EventControllerTest.java`: rewrite
-- [ ] 4.6 **B03-C5** `DisciplineControllerTest.java`, `CategoryPresetControllerTest.java`, `EventControllerTest.java`: rewrite (one parameterized test per matrix, keeping every endpoint/authority/input row; put the field key on each 400 row)
-- [ ] 4.7 **B03-C6** `CategoryPresetControllerTest.java`: remove (duplicate of #shouldExposeCreateCategoryPresetTemplateName)
-- [ ] 4.8 **B03-C7** `DisciplineControllerTest.java`: move
-- [ ] 4.9 **B03-C8** `AttendanceOverviewControllerTest.java`: remove (duplicate of GuardianRefusal#refused)
-- [ ] 4.10 **B03-C9** `EventIdJacksonTest.java`: remove (no replacement: framework-driven Jackson mixin binding)
-- [ ] 4.11 **B03-C10** `AccommodationListCsvRendererTest.java`: rewrite in place: keep the renderer test (deep component with many variations), merge the 11 methods into about 6 cases (BOM, header, full row, partial address, empty cells, substitute Ano/Ne); let the CSV test in EventControllerTest …
-- [ ] 4.12 **B03-C11** `DeadlinesOrderedValidatorTest.java`: split (remove the duplicates of L611, L589 and default create without deadlines; first add to the controller test: equal consecutive deadlines accepted, PATCH "deadlines": null accepted, and fieldErrors.deadlines on the PATCH rejection; then remove the rest)
-- [ ] 4.13 **B03-C12** `DashboardUpcomingRegistrationsLinkProcessorTest.java`: remove (no replacement: unauthenticated callers never reach the dashboard response)
-- [ ] 4.14 Run the affected module tests, check that `removal-log.md` lists every removed method of this section, and commit
+- [x] 4.1 **B03-P1** `EventFilterCrossModuleTest.java`: remove (duplicate of the tests above)
+- [x] 4.2 **B03-C1** `EventControllerTest.java`: split (remove the first six as duplicates of the targets; rewrite shouldReturnDraftEventForManager to use stubDraftVisibleOnlyWhenAllowed, L1877, so it proves the controller passes mayViewDraft=true)
+- [x] 4.3 **B03-C2** `EventControllerTest.java`: remove (duplicate of the matching target)
+- [x] 4.4 **B03-C3** `EventControllerTest.java`: remove (duplicate of #unauthorizedMemberGets403, L4246)
+- [x] 4.5 **B03-C4** `EventControllerTest.java`: rewrite
+- [x] 4.6 **B03-C5** `DisciplineControllerTest.java`, `CategoryPresetControllerTest.java`, `EventControllerTest.java`: rewrite (one parameterized test per matrix, keeping every endpoint/authority/input row; put the field key on each 400 row where the response reports one; the fee-object and unknown-siUsage rows fail JSON binding and assert no fieldErrors)
+- [x] 4.7 **B03-C6** `CategoryPresetControllerTest.java`: remove (duplicate of #shouldExposeCreateCategoryPresetTemplateName)
+- [x] 4.8 **B03-C7** `DisciplineControllerTest.java`: move
+- [x] 4.9 **B03-C8** `AttendanceOverviewControllerTest.java`: remove (duplicate of GuardianRefusal#refused)
+- [x] 4.10 **B03-C9** `EventIdJacksonTest.java`: remove (no replacement: framework-driven Jackson mixin binding)
+- [x] 4.11 **B03-C10** `AccommodationListCsvRendererTest.java`: rewrite in place: keep the renderer test (deep component with many variations), merge the 11 methods into about 6 cases (BOM, header, full row, partial address, empty cells, substitute Ano/Ne); let the CSV test in EventControllerTest …
+- [x] 4.12 **B03-C11** `DeadlinesOrderedValidatorTest.java`: split (remove the duplicates of L611, L589 and default create without deadlines; first add to the controller test: equal consecutive deadlines accepted, PATCH "deadlines": null accepted, and fieldErrors.deadlines on the PATCH rejection; then remove the rest)
+- [x] 4.13 **B03-C12** `DashboardUpcomingRegistrationsLinkProcessorTest.java`: remove (no replacement: unauthenticated callers never reach the dashboard response)
+- [x] 4.14 Run the affected module tests, check that `removal-log.md` lists every removed method of this section, and commit
 
 ## 5. Events: registration REST API
 

@@ -169,9 +169,71 @@ Not counted: Playwright E2E scenarios and the tests of `tools/openapi-bundle`.
 | MemberRegistrationSanctionServiceTest#shouldReturnFalseWhenNotBlocked | B02-C2 | none: one-line delegation |
 | ImportedOrisEventsServiceTest#shouldStillExcludeCandidateWithRetiredSyncRecord | B02-C3 | SyncRecordJdbcRepositoryTest#findByExternalReferencesIncludesRetired (added) |
 | EventActingCapacityTest#actingForEveryoneImpliesActingForEveryMember | B02-C7 | EventActingCapacityTest#actsForEveryoneAtTheEvent, #actsForMemberAtTheEvent |
+| EventFilterCrossModuleTest#shouldFilterByFulltextQuery | B03-P1 | EventJdbcRepositoryTest.FulltextFilter#shouldMatchByPartialName/LocationCaseInsensitive; EventControllerTest#qParamIsPassedAsFulltextQuery |
+| EventFilterCrossModuleTest#shouldFilterByRegisteredBy | B03-P1 | EventJdbcRepositoryTest.FilterByRegisteredBy#shouldReturnOnlyEventWithMatchingRegistration; EventControllerTest#registeredByMeIsResolvedToCurrentMemberId; EventManagementServiceTest#shouldRestrictToCallerRegistrations |
+| EventFilterCrossModuleTest#shouldApplyFulltextAndRegisteredByAsIntersection | B03-P1 | EventJdbcRepositoryTest#shouldCombineRegisteredByWithFulltext |
+| EventFilterCrossModuleTest#shouldReturnEmptyWhenFulltextMatchesNothingCombinedWithRegisteredBy | B03-P1 | EventJdbcRepositoryTest "should return empty when fulltext query matches nothing" (the adapter returns before other criteria apply) |
+| EventFilterCrossModuleTest#shouldShowCancelledEventsOnlyWhenRegistered | B03-P1 | EventManagementServiceTest#shouldNarrowCancelledEventsToViewerRegistrations; EventJdbcRepositoryTest.FilterByCancelledVisibleTo |
+| EventFilterCrossModuleTest#shouldReturnEmptyPageForUserWithoutMemberProfileFilteringCancelled | B03-P1 | EventManagementServiceTest#shouldNarrowCancelledOnlyRequestToNoStatusForViewerWithoutMemberProfile; EventControllerTest#nullMemberIdIsPassedForUserWithoutMemberProfile; repository empty status set case |
+| EventFilterCrossModuleTest#shouldFilterCancelledByOwnRegistration | B03-P1 | EventManagementServiceTest#shouldNarrowCancelledOnlyRequestForMemberViewer; EventJdbcRepositoryTest#shouldReturnOnlyOwnCancelledEventPlusNonCancelledEvents |
+| EventFilterCrossModuleTest#shouldReturnEmptyPageWhenMemberRegisteredForNoCancelledEvent | B03-P1 | EventJdbcRepositoryTest#shouldExcludeAllCancelledEventsWhenMemberHasNoCancelledRegistrations |
+| EventFilterCrossModuleTest#shouldReturnCancelledEventsWithRegisteredByMe | B03-P1 | EventJdbcRepositoryTest#shouldReturnOwnCancelledEventWhenFilteringByRegisteredBy (added) |
+| EventFilterCrossModuleTest#shouldAndFulltextWithCancelledVisibility | B03-P1 | EventJdbcRepositoryTest#shouldCombineWithFulltextPreFilter |
+| EventFilterCrossModuleTest#shouldHideCancelledEventNotMatchingFulltextEvenWhenRegistered | B03-P1 | EventJdbcRepositoryTest#shouldCombineWithFulltextPreFilter |
+| EventFilterCrossModuleTest#shouldShowAllCancelledEventsToManager | B03-P1 | EventManagementServiceTest#shouldIgnoreViewerMemberIdForManager |
+| EventControllerTest#shouldExcludeDraftEventsForRegularUser | B03-C1 | EventManagementServiceTest#shouldExcludeDraftAndCancelledEventsForNonManagerWithoutMemberProfile |
+| EventControllerTest#shouldCallListEventsForManager | B03-C1 | EventManagementServiceTest#shouldReturnPaginatedEventsForManager |
+| EventControllerTest#shouldReturnEmptyForDraftStatusFilterWithoutManageAuthority | B03-C1 | EventManagementServiceTest#shouldNarrowDraftOnlyRequestToNoStatusForNonManager |
+| EventControllerTest#shouldReturnDraftEventsForDraftStatusFilterWithManageAuthority | B03-C1 | EventManagementServiceTest "manager requesting DRAFT status gets DRAFT events" |
+| EventControllerTest#shouldReturn404ForDraftEventWithoutManageAuthority | B03-C1 | EventControllerTest#nonCoordinatorGets404; EventManagementServiceTest#shouldThrowEventNotFoundForDraftEventWhenCannotManage |
+| EventControllerTest#shouldReturnActiveEventForRegularUser | B03-C1 | EventManagementServiceTest (published event visible); EventControllerTest list tests rendering ACTIVE |
+| EventControllerTest#shouldNotIncludeImportAffordanceWhenOrisInactive | B03-C2 | OrisImportDisabledTests#shouldNotExposeImportAffordances |
+| EventControllerTest#shouldAcceptPatchWithEventTypeId | B03-C2 | EventControllerTest#shouldPatchOnlyEventTypeId |
+| EventControllerTest#linkPresentWhenOfferOnAndAuthorized | B03-C2 | EventControllerTest#accommodationListLinkPresentForEventsRegistrationsUser |
+| EventControllerTest#accommodationListLinkAbsentForRegularMember | B03-C2 | EventControllerTest#linkAbsentForUnauthorizedCallerWhenOfferOn |
+| EventControllerTest#halAcceptHeaderReturnsHalCollectionUnchanged | B03-C2 | EventControllerTest#eventsRegistrationsAuthorityGets200 (Content-Type and lastName added) and #coordinatorGets200WithAccommodationItems |
+| EventControllerTest#nonBlockedMemberReceivesRegisterForEventAffordance | B03-C2 | EventControllerTest#shouldIncludeRegisterAffordanceForActiveEvent |
+| EventControllerTest#nonBlockedMemberReceivesRegisterForEventAffordanceOnListItems | B03-C2 | EventControllerTest#allEventsReceiveRegisterForEventAffordanceWhenMemberIsNotBlocked |
+| EventControllerTest#shouldNotIncludeRegisterAffordanceWithoutMemberProfile | B03-C2 | EventControllerTest#userWithoutMemberProfileReceivesNoRegisterForEventAffordance (authority and registrations link added) |
+| EventControllerTest#forbiddenWhenOfferOff | B03-C3 | EventControllerTest#unauthorizedMemberGets403, #typedForbiddenWhenOfferOff; AccommodationListServiceTest#refusedWithoutOffer |
+| EventControllerTest#shouldReturn400ForTooLongMemberInfo | B03-C5 | EventControllerTest#shouldReturn400ForInvalidField (same input row) |
+| EventControllerTest#shouldReturn400WithInvalidData | B03-C5 | EventControllerTest#shouldReturn400ForInvalidField (same input row) |
+| EventControllerTest#shouldReturn400ForBlankCategoryName | B03-C5 | EventControllerTest#shouldReturn400ForInvalidField (same input row) |
+| EventControllerTest#shouldReturn400ForNegativeCategoryFee | B03-C5 | EventControllerTest#shouldReturn400ForInvalidField (same input row) |
+| EventControllerTest#shouldReturn400ForUnknownSiUsage | B03-C5 | EventControllerTest#shouldReturn400ForInvalidField (same input row) |
+| EventControllerTest#shouldRejectMoreThanThreeDeadlines | B03-C5 | EventControllerTest#shouldReturn400ForInvalidField (same input row) |
+| DisciplineControllerTest#shouldReturn403ForEventsReadOnly (list, options) | B03-C5 | DisciplineControllerTest.AuthorizationTests#shouldReturn403ForEventsReadOnly (same rows) |
+| DisciplineControllerTest#shouldReturn401WhenUnauthenticated (list, options) | B03-C5 | DisciplineControllerTest.AuthorizationTests#shouldReturn401WhenUnauthenticated (same rows) |
+| DisciplineControllerTest#shouldReturn403WhenMissingAuthority (list, get, create, update, archive, restore) | B03-C5 | DisciplineControllerTest.AuthorizationTests#shouldReturn403WhenMissingAuthority (same rows) |
+| CategoryPresetControllerTest#shouldReturn403WhenMissingAuthority (list, create, delete) | B03-C5 | CategoryPresetControllerTest.AuthorizationTests (same endpoint and authority rows) |
+| CategoryPresetControllerTest#shouldReturn403ForEventsReadOnly (get) | B03-C5 | CategoryPresetControllerTest.AuthorizationTests (same endpoint and authority rows) |
+| CategoryPresetControllerTest#createForbiddenForEventsRead | B03-C5 | CategoryPresetControllerTest.AuthorizationTests (same endpoint and authority rows) |
+| CategoryPresetControllerTest#updateForbiddenForEventsRead | B03-C5 | CategoryPresetControllerTest.AuthorizationTests (same endpoint and authority rows) |
+| CategoryPresetControllerTest#deleteForbiddenForEventsRead | B03-C5 | CategoryPresetControllerTest.AuthorizationTests (same endpoint and authority rows) |
+| CategoryPresetControllerTest#shouldReturnEmptyCollection | B03-C6 | CategoryPresetControllerTest#shouldExposeCreateCategoryPresetTemplateName |
+| DisciplineControllerTest#shouldExcludeArchivedDisciplines | B03-C7 | DisciplineManagementServiceTest#shouldExcludeArchivedDisciplines (added) |
+| AttendanceOverviewControllerTest#guardianRefused | B03-C8 | AttendanceOverviewControllerTest.GuardianRefusal#refused, row /api/attendance-overview |
+| EventIdJacksonTest#shouldSerializeEventIdAsUuidString | B03-C9 | none: framework-driven Jackson mixin binding |
+| EventIdJacksonTest#shouldDeserializeEventIdFromUuidString | B03-C9 | none: framework-driven Jackson mixin binding |
+| AccommodationListCsvRendererTest#shouldRenderCsvWithSemicolonDelimiter | B03-C10 | AccommodationListCsvRendererTest#shouldRenderCzechHeaderRow |
+| AccommodationListCsvRendererTest#shouldRenderOneRowPerMember | B03-C10 | AccommodationListCsvRendererTest#shouldRenderOneFullRowPerMember |
+| AccommodationListCsvRendererTest#shouldMapFirstNameAndLastName | B03-C10 | AccommodationListCsvRendererTest#shouldRenderOneFullRowPerMember |
+| AccommodationListCsvRendererTest#shouldCombineAddressIntoSingleColumn | B03-C10 | AccommodationListCsvRendererTest#shouldRenderOneFullRowPerMember |
+| AccommodationListCsvRendererTest#shouldRenderEmptyCellForMissingIdentityCardNumber | B03-C10 | AccommodationListCsvRendererTest#shouldRenderEmptyCellsForMissingValues |
+| AccommodationListCsvRendererTest#shouldNotRenderNeuvedenoForMissingValues | B03-C10 | AccommodationListCsvRendererTest#shouldRenderEmptyCellsForMissingValues |
+| AccommodationListCsvRendererTest#shouldStartWithBomCharacterInString | B03-C10 | AccommodationListCsvRendererTest#shouldStartWithUtf8Bom |
+| DeadlinesOrderedValidatorTest#OnUpdateEventRequest#rejectsDecreasingDeadlines | B03-C11 | EventControllerTest#shouldRejectOutOfOrderDeadlinesOnUpdate (field and message added) |
+| DeadlinesOrderedValidatorTest#OnUpdateEventRequest#acceptsNonDecreasingDeadlines | B03-C11 | EventControllerTest#shouldAcceptOrderedOrClearedDeadlinesOnUpdate (added) |
+| DeadlinesOrderedValidatorTest#OnUpdateEventRequest#acceptsAbsentDeadlines | B03-C11 | EventControllerTest UpdateEventTests patching without deadlines |
+| DeadlinesOrderedValidatorTest#OnUpdateEventRequest#acceptsExplicitNull | B03-C11 | EventControllerTest#shouldAcceptOrderedOrClearedDeadlinesOnUpdate, row null (added) |
+| DeadlinesOrderedValidatorTest#OnCreateEventRequest#rejectsDecreasingDeadlines | B03-C11 | EventControllerTest#shouldRejectOutOfOrderDeadlines |
+| DeadlinesOrderedValidatorTest#OnCreateEventRequest#acceptsNonDecreasingDeadlines | B03-C11 | EventControllerTest#shouldCreateEventWithThreeDeadlines |
+| DeadlinesOrderedValidatorTest#OnCreateEventRequest#acceptsNullDeadlines | B03-C11 | EventControllerTest#shouldCreateEventWithValidData |
+| DashboardUpcomingRegistrationsLinkProcessorTest#shouldNotAddUpcomingRegistrationsLinkWhenUnauthenticated | B03-C12 | none: unauthenticated callers never reach the dashboard response |
 
 ## Findings not carried out
 
 | Test | Finding id | Reason |
 |---|---|---|
 | EventManagementServiceTest#hidesDraft | B02-P7 | the named replacement calls `getEvent`; this is the only test that `getEventDetail` hides a draft from a viewer who may not see drafts |
+| EventControllerTest#shouldReturn400ForInvalidField, rows negative category fee object and unknown siUsage | B03-C5 | field key not added: both inputs fail JSON binding and the 400 response has no fieldErrors (asserted as absent); the fee row is refused for its object shape, not for being negative, which #shouldReturnFieldErrorForRefusedCategoryFeeOnCreate covers |
