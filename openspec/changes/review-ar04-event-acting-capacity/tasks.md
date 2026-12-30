@@ -26,7 +26,7 @@
 
 ## 6. Integration
 
-- [ ] 6.1 Run the full backend test suite and the carpooling and registration E2E features against a local run; verify everything passes without edits to controller tests or E2E steps, and `grep -rn "EVENTS_REGISTER_MEMBER\|EVENTS_MANAGE_REGISTRATIONS" backend/src/main/java/com/klabis/events/application` shows them only in `EventActingCapacity`, `registrationDefaults`, declarative guards and `RegistrationManagementQuery.freeGroups` (which selects free groups delegating the authority, not an authorization check).
+- [x] 6.1 Run the full backend test suite and the carpooling and registration E2E features against a local run; verify everything passes without edits to controller tests or E2E steps, and `grep -rn "EVENTS_REGISTER_MEMBER\|EVENTS_MANAGE_REGISTRATIONS" backend/src/main/java/com/klabis/events/application` shows them only in `EventActingCapacity`, `registrationDefaults`, declarative guards and `RegistrationManagementQuery.freeGroups` (which selects free groups delegating the authority, not an authorization check).
 - [x] 6.2 Add the glossary terms "Registrations manager" and "Acting for a member" from design.md to `GLOSSARY.md`; verify the definitions match the module's Javadoc.
 - [ ] 6.3 Run code review over the whole branch and put its fixes into a follow-up commit.
 
