@@ -107,24 +107,12 @@ describe('CategoryPresetPickerButton', () => {
             expect(screen.getByRole('button', {name: /vybrat ze šablon/i})).toBeInTheDocument();
         });
 
-        it('does not show button when no presets exist (empty list)', () => {
-            mockQueryData({_embedded: {categoryPresetDtoList: []}});
-
-            renderButton();
-
-            expect(screen.queryByRole('button', {name: /vybrat ze šablon/i})).not.toBeInTheDocument();
-        });
-
-        it('does not show button when data is undefined', () => {
-            mockQueryData(undefined);
-
-            renderButton();
-
-            expect(screen.queryByRole('button', {name: /vybrat ze šablon/i})).not.toBeInTheDocument();
-        });
-
-        it('does not show button when _embedded is absent', () => {
-            mockQueryData({});
+        it.each([
+            ['the list is empty', {_embedded: {categoryPresetDtoList: []}}],
+            ['data is undefined', undefined],
+            ['_embedded is absent', {}],
+        ])('does not show the button when %s', (_case, data) => {
+            mockQueryData(data);
 
             renderButton();
 
@@ -172,24 +160,7 @@ describe('CategoryPresetPickerButton', () => {
             await user.click(screen.getByRole('button', {name: /vybrat ze šablon/i}));
             await user.click(screen.getByText('Šablona A'));
 
-            expect(capturedValues.categories).toEqual([{name: 'H21'}, {name: 'D21'}]);
-        });
-
-        it('populates categories without id when preset is selected (new categories)', async () => {
-            const user = userEvent.setup();
-            mockQueryData({_embedded: {categoryPresetDtoList: PRESETS}});
-
-            let capturedValues: FormValues = {categories: []};
-            renderButton((values) => {
-                capturedValues = values;
-            });
-
-            await user.click(screen.getByRole('button', {name: /vybrat ze šablon/i}));
-            await user.click(screen.getByText('Šablona A'));
-
-            capturedValues.categories.forEach(category => {
-                expect(category).not.toHaveProperty('id');
-            });
+            expect(capturedValues.categories).toStrictEqual([{name: 'H21'}, {name: 'D21'}]);
         });
 
         it('populates categories from second preset when second is selected', async () => {

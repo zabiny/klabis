@@ -146,40 +146,15 @@ describe('useEventsFilterState — AND semantics (year + time window independent
     });
 
     describe('URL load: independent year and when params', () => {
-        it('reads year from ?year= param', () => {
+        it.each([
+            ['budouci', '/?year=2024&when=budouci'],
+            ['probehle', '/?year=2024&when=probehle'],
+            ['vse', '/?when=vse'],
+        ])('reads timeWindow %s from ?when= param', (timeWindow, url) => {
             const {result} = renderHook(() => useEventsFilterState(), {
-                wrapper: wrapper('/?year=2024&when=budouci'),
+                wrapper: wrapper(url),
             });
-            expect(result.current.filterValue.selectedYear).toBe(2024);
-        });
-
-        it('reads timeWindow from ?when= param', () => {
-            const {result} = renderHook(() => useEventsFilterState(), {
-                wrapper: wrapper('/?year=2024&when=budouci'),
-            });
-            expect(result.current.filterValue.timeWindow).toBe('budouci');
-        });
-
-        it('reads probehle from ?when=probehle', () => {
-            const {result} = renderHook(() => useEventsFilterState(), {
-                wrapper: wrapper('/?year=2024&when=probehle'),
-            });
-            expect(result.current.filterValue.timeWindow).toBe('probehle');
-        });
-
-        it('reads vse from ?when=vse', () => {
-            const {result} = renderHook(() => useEventsFilterState(), {
-                wrapper: wrapper('/?when=vse'),
-            });
-            expect(result.current.filterValue.timeWindow).toBe('vse');
-        });
-
-        it('no ?year= param + budouci: dateFrom=today and no upper bound', () => {
-            const {result} = renderHook(() => useEventsFilterState(), {
-                wrapper: wrapper('/?when=budouci'),
-            });
-            expect(result.current.extraParams.dateFrom).toBe('2024-06-15');
-            expect(result.current.extraParams.dateTo).toBeUndefined();
+            expect(result.current.filterValue.timeWindow).toBe(timeWindow);
         });
     });
 
@@ -190,38 +165,6 @@ describe('useEventsFilterState — AND semantics (year + time window independent
             });
             expect(result.current.extraParams.dateFrom).toBe('2024-06-15');
             expect(result.current.extraParams.dateTo).toBe('2024-12-31');
-        });
-
-        it('year=2024 + probehle: dateFrom=2024-01-01, dateTo=yesterday', () => {
-            const {result} = renderHook(() => useEventsFilterState(), {
-                wrapper: wrapper('/?year=2024&when=probehle'),
-            });
-            expect(result.current.extraParams.dateFrom).toBe('2024-01-01');
-            expect(result.current.extraParams.dateTo).toBe('2024-06-14');
-        });
-
-        it('year=2024 + vse: dateFrom=2024-01-01, dateTo=2024-12-31', () => {
-            const {result} = renderHook(() => useEventsFilterState(), {
-                wrapper: wrapper('/?year=2024&when=vse'),
-            });
-            expect(result.current.extraParams.dateFrom).toBe('2024-01-01');
-            expect(result.current.extraParams.dateTo).toBe('2024-12-31');
-        });
-
-        it('no ?year= param + probehle: only dateTo=yesterday (no lower bound)', () => {
-            const {result} = renderHook(() => useEventsFilterState(), {
-                wrapper: wrapper('/?when=probehle'),
-            });
-            expect(result.current.extraParams.dateFrom).toBeUndefined();
-            expect(result.current.extraParams.dateTo).toBe('2024-06-14');
-        });
-
-        it('no ?year= param + vse: no date constraints', () => {
-            const {result} = renderHook(() => useEventsFilterState(), {
-                wrapper: wrapper('/?when=vse'),
-            });
-            expect(result.current.extraParams.dateFrom).toBeUndefined();
-            expect(result.current.extraParams.dateTo).toBeUndefined();
         });
     });
 
@@ -324,16 +267,6 @@ describe('useEventsFilterState — AND semantics (year + time window independent
             vi.setSystemTime(new Date('2026-06-15'));
         });
 
-        it('?year=2024&when=budouci: FIRST render extraParams.dateFrom is 2024-01-01, filterValue.timeWindow is vse', () => {
-            const {result} = renderHook(() => useEventsFilterState(), {
-                wrapper: wrapper('/?year=2024&when=budouci'),
-            });
-            // No act() — checking FIRST render before effect fires
-            expect(result.current.filterValue.timeWindow).toBe('vse');
-            expect(result.current.extraParams.dateFrom).toBe('2024-01-01');
-            expect(result.current.extraParams.dateTo).toBe('2024-12-31');
-        });
-
         it('?year=2024&when=probehle: FIRST render extraParams.dateTo is 2024-12-31, filterValue.timeWindow is vse', () => {
             const {result} = renderHook(() => useEventsFilterState(), {
                 wrapper: wrapper('/?year=2024&when=probehle'),
@@ -346,21 +279,6 @@ describe('useEventsFilterState — AND semantics (year + time window independent
     });
 
     describe('handleFilterChange: writes ?year= and ?when= params independently', () => {
-        it('selecting a year does NOT reset the timeWindow', () => {
-            const {result} = renderHook(() => useEventsFilterState(), {
-                wrapper: wrapper('/?when=budouci'),
-            });
-            act(() => {
-                result.current.handleFilterChange({
-                    ...result.current.filterValue,
-                    selectedYear: 2024,
-                    timeWindow: 'budouci',
-                });
-            });
-            expect(result.current.filterValue.timeWindow).toBe('budouci');
-            expect(result.current.filterValue.selectedYear).toBe(2024);
-        });
-
         it('changing timeWindow does NOT reset the selectedYear', () => {
             const {result} = renderHook(() => useEventsFilterState(), {
                 wrapper: wrapper('/?year=2024&when=vse'),
@@ -392,21 +310,6 @@ describe('useEventsFilterState — AND semantics (year + time window independent
             // AND combination: extraParams must reflect AND of year + budouci
             expect(result.current.extraParams.dateFrom).toBe('2024-06-15');
             expect(result.current.extraParams.dateTo).toBe('2024-12-31');
-        });
-
-        it('clears ?year= from URL when selectedYear is set to null', () => {
-            const {result} = renderHook(() => useEventsFilterState(), {
-                wrapper: wrapper('/?year=2024&when=budouci'),
-            });
-            act(() => {
-                result.current.handleFilterChange({
-                    ...result.current.filterValue,
-                    selectedYear: null,
-                    timeWindow: 'budouci',
-                });
-            });
-            expect(result.current.filterValue.selectedYear).toBeNull();
-            expect(result.current.filterValue.timeWindow).toBe('budouci');
         });
     });
 });
@@ -460,5 +363,17 @@ describe('useEventsFilterState — tag', () => {
         act(() => result.current.handleFilterChange({...result.current.filterValue, tag: ''}));
         expect(result.current.filterValue.tag).toBe('');
         expect(result.current.extraParams).not.toHaveProperty('tag');
+    });
+});
+
+describe('useEventsFilterState — search, registered-by-me and event type', () => {
+    it.each([
+        ['q=jihlava', 'q', 'jihlava', 'q', 'jihlava'],
+        ['registeredBy=me', 'registeredByMe', true, 'registeredBy', 'me'],
+        ['eventTypeId=et-A', 'eventTypeIds', ['et-A'], 'eventTypeId', ['et-A']],
+    ] as const)('reads ?%s from the URL and sends it as a query parameter', (query, filterKey, filterValue, paramKey, paramValue) => {
+        const {result} = renderHook(() => useEventsFilterState(), {wrapper: wrapper(`/?${query}`)});
+        expect(result.current.filterValue[filterKey]).toEqual(filterValue);
+        expect(result.current.extraParams[paramKey]).toEqual(paramValue);
     });
 });

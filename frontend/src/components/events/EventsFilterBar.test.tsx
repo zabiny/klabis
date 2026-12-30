@@ -115,16 +115,12 @@ describe('EventsFilterBar', () => {
             ).toBeInTheDocument();
         });
 
-        it('highlights the active time window (Budoucí)', () => {
-            renderFilterBar({ value: { ...defaultValue, timeWindow: 'budouci' } });
-            const activeBtn = screen.getByRole('button', { name: labels.eventsFilter.budouci });
-            expect(activeBtn).toHaveAttribute('aria-pressed', 'true');
-        });
-
-        it('highlights the active time window (Proběhlé)', () => {
-            renderFilterBar({ value: { ...defaultValue, timeWindow: 'probehle' } });
-            const activeBtn = screen.getByRole('button', { name: labels.eventsFilter.probehle });
-            expect(activeBtn).toHaveAttribute('aria-pressed', 'true');
+        it.each([
+            ['budouci', labels.eventsFilter.budouci],
+            ['probehle', labels.eventsFilter.probehle],
+        ] as const)('highlights the active time window (%s)', (timeWindow, label) => {
+            renderFilterBar({ value: { ...defaultValue, timeWindow } });
+            expect(screen.getByRole('button', { name: label })).toHaveAttribute('aria-pressed', 'true');
         });
 
         it('calls onChange with updated timeWindow when Proběhlé is clicked', async () => {
@@ -196,15 +192,11 @@ describe('EventsFilterBar', () => {
             expect(group).toHaveTextContent('Oblastní');
         });
 
-        it('does not render event type filter when eventTypes is empty', () => {
-            renderFilterBar({ eventTypes: [] });
-            expect(
-                screen.queryByRole('group', { name: labels.eventsFilter.eventTypeFilter }),
-            ).not.toBeInTheDocument();
-        });
-
-        it('does not render event type filter when eventTypes is undefined', () => {
-            renderFilterBar({ eventTypes: undefined });
+        it.each([
+            ['empty', []],
+            ['undefined', undefined],
+        ])('does not render event type filter when eventTypes is %s', (_case, eventTypes) => {
+            renderFilterBar({ eventTypes });
             expect(
                 screen.queryByRole('group', { name: labels.eventsFilter.eventTypeFilter }),
             ).not.toBeInTheDocument();
@@ -286,31 +278,6 @@ describe('EventsFilterBar', () => {
             expect(options[0]).toHaveTextContent(labels.eventsFilter.noYear);
         });
 
-        it('calls onChange with selectedYear while keeping current timeWindow when a year is selected', async () => {
-            const onChange = vi.fn();
-            const currentYear = new Date().getFullYear();
-            renderFilterBar({ onChange, value: { ...defaultValue, timeWindow: 'budouci' } });
-            const select = screen.getByLabelText(labels.eventsFilter.eventsFilterYear);
-            await userEvent.selectOptions(select, String(currentYear));
-            expect(onChange).toHaveBeenCalledWith(
-                expect.objectContaining({ selectedYear: currentYear, timeWindow: 'budouci' }),
-            );
-        });
-
-        it('calls onChange with selectedYear=null when "no year" is selected', async () => {
-            const onChange = vi.fn();
-            const currentYear = new Date().getFullYear();
-            renderFilterBar({
-                onChange,
-                value: { ...defaultValue, selectedYear: currentYear, timeWindow: 'vse' },
-            });
-            const select = screen.getByLabelText(labels.eventsFilter.eventsFilterYear);
-            await userEvent.selectOptions(select, '');
-            expect(onChange).toHaveBeenCalledWith(
-                expect.objectContaining({ selectedYear: null }),
-            );
-        });
-
         it('does NOT reset timeWindow when "no year" is selected (restores previous value)', async () => {
             const onChange = vi.fn();
             const currentYear = new Date().getFullYear();
@@ -327,19 +294,15 @@ describe('EventsFilterBar', () => {
     });
 
     describe('time window disabled state for non-current years', () => {
-        it('disables Budoucí and Proběhlé when a past year is selected', () => {
-            const pastYear = new Date().getFullYear() - 1;
-            renderFilterBar({ value: { ...defaultValue, selectedYear: pastYear, timeWindow: 'vse' } });
+        it.each([
+            ['past', -1],
+            ['future', 1],
+        ])('disables Budoucí and Proběhlé when a %s year is selected', (_case, offset) => {
+            const year = new Date().getFullYear() + offset;
+            renderFilterBar({ value: { ...defaultValue, selectedYear: year, timeWindow: 'vse' } });
             expect(screen.getByRole('button', { name: labels.eventsFilter.budouci })).toHaveAttribute('aria-disabled', 'true');
             expect(screen.getByRole('button', { name: labels.eventsFilter.probehle })).toHaveAttribute('aria-disabled', 'true');
             expect(screen.getByRole('button', { name: labels.eventsFilter.vse })).not.toHaveAttribute('aria-disabled', 'true');
-        });
-
-        it('disables Budoucí and Proběhlé when a future year is selected', () => {
-            const futureYear = new Date().getFullYear() + 1;
-            renderFilterBar({ value: { ...defaultValue, selectedYear: futureYear, timeWindow: 'vse' } });
-            expect(screen.getByRole('button', { name: labels.eventsFilter.budouci })).toHaveAttribute('aria-disabled', 'true');
-            expect(screen.getByRole('button', { name: labels.eventsFilter.probehle })).toHaveAttribute('aria-disabled', 'true');
         });
 
         it('keeps all time window options enabled for the current year', () => {
@@ -383,17 +346,6 @@ describe('EventsFilterBar', () => {
             await userEvent.selectOptions(select, String(futureYear));
             expect(onChange).toHaveBeenCalledWith(
                 expect.objectContaining({ selectedYear: futureYear, timeWindow: 'vse' }),
-            );
-        });
-
-        it('does NOT coerce timeWindow when selecting the current year', async () => {
-            const onChange = vi.fn();
-            const currentYear = new Date().getFullYear();
-            renderFilterBar({ onChange, value: { ...defaultValue, timeWindow: 'budouci', selectedYear: null } });
-            const select = screen.getByLabelText(labels.eventsFilter.eventsFilterYear);
-            await userEvent.selectOptions(select, String(currentYear));
-            expect(onChange).toHaveBeenCalledWith(
-                expect.objectContaining({ selectedYear: currentYear, timeWindow: 'budouci' }),
             );
         });
 
@@ -471,24 +423,6 @@ describe('EventsFilterBar', () => {
 
             expect(screen.getByRole('button', { name: labels.eventsFilter.budouci })).not.toHaveAttribute('aria-disabled', 'true');
             expect(screen.getByRole('button', { name: labels.eventsFilter.probehle })).not.toHaveAttribute('aria-disabled', 'true');
-        });
-
-        it('does not restore any previous timeWindow value when switching back to current year — timeWindow stays "Vše"', async () => {
-            const currentYear = new Date().getFullYear();
-            const pastYear = currentYear - 1;
-            const onChange = vi.fn();
-
-            renderFilterBar({
-                onChange,
-                value: { ...defaultValue, selectedYear: pastYear, timeWindow: 'vse' },
-            });
-
-            const select = screen.getByLabelText(labels.eventsFilter.eventsFilterYear);
-            await userEvent.selectOptions(select, String(currentYear));
-
-            const [called] = onChange.mock.calls[0] as [EventsFilterValue];
-            expect(called.timeWindow).toBe('vse');
-            expect(called.selectedYear).toBe(currentYear);
         });
     });
 

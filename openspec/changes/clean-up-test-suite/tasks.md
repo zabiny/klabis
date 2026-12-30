@@ -328,29 +328,29 @@ Details: `findings/B14-common-scheduling-time-travel-tagging-groups.md`
 
 Details: `findings/F01-frontend-events.md`
 
-- [ ] 16.1 **F01-P1** `EventDetailPage.test.tsx`: move (page keeps heading shown/hidden and one dialog-opening wiring test)
-- [ ] 16.2 **F01-P2** `EventDetailPage.test.tsx`: move (page keeps heading, back link, and one "cards are wired" check)
-- [ ] 16.3 **F01-P3** `EventDetailPage.test.tsx`: move ("renders no summary section when sharedServicesSummary is absent" L1458 stays)
-- [ ] 16.4 **F01-C1** `EventDetailPage.test.tsx`: remove (duplicate of "tells missing places %#" row 2, L1409)
-- [ ] 16.5 **F01-P4** `EventDetailPage.test.tsx`: move (card shown / hidden for empty and absent stays on the page); fold "without a list" into another case
-- [ ] 16.6 **F01-P5** `EventDetailPage.test.tsx`: remove (duplicates of EventEditForm.test.tsx#"shows the event name as the heading and the line ..." L103; EventBusCapacityFields.test.tsx L19 (CLUB_BUS) and L35 (NONE); EventAccommodationCapacityFields.test.tsx#"hides the fields when the offer is false" L28; …
-- [ ] 16.7 **F01-C2** `EventDetailPage.test.tsx`: rewrite (assert absence of the coordinator label/link; query /dokončit/i; assert the mutate mock was not called)
-- [ ] 16.8 **F01-P6** `EventDetailPage.test.tsx`: remove (duplicates of, in order: "clicking firstName sort button sends sort=firstName,asc" L844; "marks a registration missing in ORIS ... only when the flag is true" L947; "2.5 ... mixed rows" L1245 (both 2.1 and 2.2); "3.1 ... defaultNote set to event name" …
-- [ ] 16.9 **F01-P7** `EventDetailPage.test.tsx`: remove (duplicate of "renders color dot when color is provided" L12)
-- [ ] 16.10 **F01-C3** `EventsPage.test.tsx`: rewrite (query inside the table; give the catalog an entry with a different id in the negative case)
-- [ ] 16.11 **F01-P8** `EventsPage.orisSync.test.tsx`: move (page keeps request, progress, error, refetch and reopen tests)
-- [ ] 16.12 **F01-P9** `EventsPage.test.tsx`: remove (duplicates of "shows validation error and skips submit when SI chip is empty" (empty prefill) and "submits POST with only template-present fields to the normalized registerForEvent target" L410; button: duplicate of "opens registration dialog …
-- [ ] 16.13 **F01-P10** `EventsPage.test.tsx`: move (bar rendering of the values is already in EventsFilterBar.test.tsx)
-- [ ] 16.14 **F01-P11** `EventsPage.test.tsx`: remove (duplicates of useEventsFilterState "defaults timeWindow to DEFAULT_TIME_WINDOW" L30, "reads probehle from ?when=probehle" L163, "reads vse from ?when=vse" L170, EventsFilterBar "highlights the active time window" L118/L124 and "calls onChange ... when …
-- [ ] 16.15 **F01-C4** `EventsPage.test.tsx`: remove (duplicates of "shows formatted deadline from deadlines[0] when one deadline present" L157 (['2025-03-15']); "strikes only the name, leaving the other cells ..." L1065; orisSync "sends exactly one request per click ..." L79, which clicks that button)
-- [ ] 16.16 **F01-P12** `AccommodationListPage.test.tsx`: move 5; remove the button-presence test (duplicate of "calls authorizedFetch with Accept: text/csv header on click" L367). The page keeps L367 and the fallback-filename test L404.
-- [ ] 16.17 **F01-C5** `useEventsFilterState.test.ts`: remove (duplicate of the eventsFilterUtils cases); keep "year=2024 + budouci" (L187) as the wiring test. Note F01-P11 cites L163/L170, which stay.
-- [ ] 16.18 **F01-C6** `useEventsFilterState.test.ts`: remove (duplicates of, in order: "keeps selectedYear=2024 when ?year=2024 is present" L40; "extraParams has no dateTo when year is cleared and budouci is active" L89; "?year=2024&when=budouci: coerces timeWindow to vse" L234; "writes ?year=2024&when=budouci …
-- [ ] 16.19 **F01-C7** `EventRegistrationDialog.test.tsx`: remove (duplicates of "shows the notes read-only for a member after the edit window has closed" L1487 and "never submits wantsToRentSi as an array when ticked and unticked again" L1239, which clicks that tick box with the same tailoring and siUsage)
-- [ ] 16.20 **F01-C8** `EventsFilterBar.test.tsx`: remove (duplicates of, in order: "does NOT reset timeWindow to vse when a year is selected" L509 (both of the first two); "does NOT reset timeWindow when \"no year\" is selected" L314; "re-enables ... switching from a past year back to the current year" L413)
-- [ ] 16.21 **F01-C9** `CategoryPresetsPage.test.tsx`, `CategoryPresetPickerButton.test.tsx`, `eventsFilterUtils.test.ts`: remove (duplicates of "shows empty action cell when row has neither ..." L210; "populates categories field with selected preset categories" L163, whose toEqual already excludes id; useEventsFilterState "defaults timeWindow to DEFAULT_TIME_WINDOW (budouci)" …
-- [ ] 16.22 **F01-C12** `CategoryPresetsPage.test.tsx`, `EventTypesPage.test.tsx`, `EventDetailPage.test.tsx` …: rewrite as it.each (no case dropped)
-- [ ] 16.23 Run the affected frontend tests, check that `removal-log.md` lists every removed method of this section, and commit
+- [x] 16.1 **F01-P1** `EventDetailPage.test.tsx`: move to `EventRegistrationsTable.test.tsx` (page keeps heading shown/hidden, the edit-dialog wiring test, and two tests of the transaction dialog that the page owns: close without navigation, account link with event name as note)
+- [x] 16.2 **F01-P2** `EventDetailPage.test.tsx`: move to `EventInfoCard.test.tsx` and `EventDetailHeader.test.tsx` (page keeps heading, back link, one "cards are wired" check, and "drops the bottom cancellation banner", which only the page can assert)
+- [x] 16.3 **F01-P3** `EventDetailPage.test.tsx`: move ("renders no summary section when sharedServicesSummary is absent" L1458 stays)
+- [x] 16.4 **F01-C1** `EventDetailPage.test.tsx`: remove (duplicate of "tells missing places %#" row 2, L1409)
+- [x] 16.5 **F01-P4** `EventDetailPage.test.tsx`: move (card shown / hidden for empty and absent stays on the page); fold "without a list" into another case
+- [x] 16.6 **F01-P5** `EventDetailPage.test.tsx`: remove (duplicates of EventEditForm.test.tsx#"shows the event name as the heading and the line ..." L103; EventBusCapacityFields.test.tsx L19 (CLUB_BUS) and L35 (NONE); EventAccommodationCapacityFields.test.tsx#"hides the fields when the offer is false" L28; …
+- [x] 16.7 **F01-C2** `EventDetailPage.test.tsx`: rewrite (assert absence of the coordinator label/link; query /dokončit/i; assert the mutate mock was not called)
+- [x] 16.8 **F01-P6** `EventDetailPage.test.tsx`: remove (duplicates of, in order: "clicking firstName sort button sends sort=firstName,asc" L844; "marks a registration missing in ORIS ... only when the flag is true" L947; "2.5 ... mixed rows" L1245 (both 2.1 and 2.2); "3.1 ... defaultNote set to event name" …
+- [x] 16.9 **F01-P7** `EventDetailPage.test.tsx`: remove (duplicate of "renders color dot when color is provided" L12)
+- [x] 16.10 **F01-C3** `EventsPage.test.tsx`: rewrite (query inside the table; give the catalog an entry with a different id in the negative case)
+- [x] 16.11 **F01-P8** `EventsPage.orisSync.test.tsx`: move (page keeps request, progress, error, refetch and reopen tests)
+- [x] 16.12 **F01-P9** `EventsPage.test.tsx`: remove (duplicates of "shows validation error and skips submit when SI chip is empty" (empty prefill) and "submits POST with only template-present fields to the normalized registerForEvent target" L410; button: duplicate of "opens registration dialog …
+- [x] 16.13 **F01-P10** `EventsPage.test.tsx`: move (bar rendering of the values is already in EventsFilterBar.test.tsx)
+- [x] 16.14 **F01-P11** `EventsPage.test.tsx`: remove (duplicates of useEventsFilterState "defaults timeWindow to DEFAULT_TIME_WINDOW" L30, "reads probehle from ?when=probehle" L163, "reads vse from ?when=vse" L170, EventsFilterBar "highlights the active time window" L118/L124 and "calls onChange ... when …
+- [x] 16.15 **F01-C4** `EventsPage.test.tsx`: remove (duplicates of "shows formatted deadline from deadlines[0] when one deadline present" L157 (['2025-03-15']); "strikes only the name, leaving the other cells ..." L1065; orisSync "sends exactly one request per click ..." L79, which clicks that button)
+- [x] 16.16 **F01-P12** `AccommodationListPage.test.tsx`: move 4 to `useCsvDownload.test.tsx`; remove the button-presence test. The page keeps the request test, the fallback-filename test and "disables ... while download is in flight" (only test of the disabled button)
+- [x] 16.17 **F01-C5** `useEventsFilterState.test.ts`: remove (duplicate of the eventsFilterUtils cases); keep "year=2024 + budouci" (L187) as the wiring test. Note F01-P11 cites L163/L170, which stay.
+- [x] 16.18 **F01-C6** `useEventsFilterState.test.ts`: remove (duplicates of, in order: "keeps selectedYear=2024 when ?year=2024 is present" L40; "extraParams has no dateTo when year is cleared and budouci is active" L89; "?year=2024&when=budouci: coerces timeWindow to vse" L234; "writes ?year=2024&when=budouci …
+- [x] 16.19 **F01-C7** `EventRegistrationDialog.test.tsx`: remove (duplicates of "shows the notes read-only for a member after the edit window has closed" L1487 and "never submits wantsToRentSi as an array when ticked and unticked again" L1239, which clicks that tick box with the same tailoring and siUsage)
+- [x] 16.20 **F01-C8** `EventsFilterBar.test.tsx`: remove (duplicates of, in order: "does NOT reset timeWindow to vse when a year is selected" L509 (both of the first two); "does NOT reset timeWindow when \"no year\" is selected" L314; "re-enables ... switching from a past year back to the current year" L413)
+- [x] 16.21 **F01-C9** `CategoryPresetsPage.test.tsx`, `CategoryPresetPickerButton.test.tsx`, `eventsFilterUtils.test.ts`: remove (duplicates of "shows empty action cell when row has neither ..." L210; "populates categories field with selected preset categories" L163, whose toEqual already excludes id; useEventsFilterState "defaults timeWindow to DEFAULT_TIME_WINDOW (budouci)" …
+- [x] 16.22 **F01-C12** `CategoryPresetsPage.test.tsx`, `EventTypesPage.test.tsx`, `EventDetailPage.test.tsx` …: rewrite as it.each (no case dropped)
+- [x] 16.23 Run the affected frontend tests, check that `removal-log.md` lists every removed method of this section, and commit
 
 ## 17. Frontend: other pages
 

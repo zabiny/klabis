@@ -1,12 +1,11 @@
 import '@testing-library/jest-dom';
 import {ApiError} from '../../api/apiError';
-import {fireEvent, render, screen, waitFor, within} from '@testing-library/react';
+import {fireEvent, render, screen, within} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import type {UseHalPageDataReturn} from '../../hooks/useHalPageData';
 import {useHalPageData} from '../../hooks/useHalPageData';
 import {useAuthorizedQuery} from '../../hooks/useAuthorizedFetch';
-import {authorizedFetch} from '../../api/authorizedFetch';
 import {mockHalFormsTemplate} from '../../__mocks__/halData';
 import {makePageData} from '../../__mocks__/pageData';
 import {EventDetailPage} from './EventDetailPage';
@@ -147,13 +146,6 @@ vi.mock('../../hooks/useHalFormData', () => ({
         refetchTargetData: vi.fn(),
     }),
 }));
-
-const mockQueryData = (data: unknown) =>
-    vi.mocked(useAuthorizedQuery).mockReturnValue({
-        data,
-        isLoading: false,
-        error: null,
-    } as unknown as ReturnType<typeof useAuthorizedQuery>);
 
 vi.mock('../../contexts/ToastContext', () => ({
     ToastProvider: ({children}: {children: React.ReactNode}) => <>{children}</>,
@@ -322,14 +314,6 @@ describe('EventDetailPage', () => {
             }));
         };
         const column = () => screen.getByTestId('own-registration');
-
-        it('shows the own registration in the second column', () => {
-            renderPage(withOwn(ownData({internalNote: 'Vezmu psa', transportChoice: 'WANTS_TRANSPORT'})));
-            expect(within(column()).getByText(labels.sections.ownRegistration)).toBeInTheDocument();
-            expect(within(column()).getByText('M21')).toBeInTheDocument();
-            expect(within(column()).getByText('123456')).toBeInTheDocument();
-            expect(within(column()).getByText('Vezmu psa')).toBeInTheDocument();
-        });
 
         it('shows one column when the member has no registration', () => {
             renderPage(createMockPageData(mockEventDetailData()));
@@ -517,63 +501,25 @@ describe('EventDetailPage', () => {
         expect(screen.getByRole('heading', {level: 1, name: 'Jarní závod 2025'})).toBeInTheDocument();
     });
 
-    it('renders event date formatted', () => {
-        renderPage(createMockPageData(mockEventDetailData()));
+    it('wires the event into the header and the cards', () => {
+        vi.mocked(useAuthorizedQuery).mockImplementation(((url: string | undefined) => ({
+            data: url === '/api/event-types'
+                ? {_embedded: {eventTypeDtoList: [{id: 'type-abc', name: 'Pohárový závod', sortOrder: 1}]}}
+                : resolveDialogQueryData(url),
+            isLoading: false,
+            error: null,
+        })) as unknown as typeof useAuthorizedQuery);
+
+        renderPage(createMockPageData(mockEventDetailData({
+            eventTypeId: 'type-abc',
+            memberInfo: 'Sraz v 8:00',
+            sharedServicesSummary: {sharedAccommodation: {count: 5, interested: 5, missing: 0, substitutesWaiting: 0}},
+        })));
+
+        expect(screen.getByText('Pohárový závod')).toBeInTheDocument();
         expect(screen.getByText('15. 4. 2025')).toBeInTheDocument();
-    });
-
-    it('renders event location', () => {
-        renderPage(createMockPageData(mockEventDetailData()));
-        expect(screen.getByText('Brno - Bystrc')).toBeInTheDocument();
-    });
-
-    it('renders event organizer', () => {
-        renderPage(createMockPageData(mockEventDetailData()));
-        expect(screen.getByText('OB Brno')).toBeInTheDocument();
-    });
-
-    it('renders website URL as link when present', () => {
-        renderPage(createMockPageData(mockEventDetailData()));
-        const link = screen.getByRole('link', {name: /obbrno\.cz/i});
-        expect(link).toBeInTheDocument();
-        expect(link).toHaveAttribute('href', 'https://obbrno.cz/zavody/jaro2025');
-    });
-
-    it('does not render website link when websiteUrl is absent', () => {
-        renderPage(createMockPageData(mockEventDetailData({websiteUrl: undefined})));
-        expect(screen.queryByRole('link', {name: /http/i})).not.toBeInTheDocument();
-    });
-
-    it('renders event status badge', () => {
-        renderPage(createMockPageData(mockEventDetailData()));
-        expect(screen.getByText('Aktivní')).toBeInTheDocument();
-    });
-
-    it('renders coordinator name when coordinator link is present', () => {
-        renderPage(createMockPageData(mockEventDetailData({
-            _links: {
-                self: {href: 'http://localhost:8443/api/events/1'},
-                coordinator: {href: 'http://localhost:8443/api/members/42'},
-            },
-        })));
-        expect(screen.getByText('Jan Novák')).toBeInTheDocument();
-        expect(screen.getByTestId('hal-route-provider')).toBeInTheDocument();
-    });
-
-    it('renders the coordinator name as a link to the member detail', () => {
-        renderPage(createMockPageData(mockEventDetailData({
-            _links: {
-                self: {href: 'http://localhost:8443/api/events/1'},
-                coordinator: {href: 'http://localhost:8443/api/members/42'},
-            },
-        })));
-
-        expect(screen.getByRole('link', {name: 'Jan Novák'})).toHaveAttribute('href', '/members/42');
-    });
-
-    it('does not render coordinator when coordinator link is absent', () => {
-        renderPage(createMockPageData(mockEventDetailData({coordinators: undefined})));
-        expect(screen.queryByTestId('subresource-coordinator')).not.toBeInTheDocument();
+        expect(screen.getByText('Sraz v 8:00')).toBeInTheDocument();
+        expect(screen.getByText('✔ Ubytování: zajištěno všech 5 zájemců (bez omezení)')).toBeInTheDocument();
     });
 
     it('shows Czech text of the error when fetch fails', () => {
@@ -583,39 +529,19 @@ describe('EventDetailPage', () => {
     });
 
     describe('action buttons via HAL affordances', () => {
-        it('shows edit button when updateEvent template exists', () => {
-            const data = mockEventDetailData({
-                _templates: {
-                    updateEvent: mockHalFormsTemplate({title: 'Upravit závod'}),
-                },
-            });
-            renderPage(createMockPageData(data));
-            expect(screen.getByRole('button', {name: /upravit/i})).toBeInTheDocument();
-        });
+        it.each([
+            ['updateEvent', 'Upravit závod', /upravit/i],
+            ['publishEvent', 'Publikovat', /publikovat/i],
+            ['cancelEvent', 'Zrušit akci', /zrušit akci/i],
+        ])('shows the %s button iff its template exists', (templateName, title, name) => {
+            const {unmount} = renderPage(createMockPageData(mockEventDetailData({
+                _templates: {[templateName]: mockHalFormsTemplate({title})},
+            })));
+            expect(screen.getByRole('button', {name})).toBeInTheDocument();
+            unmount();
 
-        it('does not show edit button when updateEvent template is absent', () => {
             renderPage(createMockPageData(mockEventDetailData()));
-            expect(screen.queryByRole('button', {name: /upravit/i})).not.toBeInTheDocument();
-        });
-
-        it('shows publishEvent button when template exists', () => {
-            const data = mockEventDetailData({
-                _templates: {
-                    publishEvent: mockHalFormsTemplate({title: 'Publikovat'}),
-                },
-            });
-            renderPage(createMockPageData(data));
-            expect(screen.getByRole('button', {name: /publikovat/i})).toBeInTheDocument();
-        });
-
-        it('shows cancelEvent button when template exists', () => {
-            const data = mockEventDetailData({
-                _templates: {
-                    cancelEvent: mockHalFormsTemplate({title: 'Zrušit akci'}),
-                },
-            });
-            renderPage(createMockPageData(data));
-            expect(screen.getByRole('button', {name: /zrušit akci/i})).toBeInTheDocument();
+            expect(screen.queryByRole('button', {name})).not.toBeInTheDocument();
         });
 
         it('shows publish and cancel buttons for a coordinator without manager-only affordances', () => {
@@ -639,7 +565,7 @@ describe('EventDetailPage', () => {
                 },
             });
             renderPage(createMockPageData(data));
-            expect(screen.queryByRole('button', {name: /ukončit akci/i})).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: /dokončit/i})).not.toBeInTheDocument();
         });
 
         it('shows registerForEvent button when newRegistration link exists', () => {
@@ -671,17 +597,6 @@ describe('EventDetailPage', () => {
                 {name: 'websiteUrl', prompt: 'Webová stránka', type: 'url', value: 'https://obbrno.cz/zavody/jaro2025'},
                 {name: 'coordinators', prompt: 'Vedoucí', type: 'UUID', multiple: true, options: {inline: []}},
             ],
-        });
-
-        it('clicking Upravit button switches to edit mode showing HalFormDisplay', () => {
-            const data = mockEventDetailData({
-                _templates: {updateEvent: updateEventTemplate},
-            });
-            renderPage(createMockPageData(data));
-
-            fireEvent.click(screen.getByRole('button', {name: /upravit/i}));
-
-            expect(screen.getByTestId('hal-forms-display')).toBeInTheDocument();
         });
 
         it('in edit mode location and date fields are inputs with the form labels', () => {
@@ -736,17 +651,6 @@ describe('EventDetailPage', () => {
             expect(screen.queryByTestId('hal-forms-display')).not.toBeInTheDocument();
             expect(screen.getByRole('button', {name: /upravit/i})).toBeInTheDocument();
         });
-
-        it('event name is still visible as heading in edit mode', () => {
-            const data = mockEventDetailData({
-                _templates: {updateEvent: updateEventTemplate},
-            });
-            renderPage(createMockPageData(data));
-
-            fireEvent.click(screen.getByRole('button', {name: /upravit/i}));
-
-            expect(screen.getByRole('heading', {level: 1})).toBeInTheDocument();
-        });
     });
 
     describe('registrations section', () => {
@@ -768,492 +672,79 @@ describe('EventDetailPage', () => {
             expect(screen.queryByRole('heading', {name: /přihlášky/i})).not.toBeInTheDocument();
         });
 
-        it('shows registrations table with firstName and lastName columns when registrations link is present', () => {
-            renderPage(createMockPageData(mockEventWithRegistrationsLink()));
-            expect(screen.getByRole('table')).toBeInTheDocument();
-            expect(screen.getByRole('columnheader', {name: 'Jméno'})).toBeInTheDocument();
-            expect(screen.getByRole('columnheader', {name: 'Příjmení'})).toBeInTheDocument();
-        });
-
-        it('does not show category column when event has no categories', () => {
-            renderPage(createMockPageData(mockEventWithRegistrationsLink({categories: []})));
-            expect(screen.queryByRole('columnheader', {name: /kategorie/i})).not.toBeInTheDocument();
-        });
-
-        it('does not show category column when event categories field is absent', () => {
-            renderPage(createMockPageData(mockEventWithRegistrationsLink({categories: undefined})));
-            expect(screen.queryByRole('columnheader', {name: /kategorie/i})).not.toBeInTheDocument();
-        });
-
-        it('shows category column when event has categories', () => {
-            renderPage(createMockPageData(mockEventWithRegistrationsLink({
-                categories: [
-                    {id: 'cat-1', name: 'H21'},
-                    {id: 'cat-2', name: 'D21'},
-                    {id: 'cat-3', name: 'H35'},
-                ],
-            })));
-            expect(screen.getByRole('columnheader', {name: /kategorie/i})).toBeInTheDocument();
-        });
-
-        describe('sortable column headers (N10)', () => {
-            it('firstName column header is sortable', () => {
-                renderPageWithRegistrationRows([buildRegistrationRow()]);
-                expect(screen.getByRole('button', {name: 'Jméno'})).toBeInTheDocument();
-            });
-
-            it('lastName column header is sortable', () => {
-                renderPageWithRegistrationRows([buildRegistrationRow()]);
-                expect(screen.getByRole('button', {name: 'Příjmení'})).toBeInTheDocument();
-            });
-
-            it('category column header is sortable when event has categories', () => {
-                const rowWithCategory = buildRegistrationRow('member-1', {category: {id: 'cat-1', name: 'H21'}});
-                renderPageWithRegistrationRows([rowWithCategory], {
-                    categories: [{id: 'cat-1', name: 'H21'}, {id: 'cat-2', name: 'D21'}],
-                });
-                expect(screen.getByRole('button', {name: 'Kategorie'})).toBeInTheDocument();
-            });
-
-            it('registrationTime column header is sortable when column is visible (authorized user)', () => {
-                const rows = [buildRegistrationRow('member-1'), buildRegistrationRow('member-2')];
-                const registrationsListData = {
-                    _links: {self: {href: 'http://localhost:8443/api/events/1/registrations'}},
-                    _embedded: {registrationDtoList: rows},
-                    page: {totalElements: rows.length, totalPages: 1, size: 10, number: 0},
-                };
-                mockQueryData(registrationsListData);
-                renderPage(createMockPageData(mockEventWithRegistrationsLink()));
-
-                expect(screen.getByRole('button', {name: 'Datum přihlášení'})).toBeInTheDocument();
-            });
-
-            it('registrationTime sort button is absent when column is hidden (non-authorized user)', () => {
-                const rows = [buildRegistrationRowWithoutTimestamp('member-1')];
-                const registrationsListData = {
-                    _links: {self: {href: 'http://localhost:8443/api/events/1/registrations'}},
-                    _embedded: {registrationDtoList: rows},
-                    page: {totalElements: rows.length, totalPages: 1, size: 10, number: 0},
-                };
-                mockQueryData(registrationsListData);
-                renderPage(createMockPageData(mockEventWithRegistrationsLink()));
-
-                expect(screen.queryByRole('button', {name: 'Datum přihlášení'})).not.toBeInTheDocument();
-            });
-
-            it('clicking firstName sort button sends sort=firstName,asc query param', () => {
-                mockQueryData({
-                    _links: {self: {href: 'http://localhost:8443/api/events/1/registrations'}},
-                    _embedded: {registrationDtoList: [buildRegistrationRow()]},
-                    page: {totalElements: 1, totalPages: 1, size: 10, number: 0},
-                });
-                renderPage(createMockPageData(mockEventWithRegistrationsLink()));
-
-                fireEvent.click(screen.getByRole('button', {name: 'Jméno'}));
-
-                const lastCall = vi.mocked(useAuthorizedQuery).mock.calls.at(-1);
-                expect(lastCall?.[0]).toContain('sort=firstName%2Casc');
-            });
-        });
-
-        describe('category cell display (event-category-identity)', () => {
-            it('shows category name in the category cell', () => {
-                const row = buildRegistrationRow('member-1', {category: {id: 'cat-1', name: 'H21'}});
-                renderPageWithRegistrationRows([row], {
-                    categories: [{id: 'cat-1', name: 'H21'}],
-                });
-                expect(screen.getByRole('cell', {name: 'H21'})).toBeInTheDocument();
-            });
-
-            it('shows neutral placeholder for orphaned registration (category is null)', () => {
-                const orphanedRow = buildRegistrationRow('member-1', {category: null});
-                const rowWithCategory = buildRegistrationRow('member-2', {category: {id: 'cat-1', name: 'H21'}});
-                renderPageWithRegistrationRows([orphanedRow, rowWithCategory], {
-                    categories: [{id: 'cat-1', name: 'H21'}],
-                });
-                expect(screen.getByRole('cell', {name: 'neuvedeno'})).toBeInTheDocument();
-            });
-
-            it('does not crash when category field is absent from the row', () => {
-                const row = buildRegistrationRow('member-1');
-                renderPageWithRegistrationRows([row], {
-                    categories: [{id: 'cat-1', name: 'H21'}],
-                });
-                expect(screen.getByRole('table')).toBeInTheDocument();
-            });
-        });
-
-        describe('registrationTime column visibility (N9 privacy)', () => {
-            it('hides Datum přihlášení column when no rows have registrationTime field (non-authorized user)', () => {
-                const rows = [
-                    buildRegistrationRowWithoutTimestamp('member-1'),
-                    buildRegistrationRowWithoutTimestamp('member-2'),
-                ];
-                const resourceData = mockEventWithRegistrationsLink();
-                const registrationsListData = {
-                    _links: {self: {href: 'http://localhost:8443/api/events/1/registrations'}},
-                    _embedded: {registrationDtoList: rows},
-                    page: {totalElements: rows.length, totalPages: 1, size: 10, number: 0},
-                };
-                mockQueryData(registrationsListData);
-                renderPage(createMockPageData(resourceData));
-
-                expect(screen.queryByRole('columnheader', {name: /datum přihlášení/i})).not.toBeInTheDocument();
-            });
-
-            it('shows Datum přihlášení column when rows have registrationTime field (authorized user)', () => {
-                const rows = [
-                    buildRegistrationRow('member-1'),
-                    buildRegistrationRow('member-2'),
-                ];
-                const resourceData = mockEventWithRegistrationsLink();
-                const registrationsListData = {
-                    _links: {self: {href: 'http://localhost:8443/api/events/1/registrations'}},
-                    _embedded: {registrationDtoList: rows},
-                    page: {totalElements: rows.length, totalPages: 1, size: 10, number: 0},
-                };
-                mockQueryData(registrationsListData);
-                renderPage(createMockPageData(resourceData));
-
-                expect(screen.getByRole('columnheader', {name: /datum přihlášení/i})).toBeInTheDocument();
-            });
-
-            it('shows Datum přihlášení column when at least one row has registrationTime', () => {
-                const rows = [
-                    buildRegistrationRowWithoutTimestamp('member-1'),
-                    buildRegistrationRow('member-2'),
-                ];
-                const resourceData = mockEventWithRegistrationsLink();
-                const registrationsListData = {
-                    _links: {self: {href: 'http://localhost:8443/api/events/1/registrations'}},
-                    _embedded: {registrationDtoList: rows},
-                    page: {totalElements: rows.length, totalPages: 1, size: 10, number: 0},
-                };
-                mockQueryData(registrationsListData);
-                renderPage(createMockPageData(resourceData));
-
-                expect(screen.getByRole('columnheader', {name: /datum přihlášení/i})).toBeInTheDocument();
-            });
-        });
-
-        const buildRegistrationRow = (memberId = 'member-1', overrides?: Record<string, unknown>) => ({
+        const buildRegistrationRow = (overrides?: Record<string, unknown>) => ({
             firstName: 'Jana',
             lastName: 'Nováková',
             registrationTime: '2025-03-10T10:00:00',
-            _links: {self: {href: `http://localhost:8443/api/events/1/registrations/${memberId}`}},
+            _links: {self: {href: 'http://localhost:8443/api/events/1/registrations/member-1'}},
             ...overrides,
         });
 
-        it('marks a registration missing in ORIS in the list only when the flag is true', () => {
-            renderPageWithRegistrationRows([
-                buildRegistrationRow('member-1', {missingInOris: true}),
-                buildRegistrationRow('member-2', {lastName: 'Jiná'}),
-            ]);
-
-            expect(screen.getAllByText('V ORISu nenalezena')).toHaveLength(1);
-        });
-
-        it('flags only excused registrations in the list, with the reason when present', () => {
-            renderPageWithRegistrationRows([
-                buildRegistrationRow('member-1', {excused: true, excuseReason: 'Nemoc'}),
-                buildRegistrationRow('member-2', {lastName: 'Jiná', excused: true}),
-                buildRegistrationRow('member-3', {lastName: 'Třetí', excused: false}),
-                buildRegistrationRow('member-4', {lastName: 'Čtvrtá'}),
-            ]);
-
-            expect(screen.getAllByText(labels.events.excused)).toHaveLength(2);
-            expect(screen.getByText('Nemoc')).toBeInTheDocument();
-        });
-
-        it('shows no ORIS mark when the flag is absent', () => {
-            renderPageWithRegistrationRows([buildRegistrationRow()]);
-
-            expect(screen.queryByText('V ORISu nenalezena')).not.toBeInTheDocument();
-        });
-
-        const buildRegistrationRowWithoutTimestamp = (memberId = 'member-1') => ({
-            firstName: 'Jana',
-            lastName: 'Nováková',
-            _links: {self: {href: `http://localhost:8443/api/events/1/registrations/${memberId}`}},
-        });
-
-        const renderPageWithRegistrationRows = (rows: unknown[], eventOverrides?: Partial<HalResponse>) => {
-            const resourceData = mockEventWithRegistrationsLink(eventOverrides);
+        const renderPageWithRegistrationRows = (rows: unknown[]) => {
             const registrationsListData = {
                 _links: {self: {href: 'http://localhost:8443/api/events/1/registrations'}},
                 _embedded: {registrationDtoList: rows},
                 page: {totalElements: rows.length, totalPages: 1, size: 10, number: 0},
             };
             vi.mocked(useAuthorizedQuery).mockImplementation((url: string | undefined) => {
-                const data = url?.includes('/api/users/')
-                    ? {firstName: 'Petr', lastName: 'Novák'}
-                    : url?.includes('newRegistration=true') || url?.includes('/registrations/member-1')
-                        ? resolveDialogQueryData(url)
-                        : registrationsListData;
+                const data = url?.includes('newRegistration=true') || url?.includes('/registrations/member-1')
+                    ? resolveDialogQueryData(url)
+                    : registrationsListData;
                 return {
                     data,
                     isLoading: false,
                     error: null,
                 } as unknown as ReturnType<typeof useAuthorizedQuery>;
             });
-            return renderPage(createMockPageData(resourceData));
+            return renderPage(createMockPageData(mockEventWithRegistrationsLink()));
         };
 
-        it('keeps the row actions in the registration list items on a small screen', () => {
-            const matchMedia = vi.spyOn(window, 'matchMedia').mockReturnValue(
-                {matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn()} as unknown as MediaQueryList);
+        it('opens EventRegistrationDialog with prefilled values when row edit button is clicked', async () => {
+            const row = buildRegistrationRow({
+                _templates: {editRegistration: mockHalFormsTemplate({method: 'PUT', title: 'Upravit přihlášku'})},
+            });
+            renderPageWithRegistrationRows([row]);
 
-            renderPageWithRegistrationRows([buildRegistrationRow()]);
+            fireEvent.click(screen.getByRole('button', {name: /upravit přihlášku/i}));
 
-            expect(screen.queryByRole('table')).not.toBeInTheDocument();
-            expect(screen.getByRole('button', {name: labels.templates.showRegistrationDetail})).toBeInTheDocument();
-            matchMedia.mockRestore();
+            expect(screen.getByRole('dialog')).toBeInTheDocument();
+            expect(await screen.findByLabelText(/SI čip/)).toBeInTheDocument();
+            expect(screen.getByRole('button', {name: labels.events.registrationModal.confirmEdit})).toBeInTheDocument();
         });
 
-        describe('edit button in registrations list row (Group 7)', () => {
-            it('shows Akce column header in registrations table when registrations link is present', () => {
-                renderPageWithRegistrationRows([buildRegistrationRow()]);
-                expect(screen.getByRole('columnheader', {name: /akce/i})).toBeInTheDocument();
+        it('2.4 after successful submit dialog closes and user remains on registrations list (no navigation)', () => {
+            const row = buildRegistrationRow({
+                _links: {
+                    self: {href: 'http://localhost:8443/api/events/1/registrations/member-1'},
+                    recordTransaction: {href: 'http://localhost:8443/api/members/member-1/account'},
+                },
             });
+            renderPageWithRegistrationRows([row]);
 
-            it('shows edit button on row that has _templates.editRegistration', () => {
-                const row = buildRegistrationRow('member-1', {
-                    _templates: {editRegistration: mockHalFormsTemplate({method: 'PUT', title: 'Upravit přihlášku'})},
-                });
-                renderPageWithRegistrationRows([row]);
-                expect(screen.getByRole('button', {name: /upravit přihlášku/i})).toBeInTheDocument();
-            });
+            fireEvent.click(screen.getByRole('button', {name: /provést finanční transakci/i}));
+            expect(screen.getByTestId('finance-transaction-dialog')).toBeInTheDocument();
 
-            it('does not show edit button on row without _templates.editRegistration', () => {
-                renderPageWithRegistrationRows([buildRegistrationRow()]);
-                expect(screen.queryByRole('button', {name: /upravit přihlášku/i})).not.toBeInTheDocument();
-            });
+            fireEvent.click(screen.getByRole('button', {name: 'close-dialog'}));
 
-            it('shows Detail action instead of edit on a row with registration link and no edit template', () => {
-                renderPageWithRegistrationRows([buildRegistrationRow()]);
-                expect(screen.getByRole('button', {name: labels.templates.showRegistrationDetail})).toBeInTheDocument();
-            });
-
-            it('does not show Detail action on a row with an edit template', () => {
-                const row = buildRegistrationRow('member-1', {
-                    _templates: {editRegistration: mockHalFormsTemplate({method: 'PUT', title: 'Upravit přihlášku'})},
-                });
-                renderPageWithRegistrationRows([row]);
-                expect(screen.queryByRole('button', {name: labels.templates.showRegistrationDetail})).not.toBeInTheDocument();
-            });
-
-            describe('excuse actions', () => {
-                const excuseTemplate = () => mockHalFormsTemplate({
-                    method: 'PUT',
-                    title: 'Omluvit',
-                    target: 'http://localhost:8443/api/events/1/registrations/member-1/excuse',
-                    properties: [{name: 'reason', type: 'textarea', required: true}],
-                });
-                const withdrawTemplate = () => mockHalFormsTemplate({
-                    method: 'DELETE',
-                    title: 'Zrušit omluvenku',
-                    target: 'http://localhost:8443/api/events/1/registrations/member-1/excuse',
-                    properties: [],
-                });
-
-                it('shows "Omluvit" on a row offering excuseRegistration only', () => {
-                    renderPageWithRegistrationRows([
-                        buildRegistrationRow('member-1', {_templates: {excuseRegistration: excuseTemplate()}}),
-                        buildRegistrationRow('member-2', {lastName: 'Jiná'}),
-                    ]);
-                    expect(screen.getAllByRole('button', {name: labels.templates.excuseRegistration})).toHaveLength(1);
-                    expect(screen.queryByRole('button', {name: labels.templates.withdrawExcuse})).not.toBeInTheDocument();
-                });
-
-                it('shows "Zrušit omluvenku" on a row offering withdrawExcuse', () => {
-                    renderPageWithRegistrationRows([
-                        buildRegistrationRow('member-1', {_templates: {withdrawExcuse: withdrawTemplate()}}),
-                    ]);
-                    expect(screen.getByRole('button', {name: labels.templates.withdrawExcuse})).toBeInTheDocument();
-                    expect(screen.queryByRole('button', {name: labels.templates.excuseRegistration})).not.toBeInTheDocument();
-                });
-
-                it('opens a dialog with a required reason field and does not submit it empty', async () => {
-                    renderPageWithRegistrationRows([
-                        buildRegistrationRow('member-1', {_templates: {excuseRegistration: excuseTemplate()}}),
-                    ]);
-
-                    fireEvent.click(screen.getByRole('button', {name: labels.templates.excuseRegistration}));
-
-                    const reason = await screen.findByLabelText(/Důvod omluvy/);
-                    expect(reason).toBeRequired();
-                    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', {name: 'Omluvit'}));
-
-                    await waitFor(() => expect(screen.getByText(labels.validation.requiredField)).toBeInTheDocument());
-                    expect(vi.mocked(authorizedFetch)).not.toHaveBeenCalledWith(
-                        expect.stringContaining('/excuse'), expect.anything());
-                });
-            });
-
-            it('opens EventRegistrationDialog with prefilled values when row edit button is clicked', async () => {
-                const row = buildRegistrationRow('member-1', {
-                    _templates: {editRegistration: mockHalFormsTemplate({method: 'PUT', title: 'Upravit přihlášku'})},
-                });
-                renderPageWithRegistrationRows([row]);
-
-                fireEvent.click(screen.getByRole('button', {name: /upravit přihlášku/i}));
-
-                expect(screen.getByRole('dialog')).toBeInTheDocument();
-                expect(await screen.findByLabelText(/SI čip/)).toBeInTheDocument();
-                expect(screen.getByRole('button', {name: labels.events.registrationModal.confirmEdit})).toBeInTheDocument();
-            });
+            expect(screen.queryByTestId('finance-transaction-dialog')).not.toBeInTheDocument();
+            expect(mockNavigate).not.toHaveBeenCalled();
+            expect(screen.getByRole('heading', {level: 1, name: 'Jarní závod 2025'})).toBeInTheDocument();
         });
 
-        describe('sync status indicator in registrations list row', () => {
-            it('renders the indicator only on rows with _links.sync', () => {
-                const syncRow = buildRegistrationRow('member-1', {
-                    _links: {
-                        self: {href: 'http://localhost:8443/api/events/1/registrations/member-1'},
-                        sync: {href: 'http://localhost:8443/api/events/1/registrations/member-1/sync'},
-                    },
-                });
-                const plainRow = buildRegistrationRow('member-2');
-                renderPageWithRegistrationRows([syncRow, plainRow]);
+        it('opens FinanceTransactionDialog with the row accountLink and the event name as defaultNote', () => {
+            const accountHref = 'http://localhost:8443/api/members/member-1/account';
+            renderPageWithRegistrationRows([buildRegistrationRow({
+                _links: {
+                    self: {href: 'http://localhost:8443/api/events/1/registrations/member-1'},
+                    recordTransaction: {href: accountHref},
+                },
+            })]);
 
-                expect(screen.getAllByTestId('sync-error')).toHaveLength(1);
-            });
+            fireEvent.click(screen.getByRole('button', {name: /provést finanční transakci/i}));
 
-            it('renders no indicator when no row has _links.sync', () => {
-                renderPageWithRegistrationRows([buildRegistrationRow()]);
-
-                expect(screen.queryByTestId('sync-error')).not.toBeInTheDocument();
-                expect(screen.queryByTestId('sync-loading')).not.toBeInTheDocument();
-            });
-        });
-
-        describe('edit button for EVENTS:REGISTER_MEMBER holder (Group 9)', () => {
-            it('shows edit button on every row when all rows have _templates.editRegistration (EVENTS:REGISTER_MEMBER holder)', () => {
-                const editTemplate = mockHalFormsTemplate({method: 'PUT', title: 'Upravit přihlášku'});
-                const rows = [
-                    buildRegistrationRow('member-1', {_templates: {editRegistration: editTemplate}}),
-                    buildRegistrationRow('member-2', {_templates: {editRegistration: editTemplate}}),
-                    buildRegistrationRow('member-3', {_templates: {editRegistration: editTemplate}}),
-                ];
-                renderPageWithRegistrationRows(rows);
-
-                const editButtons = screen.getAllByRole('button', {name: /upravit přihlášku/i});
-                expect(editButtons).toHaveLength(3);
-            });
-        });
-
-        describe('transaction action in registrations list row (tasks 2.1-2.5)', () => {
-            it('2.1 shows transaction action button on row that has _links.recordTransaction', () => {
-                const row = buildRegistrationRow('member-1', {
-                    _links: {
-                        self: {href: 'http://localhost:8443/api/events/1/registrations/member-1'},
-                        recordTransaction: {href: 'http://localhost:8443/api/members/member-1/account'},
-                    },
-                });
-                renderPageWithRegistrationRows([row]);
-
-                expect(screen.getByRole('button', {name: /provést finanční transakci/i})).toBeInTheDocument();
-            });
-
-            it('2.2 does not show transaction action button on row without _links.recordTransaction', () => {
-                renderPageWithRegistrationRows([buildRegistrationRow()]);
-
-                expect(screen.queryByRole('button', {name: /provést finanční transakci/i})).not.toBeInTheDocument();
-            });
-
-            it('2.3 clicking transaction button opens FinanceTransactionDialog with correct accountLink', () => {
-                const accountHref = 'http://localhost:8443/api/members/member-1/account';
-                const row = buildRegistrationRow('member-1', {
-                    _links: {
-                        self: {href: 'http://localhost:8443/api/events/1/registrations/member-1'},
-                        recordTransaction: {href: accountHref},
-                    },
-                });
-                renderPageWithRegistrationRows([row]);
-
-                fireEvent.click(screen.getByRole('button', {name: /provést finanční transakci/i}));
-
-                const dialog = screen.getByTestId('finance-transaction-dialog');
-                expect(dialog).toBeInTheDocument();
-                expect(dialog).toHaveAttribute('data-account-href', accountHref);
-            });
-
-            it('2.4 after successful submit dialog closes and user remains on registrations list (no navigation)', () => {
-                const row = buildRegistrationRow('member-1', {
-                    _links: {
-                        self: {href: 'http://localhost:8443/api/events/1/registrations/member-1'},
-                        recordTransaction: {href: 'http://localhost:8443/api/members/member-1/account'},
-                    },
-                });
-                renderPageWithRegistrationRows([row]);
-
-                fireEvent.click(screen.getByRole('button', {name: /provést finanční transakci/i}));
-                expect(screen.getByTestId('finance-transaction-dialog')).toBeInTheDocument();
-
-                fireEvent.click(screen.getByRole('button', {name: 'close-dialog'}));
-
-                expect(screen.queryByTestId('finance-transaction-dialog')).not.toBeInTheDocument();
-                expect(mockNavigate).not.toHaveBeenCalled();
-                expect(screen.getByRole('heading', {level: 1, name: 'Jarní závod 2025'})).toBeInTheDocument();
-            });
-
-            it('3.1 clicking transaction button opens FinanceTransactionDialog with defaultNote set to event name', () => {
-                const accountHref = 'http://localhost:8443/api/members/member-1/account';
-                const row = buildRegistrationRow('member-1', {
-                    _links: {
-                        self: {href: 'http://localhost:8443/api/events/1/registrations/member-1'},
-                        recordTransaction: {href: accountHref},
-                    },
-                });
-                renderPageWithRegistrationRows([row]);
-
-                fireEvent.click(screen.getByRole('button', {name: /provést finanční transakci/i}));
-
-                const dialog = screen.getByTestId('finance-transaction-dialog');
-                expect(dialog).toHaveAttribute('data-default-note', 'Jarní závod 2025');
-            });
-
-            it('3.2 (negative) dialog has no defaultNote when opened without event context (no defaultNote attribute set)', () => {
-                // This test verifies that when FinanceTransactionDialog is used without an event context
-                // the defaultNote is not set (empty string in our mock's data-default-note).
-                // In EventDetailPage the defaultNote IS always set to event name when the dialog is opened
-                // from RegistrationsTable — but our negative scenario is tested at the dialog component
-                // level (see FinanceTransactionDialog.test.tsx test 3.2).
-                // Here we just verify the attribute is the event name (not something else).
-                const accountHref = 'http://localhost:8443/api/members/member-1/account';
-                const row = buildRegistrationRow('member-1', {
-                    _links: {
-                        self: {href: 'http://localhost:8443/api/events/1/registrations/member-1'},
-                        recordTransaction: {href: accountHref},
-                    },
-                });
-                // Use a page with a different event name to confirm the prop is tied to event name
-                const resourceData = mockEventWithRegistrationsLink({name: 'Podzimní sprint'});
-                const registrationsListData = {
-                    _links: {self: {href: 'http://localhost:8443/api/events/1/registrations'}},
-                    _embedded: {registrationDtoList: [row]},
-                    page: {totalElements: 1, totalPages: 1, size: 10, number: 0},
-                };
-                mockQueryData(registrationsListData);
-                renderPage(createMockPageData(resourceData));
-
-                fireEvent.click(screen.getByRole('button', {name: /provést finanční transakci/i}));
-
-                const dialog = screen.getByTestId('finance-transaction-dialog');
-                expect(dialog).toHaveAttribute('data-default-note', 'Podzimní sprint');
-            });
-
-            it('2.5 transaction button only appears on rows that have the affordance (mixed rows)', () => {
-                const rowWithAffordance = buildRegistrationRow('member-1', {
-                    _links: {
-                        self: {href: 'http://localhost:8443/api/events/1/registrations/member-1'},
-                        recordTransaction: {href: 'http://localhost:8443/api/members/member-1/account'},
-                    },
-                });
-                const rowWithoutAffordance = buildRegistrationRow('member-2');
-                renderPageWithRegistrationRows([rowWithAffordance, rowWithoutAffordance]);
-
-                expect(screen.getAllByRole('button', {name: /provést finanční transakci/i})).toHaveLength(1);
-            });
+            const dialog = screen.getByTestId('finance-transaction-dialog');
+            expect(dialog).toHaveAttribute('data-account-href', accountHref);
+            expect(dialog).toHaveAttribute('data-default-note', 'Jarní závod 2025');
         });
     });
 
@@ -1305,50 +796,14 @@ describe('EventDetailPage', () => {
         });
     });
 
-    describe('club bus capacity', () => {
+    describe('accommodation capacity', () => {
         const editTemplate = mockHalFormsTemplate({
             method: 'PUT',
             target: '/api/events/1',
             title: 'Upravit závod',
             properties: [
                 {name: 'name', prompt: 'Název', type: 'text', required: true, value: 'Jarní závod 2025'},
-                {name: 'transportMode', type: 'TransportMode', options: {inline: ['NONE', 'CLUB_BUS']}},
-                {name: 'busCapacity', type: 'number'},
-                {name: 'busSubstitutes', type: 'number'},
-            ],
-        });
-
-        it('offers capacity and substitutes inputs in edit mode when the mode has a bus', () => {
-            renderPage(createMockPageData(mockEventDetailData({
-                transportMode: 'CLUB_BUS', busCapacity: 15, _templates: {updateEvent: editTemplate},
-            })));
-
-            fireEvent.click(screen.getByRole('button', {name: /upravit/i}));
-
-            expect(screen.getByText('Kapacita autobusu')).toBeInTheDocument();
-            expect(screen.getByText('Počet náhradníků')).toBeInTheDocument();
-        });
-
-        it('hides capacity inputs in edit mode when the mode has no bus', () => {
-            renderPage(createMockPageData(mockEventDetailData({
-                transportMode: 'NONE', _templates: {updateEvent: editTemplate},
-            })));
-
-            fireEvent.click(screen.getByRole('button', {name: /upravit/i}));
-
-            expect(screen.queryByText('Kapacita autobusu')).not.toBeInTheDocument();
-            expect(screen.queryByText('Počet náhradníků')).not.toBeInTheDocument();
-        });
-    });
-
-    describe('accommodation capacity', () => {
-        const editTemplate = (enabled: boolean) => mockHalFormsTemplate({
-            method: 'PUT',
-            target: '/api/events/1',
-            title: 'Upravit závod',
-            properties: [
-                {name: 'name', prompt: 'Název', type: 'text', required: true, value: 'Jarní závod 2025'},
-                {name: 'sharedAccommodationEnabled', type: 'Boolean', value: String(enabled)},
+                {name: 'sharedAccommodationEnabled', type: 'Boolean', value: 'true'},
                 {name: 'accommodationCapacity', type: 'number'},
                 {name: 'accommodationSubstitutes', type: 'number'},
             ],
@@ -1356,23 +811,13 @@ describe('EventDetailPage', () => {
 
         it('offers capacity inputs in edit mode when accommodation is offered', () => {
             renderPage(createMockPageData(mockEventDetailData({
-                sharedAccommodationEnabled: true, _templates: {updateEvent: editTemplate(true)},
+                sharedAccommodationEnabled: true, _templates: {updateEvent: editTemplate},
             })));
 
             fireEvent.click(screen.getByRole('button', {name: /upravit/i}));
 
             expect(screen.getByText('Kapacita ubytování')).toBeInTheDocument();
             expect(screen.getByText('Počet náhradníků na ubytování')).toBeInTheDocument();
-        });
-
-        it('hides capacity inputs in edit mode when accommodation is not offered', () => {
-            renderPage(createMockPageData(mockEventDetailData({
-                sharedAccommodationEnabled: false, _templates: {updateEvent: editTemplate(false)},
-            })));
-
-            fireEvent.click(screen.getByRole('button', {name: /upravit/i}));
-
-            expect(screen.queryByText('Kapacita ubytování')).not.toBeInTheDocument();
         });
     });
 
@@ -1401,60 +846,6 @@ describe('EventDetailPage', () => {
     });
 
     describe('shared services — status sentences', () => {
-        const renderSummary = (sharedServicesSummary: Record<string, unknown>) =>
-            renderPage(createMockPageData(mockEventDetailData({sharedServicesSummary})));
-
-        it.each([
-            [{count: 2, capacity: 2, free: 0, interested: 3, missing: 1, substitutesWaiting: 1}, '⚠ Doprava: zajištěno 2 z 3 zájemců, chybí 1 místo'],
-            [{count: 4, capacity: 4, free: 0, interested: 6, missing: 2, substitutesWaiting: 0}, '⚠ Doprava: zajištěno 4 z 6 zájemců, chybí 2 místa'],
-            [{count: 0, capacity: 0, free: 0, interested: 3, missing: 3, substitutesWaiting: 0}, '⚠ Doprava: zajištěno 0 z 3 zájemců, chybí 3 místa'],
-            [{count: 8, capacity: 8, free: 0, interested: 13, missing: 5, substitutesWaiting: 0}, '⚠ Doprava: zajištěno 8 z 13 zájemců, chybí 5 míst'],
-            [{count: 0, capacity: 0, free: 0, interested: 1, missing: 1, substitutesWaiting: 0}, '⚠ Doprava: zajištěno 0 z 1 zájemce, chybí 1 místo'],
-        ])('tells missing places %#', (sharedTransport, expected) => {
-            renderSummary({sharedTransport});
-            expect(screen.getByText(expected)).toBeInTheDocument();
-        });
-
-        it('tells members not yet seated while places are free', () => {
-            renderSummary({sharedTransport: {count: 4, capacity: 5, free: 1, interested: 5, missing: 0, substitutesWaiting: 0}});
-            expect(screen.getByText('ℹ Doprava: zajištěno 4 z 5 zájemců, zatím neusazeno 1 (volných míst 1)')).toBeInTheDocument();
-        });
-
-        it.each([
-            [{count: 12, capacity: 15, free: 3, interested: 12, missing: 0, substitutesWaiting: 0}, '✔ Doprava: zajištěni všichni (12 z 12 zájemců, volných míst 3)'],
-            [{count: 0, capacity: 5, free: 5, interested: 0, missing: 0, substitutesWaiting: 0}, '✔ Doprava: zatím nikdo nemá zájem'],
-        ])('tells everybody is placed %#', (sharedTransport, expected) => {
-            renderSummary({sharedTransport});
-            expect(screen.getByText(expected)).toBeInTheDocument();
-        });
-
-        it.each([
-            [{count: 8, interested: 8, missing: 0, substitutesWaiting: 0}, '✔ Doprava: zajištěno všech 8 zájemců (bez omezení)'],
-            [{count: 0, interested: 0, missing: 0, substitutesWaiting: 0}, '✔ Doprava: zatím nikdo nemá zájem'],
-        ])('tells unlimited offer %#', (sharedTransport, expected) => {
-            renderSummary({sharedTransport});
-            expect(screen.getByText(expected)).toBeInTheDocument();
-        });
-
-        it('renders accommodation sentences', () => {
-            renderSummary({
-                sharedAccommodation: {count: 4, capacity: 4, free: 0, interested: 5, missing: 1, substitutesWaiting: 1},
-            });
-            expect(screen.getByText('⚠ Ubytování: zajištěno 4 z 5 zájemců, chybí 1 místo')).toBeInTheDocument();
-            expect(screen.queryByText(/Doprava:/)).not.toBeInTheDocument();
-        });
-
-        it('renders accommodation without a limit', () => {
-            renderSummary({sharedAccommodation: {count: 5, interested: 5, missing: 0, substitutesWaiting: 0}});
-            expect(screen.getByText('✔ Ubytování: zajištěno všech 5 zájemců (bez omezení)')).toBeInTheDocument();
-        });
-
-        it('uses the same missing wording as the Doprava tab', () => {
-            renderSummary({sharedTransport: {count: 4, capacity: 4, free: 0, interested: 6, missing: 2, substitutesWaiting: 0}});
-            const missing = 2;
-            expect(screen.getByText(new RegExp(`${labels.events.transportTab.missing(missing)}$`))).toBeInTheDocument();
-        });
-
         it('renders no summary section when sharedServicesSummary is absent', () => {
             renderPage(createMockPageData(mockEventDetailData()));
             expect(screen.queryByText(/Doprava:/)).not.toBeInTheDocument();
@@ -1486,99 +877,9 @@ describe('EventDetailPage', () => {
             renderPage(createMockPageData(mockEventDetailData({deadlines: undefined})));
             expect(screen.queryByText('UZÁVĚRKY PŘIHLÁŠEK')).not.toBeInTheDocument();
         });
-
-        it('shows all deadlines formatted in the section', () => {
-            renderPage(createMockPageData(mockEventDetailData({deadlines: ['2025-03-01', '2025-04-01', '2025-04-10']})));
-            expect(screen.getByText('1. 3. 2025')).toBeInTheDocument();
-            expect(screen.getByText('1. 4. 2025')).toBeInTheDocument();
-            expect(screen.getByText('10. 4. 2025')).toBeInTheDocument();
-        });
-
-        it('shows single deadline without a list', () => {
-            renderPage(createMockPageData(mockEventDetailData({deadlines: ['2025-04-01']})));
-            expect(screen.getByText('1. 4. 2025')).toBeInTheDocument();
-        });
-
-        it('marks a future single deadline as "aktuální"', () => {
-            renderPage(createMockPageData(mockEventDetailData({deadlines: ['2099-12-31']})));
-            expect(screen.getByText('aktuální')).toBeInTheDocument();
-        });
-
-        it('marks a past single deadline as "aktuální" (only deadline, so it is relevant)', () => {
-            renderPage(createMockPageData(mockEventDetailData({deadlines: ['2020-01-01']})));
-            expect(screen.getByText('aktuální')).toBeInTheDocument();
-        });
-
-        it('marks the first future deadline as "aktuální" when multiple deadlines exist', () => {
-            renderPage(createMockPageData(mockEventDetailData({deadlines: ['2025-03-01', '2099-12-31']})));
-            const relevantLabel = screen.getByText('aktuální');
-            expect(relevantLabel).toBeInTheDocument();
-            const relevantItem = relevantLabel.closest('li');
-            expect(relevantItem).toHaveTextContent('31. 12. 2099');
-        });
-
-        it('marks the last deadline as "aktuální" when all deadlines have passed', () => {
-            renderPage(createMockPageData(mockEventDetailData({deadlines: ['2020-01-01', '2021-06-01']})));
-            const relevantLabel = screen.getByText('aktuální');
-            expect(relevantLabel).toBeInTheDocument();
-            const relevantItem = relevantLabel.closest('li');
-            expect(relevantItem).toHaveTextContent('1. 6. 2021');
-        });
-
-        it('highlights relevant deadline with bold text', () => {
-            renderPage(createMockPageData(mockEventDetailData({deadlines: ['2099-12-31']})));
-            const dateSpan = screen.getByText('31. 12. 2099');
-            expect(dateSpan).toHaveClass('font-bold');
-        });
-
-        it('prefixes each deadline with its ordinal position', () => {
-            renderPage(createMockPageData(mockEventDetailData({deadlines: ['2025-03-01', '2099-12-31']})));
-            expect(screen.getByText('1. termín:')).toBeInTheDocument();
-            expect(screen.getByText('2. termín:')).toBeInTheDocument();
-        });
     });
 
     describe('cancelled event marking in the header (D6)', () => {
-        it('leaves a non-cancelled event unmarked', () => {
-            renderPage(createMockPageData(mockEventDetailData({status: 'ACTIVE'})));
-
-            expect(screen.getByRole('heading', {level: 1, name: 'Jarní závod 2025'})).not.toHaveClass('line-through');
-        });
-
-        it('strikes through the name and keeps the prominent Zrušeno badge', () => {
-            renderPage(createMockPageData(mockEventDetailData({
-                status: 'CANCELLED',
-                cancellationReason: 'Zrušeno kvůli počasí',
-            })));
-
-            expect(screen.getByRole('heading', {level: 1, name: 'Jarní závod 2025'})).toHaveClass('line-through');
-            expect(screen.getByText('Zrušeno')).toBeInTheDocument();
-        });
-
-        it('renders the cancellation reason under the name, inside the header block', () => {
-            renderPage(createMockPageData(mockEventDetailData({
-                status: 'CANCELLED',
-                cancellationReason: 'Zrušeno kvůli počasí',
-            })));
-
-            const heading = screen.getByRole('heading', {level: 1, name: 'Jarní závod 2025'});
-            const reason = screen.getByText('Zrušeno kvůli počasí');
-            // The reason must be a sibling of the row carrying the name, which is what
-            // "directly under the name" means structurally. A bottom banner would put a
-            // Card in between and fail this without depending on any particular divider.
-            expect(reason.previousElementSibling).toContainElement(heading);
-        });
-
-        it('shows the struck name and the badge but no reason text when no reason was given', () => {
-            renderPage(createMockPageData(mockEventDetailData({
-                status: 'CANCELLED',
-                cancellationReason: undefined,
-            })));
-
-            expect(screen.getByRole('heading', {level: 1, name: 'Jarní závod 2025'})).toHaveClass('line-through');
-            expect(screen.getByText('Zrušeno')).toBeInTheDocument();
-        });
-
         it('drops the bottom cancellation banner and shows the reason exactly once', () => {
             const {container} = renderPage(createMockPageData(mockEventDetailData({
                 status: 'CANCELLED',
@@ -1616,109 +917,6 @@ describe('EventDetailPage', () => {
         });
     });
 
-    describe('event type badge (B7.3)', () => {
-        const withEventTypesMock = (eventTypes: {id: string; name: string; color?: string; sortOrder: number}[]) => {
-            const eventTypesEnvelope = {_embedded: {eventTypeDtoList: eventTypes}};
-            vi.mocked(useAuthorizedQuery).mockImplementation((url: string | undefined) => {
-                if (url === '/api/event-types') {
-                    return {
-                        data: eventTypesEnvelope,
-                        isLoading: false,
-                        error: null,
-                    } as unknown as ReturnType<typeof useAuthorizedQuery>;
-                }
-                const fallback = {
-                    _embedded: {registrationDtoList: []},
-                    page: {totalElements: 0, totalPages: 0, size: 10, number: 0},
-                    _links: {self: {href: url}},
-                };
-                return {
-                    data: fallback,
-                    isLoading: false,
-                    error: null,
-                } as unknown as ReturnType<typeof useAuthorizedQuery>;
-            });
-        };
-
-        it('shows event type name badge in header when event has eventTypeId', () => {
-            withEventTypesMock([{id: 'type-abc', name: 'Pohárový závod', color: '#3366FF', sortOrder: 1}]);
-            renderPage(createMockPageData(mockEventDetailData({eventTypeId: 'type-abc'})));
-            expect(screen.getByText('Pohárový závod')).toBeInTheDocument();
-        });
-
-        it('shows color dot for event type with color', () => {
-            withEventTypesMock([{id: 'type-abc', name: 'Trénink', color: '#00FF00', sortOrder: 1}]);
-            renderPage(createMockPageData(mockEventDetailData({eventTypeId: 'type-abc'})));
-            const dot = document.querySelector('[aria-hidden="true"]') as HTMLElement | null;
-            expect(dot).toBeInTheDocument();
-        });
-
-        it('does not show event type badge when event has no eventTypeId', () => {
-            withEventTypesMock([{id: 'type-abc', name: 'Trénink', sortOrder: 1}]);
-            renderPage(createMockPageData(mockEventDetailData({eventTypeId: undefined})));
-            expect(screen.queryByText('Trénink')).not.toBeInTheDocument();
-        });
-
-        it('does not show event type badge when eventTypeId does not match catalog', () => {
-            withEventTypesMock([{id: 'type-abc', name: 'Trénink', sortOrder: 1}]);
-            renderPage(createMockPageData(mockEventDetailData({eventTypeId: 'unknown-type'})));
-            expect(screen.queryByText('Trénink')).not.toBeInTheDocument();
-        });
-    });
-
-    describe('ranking display (task 5.1)', () => {
-        it('shows ranking shortName and name when ranking is present', () => {
-            renderPage(createMockPageData(mockEventDetailData({
-                ranking: {shortName: 'ČŽ', name: 'Český žebříček'},
-            })));
-            expect(screen.getByText('ČŽ')).toBeInTheDocument();
-            expect(screen.getByText('Český žebříček')).toBeInTheDocument();
-        });
-
-        it('shows ranking row label when ranking is present', () => {
-            renderPage(createMockPageData(mockEventDetailData({
-                ranking: {shortName: 'ČŽ', name: 'Český žebříček'},
-            })));
-            expect(screen.getByText('Žebříček')).toBeInTheDocument();
-        });
-
-        it('does not show ranking row when ranking is null', () => {
-            renderPage(createMockPageData(mockEventDetailData({ranking: null})));
-            expect(screen.queryByText('Žebříček')).not.toBeInTheDocument();
-        });
-
-        it('does not show ranking row when ranking is absent', () => {
-            renderPage(createMockPageData(mockEventDetailData()));
-            expect(screen.queryByText('Žebříček')).not.toBeInTheDocument();
-        });
-    });
-
-    describe('baseEntryFee display (task 5.1)', () => {
-        it('shows formatted entry fee with amount and currency when baseEntryFee is present', () => {
-            renderPage(createMockPageData(mockEventDetailData({
-                baseEntryFee: '1650 CZK',
-            })));
-            expect(screen.getByText('1 650 Kč')).toBeInTheDocument();
-        });
-
-        it('shows entry fee row label when baseEntryFee is present', () => {
-            renderPage(createMockPageData(mockEventDetailData({
-                baseEntryFee: '100 CZK',
-            })));
-            expect(screen.getByText('Startovné')).toBeInTheDocument();
-        });
-
-        it('does not show entry fee row when baseEntryFee is null', () => {
-            renderPage(createMockPageData(mockEventDetailData({baseEntryFee: null})));
-            expect(screen.queryByText('Startovné')).not.toBeInTheDocument();
-        });
-
-        it('does not show entry fee row when baseEntryFee is absent', () => {
-            renderPage(createMockPageData(mockEventDetailData()));
-            expect(screen.queryByText('Startovné')).not.toBeInTheDocument();
-        });
-    });
-
     describe('member info', () => {
         const memberInfoTemplate = mockHalFormsTemplate({
             method: 'PUT',
@@ -1729,15 +927,6 @@ describe('EventDetailPage', () => {
                 {name: 'eventDate', prompt: 'Datum konání', type: 'date', required: true, value: '2025-04-15'},
                 {name: 'memberInfo', prompt: 'Informace pro členy', type: 'textarea', value: 'Sraz v 8:00'},
             ],
-        });
-
-        it('shows the section with line breaks preserved', () => {
-            renderPage(createMockPageData(mockEventDetailData({memberInfo: 'Sraz v 8:00\nKlubové stany'})));
-
-            expect(screen.getByText(labels.sections.memberInfo)).toBeInTheDocument();
-            const text = screen.getByText(/Sraz v 8:00/);
-            expect(text.textContent).toBe('Sraz v 8:00\nKlubové stany');
-            expect(text).toHaveClass('whitespace-pre-line');
         });
 
         it('hides the section when member info is absent', () => {
@@ -1768,32 +957,6 @@ describe('EventDetailPage', () => {
             fireEvent.click(screen.getByRole('button', {name: /upravit/i}));
 
             expect(screen.getByRole('textbox', {name: labels.fields.memberInfo})).toBeInTheDocument();
-        });
-    });
-
-    describe('categories display (event-category-identity)', () => {
-        it('shows a badge per category using its name', () => {
-            renderPage(createMockPageData(mockEventDetailData({
-                categories: [
-                    {id: 'cat-1', name: 'H21'},
-                    {id: 'cat-2', name: 'D21'},
-                ],
-            })));
-            expect(screen.getByText('H21')).toBeInTheDocument();
-            expect(screen.getByText('D21')).toBeInTheDocument();
-        });
-
-        it('does not show categories row when event has no categories', () => {
-            renderPage(createMockPageData(mockEventDetailData({categories: []})));
-            expect(screen.queryByText('Kategorie')).not.toBeInTheDocument();
-        });
-
-        it('displays the category fee next to the category', () => {
-            renderPage(createMockPageData(mockEventDetailData({
-                categories: [{id: 'cat-1', name: 'H21', fee: '200 CZK'}],
-            })));
-            expect(screen.getByText('H21')).toBeInTheDocument();
-            expect(screen.getByText('200 Kč')).toBeInTheDocument();
         });
     });
 

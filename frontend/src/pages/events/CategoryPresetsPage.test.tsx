@@ -134,27 +134,13 @@ describe('CategoryPresetsPage', () => {
     });
 
     describe('"Přidat šablonu" button', () => {
-        it('shows button when createCategoryPreset template exists', () => {
+        it.each([true, false])('shows the button iff the createCategoryPreset template exists (%s)', (present) => {
             const resourceData: HalResponse = {
                 _links: {self: {href: '/api/category-presets'}},
-                _templates: {
-                    createCategoryPreset: mockHalFormsTemplate({
-                        method: 'POST',
-                        target: '/api/category-presets',
-                        title: 'Přidat šablonu',
-                    }),
-                },
+                ...(present && {_templates: {createCategoryPreset: mockHalFormsTemplate({method: 'POST', target: '/api/category-presets'})}}),
             };
             renderPage(createMockPageData(resourceData));
-            expect(screen.getByRole('button', {name: /přidat šablonu/i})).toBeInTheDocument();
-        });
-
-        it('does NOT show button when createCategoryPreset template is absent', () => {
-            const resourceData: HalResponse = {
-                _links: {self: {href: '/api/category-presets'}},
-            };
-            renderPage(createMockPageData(resourceData));
-            expect(screen.queryByRole('button', {name: /přidat šablonu/i})).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: /přidat šablonu/i}) !== null).toBe(present);
         });
     });
 
@@ -181,30 +167,18 @@ describe('CategoryPresetsPage', () => {
             expect(screen.getByText('Akce')).toBeInTheDocument();
         });
 
-        it('shows edit button when _templates.updateCategoryPreset is present on a row', () => {
-            const preset = buildPresetRow({
-                _templates: {updateCategoryPreset: mockHalFormsTemplate({method: 'PUT', title: 'Upravit šablonu'})},
-            });
-            renderPageWithPresets([preset]);
-            expect(screen.getByRole('button', {name: 'Upravit'})).toBeInTheDocument();
-        });
+        it.each([
+            ['updateCategoryPreset', 'PUT', 'Upravit šablonu', 'Upravit'],
+            ['deleteCategoryPreset', 'DELETE', 'Smazat šablonu', 'Smazat šablonu'],
+        ] as const)('shows the row button iff _templates.%s is present', (templateName, method, title, buttonName) => {
+            const {unmount} = renderPageWithPresets([buildPresetRow({
+                _templates: {[templateName]: mockHalFormsTemplate({method, title})},
+            })]);
+            expect(screen.getByRole('button', {name: buttonName})).toBeInTheDocument();
+            unmount();
 
-        it('does NOT show edit button when _templates.updateCategoryPreset is absent', () => {
             renderPageWithPresets([buildPresetRow()]);
-            expect(screen.queryByRole('button', {name: 'Upravit'})).not.toBeInTheDocument();
-        });
-
-        it('shows delete button when _templates.deleteCategoryPreset is present on a row', () => {
-            const preset = buildPresetRow({
-                _templates: {deleteCategoryPreset: mockHalFormsTemplate({method: 'DELETE', title: 'Smazat šablonu'})},
-            });
-            renderPageWithPresets([preset]);
-            expect(screen.getByRole('button', {name: 'Smazat šablonu'})).toBeInTheDocument();
-        });
-
-        it('does NOT show delete button when _templates.deleteCategoryPreset is absent', () => {
-            renderPageWithPresets([buildPresetRow()]);
-            expect(screen.queryByRole('button', {name: 'Smazat šablonu'})).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: buttonName})).not.toBeInTheDocument();
         });
 
         it('shows empty action cell when row has neither updateCategoryPreset nor deleteCategoryPreset', () => {

@@ -106,27 +106,13 @@ describe('EventTypesPage', () => {
     });
 
     describe('"Přidat typ akce" button', () => {
-        it('shows button when createEventType template exists', () => {
+        it.each([true, false])('shows the button iff the createEventType template exists (%s)', (present) => {
             const resourceData: HalResponse = {
                 _links: {self: {href: '/api/event-types'}},
-                _templates: {
-                    createEventType: mockHalFormsTemplate({
-                        method: 'POST',
-                        target: '/api/event-types',
-                        title: 'Přidat typ akce',
-                    }),
-                },
+                ...(present && {_templates: {createEventType: mockHalFormsTemplate({method: 'POST', target: '/api/event-types'})}}),
             };
             renderPage(createMockPageData(resourceData));
-            expect(screen.getByRole('button', {name: /přidat typ akce/i})).toBeInTheDocument();
-        });
-
-        it('does NOT show button when createEventType template is absent', () => {
-            const resourceData: HalResponse = {
-                _links: {self: {href: '/api/event-types'}},
-            };
-            renderPage(createMockPageData(resourceData));
-            expect(screen.queryByRole('button', {name: /přidat typ akce/i})).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: /přidat typ akce/i}) !== null).toBe(present);
         });
     });
 
@@ -154,30 +140,18 @@ describe('EventTypesPage', () => {
             expect(screen.getByText('Akce')).toBeInTheDocument();
         });
 
-        it('shows edit button when _templates.updateEventType is present on a row', () => {
-            const eventType = buildEventTypeRow({
-                _templates: {updateEventType: mockHalFormsTemplate({method: 'PUT', title: 'Upravit typ akce'})},
-            });
-            renderPageWithEventTypes([eventType]);
-            expect(screen.getByRole('button', {name: 'Upravit'})).toBeInTheDocument();
-        });
+        it.each([
+            ['updateEventType', 'PUT', 'Upravit typ akce', 'Upravit'],
+            ['deleteEventType', 'DELETE', 'Smazat typ akce', 'Smazat typ akce'],
+        ] as const)('shows the row button iff _templates.%s is present', (templateName, method, title, buttonName) => {
+            const {unmount} = renderPageWithEventTypes([buildEventTypeRow({
+                _templates: {[templateName]: mockHalFormsTemplate({method, title})},
+            })]);
+            expect(screen.getByRole('button', {name: buttonName})).toBeInTheDocument();
+            unmount();
 
-        it('does NOT show edit button when _templates.updateEventType is absent', () => {
             renderPageWithEventTypes([buildEventTypeRow()]);
-            expect(screen.queryByRole('button', {name: 'Upravit'})).not.toBeInTheDocument();
-        });
-
-        it('shows delete button when _templates.deleteEventType is present on a row', () => {
-            const eventType = buildEventTypeRow({
-                _templates: {deleteEventType: mockHalFormsTemplate({method: 'DELETE', title: 'Smazat typ akce'})},
-            });
-            renderPageWithEventTypes([eventType]);
-            expect(screen.getByRole('button', {name: 'Smazat typ akce'})).toBeInTheDocument();
-        });
-
-        it('does NOT show delete button when _templates.deleteEventType is absent', () => {
-            renderPageWithEventTypes([buildEventTypeRow()]);
-            expect(screen.queryByRole('button', {name: 'Smazat typ akce'})).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: buttonName})).not.toBeInTheDocument();
         });
 
         it('opens dialog titled by the template when edit button is clicked', () => {

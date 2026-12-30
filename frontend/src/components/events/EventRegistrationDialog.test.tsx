@@ -383,7 +383,7 @@ describe('EventRegistrationDialog', () => {
         mockRoutes((url) => url === PREFILL_URL ? jsonOk(prefillData({siCardNumber: ''})) : jsonOk(eventData()));
         renderDialog({onChanged});
 
-        await screen.findByLabelText(/SI čip/);
+        expect(await screen.findByLabelText(/SI čip/)).toHaveValue('');
         await user.click(screen.getByRole('button', {name: labels.events.registrationModal.confirmNew}));
 
         expect(await screen.findByText(labels.events.registrationModal.siChipRequired)).toBeInTheDocument();
@@ -422,7 +422,7 @@ describe('EventRegistrationDialog', () => {
 
         const siInput = await screen.findByLabelText(/SI čip/);
         await user.clear(siInput);
-        await user.type(siInput, '1234567');
+        await user.type(siInput, '7654321');
         await user.selectOptions(screen.getByLabelText(/Kategorie/), 'cat-1');
         await user.click(screen.getByRole('checkbox', {name: labels.fields.transportChoice}));
         await user.click(screen.getByRole('checkbox', {name: labels.fields.accommodationChoice}));
@@ -437,7 +437,7 @@ describe('EventRegistrationDialog', () => {
             (options as RequestInit | undefined)?.method === 'POST');
         expect(postCall?.[0]).toBe('/api/events/evt-1/registrations/M001');
         expect(JSON.parse((postCall?.[1] as RequestInit).body as string)).toEqual({
-            siCardNumber: '1234567',
+            siCardNumber: '7654321',
             categoryId: 'cat-1',
             transportChoice: 'WANTS_TRANSPORT',
             accommodationChoice: 'WANTS_ACCOMMODATION',
@@ -1199,11 +1199,6 @@ describe('EventRegistrationDialog', () => {
             await waitFor(() => expect(postBody()).toBeDefined());
         });
 
-        it('shows the rental tick box when the template carries it', async () => {
-            await openNew({si: 'optional', rent: true}, {}, {siUsage: 'OPTIONAL'});
-            expect(screen.getByLabelText(RENT_LABEL)).toBeInTheDocument();
-        });
-
         it('requires the SI number when the template property is required', async () => {
             const user = userEvent.setup();
             await openNew({si: 'required'}, {siCardNumber: ''}, {siUsage: undefined});
@@ -1473,15 +1468,6 @@ describe('EventRegistrationDialog', () => {
             expect(screen.getByText(labels.fields.internalNote)).toBeInTheDocument();
             expect(screen.getByText('tajná')).toBeInTheDocument();
             expect(screen.queryByText(labels.fields.orisNote)).not.toBeInTheDocument();
-        });
-
-        it('shows the registration read-only for a member after the edit window has closed', async () => {
-            mockRoutes((url) => url === EDIT_URL
-                ? jsonOk(readOnlyData({_templates: {unregisterFromEvent: {method: 'DELETE', target: EDIT_URL, properties: []}}}))
-                : jsonOk(eventData()));
-            renderDialog({registration: {href: EDIT_URL}});
-
-            await expectReadOnlyDetail();
         });
 
         it('shows the notes read-only for a member after the edit window has closed', async () => {
