@@ -47,8 +47,8 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.TYPE)
 @Documented
-@Import({EventActingCapacity.class, RegistrationEligibility.class, UnregisterReasonPolicy.class, RegistrationManagementQuery.class,
-        EventRankings.class})
+@Import({EventActingCapacity.class, RegistrationEligibility.class, UnregisterReasonPolicy.class,
+        RegistrationManagementQuery.class, EventRankings.class})
 @MockitoBean(types = {
         AccommodationListPort.class,
         AttendanceOverviewQuery.class,

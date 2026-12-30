@@ -1224,7 +1224,7 @@ paths:
       security:
         - KlabisAuth: [EVENTS]
       # No x-klabis-authority: see getAccommodationList; checked in EventController through
-      # EventAffordanceSupport.canOverviewRegistrations.
+      # EventActingCapacity.actsForEveryoneAt.
       parameters:
         - $ref: '#/components/parameters/RegEventIdParam'
       responses:
@@ -2185,7 +2185,7 @@ paths:
         - KlabisAuth: [EVENTS]
       # No x-klabis-authority: EVENTS_REGISTER_MEMBER here must be held over ALL events (the registrations
       # manager), which the declarative form cannot say once it is also held over specific members. The
-      # controller checks it through EventAffordanceSupport.canOverviewRegistrations (same as the
+      # controller checks it through EventActingCapacity.actsForEveryoneAt (same as the
       # accommodation list), and the postprocessors gate the links and templates the same way.
       parameters:
         - $ref: '#/components/parameters/RegEventIdParam'

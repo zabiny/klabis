@@ -56,7 +56,7 @@ public class EventActingCapacity {
         return new ActedFor.Only(authorizationEvaluator
                 .targetIdsOf(Authority.EVENTS_REGISTER_MEMBER, TargetType.MEMBER).stream()
                 .map(MemberId::new)
-                .collect(Collectors.toUnmodifiableSet()));
+                .collect(Collectors.toSet()));
     }
 
     private boolean coordinates(EventId event) {
@@ -65,8 +65,18 @@ public class EventActingCapacity {
 
     public sealed interface ActedFor {
 
+        /**
+         * Whether somebody other than {@code self} is acted for; {@code self} is null for a user who is no member.
+         */
+        boolean includesOthersThan(@Nullable MemberId self);
+
         enum Everyone implements ActedFor {
-            INSTANCE
+            INSTANCE;
+
+            @Override
+            public boolean includesOthersThan(@Nullable MemberId self) {
+                return true;
+            }
         }
 
         record Only(Set<MemberId> members) implements ActedFor {
@@ -75,6 +85,7 @@ public class EventActingCapacity {
                 members = Set.copyOf(members);
             }
 
+            @Override
             public boolean includesOthersThan(@Nullable MemberId self) {
                 return members.stream().anyMatch(member -> !member.equals(self));
             }

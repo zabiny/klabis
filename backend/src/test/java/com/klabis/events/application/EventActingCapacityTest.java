@@ -3,18 +3,14 @@ package com.klabis.events.application;
 import com.klabis.common.SecurityContextAuthorizationEvaluator;
 import com.klabis.common.authorization.TargetRef;
 import com.klabis.common.authorization.TestSnapshots;
-import com.klabis.common.security.JwtParams;
-import com.klabis.common.security.KlabisAuthenticationFactory;
 import com.klabis.common.users.Authority;
 import com.klabis.events.EventId;
 import com.klabis.members.MemberId;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.HashSet;
 import java.util.Map;
@@ -37,8 +33,12 @@ class EventActingCapacityTest {
             new EventActingCapacity(SecurityContextAuthorizationEvaluator.create());
 
     private record Actor(String name, boolean authenticated, Set<Authority> overAll,
-                         Map<Authority, Set<TargetRef>> overTargets, boolean actsForEveryone,
-                         Set<MemberId> actsFor, EventActingCapacity.ActedFor actedFor) {
+                         Map<Authority, Set<TargetRef>> overTargets, Set<MemberId> actsFor,
+                         EventActingCapacity.ActedFor actedFor) {
+
+        boolean actsForEveryone() {
+            return actedFor == EVERYONE;
+        }
 
         @Override
         public String toString() {
@@ -55,7 +55,6 @@ class EventActingCapacityTest {
     private static Actor coordinatorOf(String name, EventId event, boolean coordinatesAskedEvent) {
         return new Actor(name, true, Set.of(),
                 Map.of(Authority.EVENTS_MANAGE_REGISTRATIONS, Set.of(TargetRef.event(event.value()))),
-                coordinatesAskedEvent,
                 coordinatesAskedEvent ? Set.of(SELF, CHILD, STRANGER) : Set.of(),
                 coordinatesAskedEvent ? EVERYONE : only());
     }
@@ -63,32 +62,22 @@ class EventActingCapacityTest {
     private static Stream<Actor> actors() {
         return Stream.of(
                 new Actor("registrations manager", true, Set.of(Authority.EVENTS_REGISTER_MEMBER), Map.of(),
-                        true, Set.of(SELF, CHILD, STRANGER), EVERYONE),
+                        Set.of(SELF, CHILD, STRANGER), EVERYONE),
                 coordinatorOf("coordinator of this event", EVENT, true),
                 coordinatorOf("coordinator of another event", OTHER_EVENT, false),
                 new Actor("legal guardian of the child", true, Set.of(),
                         Map.of(Authority.EVENTS_REGISTER_MEMBER, Set.of(TargetRef.member(CHILD.uuid()))),
-                        false, Set.of(CHILD), only(CHILD)),
+                        Set.of(CHILD), only(CHILD)),
                 new Actor("self-granted member", true, Set.of(),
                         TestSnapshots.selfGrants(SELF.uuid(), true, false),
-                        false, Set.of(SELF), only(SELF)),
-                new Actor("member without grants", true, Set.of(), Map.of(), false, Set.of(), only()),
-                new Actor("unauthenticated", false, Set.of(), Map.of(), false, Set.of(), only()));
-    }
-
-    @AfterEach
-    void clearSecurityContext() {
-        SecurityContextHolder.clearContext();
-    }
-
-    private static void authenticate(Set<Authority> overAll, Map<Authority, Set<TargetRef>> overTargets) {
-        SecurityContextHolder.getContext().setAuthentication(KlabisAuthenticationFactory.createAuthenticationToken(
-                JwtParams.member(SELF), TestSnapshots.of(overAll, overTargets)));
+                        Set.of(SELF), only(SELF)),
+                new Actor("member without grants", true, Set.of(), Map.of(), Set.of(), only()),
+                new Actor("unauthenticated", false, Set.of(), Map.of(), Set.of(), only()));
     }
 
     private static void authenticate(Actor actor) {
         if (actor.authenticated()) {
-            authenticate(actor.overAll(), actor.overTargets());
+            TestSnapshots.authenticate(SELF, actor.overAll(), actor.overTargets());
         }
     }
 
@@ -134,7 +123,7 @@ class EventActingCapacityTest {
 
     @Test
     void membersHeldOverAreListedTogetherWithTheSelfGrant() {
-        authenticate(Set.of(), Map.of(Authority.EVENTS_REGISTER_MEMBER,
+        TestSnapshots.authenticate(SELF, Set.of(), Map.of(Authority.EVENTS_REGISTER_MEMBER,
                 Set.of(TargetRef.member(SELF.uuid()), TargetRef.member(CHILD.uuid()))));
 
         assertThat(capacity.actedForAt(EVENT)).isEqualTo(only(SELF, CHILD));

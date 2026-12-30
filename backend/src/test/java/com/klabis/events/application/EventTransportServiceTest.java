@@ -3,8 +3,6 @@ package com.klabis.events.application;
 import com.klabis.common.SecurityContextAuthorizationEvaluator;
 import com.klabis.common.authorization.TargetRef;
 import com.klabis.common.authorization.TestSnapshots;
-import com.klabis.common.security.JwtParams;
-import com.klabis.common.security.KlabisAuthenticationFactory;
 import com.klabis.common.users.Authority;
 import com.klabis.common.users.UserId;
 import com.klabis.events.EventTestDataBuilder;
@@ -12,7 +10,6 @@ import com.klabis.events.domain.Car;
 import com.klabis.events.domain.CarSeats;
 import com.klabis.events.domain.EventRepository;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.core.context.SecurityContextHolder;
 import com.klabis.events.domain.Capacity;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventRegistration;
@@ -23,7 +20,6 @@ import com.klabis.events.domain.Substitutes;
 import com.klabis.events.domain.TransportMode;
 import com.klabis.events.domain.TransportOffer;
 import com.klabis.members.MemberId;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -74,8 +70,7 @@ class EventTransportServiceTest {
     }
 
     private void actingAs(Set<Authority> overAll, Map<Authority, Set<TargetRef>> overTargets) {
-        SecurityContextHolder.getContext().setAuthentication(KlabisAuthenticationFactory.createAuthenticationToken(
-                JwtParams.member(viewer.uuid()), TestSnapshots.of(overAll, overTargets)));
+        TestSnapshots.authenticate(new MemberId(viewer.uuid()), overAll, overTargets);
     }
 
     private void actingAsRegistrationsManager() {
@@ -84,11 +79,6 @@ class EventTransportServiceTest {
 
     private void actingFor(MemberId member) {
         actingAs(Set.of(), Map.of(Authority.EVENTS_REGISTER_MEMBER, Set.of(TargetRef.member(member.uuid()))));
-    }
-
-    @AfterEach
-    void clearSecurityContext() {
-        SecurityContextHolder.clearContext();
     }
 
     private Event eventIn(TransportMode mode, Capacity capacity) {
