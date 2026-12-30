@@ -9,6 +9,7 @@ import com.klabis.events.domain.CarSeats;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventRegistration;
 import com.klabis.events.domain.EventRepository;
+import com.klabis.events.domain.SharedServiceView;
 import com.klabis.events.domain.TransportMode;
 import com.klabis.events.domain.TransportSeating;
 import com.klabis.members.MemberDto;
@@ -25,7 +26,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -53,23 +53,18 @@ class EventTransportService implements EventTransportPort {
         }
 
         TransportSeating seating = event.transportSeating();
-        Map<UUID, EventRegistration> registrationsById = event.getRegistrations().stream()
-                .collect(Collectors.toMap(EventRegistration::id, Function.identity()));
-        List<EventRegistration> members = seating.registrationIds().stream().map(registrationsById::get).toList();
-
         Set<CarId> manageable = event.isCarpoolOpen()
                 ? seating.cars().stream().filter(car -> mayManage(event, car, viewer)).map(Car::id)
                 .collect(Collectors.toUnmodifiableSet())
                 : Set.of();
         Map<CarId, List<TransportOverview.SeatOption>> seatOptions = event.isCarpoolOpen()
-                ? seatOptions(event, seating, registrationsById, viewer) : Map.of();
-        Set<UUID> unseatable = event.isCarpoolOpen() ? unseatable(event, seating, registrationsById, viewer) : Set.of();
-        return new TransportOverview(event, seating, members, event.canOfferCar(viewer), manageable, seatOptions,
+                ? seatOptions(event, seating, viewer) : Map.of();
+        Set<UUID> unseatable = event.isCarpoolOpen() ? unseatable(event, seating, viewer) : Set.of();
+        return new TransportOverview(event, seating, event.canOfferCar(viewer), manageable, seatOptions,
                 unseatable);
     }
 
     private Map<CarId, List<TransportOverview.SeatOption>> seatOptions(Event event, TransportSeating seating,
-                                                                       Map<UUID, EventRegistration> registrationsById,
                                                                        UserId viewer) {
         Set<UUID> drivers = seating.cars().stream().map(car -> car.driver().uuid()).collect(Collectors.toSet());
         Map<CarId, List<EventRegistration>> candidates = new LinkedHashMap<>();
@@ -77,8 +72,8 @@ class EventTransportService implements EventTransportPort {
             if (seating.freeSeatsOf(car.id()) == 0) {
                 continue;
             }
-            List<EventRegistration> seatable = seating.registrationIds().stream()
-                    .map(registrationsById::get)
+            List<EventRegistration> seatable = seating.requesters().stream()
+                    .map(SharedServiceView.Requester::registration)
                     .filter(r -> !drivers.contains(r.memberId().uuid()))
                     .filter(r -> !car.id().equals(seating.carOf(r.id()).orElse(null)))
                     .filter(r -> maySeat(event, car, r.memberId(), seating.carOf(r.id()).orElse(null), viewer))
@@ -104,11 +99,10 @@ class EventTransportService implements EventTransportPort {
         return options;
     }
 
-    private Set<UUID> unseatable(Event event, TransportSeating seating,
-                                 Map<UUID, EventRegistration> registrationsById, UserId viewer) {
+    private Set<UUID> unseatable(Event event, TransportSeating seating, UserId viewer) {
         return seating.cars().stream()
                 .flatMap(car -> seating.passengersOf(car.id()).stream()
-                        .map(id -> registrationsById.get(id).memberId())
+                        .map(EventRegistration::memberId)
                         .filter(member -> maySeat(event, car, member, car.id(), viewer)))
                 .map(MemberId::uuid)
                 .collect(Collectors.toUnmodifiableSet());

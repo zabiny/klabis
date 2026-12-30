@@ -348,7 +348,7 @@ class EventCarpoolTest {
             assertThat(seating.carOf(passenger.id())).contains(car.id());
             assertThat(seating.statusOf(waiting.id())).contains(AllocationStatus.NONE);
             assertThat(seating.carOf(waiting.id())).isEmpty();
-            assertThat(seating.passengersOf(car.id())).containsExactly(passenger.id());
+            assertThat(seating.passengersOf(car.id())).containsExactly(passenger);
             assertThat(seating.freeSeatsOf(car.id())).isEqualTo(2);
             assertThat(seating.registrationIds()).containsExactly(passenger.id(), waiting.id());
         }

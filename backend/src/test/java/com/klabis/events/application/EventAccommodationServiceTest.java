@@ -4,7 +4,6 @@ import com.klabis.events.EventTestDataBuilder;
 import com.klabis.events.domain.AllocationStatus;
 import com.klabis.events.domain.Capacity;
 import com.klabis.events.domain.Event;
-import com.klabis.events.domain.EventRegistration;
 import com.klabis.events.domain.Excuse;
 import com.klabis.events.domain.ExcuseReason;
 import com.klabis.events.domain.SiCardNumber;
@@ -24,6 +23,7 @@ import java.util.UUID;
 import static com.klabis.events.EventTestDataBuilder.aRegistrationRequestingAccommodation;
 import static com.klabis.events.EventTestDataBuilder.aRegistrationWithSharedServices;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
@@ -72,11 +72,12 @@ class EventAccommodationServiceTest {
 
         AccommodationOverview overview = service.getAccommodationOverview(event.getId());
 
-        assertThat(overview.members()).extracting(EventRegistration::memberId)
-                .containsExactly(first, second, third);
-        assertThat(overview.allocation().statusOf(overview.members().get(0).id())).contains(AllocationStatus.PLACE);
-        assertThat(overview.allocation().statusOf(overview.members().get(1).id())).contains(AllocationStatus.SUBSTITUTE);
-        assertThat(overview.allocation().statusOf(overview.members().get(2).id())).contains(AllocationStatus.NONE);
+        assertThat(overview.allocation().requesters())
+                .extracting(requester -> requester.registration().memberId(), requester -> requester.status())
+                .containsExactly(
+                        tuple(first, AllocationStatus.PLACE),
+                        tuple(second, AllocationStatus.SUBSTITUTE),
+                        tuple(third, AllocationStatus.NONE));
         assertThat(overview.event()).isSameAs(event);
     }
 

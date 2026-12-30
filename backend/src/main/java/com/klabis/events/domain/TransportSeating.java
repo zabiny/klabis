@@ -15,7 +15,7 @@ import java.util.UUID;
  * such member is not seated.
  */
 @ValueObject
-public final class TransportSeating {
+public final class TransportSeating implements SharedServiceView {
 
     private static final TransportSeating EMPTY = new TransportSeating(CapacityAllocation.empty(), false);
 
@@ -23,7 +23,7 @@ public final class TransportSeating {
     private final boolean hasBus;
     private final List<Car> cars;
     private final Map<UUID, CarId> seated;
-    private final List<UUID> allOrder;
+    private final List<EventRegistration> requesting;
     private final boolean allowsCars;
 
     TransportSeating(CapacityAllocation bus) {
@@ -35,30 +35,23 @@ public final class TransportSeating {
      * @param hasBus whether the allocation is made against the capacity of a club bus
      */
     TransportSeating(CapacityAllocation bus, boolean hasBus) {
-        this(bus, hasBus, List.of(), Map.of(), bus.order());
+        this(bus, hasBus, List.of(), Map.of(), List.of(), false);
     }
 
     /**
-     * @param cars    cars shown in the current transport mode
-     * @param seated  car of every registration seated in one of them
-     * @param allOrder every member who wants transport, in the order of requests
-     */
-    TransportSeating(CapacityAllocation bus, boolean hasBus, List<Car> cars, Map<UUID, CarId> seated,
-                     List<UUID> allOrder) {
-        this(bus, hasBus, cars, seated, allOrder, !cars.isEmpty());
-    }
-
-    /**
+     * @param cars       cars shown in the current transport mode
+     * @param seated     car of every registration seated in one of them
+     * @param requesting every member who wants transport, in the order of requests
      * @param allowsCars whether the transport mode of the event allows cars
      */
     TransportSeating(CapacityAllocation bus, boolean hasBus, List<Car> cars, Map<UUID, CarId> seated,
-                     List<UUID> allOrder, boolean allowsCars) {
+                     List<EventRegistration> requesting, boolean allowsCars) {
         this.allowsCars = allowsCars;
         this.bus = bus;
         this.hasBus = hasBus;
         this.cars = cars;
         this.seated = seated;
-        this.allOrder = allOrder;
+        this.requesting = requesting;
     }
 
     static TransportSeating empty() {
@@ -93,10 +86,17 @@ public final class TransportSeating {
     }
 
     /**
-     * Registration ids seated in the car, in the order of requests.
+     * Registrations seated in the car, in the order of requests.
      */
-    public List<UUID> passengersOf(CarId carId) {
-        return allOrder.stream().filter(id -> carId.equals(seated.get(id))).toList();
+    public List<EventRegistration> passengersOf(CarId carId) {
+        return requesting.stream().filter(registration -> carId.equals(seated.get(registration.id()))).toList();
+    }
+
+    @Override
+    public List<Requester> requesters() {
+        return requesting.stream()
+                .map(registration -> new Requester(registration, statusOf(registration.id()).orElseThrow()))
+                .toList();
     }
 
     public int freeSeatsOf(CarId carId) {
@@ -165,7 +165,7 @@ public final class TransportSeating {
      * Registration ids of every member who wants transport, in the order of requests, whatever their status.
      */
     public List<UUID> registrationIds() {
-        return allOrder;
+        return requesting.stream().map(EventRegistration::id).toList();
     }
 
     public int placesTaken() {
@@ -176,12 +176,13 @@ public final class TransportSeating {
         return hasBus ? bus.substitutesWaiting() : 0;
     }
 
+    @Override
     public ServiceTotals totals() {
         boolean unlimited = hasBus && !capacity().isLimited();
         int busSeats = hasBus && capacity().placesOrNull() != null ? capacity().placesOrNull() : 0;
         int seats = busSeats + cars.stream().mapToInt(car -> car.seats().value()).sum();
         int taken = placesTaken() + seated.size();
-        int interested = allOrder.size();
+        int interested = requesting.size();
         return new ServiceTotals(taken, unlimited ? null : seats, substitutesWaiting(), interested,
                 unlimited ? null : Math.max(0, seats - taken), unlimited ? 0 : Math.max(0, interested - seats));
     }

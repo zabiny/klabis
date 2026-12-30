@@ -15,11 +15,11 @@
 
 ## 3. Phase A.2 — requesters in order, no caller-side index
 
-- [ ] 3.1 Write failing domain tests for `requesters()` on both views (request order, status per requester, excused and not-asked members left out) and for `TransportSeating.passengersOf(CarId)` returning registrations
-- [ ] 3.2 Add `SharedServiceView.Requester`, `requesters()` and the registration-returning `passengersOf`
-- [ ] 3.3 Switch `TransportListService`, `EventTransportService`, `AccommodationListService`, `EventAccommodationService` and `EventTransportController` to `requesters()`; replace `TransportOverview.members` with `seating.requesters()` and `AccommodationOverview.allocation` with `AccommodationAllocation`
-- [ ] 3.4 Delete the five `toMap(EventRegistration::id, identity())` indices and the four dead `orElse(NONE)` defaults
-- [ ] 3.5 Run the events test suite
+- [x] 3.1 Write failing domain tests for `requesters()` on both views (request order, status per requester, excused and not-asked members left out) and for `TransportSeating.passengersOf(CarId)` returning registrations
+- [x] 3.2 Add `SharedServiceView.Requester`, `requesters()` and the registration-returning `passengersOf` (the only id-to-registration map left is inside the domain, `ServiceRequests.inOrder`, which A.4 extends)
+- [x] 3.3 Switch `TransportListService`, `EventTransportService`, `AccommodationListService`, `EventAccommodationService` and `EventTransportController` to `requesters()`; replace `TransportOverview.members` with `seating.requesters()` and `AccommodationOverview.allocation` with `AccommodationAllocation` (`AccommodationOverview.members` goes too: it duplicated `allocation.requesters()`)
+- [x] 3.4 Delete the five `toMap(EventRegistration::id, identity())` indices and the four dead `orElse(NONE)` defaults
+- [x] 3.5 Run the events test suite
 
 ## 4. Phase A.3 — shown status and hint in the domain
 

@@ -4,6 +4,7 @@ import org.jmolecules.ddd.annotation.ValueObject;
 import org.springframework.util.Assert;
 
 import java.util.Collection;
+import java.util.List;
 
 /**
  * Shared accommodation an event offers. Turning the offer off only hides it: the capacity is kept.
@@ -28,14 +29,15 @@ public record AccommodationOffer(boolean enabled, Capacity capacity) {
      */
     AccommodationAllocation allocate(Collection<EventRegistration> registrations) {
         if (!enabled) {
-            return new AccommodationAllocation(CapacityAllocation.empty());
+            return new AccommodationAllocation(CapacityAllocation.empty(), List.of());
         }
-        return new AccommodationAllocation(CapacityAllocation.of(capacity, registrations.stream()
+        CapacityAllocation beds = CapacityAllocation.of(capacity, registrations.stream()
                 .filter(registration -> !registration.isExcused())
                 .flatMap(registration -> registration.accommodationRequest()
                         .map(request -> new CapacityAllocation.Entry(registration.id(), registration.registeredAt(), request))
                         .stream())
-                .toList()));
+                .toList());
+        return new AccommodationAllocation(beds, ServiceRequests.inOrder(beds.order(), registrations));
     }
 
     /**
