@@ -104,7 +104,7 @@ klabisLinkTo(methodOn(MemberController.class).getMember(memberId, null))
         <tr><td><code>options(map)</code></td><td>Výchozí bod s options pro více property najednou.</td></tr>
         <tr><td><code>hide</code> / <code>hideUnless</code></td><td>Property (i její options) se v šabloně neobjeví; <code>hideUnless</code> skryje, pokud podmínka neplatí.</td></tr>
         <tr><td><code>readOnly</code></td><td>Property je v šabloně s <code>readOnly=true</code> — klient ji zobrazí a pošle zpět beze změny.</td></tr>
-        <tr><td><code>require</code> / <code>requireIf</code></td><td>Property je <code>required=true</code>; <code>requireIf</code> jen při splněné podmínce.</td></tr>
+        <tr><td><code>require</code> / <code>requireIf</code></td><td>Property je <code>required=true</code>; <code>requireIf</code> jen při splněné podmínce. Funguje i pro PATCH.</td></tr>
         <tr><td><code>withOptions</code></td><td>Inline nebo remote <code>options</code> pro jednu property (přebíjí automatické enum options, ADR-007).</td></tr>
         <tr><td><code>withDeleteBody</code></td><td>DELETE šablona nese property request body (sestaví se jako PUT a zapíše zpět jako DELETE). U jiných metod se ignoruje.</td></tr>
     </tbody>
@@ -125,6 +125,12 @@ klabisLinkTo(methodOn(MemberController.class).getMember(memberId, null))
         sestavení affordance — překlep zachytí MockMvc test.</li>
     <li><strong>DELETE body bez property:</strong> pokud jsou při <code>withDeleteBody()</code> skryté
         všechny property, šablona je obyčejný DELETE bez property.</li>
+    <li><strong>Povinné property v PATCH šabloně:</strong> Spring HATEOAS u PATCH označí všechny
+        property jako nepovinné, proto se PATCH šablona s <code>require(...)</code> sestaví jako PUT
+        a zapíše zpět jako PATCH (<code>HalFormsSupport.PutDisguise</code>, stejně jako u
+        <code>withDeleteBody()</code>). <code>required</code> dostanou jen jmenované property; popisuje
+        to jen formulář, PATCH handler dál přijímá částečné body (např. <code>updateEvent</code>
+        v <code>EventController</code>).</li>
 </ul>
 
 <aside class="note">
