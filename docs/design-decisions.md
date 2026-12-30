@@ -246,7 +246,7 @@ static Clock clock() {                       // factory name matches the field n
 
 **Context:**
 
-Enum-typed request properties (gender, driving licence group, deactivation reason, …) used to get their HAL-FORMS `options` from value lists hand-written in controllers. The lists drifted from the generated enums. The explicit per-request options (`HalFormsCustomization` options passed to `klabisAfford`, ADR-024) are stored in request attributes keyed by property **name** only, merged across all affordances of one response. Feeding automatically computed options through that channel leaks them into an unrelated affordance that has a property with the same name.
+Enum-typed request properties (gender, driving licence group, deactivation reason, …) used to get their HAL-FORMS `options` from value lists hand-written in controllers. The lists drifted from the generated enums. The explicit per-request options (`klabisAffordWithOptions`) are stored in request attributes keyed by property **name** only, merged across all affordances of one response. Feeding automatically computed options through that channel leaks them into an unrelated affordance that has a property with the same name.
 
 **Decision:**
 
@@ -257,6 +257,8 @@ Enum-typed request properties (gender, driving licence group, deactivation reaso
 - A new enum-typed request property gets inline options with no controller code. The frontend localises the values (see `x-hal-input-type`).
 - Option order follows enum declaration order in the API spec, so the spec orders enum values for display.
 - The record scan runs once per application context. `@MvcComponent` makes it part of every `@WebMvcTest` slice without an `@Import`.
+
+**Superseded in part by ADR-024:** per-request explicit options are now passed as `HalFormsCustomization` to `klabisAfford` and are bound to the one affordance built with them; `klabisAffordWithOptions` no longer exists.
 
 ## ADR-008: Legal guardians are modelled by guardian groups; non-member guardians log in with `EXTnnnn`
 

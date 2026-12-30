@@ -87,7 +87,7 @@ Verified at `52a2cd4`. Backend paths are relative to `backend/src/main/java/com/
 **Non-Goals:**
 - The groups client-side DELETE reason (`GroupDetailPage`) and the client-side filtering of member-picker options go to **review-ar10**.
 - The ORIS note (`orisNote`) on non-ORIS events is a new product rule and out of scope.
-- Hiding the category or SI in the table (open question 2), and `categoryId` `required` in the template.
+- `categoryId` `required` in the template.
 - Dropping the now-unused `siRentalAllowed` / `sharedAccommodationEnabled` from the management DTO (a possible follow-up; an API change).
 - Server field-error handling in `RegistrationForm` (review-ar03); the Yup refinements `car-offer-requires-seats` and `si-required-unless-renting` stay.
 - Any change to the domain rules. This change only reads them.
@@ -246,8 +246,8 @@ Deleted: `statusText`, `carModeStatusLabel`, `seatStatusLabel`, the inline group
 | | `offeredCarSeats` | the car offer is changeable (editable) or kept (readOnly) |
 | | `accommodationChoice` | accommodation is offered |
 | | `wantsToRentSi` | rental is allowed |
-| | `siCardNumber` | always in the table; in the registration templates unless SI is not used; `required` when SI is required and rental is not allowed |
-| | `categoryId` | always in the table; in the registration templates only when the event has categories |
+| | `siCardNumber` | in the registration templates, dialog and table alike, unless SI is not used; `required` when SI is required and rental is not allowed |
+| | `categoryId` | in the registration templates, dialog and table alike, only when the event has categories |
 | `unregisterFromEvent` | `reason` | only when required for this actor (then `required: true`); otherwise the template is a DELETE without properties |
 
 The `events.yaml` descriptions at l.3416, 3432, 3490 and 3508 are reworded ("Absent from the template when the event does not offer transport; the recorded choice is then kept"). The README sentence at l.148 adds: "Properties of a template may also be absent per instance and user."

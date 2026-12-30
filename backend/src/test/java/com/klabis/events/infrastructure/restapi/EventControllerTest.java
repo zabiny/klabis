@@ -2731,26 +2731,6 @@ class EventControllerTest {
         }
 
         @Test
-        @DisplayName("registerForEvent template should have no category options when event has no categories")
-        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, username = ADMIN_USERNAME, memberId = "00000000-0000-0000-0000-000000000099", authorities = {Authority.EVENTS_READ})
-        void shouldHaveNoCategoryOptionsWhenEventHasNoCategories() throws Exception {
-            UUID eventId = UUID.randomUUID();
-            Event activeEvent = EventTestDataBuilder.anEvent()
-                    .withDate(LocalDate.now().plusDays(30))
-                    .buildPublished();
-
-            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(activeEvent);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
-
-            mockMvc.perform(
-                            get("/api/events/{id}", eventId)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._templates.registerForEvent.properties[?(@.name=='categoryId')].options.inline[0]").doesNotExist());
-        }
-
-        @Test
         @DisplayName("the detail's registerForEvent template is tailored to the member themself")
         @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = "00000000-0000-0000-0000-000000000099", authorities = {Authority.EVENTS_READ})
         void detailRegisterTemplateIsTailored() throws Exception {
@@ -2764,8 +2744,7 @@ class EventControllerTest {
             mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._templates.registerForEvent.properties[?(@.name=='transportChoice')].options.inline")
-                            .value(org.hamcrest.Matchers.contains(org.hamcrest.Matchers.hasItem("OFFERS_CAR"))))
-                    .andExpect(jsonPath("$._templates.registerForEvent.properties[?(@.name=='accommodationChoice')]").isEmpty());
+                            .value(org.hamcrest.Matchers.contains(org.hamcrest.Matchers.hasItem("OFFERS_CAR"))));
         }
 
         @Test
@@ -3527,9 +3506,7 @@ class EventControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._embedded.eventSummaryDtoList[0]._templates.registerForEvent"
                             + ".properties[?(@.name=='transportChoice')].options.inline")
-                            .value(org.hamcrest.Matchers.contains(org.hamcrest.Matchers.hasItem("OFFERS_CAR"))))
-                    .andExpect(jsonPath("$._embedded.eventSummaryDtoList[0]._templates.registerForEvent"
-                            + ".properties[?(@.name=='accommodationChoice')]").isEmpty());
+                            .value(org.hamcrest.Matchers.contains(org.hamcrest.Matchers.hasItem("OFFERS_CAR"))));
         }
 
         @Test

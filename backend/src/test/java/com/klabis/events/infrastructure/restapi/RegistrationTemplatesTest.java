@@ -7,6 +7,8 @@ import com.klabis.common.users.UserId;
 import com.klabis.events.EventTestDataBuilder;
 import com.klabis.events.domain.CarSeats;
 import com.klabis.events.domain.Event;
+import com.klabis.events.domain.EventRegistration;
+import com.klabis.events.domain.SiCardNumber;
 import com.klabis.events.domain.SiPolicy;
 import com.klabis.events.domain.SiUsage;
 import com.klabis.events.domain.TransportMode;
@@ -42,9 +44,15 @@ class RegistrationTemplatesTest {
     }
 
     private Event eventWithCarOfMember(TransportMode mode) {
-        Event event = eventWith(mode);
+        Event event = anEvent().withTransportMode(mode)
+                .addRegistration(registrationOfMember())
+                .buildPublished();
         event.offerCar(self, new CarSeats(3), null);
         return event;
+    }
+
+    private EventRegistration registrationOfMember() {
+        return EventTestDataBuilder.aRegistration(member, SiCardNumber.of("123456"));
     }
 
     private HalFormsCustomization write(Event event, UserId actor, Place place) {
@@ -134,12 +142,27 @@ class RegistrationTemplatesTest {
             assertThat(write.readOnly()).containsExactlyInAnyOrder("transportChoice", "offeredCarSeats");
         }
 
+        @ParameterizedTest
+        @EnumSource(Place.class)
+        @DisplayName("offers somebody else a transport choice when registering a driver who is not registered")
+        void driverNotRegisteredYet(Place place) {
+            Event event = eventWith(TransportMode.CARPOOL);
+            event.offerCar(self, new CarSeats(3), null);
+
+            HalFormsCustomization write = write(event, someoneElse, place);
+
+            assertThat(write.readOnly()).isEmpty();
+            assertThat(write.hidden()).contains("offeredCarSeats").doesNotContain("transportChoice");
+            assertThat(transportChoices(write)).containsExactly("NONE", "WANTS_TRANSPORT");
+        }
+
         @Test
         @DisplayName("ignores a car the transport mode hides")
         void hiddenCar() {
             Event event = EventTestDataBuilder.anEvent()
                     .withDate(LocalDate.now().plusDays(30))
                     .withTransportMode(TransportMode.CLUB_BUS)
+                    .addRegistration(registrationOfMember())
                     .withCars(List.of(new com.klabis.events.domain.Car(com.klabis.events.domain.CarId.newId(), self,
                             new CarSeats(3), null)))
                     .buildPublished();

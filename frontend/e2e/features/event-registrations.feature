@@ -113,4 +113,4 @@ Feature: Event registrations
       And the profile of member "Holder" has the SI card number "8001234"
       When Jan registers member "Holder" for event "City walk" in category "M21" through the registration management
       Then the registration management of Jan has no "SI čip" column
-      And the registration of member "Holder" for event "City walk" has no SI card number as seen by Jan
+      And member "Holder" is on the list of registered members of event "City walk" as seen by Jan

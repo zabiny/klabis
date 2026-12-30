@@ -419,7 +419,7 @@ class RegistrationSummaryPostprocessor
                             registrationEligibility.of(event, view.memberId()), event, view.memberId(),
                             List.of(RegistrationAction.EDIT, RegistrationAction.EXCUSE,
                                     RegistrationAction.WITHDRAW_EXCUSE),
-                            RegistrationTemplates.of(event, view.memberId(), EventAffordanceSupport.currentActor(),
+                            RegistrationTemplates.forCurrentUser(event, view.memberId(),
                                     RegistrationTemplates.Place.REGISTRATION, false)));
                 });
         RegistrationDtoMapper.addTransportDriverLink(memberLinks, dtoModel, event, view.memberId());
@@ -482,7 +482,7 @@ class RegistrationDetailsPostprocessor
                                     RegistrationAction.WITHDRAW_EXCUSE);
                     dtoModel.add(EventAffordanceSupport.withRegistrationAffordances(selfLinkBuilder.withSelfRel(),
                             registrationEligibility.of(event, memberId), event, memberId, rendered,
-                            RegistrationTemplates.of(event, memberId, EventAffordanceSupport.currentActor(),
+                            RegistrationTemplates.forCurrentUser(event, memberId,
                                     RegistrationTemplates.Place.REGISTRATION,
                                     unregisterReasonRequiredFor(memberId))));
                 });
@@ -572,7 +572,7 @@ class RegistrationManagementRowPostprocessor implements RepresentationModelProce
             model.add(EventAffordanceSupport.withRegistrationAffordances(link.withSelfRel(), row.options(), event,
                     new MemberId(memberId),
                     List.of(RegistrationAction.REGISTER, RegistrationAction.EDIT, RegistrationAction.UNREGISTER),
-                    RegistrationTemplates.of(event, new MemberId(memberId), EventAffordanceSupport.currentActor(),
+                    RegistrationTemplates.forCurrentUser(event, new MemberId(memberId),
                             RegistrationTemplates.Place.MANAGEMENT_ROW, row.unregisterReasonRequired())));
             if (row.registration() != null) {
                 model.add(link.withRel("registration"));

@@ -87,18 +87,6 @@ Then('member {name} is on the list of registered members of event {name} as seen
         await expect(registeredListRow(page, lastName)).toBeVisible();
     });
 
-Then('the registration of member {name} for event {name} has no SI card number as seen by {persona}',
-    async ({page, actAs}, lastName: string, name: string, observer: Persona) => {
-        await actAs(observer);
-        await openRegisteredList(page, name);
-        const row = registeredListRow(page, lastName);
-        await expect(row).toBeVisible();
-        const headers = await page.getByRole('columnheader').allInnerTexts();
-        const siColumn = headers.findIndex((header) => header.trim().toLocaleLowerCase('cs') === 'si čip');
-        expect(siColumn, 'the list of registered members has an SI card column').toBeGreaterThanOrEqual(0);
-        await expect(row.getByRole('cell').nth(siColumn)).toHaveText('');
-    });
-
 When('{persona} narrows the registration management of event {name} to the group {name}',
     async ({page, actAs}, persona: Persona, name: string, group: string) => {
         await actAs(persona);
