@@ -458,3 +458,8 @@ Test paths are under `frontend/src/` (`pages/events/`, `components/events/`, `ho
 | dateUtils.test.ts#should use Czech locale format with dots as separators | F04-C18 | dateUtils.test.ts#formats %j as %s (row 2025-06-15, exact text) |
 | dateUtils.test.ts#should maintain consistent formatting across multiple calls | F04-C18 | dateUtils.test.ts#formats %j as %s (row 2025-06-15) |
 | hateoas.test.ts#does not throw on a relative href (regression: "Failed to construct URL") | F04-C19 | hateoas.test.ts#resolves a relative HAL href against the current origin |
+| eventFormFieldsFactory.test.tsx#renders EventTypeSelectField for eventTypeId field | F01-C10 | eventFormFieldsFactory.test.tsx#offers the event types for the eventTypeId field of type %s (row "text") |
+| eventFormFieldsFactory.test.tsx#renders EventTypeSelectField regardless of fieldType when field name is eventTypeId | F01-C10 | eventFormFieldsFactory.test.tsx#offers the event types for the eventTypeId field of type %s (row "UUID") |
+| eventFormFieldsFactory.test.tsx#renders CategoryPresetPickerButton alongside categories field | F01-C10 | EventCategoriesField.test.tsx#does not keep the typed fee of a row replaced by a preset |
+| eventFormFieldsFactory.test.tsx#delegates non-event-type, non-categories fields to klabisFieldsFactory | F01-C10 | EventCreateForm.test.tsx#submits the values of its fields |
+| eventFormFieldsFactory.test.tsx#renders a checkbox for sharedAccommodationEnabled | F01-C10 | eventFormFieldsFactory.test.tsx#puts the label of %s beside its checkbox (row "sharedAccommodationEnabled") |

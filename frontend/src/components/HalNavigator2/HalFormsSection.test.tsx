@@ -10,15 +10,6 @@ vi.mock('../../hooks/useHalPageData', () => ({
     useHalPageData: vi.fn(),
 }));
 
-// Mock the HalFormButton component since we're testing HalFormsSection in isolation
-vi.mock('./HalFormButton.tsx', () => ({
-    HalFormButton: ({name}: { name: string }) => (
-        <button data-testid={`hal-form-button-${name}`}>
-            {name}
-        </button>
-    ),
-}));
-
 const createMockPageData = (overrides: Record<string, unknown> = {}) => ({
     resourceData: null,
     isLoading: false,
@@ -86,11 +77,18 @@ describe('HalFormsSection Component', () => {
                 update: mockTemplate({title: 'Update', method: 'PUT'}),
                 delete: mockTemplate({title: 'Delete', method: 'DELETE'}),
             };
+            // Each button resolves its template in the page resource, so that one has to offer them too
+            vi.mocked(useHalPageData).mockReturnValue(createMockPageData({
+                resourceData: {_templates: {...templates, notListed: mockTemplate({title: 'Not listed'})}},
+            }) as unknown as ReturnType<typeof useHalPageData>);
+
             render(<HalFormsSection resource={{_templates: templates}}/>);
 
-            expect(screen.getByTestId('hal-form-button-create')).toBeInTheDocument();
-            expect(screen.getByTestId('hal-form-button-update')).toBeInTheDocument();
-            expect(screen.getByTestId('hal-form-button-delete')).toBeInTheDocument();
+            expect(screen.getAllByRole('button').map(button => button.textContent))
+                .toEqual(['Create', 'Update', 'Delete']);
+            for (const name of Object.keys(templates)) {
+                expect(screen.getByTestId(`form-template-button-${name}`)).toBeInTheDocument();
+            }
         });
     });
 });

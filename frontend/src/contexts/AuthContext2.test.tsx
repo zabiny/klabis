@@ -4,6 +4,7 @@ import {MemoryRouter} from 'react-router-dom';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {AuthProvider} from './AuthContext2';
 import {useAuth} from './authContext';
+import {getRegisteredEndpoint, setRegisteredEndpoint} from '../pwa/pushSubscriptionStore';
 import type {User, UserManager} from 'oidc-client-ts';
 
 const navigate = vi.fn();
@@ -35,12 +36,7 @@ vi.mock('../pwa/registerServiceWorker', () => ({
     getServiceWorkerRegistration: () => getServiceWorkerRegistration(),
 }));
 
-const clearRegisteredEndpoint = vi.fn(() => {
-    callOrder.push('clearRegisteredEndpoint');
-});
-vi.mock('../pwa/pushSubscriptionStore', () => ({
-    clearRegisteredEndpoint: () => clearRegisteredEndpoint(),
-}));
+const ENDPOINT = 'https://push.example/subscription-1';
 
 const wrapper = ({children}: { children: React.ReactNode }) => (
     <MemoryRouter>
@@ -81,15 +77,19 @@ describe('AuthProvider logout', () => {
         callOrder.length = 0;
         vi.clearAllMocks();
         vi.stubGlobal('PushManager', class {});
+        setRegisteredEndpoint(ENDPOINT);
     });
 
     afterEach(() => {
         vi.useRealTimers();
         vi.unstubAllGlobals();
+        localStorage.clear();
     });
 
     it('unsubscribes the push subscription before signoutRedirect', async () => {
+        let endpointAtUnsubscribe: string | null = ENDPOINT;
         const unsubscribe = vi.fn(async () => {
+            endpointAtUnsubscribe = getRegisteredEndpoint();
             callOrder.push('unsubscribe');
             return true;
         });
@@ -98,7 +98,8 @@ describe('AuthProvider logout', () => {
 
         await act(() => result.current.logout());
 
-        expect(callOrder).toEqual(['clearRegisteredEndpoint', 'unsubscribe', 'signoutRedirect']);
+        expect(endpointAtUnsubscribe).toBeNull();
+        expect(callOrder).toEqual(['unsubscribe', 'signoutRedirect']);
     });
 
     it('logs out when there is no subscription', async () => {
@@ -107,7 +108,7 @@ describe('AuthProvider logout', () => {
 
         await act(() => result.current.logout());
 
-        expect(clearRegisteredEndpoint).toHaveBeenCalled();
+        expect(getRegisteredEndpoint()).toBeNull();
         expect(signoutRedirect).toHaveBeenCalled();
     });
 
@@ -127,7 +128,7 @@ describe('AuthProvider logout', () => {
 
         await act(() => result.current.logout());
 
-        expect(clearRegisteredEndpoint).toHaveBeenCalled();
+        expect(getRegisteredEndpoint()).toBeNull();
         expect(signoutRedirect).toHaveBeenCalled();
     });
 
@@ -153,7 +154,7 @@ describe('AuthProvider logout', () => {
         await logout;
 
         expect(signoutRedirect).toHaveBeenCalled();
-        expect(clearRegisteredEndpoint).toHaveBeenCalled();
+        expect(getRegisteredEndpoint()).toBeNull();
     });
 
     it('does not start sign-in while logout is in progress', async () => {

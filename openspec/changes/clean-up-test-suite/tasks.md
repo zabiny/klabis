@@ -476,19 +476,19 @@ Details: `findings/E01-e2e-scenarios.md`
 
 ## 21. Frontend: replace mocks of own components, hooks and contexts
 
-- [ ] 21.1 **F01-C10** `eventFormFieldsFactory.test.tsx`: rewrite the two eventTypeId tests as one it.each against the real EventTypeSelectField (options from mocked useAuthorizedQuery); remove the other three (duplicates of EventCategoriesField.test.tsx#"does not keep the typed fee of a row replaced by a preset" …
+- [x] 21.1 **F01-C10** `eventFormFieldsFactory.test.tsx`: rewrite the two eventTypeId tests as one it.each against the real EventTypeSelectField (options from mocked useAuthorizedQuery); remove the other three (duplicates of EventCategoriesField.test.tsx#"does not keep the typed fee of a row replaced by a preset" …
 - [ ] 21.2 **F01-C11** `EventDetailPage.test.tsx`, `EventsPage.test.tsx`, `CategoryPresetsPage.test.tsx` …: rewrite (drop the mocks and render the real parts; answer prefill queries through the mocked useAuthorizedQuery instead of mocking useHalFormData)
 - [ ] 21.3 **F02-C14** `MemberAccountManagePage.test.tsx`: rewrite to '../../api/klabisUserManager'
 - [ ] 21.4 **F02-C16** `MembersPage.groups.test.tsx`: rewrite: delete both mocks
 - [ ] 21.5 **F02-C17** `SuspensionWarningDialog.test.tsx`, `useMembershipSuspension.test.tsx`, `MembersPage.groups.test.tsx` …: rewrite: render the real Modal/useHalFormData, mocking only authorizedFetch/useAuthorizedQuery
 - [ ] 21.6 **F02-C18** `GenericHalPage.test.tsx`, `CalendarPage.test.tsx`, `HomePage.test.tsx` …: rewrite: render the real children with mocked data boundaries (decide per file during implementation)
 - [ ] 21.7 **F03-C9** `UpcomingDeadlinesWidget.test.tsx`: rewrite (L164 with items returned; L232 assert the router location)
-- [ ] 21.8 **F03-C10** `KlabisFieldsFactory.test.tsx`: rewrite
-- [ ] 21.9 **F03-C11** `HalFormButton.test.tsx`, `HalFormsSection.test.tsx`, `HalEmbeddedTable.test.tsx`: rewrite
-- [ ] 21.10 **F03-C12** `UpcomingDeadlinesWidget.test.tsx`, `LegalGuardiansSection.test.tsx`: rewrite
-- [ ] 21.11 **F03-C13** `HalFormsFieldFactory.test.tsx`, `.test.tsx`: rewrite
-- [ ] 21.12 **F04-C14** `useRegistrationDialogData.test.tsx`: rewrite (mock only authorizedFetch, keep the real ApiError via importActual or import from api/apiError)
-- [ ] 21.13 **F04-C15** `AuthContext2.test.tsx`: rewrite (use the real store: setRegisteredEndpoint before logout, read getRegisteredEndpoint inside the unsubscribe stub and after logout)
+- [x] 21.8 **F03-C10** `KlabisFieldsFactory.test.tsx`: rewrite
+- [x] 21.9 **F03-C11** `HalFormButton.test.tsx`, `HalFormsSection.test.tsx`, `HalEmbeddedTable.test.tsx`: rewrite
+- [x] 21.10 **F03-C12** `UpcomingDeadlinesWidget.test.tsx`, `LegalGuardiansSection.test.tsx`: rewrite
+- [x] 21.11 **F03-C13** `HalFormsFieldFactory.test.tsx`, `.test.tsx`: rewrite
+- [x] 21.12 **F04-C14** `useRegistrationDialogData.test.tsx`: rewrite (mock only authorizedFetch, keep the real ApiError via importActual or import from api/apiError)
+- [x] 21.13 **F04-C15** `AuthContext2.test.tsx`: rewrite (use the real store: setRegisteredEndpoint before logout, read getRegisteredEndpoint inside the unsubscribe stub and after logout)
 - [ ] 21.14 Run the full frontend suite, `npm run lint` and commit
 
 ## 22. Final verification

@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom';
 import React from 'react';
-import {render, screen} from '@testing-library/react';
+import {render, screen, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {MemoryRouter} from 'react-router-dom';
 import {HalFormButton} from './HalFormButton.tsx';
@@ -10,7 +10,8 @@ import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import {useHalPageData} from '../../hooks/useHalPageData';
 import {HalRouteContext} from '../../contexts/halRouteContext.ts';
 import {vi} from 'vitest';
-import type {HalFormDisplayProps} from './HalFormDisplay.tsx';
+import {stubFetch} from '../../__mocks__/halDialogTest.tsx';
+import {labels} from '../../localization';
 
 vi.mock('../../hooks/useHalPageData', () => ({
     useHalPageData: vi.fn(),
@@ -42,31 +43,6 @@ vi.mock('../../api/klabisUserManager', () => ({
     },
 }));
 
-vi.mock('../../api/hateoas', async (importOriginal) => ({
-    ...(await importOriginal<typeof import('../../api/hateoas')>()),
-    submitHalFormsData: vi.fn(),
-}));
-
-vi.mock('./HalFormDisplay.tsx', () => ({
-    HalFormDisplay: ({template, templateName}: HalFormDisplayProps) => (
-        <div data-testid="hal-forms-display">
-            <h3>{template.title || templateName}</h3>
-        </div>
-    ),
-}));
-
-vi.mock('../UI/Modal.tsx', () => ({
-    Modal: ({isOpen, children, onClose, title}: {isOpen: boolean; children: React.ReactNode; onClose: () => void; title?: string}) => (
-        isOpen ? (
-            <div data-testid="modal-overlay" role="dialog">
-                {title && <h4 data-testid="modal-overlay-title">{title}</h4>}
-                {children}
-                <button onClick={onClose} data-testid="modal-close-button">Close Modal</button>
-            </div>
-        ) : null
-    ),
-}));
-
 describe('HalFormButton Component', () => {
     let queryClient: QueryClient;
 
@@ -77,6 +53,11 @@ describe('HalFormButton Component', () => {
             },
         });
         vi.clearAllMocks();
+        stubFetch();
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
     });
 
     const renderWithPageData = (
@@ -207,15 +188,15 @@ describe('HalFormButton Component', () => {
             );
 
             // Modal should not be visible initially
-            expect(screen.queryByTestId('modal-overlay')).not.toBeInTheDocument();
+            expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
             // Click button to open modal
             const button = screen.getByRole('button', {name: /create/i});
             await user.click(button);
 
-            // Modal should be displayed
-            expect(screen.getByTestId('modal-overlay')).toBeInTheDocument();
-            expect(screen.getByTestId('hal-forms-display')).toBeInTheDocument();
+            // Modal should be displayed with the form of the template
+            const dialog = screen.getByRole('dialog', {name: 'Create'});
+            expect(await within(dialog).findByRole('textbox', {name: /Item Name/})).toBeInTheDocument();
         });
 
         it('should close modal when close button is clicked', async () => {
@@ -235,14 +216,13 @@ describe('HalFormButton Component', () => {
             const button = screen.getByRole('button', {name: /create/i});
             await user.click(button);
 
-            expect(screen.getByTestId('modal-overlay')).toBeInTheDocument();
+            const dialog = screen.getByRole('dialog', {name: 'Create'});
+            expect(await within(dialog).findByRole('textbox', {name: /Item Name/})).toBeInTheDocument();
 
-            // Close modal via close button in overlay
-            const closeButton = screen.getByTestId('modal-close-button');
-            await user.click(closeButton);
+            await user.click(within(dialog).getByRole('button', {name: labels.ui.closeDialog}));
 
             // Modal should be closed
-            expect(screen.queryByTestId('modal-overlay')).not.toBeInTheDocument();
+            expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
         });
     });
 
@@ -297,7 +277,8 @@ describe('HalFormButton Component', () => {
             const button = screen.getByRole('button');
             await user.click(button);
 
-            expect(screen.getByText('Ukončení členství')).toBeInTheDocument();
+            const dialog = screen.getByRole('dialog', {name: 'Ukončení členství'});
+            expect(await within(dialog).findByRole('textbox', {name: /Item Name/})).toBeInTheDocument();
         });
     });
 });

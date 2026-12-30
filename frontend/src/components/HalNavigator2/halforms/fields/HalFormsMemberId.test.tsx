@@ -7,17 +7,12 @@ import {HalFormsMemberId} from './HalFormsMemberId.tsx';
 import type {HalFormsInputProps} from '../types.ts';
 import {labels} from '../../../../localization';
 
-// Mock useHalFormOptions at module level to provide test member data
-vi.mock('../../../../hooks/useHalFormOptions', () => ({
-    useHalFormOptions: () => ({
-        options: [
-            {value: '1', label: 'John Smith (ZBM9000)'},
-            {value: '2', label: 'Jane Doe (ZBM9001)'},
-        ],
-        isLoading: false,
-        error: null,
-    }),
-}));
+const MEMBER_OPTIONS = {
+    inline: [
+        {value: '1', prompt: 'John Smith (ZBM9000)'},
+        {value: '2', prompt: 'Jane Doe (ZBM9001)'},
+    ],
+};
 
 /**
  * Tests for HalFormsMemberId component
@@ -52,6 +47,7 @@ describe('HalFormsMemberId', () => {
                                     name: 'coordinator',
                                     prompt: 'Select Coordinator',
                                     type: 'MemberId',
+                                    options: MEMBER_OPTIONS,
                                 }}
                                 errorText={undefined}
                                 subElementProps={vi.fn()}
@@ -101,6 +97,7 @@ describe('HalFormsMemberId', () => {
                 name: 'coordinator',
                 prompt: 'Select Coordinator',
                 type: 'MemberId',
+                options: MEMBER_OPTIONS,
                 readOnly: true,
             },
             errorText: undefined,
@@ -142,7 +139,8 @@ describe('HalFormsMemberId', () => {
                         {() => (
                             <Form>
                                 <HalFormsMemberId
-                                    prop={{name: 'coordinator', prompt: 'Vedoucí', type: 'MemberId', readOnly: true, ...extraProp}}
+                                    prop={{name: 'coordinator', prompt: 'Vedoucí', type: 'MemberId',
+                                    options: MEMBER_OPTIONS, readOnly: true, ...extraProp}}
                                     errorText={undefined}
                                     subElementProps={vi.fn()}
                                 />
@@ -197,6 +195,7 @@ describe('HalFormsMemberId', () => {
                                     name: 'coordinator',
                                     prompt: 'Vedoucí',
                                     type: 'MemberId',
+                                    options: MEMBER_OPTIONS,
                                 }}
                                 errorText={undefined}
                                 subElementProps={vi.fn()}
@@ -219,7 +218,7 @@ describe('HalFormsMemberId', () => {
                     <Formik initialValues={{coordinator: ''}} onSubmit={vi.fn()}>
                         <Form>
                             <HalFormsMemberId
-                                prop={{name: 'coordinator', prompt: 'Vedoucí', type: 'MemberId'}}
+                                prop={{name: 'coordinator', prompt: 'Vedoucí', type: 'MemberId', options: MEMBER_OPTIONS}}
                                 subElementProps={vi.fn()}
                                 renderMode="input"
                             />

@@ -1,21 +1,12 @@
 import '@testing-library/jest-dom';
-import {render, screen} from '@testing-library/react';
+import {render, screen, waitFor} from '@testing-library/react';
 import {Form, Formik} from 'formik';
 import {halFormsFieldsFactory} from './HalFormsFieldFactory.tsx';
 import type {HalFormsProperty} from '../../../api';
 import type {HalFormsInputProps} from './types.ts';
 import {vi} from 'vitest';
-
-vi.mock('../../../hooks/useHalFormOptions', () => ({
-    useHalFormOptions: vi.fn(() => ({
-        options: [
-            {value: 'A', label: 'A'},
-            {value: 'B', label: 'B'},
-        ],
-        isLoading: false,
-        error: null,
-    })),
-}));
+import {stubFetch} from '../../../__mocks__/halDialogTest.tsx';
+import {QueryWrapper} from '../../../__mocks__/queryWrapper.tsx';
 
 const makeProps = (prop: HalFormsProperty): HalFormsInputProps => ({
     prop,
@@ -29,11 +20,20 @@ const renderInFormik = (element: React.ReactElement | null, initialValue: string
     return render(
         <Formik initialValues={{[name]: initialValue}} onSubmit={vi.fn()}>
             <Form>{element}</Form>
-        </Formik>
+        </Formik>,
+        {wrapper: QueryWrapper}
     );
 };
 
 describe('halFormsFieldsFactory', () => {
+    beforeEach(() => {
+        stubFetch(() => ['A', 'B']);
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
     describe('select field dispatch', () => {
         it('renders select when type is "select"', () => {
             const prop: HalFormsProperty = {
@@ -235,9 +235,11 @@ describe('halFormsFieldsFactory', () => {
                             <button type="button" onClick={submitForm}>Submit</button>
                         </Form>
                     )}
-                </Formik>
+                </Formik>,
+                {wrapper: QueryWrapper}
             );
 
+            await waitFor(() => expect(screen.getByRole('combobox')).toBeEnabled());
             await user.click(screen.getByRole('combobox'));
             await user.click(screen.getByRole('option', {name: 'A'}));
             await user.click(screen.getByText('Submit'));

@@ -5,23 +5,14 @@ import type {ReactNode} from 'react';
 import React from 'react';
 import {useRegistrationDialogData} from './useRegistrationDialogData';
 import {createDelayedMockResponse, createMockResponse} from '../__mocks__/mockFetch';
-import {authorizedFetch, ApiError} from '../api/authorizedFetch';
+import {authorizedFetch} from '../api/authorizedFetch';
+import {ApiError} from '../api/apiError';
 import {mockHalFormsTemplate, mockLink} from '../__mocks__/halData';
 import {type Mock, vi} from 'vitest';
 
-vi.mock('../api/authorizedFetch', () => ({
+vi.mock('../api/authorizedFetch', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../api/authorizedFetch')>()),
     authorizedFetch: vi.fn(),
-    ApiError: class ApiError extends Error {
-        public responseStatus: number;
-        public responseBody?: string;
-        public responseHeaders: Headers;
-        constructor(message: string, responseStatus: number, _statusText?: string, headers?: Headers, responseBody?: string) {
-            super(message);
-            this.responseStatus = responseStatus;
-            this.responseHeaders = headers ?? new Headers();
-            this.responseBody = responseBody;
-        }
-    },
 }));
 
 const PREFILL_URL = '/api/events/evt-1/registrations/M001?newRegistration=true';
