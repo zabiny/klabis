@@ -122,6 +122,15 @@ describe('Event edit form', () => {
         expect(screen.queryByRole('table', {name: /přihlášky/i})).not.toBeInTheDocument();
     });
 
+    it('falls back to the read view when the edit entered from the list is cancelled', async () => {
+        const user = renderPage(event(), {pathname: '/events/1', state: {editing: true}});
+
+        await user.click(screen.getByRole('button', {name: 'Zrušit'}));
+
+        expect(screen.queryByText('Úprava akce · Aktivní')).not.toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Upravit'})).toBeInTheDocument();
+    });
+
     it('saves a changed name and keeps the stored ranking and the fee in EUR', async () => {
         const user = await openForm();
 

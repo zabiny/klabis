@@ -15,14 +15,14 @@ import {EVENT_STATUS_VARIANT} from './eventStatusVariant.ts';
 interface EventDetailHeaderProps {
     event: GetEventResource;
     eventType: EventTypeCatalogItem | undefined;
+    canEdit: boolean;
     onEdit: () => void;
     onRegister: (registrationLink: HalLink) => void;
 }
 
-export const EventDetailHeader = ({event, eventType, onEdit, onRegister}: EventDetailHeaderProps): ReactElement => {
+export const EventDetailHeader = ({event, eventType, canEdit, onEdit, onRegister}: EventDetailHeaderProps): ReactElement => {
     const statusVariant = event.status ? (EVENT_STATUS_VARIANT[event.status] ?? 'default') : 'default';
     const isCancelled = event.status === 'CANCELLED';
-    const hasEditTemplate = !!event._templates?.updateEvent;
     const rollCallLink = event._links?.rollCall;
     const newRegistrationLink = asLinkArray(event._links?.newRegistration)[0];
 
@@ -45,7 +45,7 @@ export const EventDetailHeader = ({event, eventType, onEdit, onRegister}: EventD
             )}
             actions={
                 <>
-                    {hasEditTemplate && (
+                    {canEdit && (
                         <Button
                             variant="secondary"
                             onClick={onEdit}

@@ -61,6 +61,7 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                 <EventDetailHeader
                     event={event}
                     eventType={event.eventTypeId ? getEventTypeById(event.eventTypeId) : undefined}
+                    canEdit={edit.action !== undefined}
                     onEdit={edit.start}
                     onRegister={openRegistrationDialog}
                 />
