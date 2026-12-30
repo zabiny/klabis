@@ -28,7 +28,7 @@
 
 - [ ] 6.1 Add failing `TrainingGroupsTest` cases for `requireFreeAgeRange`: free range passes, an overlapping range throws `OverlappingAgeRangeException` naming the first conflicting group, touching ranges (`overlaps` bounds) as today, the edited group is excluded on update; add a `TrainingGroupErrorTypesTest` case that the error carries `conflictingGroup` next to `minAge` / `maxAge`; verify they fail.
 - [ ] 6.2 Implement `requireFreeAgeRange` and the `conflictingGroup` parameter; switch create/update in `TrainingGroupManagementService`; move its two overlap cases to `TrainingGroupsTest` and keep "create/update refused on overlap, nothing saved" on the in-memory repository; delete `validateNoOverlappingAgeRange`, `AgeRangeOverlap`, `TrainingGroupFilter.overlap` / `withOverlap`, `applyOverlapCriteria` with the overlap branch of `buildSimpleCriteriaQuery`, and the three overlap-query tests in `TrainingGroupPersistenceTest`; verify the backend tests of the `groups` module pass and `grep -rn "withOverlap\|AgeRangeOverlap" backend/src` finds nothing.
-- [ ] 6.3 Add failing cases to `frontend/src/localization/labels.test.ts` for `/errors/overlapping-age-range`: with `conflictingGroup` the text names the group („…se překrývá se skupinou ‚Žáci'."), without it the current fallbacks stay; implement in `labels.ts`; verify the frontend tests pass.
+- [x] 6.3 Add failing cases to `frontend/src/localization/labels.test.ts` for `/errors/overlapping-age-range`: with `conflictingGroup` the text names the group („…se překrývá se skupinou ‚Žáci'."), without it the current fallbacks stay; implement in `labels.ts`; verify the frontend tests pass.
 
 ## 7. Documentation and integration
 
