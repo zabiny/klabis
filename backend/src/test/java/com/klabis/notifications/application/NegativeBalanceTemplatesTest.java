@@ -5,7 +5,6 @@ import com.klabis.members.MemberDto;
 import com.klabis.members.MemberDtoBuilder;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
-import com.klabis.notifications.domain.NegativeBalanceHandler;
 import com.klabis.notifications.domain.NegativeBalanceNotification;
 import com.klabis.notifications.domain.NotificationChannel;
 import com.klabis.notifications.application.RenderedNotification;
@@ -35,9 +34,6 @@ class NegativeBalanceTemplatesTest {
 
     @Autowired
     private NotificationRendering renderer;
-
-    @Autowired
-    private NegativeBalanceHandler handler;
 
     private NegativeBalanceNotification forOwner(String balance) {
         MemberDto child = MemberDtoBuilder.builder().memberId(CHILD.uuid()).firstName("Jan").lastName("Novák").build();

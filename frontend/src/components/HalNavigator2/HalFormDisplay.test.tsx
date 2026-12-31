@@ -873,15 +873,16 @@ describe('HalFormDisplay Component', () => {
     describe('navigateOnSuccess prop', () => {
         // target '/api/category-presets' normalizes to '/category-presets' which equals pathname
         // — no OPTIONS/GET prefetch. resourceData carries the pre-fill value 'Existing'.
-        const renderPostFormWithNav = (navigateOnSuccess: boolean | undefined, onClose = vi.fn()) => {
+        it('does NOT navigate after POST+Location when navigateOnSuccess is false', async () => {
+            const user = userEvent.setup();
+            const mockOnClose = vi.fn();
             const template = mockHalFormsTemplate({
                 title: 'Create Preset',
                 target: '/api/category-presets',
                 method: 'POST',
                 properties: [{name: 'name', prompt: 'Name', type: 'text', required: true}],
             });
-            const pageData = createMockPageData({id: 1});
-            const Wrapper = createWrapper(pageData);
+            const Wrapper = createWrapper(createMockPageData({id: 1}));
             render(
                 <Wrapper>
                     <HalFormDisplay
@@ -889,18 +890,11 @@ describe('HalFormDisplay Component', () => {
                         templateName="createCategoryPreset"
                         resourceData={{id: 1, name: 'Existing'}}
                         resourceUrl="/category-presets"
-                        onClose={onClose}
-                        navigateOnSuccess={navigateOnSuccess}
+                        onClose={mockOnClose}
+                        navigateOnSuccess={false}
                     />
                 </Wrapper>
             );
-            return {onClose};
-        };
-
-        it('does NOT navigate after POST+Location when navigateOnSuccess is false', async () => {
-            const user = userEvent.setup();
-            const mockOnClose = vi.fn();
-            renderPostFormWithNav(false, mockOnClose);
 
             fetchSpy.mockResolvedValueOnce(createMockResponseWithLocation(null, 201, '/api/category-presets/xyz'));
 

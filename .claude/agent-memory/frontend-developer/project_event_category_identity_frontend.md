@@ -28,8 +28,8 @@ existing `notProvided: 'neuvedeno'` label rather than adding a new one for "unse
 `null`/`undefined`/`''`. A test with only an orphaned row (`category: null`) and no other row with a
 real category will hide the whole category column — the "neuvedeno" cell never renders in that case.
 Tests (and real orphaned-registration scenarios) need at least one row with a real category present
-so the column stays visible. See `frontend/src/pages/events/EventDetailPage.test.tsx` describe block
-`'category cell display (event-category-identity)'`.
+so the column stays visible. See `frontend/src/pages/events/EventRegistrationsTable.test.tsx`
+"shows a neutral placeholder for an orphaned registration (category is null)".
 
 ## Regenerating klabisApi.d.ts against a running backend
 

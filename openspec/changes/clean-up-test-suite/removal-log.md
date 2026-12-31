@@ -14,6 +14,15 @@ The backend test runner reports the run as "6749/6749 passed"; the 13 skipped te
 
 Not counted: Playwright E2E scenarios and the tests of `tools/openapi-bundle`.
 
+## Final counts
+
+Measured on `cf26107da7c91fcc0e8f23047ee4c76727fdd950` plus the test fixes of the final review.
+
+| Suite | Test files | Test methods in source | Executed tests | Result |
+|---|---:|---:|---:|---|
+| Backend (`backend/src/test/java`) | 518 files with tests (619 Java files) in 1372 test classes incl. nested | 5174 (4900 `@Test`, 274 `@ParameterizedTest`) | 6157 | 6157 passed, 0 skipped, 0 failed |
+| Frontend (`frontend/src`) | 253 | - | 3624 | 3624 passed |
+
 ## Removed tests
 
 | Removed test method | Finding id | Replacement test or "none: <reason>" |
@@ -237,7 +246,7 @@ Not counted: Playwright E2E scenarios and the tests of `tools/openapi-bundle`.
 | EventRegistrationCrossModuleTest#shouldReturn404WhenNotRegistered | B04-P1 | EventRegistrationControllerTest#shouldReturn404WhenMemberNotRegistered; EventRegistrationServiceTest#notRegistered |
 | EventRegistrationCrossModuleTest#shouldNotResolveMeAsRegistrationEndpoint | B04-P1 | none: framework UUID path-variable conversion of a removed endpoint |
 | EventRegistrationCrossModuleTest#shouldUpdateSiCardNumberAndPreserveRegisteredAt | B04-P1 | EventTest#shouldUpdateSiCardPreservingIdAndRegisteredAt; EventRegistrationControllerTest#shouldAllowOwnerToEditOwnRegistrationWithoutSpecialAuthority (command SI number added) |
-| EventRegistrationCrossModuleTest#shouldUpdateCategoryAndShowInRegistrationList | B04-P1 | EventTest#shouldUpdateCategoryForEventWithCategories; EventRegistrationControllerTest#shouldIncludeCategoryInRegistrationList, #shouldAllowOwnerToEditOwnRegistrationWithoutSpecialAuthority (command category added) |
+| EventRegistrationCrossModuleTest#shouldUpdateCategoryAndShowInRegistrationList | B04-P1 | EventTest#shouldUpdateCategoryForEventWithCategories; EventRegistrationControllerTest#shouldIncludeCategoryInRegistrationList, #shouldAllowOwnerToEditOwnRegistrationWithoutSpecialAuthority (command category added); EventRegistrationControllerTest#passesCategoryIntoCommand (added) |
 | EventRegistrationCrossModuleTest#shouldReturn403WhenEditingAnotherMembersRegistration | B04-P1 | EventRegistrationControllerTest#shouldReturn403WhenActingUserIsNotOwner (self grants added) |
 | EventRegistrationCrossModuleTest#shouldAllowSecondMemberToEditOwnRegistration | B04-P1 | EventRegistrationControllerTest#shouldAllowOwnerToEditOwnRegistrationWithoutSpecialAuthority |
 | EventRegistrationCrossModuleTest#shouldReturn400WhenEditingRegistrationAfterDeadline | B04-P1 | EventTest#shouldThrowWhenDeadlinePassed (unchanged registration asserted, added); EventRegistrationControllerTest#editReturnsRequiredError (business rule to 400) |
@@ -279,12 +288,12 @@ Not counted: Playwright E2E scenarios and the tests of `tools/openapi-bundle`.
 | RegistrationRecordTransactionLinkProcessorTest#shouldNotAddLinkWhenRegisteredMemberIdIsNull | B04-C5 | none: a null member id cannot occur |
 | EventTypeControllerTest#shouldReturn403WhenMissingAuthority (list, get, create, update, delete) | B04-C6 | EventTypeControllerTest.AuthorizationTests#shouldReturn403WhenMissingAuthority (same rows) |
 | CarpoolRegistrationChangesIntegrationTest#passengerUnregisters | B05-P1 | EventTransportChoiceTest.ThroughTheEvent#unregisteringPassenger |
-| CarpoolRegistrationChangesIntegrationTest#passengerChoosesNoTransport | B05-P1 | EventTransportChoiceTest.ThroughTheEvent#passengerStopsWantingTransport |
-| CarpoolRegistrationChangesIntegrationTest#managementSaveWithNoTransport | B05-P1 | EventTransportChoiceTest.ThroughTheEvent#passengerStopsWantingTransport |
+| CarpoolRegistrationChangesIntegrationTest#passengerChoosesNoTransport | B05-P1 | EventTransportChoiceTest.ThroughTheEvent#passengerStopsWantingTransport; EventRegistrationControllerTest#passesSharedServiceChoicesIntoEditCommand (row NONE added) |
+| CarpoolRegistrationChangesIntegrationTest#managementSaveWithNoTransport | B05-P1 | EventTransportChoiceTest.ThroughTheEvent#passengerStopsWantingTransport; EventRegistrationControllerTest#passesSharedServiceChoicesIntoEditCommand (row NONE added) |
 | CarpoolRegistrationChangesIntegrationTest#driverSavesOwnTableRow | B05-P1 | EventTransportChoiceTest.ExistingRegistration#reofferingSameSeatsKeepsPassengers (added) |
 | CarpoolRegistrationChangesIntegrationTest#managerSavesDriverRow | B05-P1 | EventTransportChoiceTest#anotherUserKeepsCar |
-| CarpoolRegistrationChangesIntegrationTest#passengerExcusedAndWithdrawn | B05-P1 | EventTransportChoiceTest.ThroughTheEvent#passengerExcusedAndWithdrawn |
-| CarpoolRegistrationChangesIntegrationTest#driverExcusedAndWithdrawn | B05-P1 | EventTransportChoiceTest.ThroughTheEvent#driverExcusedAndWithdrawn |
+| CarpoolRegistrationChangesIntegrationTest#passengerExcusedAndWithdrawn | B05-P1 | EventTransportChoiceTest.ThroughTheEvent#passengerExcusedAndWithdrawn; EventRegistrationServiceTest#withdrawsExcuseOnApplicationDate (added) |
+| CarpoolRegistrationChangesIntegrationTest#driverExcusedAndWithdrawn | B05-P1 | EventTransportChoiceTest.ThroughTheEvent#driverExcusedAndWithdrawn; EventRegistrationServiceTest#withdrawsExcuseOnApplicationDate (added) |
 | RegistrationDefaultsAccessIntegrationTest#coordinatorIsDeniedDefaultsOfMember | B05-P2 | EventRegistrationServiceTest#deniesEventCoordinator (added) |
 | RegistrationDefaultsAccessIntegrationTest#memberIsDeniedDefaultsOfAnotherMember | B05-P2 | EventRegistrationServiceTest#deniesCallerWithoutAuthorityOverMember |
 | RegistrationDefaultsAccessIntegrationTest#memberGetsOwnDefaults | B05-P2 | EventRegistrationServiceTest#returnsEventAndMember; EventRegistrationControllerTest#shouldReturn200WithPrefillWhenPrincipalMatchesMemberId, #shouldReturn200WithNullSiCardWhenMemberHasNoSiCard (register template) |
@@ -296,10 +305,10 @@ Not counted: Playwright E2E scenarios and the tests of `tools/openapi-bundle`.
 | GuardianEventRegistrationIntegrationTest#managerSeesEventWideData | B05-P3 | EventRegistrationControllerTest#eventsRegistrationsAuthoritySeesRegistrationTime; EventControllerTest#eventsRegistrationsAuthorityGets200, #accommodationListLinkPresentForEventsRegistrationsUser |
 | GuardianEventRegistrationIntegrationTest.ExtGuardian#losesAccess | B05-P3 | GuardianEventRegistrationIntegrationTest.MemberGuardian#losesAccess; LegalGuardianGroupRelationshipSourceTest#shouldGrantNothingOverMinorWhoLeft |
 | OrisEventRegistrationSyncScenarioIntegrationTest#klabisRegistrationIsAdopted | B05-P4 | EventRegistrationSynchronizationTest#adoptsExistingRegistration |
-| OrisEventRegistrationSyncScenarioIntegrationTest#unknownMemberIsIgnored | B05-P4 | OrisEventRegistrationDiscoveryServiceTest#ignoresUnknownMembers |
+| OrisEventRegistrationSyncScenarioIntegrationTest#unknownMemberIsIgnored | B05-P4 | OrisEventRegistrationDiscoveryServiceTest#ignoresUnknownMembers; #enrolsNothingWithoutKnownMembers (added) |
 | OrisEventRegistrationSyncScenarioIntegrationTest#klabisOrisNoteEditConflicts | B05-P4 | EventRegistrationSynchronizationTest#projectsRegistration (ORIS note is projected); OrisEventRegistrationSyncScenarioIntegrationTest#klabisCategoryEditConflicts (a projection difference conflicts) |
 | OrisEventRegistrationSyncScenarioIntegrationTest#internalNoteAndSharedChoicesCauseNothing | B05-P4 | EventRegistrationSynchronizationTest#ignoresInternalNoteAndSharedChoices (added) |
-| OrisEventRegistrationSyncScenarioIntegrationTest#outwardNotOffered | B05-P4 | EventRegistrationSynchronizationTest#declaresCapabilities; SynchronizationServiceIntegrationTest#writesLocalAddsInward |
+| OrisEventRegistrationSyncScenarioIntegrationTest#outwardNotOffered | B05-P4 | EventRegistrationSynchronizationTest#declaresCapabilities; SynchronizationServiceIntegrationTest#offersResolutionsByCapabilities (row "writes the local side") |
 | EventCoordinatorGrantsIntegrationTest#shouldGrantNothingToNonCoordinator | B05-P5 | EventCoordinatorRelationshipSourceTest#shouldGrantNothingWithoutCoordinatedEvents; EventJdbcRepositoryTest#shouldReturnOnlyCoordinatedEventIds |
 | EventJdbcRepositoryTest#shouldNotIncludeDraftEventsEvenWithPastDate | B05-P6 | EventJdbcRepositoryTest#shouldFindActiveEventsWithDateBefore |
 | EventJdbcRepositoryTest#shouldAndMultipleTokens | B05-P6 | EventJdbcRepositoryTest#shouldExcludeEventsWithMissingToken |
@@ -539,7 +548,7 @@ Not counted: Playwright E2E scenarios and the tests of `tools/openapi-bundle`.
 | UserTest#shouldBeAuthenticatableAfterActivation | B07-C9 | UserTest#shouldActivateUserWithNewPassword |
 | UserTest#shouldNotBeEnabled | B07-C9 | UserTest#shouldNotBeAuthenticatableWhenPendingActivation |
 | UserTest#shouldBeEnabled | B07-C9 | UserTest#shouldBeAuthenticatableWhenActiveAndEnabled |
-| UserTest#shouldBeEqualBasedOnId | B07-C9 | UserTest#shouldHaveUniqueId |
+| UserTest#shouldBeEqualBasedOnId | B07-C9 | UserTest#shouldHaveUniqueId (users with different IDs are not equal, added) |
 | UserTest#shouldMaintainNonAuthenticationFlagsWhenSuspending | B07-C9 | UserTest#shouldSuspendActiveUser |
 | UserTest#shouldNotBeAuthenticatableAfterSuspend | B07-C9 | UserTest#shouldSuspendActiveUser |
 | UserTest#shouldMaintainNonAuthenticationFlagsWhenResuming | B07-C9 | UserTest#shouldResumeSuspendedUser |

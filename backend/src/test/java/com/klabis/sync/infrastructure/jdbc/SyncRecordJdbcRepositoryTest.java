@@ -40,9 +40,6 @@ class SyncRecordJdbcRepositoryTest {
     private SyncRecordRepository syncRecordRepository;
 
     @Autowired
-    private SyncScheduleRepository syncScheduleRepository;
-
-    @Autowired
     private JdbcTemplate jdbcTemplate;
 
     @Autowired

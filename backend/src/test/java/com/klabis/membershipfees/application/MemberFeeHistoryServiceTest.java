@@ -81,16 +81,6 @@ class MemberFeeHistoryServiceTest {
                 List.of(GROUP_ID));
     }
 
-    private MembershipFeeGroup buildEditableGroup(MembershipFeeTypeId sourceTypeId) {
-        return MembershipFeeGroup.reconstruct(
-                new MembershipFeeGroupId(UUID.randomUUID()),
-                sourceTypeId,
-                "Test Group", YEAR,
-                Money.ofCzk(new BigDecimal("1200.00")),
-                PublishedLevelStatus.EDITABLE,
-                List.of(), Set.of(), null);
-    }
-
     @Nested
     @DisplayName("getCurrentLevelInfo()")
     class GetCurrentLevelInfo {

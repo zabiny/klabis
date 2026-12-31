@@ -38,11 +38,6 @@ import java.util.concurrent.TimeoutException;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * {@link SyncScheduleRepositoryAdapter} (proposal.md task 2.2, 2.5, 2.6) — the new
- * {@code sync_schedule} table, purely additive at this point: nothing in production
- * code yet reads or writes it, so this test is the only thing exercising it.
- */
 @DisplayName("SyncSchedule JDBC Repository Tests")
 @DataJdbcTest(includeFilters = @ComponentScan.Filter(
         type = FilterType.ANNOTATION,

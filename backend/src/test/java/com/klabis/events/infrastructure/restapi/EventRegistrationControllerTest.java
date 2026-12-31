@@ -108,6 +108,12 @@ class EventRegistrationControllerTest {
     @Autowired
     private MemberRegistrationSanctionPort memberRegistrationSanctionPortMock;
 
+    static java.util.stream.Stream<Arguments> editedTransportChoices() {
+        return java.util.stream.Stream.of(
+                Arguments.of("WANTS_TRANSPORT", new com.klabis.events.domain.TransportChoice.WantsTransport()),
+                Arguments.of("NONE", new com.klabis.events.domain.TransportChoice.NoTransport()));
+    }
+
     @Nested
     @DisplayName("POST /api/events/{id}/registrations/{memberId}")
     class RegisterForEventTests {
@@ -271,6 +277,29 @@ class EventRegistrationControllerTest {
         }
 
         @Test
+        @DisplayName("passes the chosen category from the request into the command")
+        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
+        void passesCategoryIntoCommand() throws Exception {
+            UUID eventId = UUID.randomUUID();
+            EventCategoryId categoryId = EventCategoryId.generate();
+            String body = """
+                    {"siCardNumber":"123456","categoryId":"%s"}
+                    """.formatted(categoryId.value());
+
+            mockMvc.perform(
+                            post("/api/events/{eventId}/registrations/{memberId}", eventId, MEMBER_1_ID)
+                                    .contentType("application/json")
+                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                                    .content(body)
+                    )
+                    .andExpect(status().isCreated());
+
+            ArgumentCaptor<Event.RegisterCommand> captor = ArgumentCaptor.forClass(Event.RegisterCommand.class);
+            verify(registrationServiceMock).registerMember(eq(new EventId(eventId)), any(MemberId.class), captor.capture(), any());
+            assertThat(captor.getValue().categoryId()).isEqualTo(categoryId);
+        }
+
+        @Test
         @DisplayName("defaults both shared-service choices to false when the request omits them")
         @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
         void defaultsSharedServiceChoicesToFalse() throws Exception {
@@ -370,7 +399,7 @@ class EventRegistrationControllerTest {
 
         @Test
         @DisplayName("should return 403 when member unregisters another member without EVENTS:REGISTER_MEMBER")
-        @WithKlabisMockUser(memberId = "22222222-2222-2222-2222-222222222222")
+        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = OTHER_MEMBER_ID)
         void shouldReturn403WhenMemberUnregistersAnotherMember() throws Exception {
             UUID eventId = UUID.randomUUID();
 
@@ -813,14 +842,16 @@ class EventRegistrationControllerTest {
             assertThat(captor.getValue().categoryId()).isEqualTo(categoryId);
         }
 
-        @Test
+        @ParameterizedTest(name = "transportChoice {0}")
+        @MethodSource("com.klabis.events.infrastructure.restapi.EventRegistrationControllerTest#editedTransportChoices")
         @DisplayName("passes transportChoice / accommodationChoice from the request into the command")
         @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
-        void passesSharedServiceChoicesIntoEditCommand() throws Exception {
+        void passesSharedServiceChoicesIntoEditCommand(String transportChoice,
+                                                       com.klabis.events.domain.TransportChoice expected) throws Exception {
             UUID eventId = UUID.randomUUID();
             String body = """
-                    {"siCardNumber":"123456","categoryId":null,"transportChoice":"WANTS_TRANSPORT","accommodationChoice":"NONE"}
-                    """;
+                    {"siCardNumber":"123456","categoryId":null,"transportChoice":"%s","accommodationChoice":"NONE"}
+                    """.formatted(transportChoice);
 
             mockMvc.perform(
                             put("/api/events/{eventId}/registrations/{memberId}", eventId, MEMBER_1_ID)
@@ -834,8 +865,7 @@ class EventRegistrationControllerTest {
                     ArgumentCaptor.forClass(Event.EditRegistrationCommand.class);
             verify(registrationServiceMock).editRegistration(eq(new EventId(eventId)),
                     eq(new MemberId(UUID.fromString(MEMBER_1_ID))), captor.capture(), any());
-            assertThat(captor.getValue().transport())
-                    .isEqualTo(new com.klabis.events.domain.TransportChoice.WantsTransport());
+            assertThat(captor.getValue().transport()).isEqualTo(expected);
             assertThat(captor.getValue().wantsSharedAccommodation()).isFalse();
         }
 

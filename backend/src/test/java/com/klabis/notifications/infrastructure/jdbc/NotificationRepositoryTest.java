@@ -140,6 +140,22 @@ class NotificationRepositoryTest {
     }
 
     @Test
+    @DisplayName("pages newest first and counts the whole set")
+    void pages() {
+        Notification oldest = repository.save(TestNotification.forSelf(USER_A, NOW.minusSeconds(200)));
+        Notification newest = repository.save(TestNotification.forSelf(USER_A, NOW));
+        Notification middle = repository.save(TestNotification.forSelf(USER_A, NOW.minusSeconds(100)));
+
+        var first = repository.findAll(NotificationFilter.all().withRecipient(USER_A), PageRequest.of(0, 2));
+        var second = repository.findAll(NotificationFilter.all().withRecipient(USER_A), PageRequest.of(1, 2));
+
+        assertThat(first.getContent()).extracting(Notification::getId).containsExactly(newest.getId(), middle.getId());
+        assertThat(first.getTotalElements()).isEqualTo(3);
+        assertThat(second.getContent()).extracting(Notification::getId).containsExactly(oldest.getId());
+        assertThat(second.getTotalElements()).isEqualTo(3);
+    }
+
+    @Test
     @DisplayName("filters by type and counts only the filtered set")
     void filtersByType() {
         Notification saved = repository.save(TestNotification.forSelf(USER_A, NOW));

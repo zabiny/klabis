@@ -168,7 +168,7 @@ class FreeGroupControllerTest {
 
         @Test
         @DisplayName("should pass the delegated authorities chosen by the founder to the service")
-        @WithKlabisMockUser(memberId = MEMBER_ID)
+        @WithKlabisMockUser(userId = "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee", memberId = MEMBER_ID)
         void shouldPassDelegatedAuthorities() throws Exception {
             FreeGroup created = buildGroup(GROUP_UUID, "Trail Runners", MEMBER_ID);
             when(membersGroupManagementService.createGroup(any(String.class), any(MemberId.class), anySet()))
@@ -190,7 +190,7 @@ class FreeGroupControllerTest {
 
         @Test
         @DisplayName("should pass the delegated right to invite to the service")
-        @WithKlabisMockUser(memberId = MEMBER_ID)
+        @WithKlabisMockUser(userId = "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee", memberId = MEMBER_ID)
         void shouldPassDelegatedInvitations() throws Exception {
             FreeGroup created = buildGroup(GROUP_UUID, "Trail Runners", MEMBER_ID);
             when(membersGroupManagementService.createGroup(any(String.class), any(MemberId.class), anySet()))

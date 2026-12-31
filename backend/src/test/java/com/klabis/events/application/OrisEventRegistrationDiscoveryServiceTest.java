@@ -136,6 +136,18 @@ class OrisEventRegistrationDiscoveryServiceTest {
     }
 
     @Test
+    @DisplayName("enrols nothing when no entry belongs to a known member")
+    void enrolsNothingWithoutKnownMembers() {
+        givenOrisEvent(activeEvent(), ORIS_EVENT_ID);
+        when(orisEventEntries.clubUserIdsOf(ORIS_EVENT_ID)).thenReturn(List.of(98, 99));
+        givenMemberPairings();
+
+        service.discoverForAllEvents();
+
+        verify(synchronizationPort, never()).pullAndEnroll(any(), any(), any());
+    }
+
+    @Test
     @DisplayName("does not pass registrations that are already paired")
     void subtractsPairedRegistrations() {
         givenOrisEvent(activeEvent(), ORIS_EVENT_ID);

@@ -698,6 +698,28 @@ describe('MemberDetailPage', () => {
             expect(screen.getByDisplayValue('11000')).toBeInTheDocument();
         });
 
+        it('follows the edited nationality with the birth number input', async () => {
+            const user = userEvent.setup();
+            renderPage(createMockPageData(mockMemberDetailData({
+                _templates: {updateMember: {
+                    ...adminEditTemplate,
+                    properties: [
+                        {name: 'nationality', type: 'text', prompt: 'Státní příslušnost'},
+                        {name: 'birthNumber', type: 'text', prompt: 'Rodné číslo'},
+                    ],
+                }},
+            })));
+
+            await user.click(screen.getByRole('button', {name: /upravit profil/i}));
+            expect(screen.getByLabelText('Rodné číslo')).toHaveValue('9003151234');
+
+            const nationality = screen.getByLabelText('Státní příslušnost');
+            await user.clear(nationality);
+            await user.type(nationality, 'SK');
+
+            expect(screen.queryByText('Rodné číslo')).not.toBeInTheDocument();
+        });
+
         describe('self-edit template with reserved fields marked readOnly', () => {
             const selfData = () => mockMemberDetailData({
                 gender: 'FEMALE',

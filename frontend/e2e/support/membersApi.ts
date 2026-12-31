@@ -121,9 +121,6 @@ export const createTrainingGroup = async (admin: ApiClient, name: string, traine
 export const addTrainee = async (admin: ApiClient, groupPath: string, memberPath: string) =>
     admin.post(admin.templateTarget(await admin.get(groupPath), 'addTrainingGroupMember'), {memberId: memberPath.split('/').pop()});
 
-export const memberBalance = async (admin: ApiClient, memberPath: string) =>
-    numericAmount((await memberAccount(admin, memberPath)).balance as string);
-
 const findListedMember = async (admin: ApiClient, lastName: string, firstName?: string) => {
     const members = await admin.follow(await admin.root(), 'members');
     const found = embeddedList(await admin.get(`${members._links!.self.href.replace(/\{[^}]*\}/g, "")}?q=${encodeURIComponent(lastName)}`))

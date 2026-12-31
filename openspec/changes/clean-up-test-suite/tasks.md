@@ -493,11 +493,11 @@ Details: `findings/E01-e2e-scenarios.md`
 
 ## 22. Final verification
 
-- [ ] 22.1 Run the full backend and frontend suites; compare the number of tests with the baseline and explain the difference from `removal-log.md`
-- [ ] 22.2 Measure line and branch coverage again the same way as in 1.3 and complete `coverage-report.md` with before, after and difference per backend module and frontend directory (design D7). Explain every drop by finding ids or fix it by adding the missing lower test; put the summary into the final report and the pull request description
-- [ ] 22.3 Check that `git diff --stat origin/main` contains no file under `backend/src/main` or non-test files under `frontend/src`
-- [ ] 22.4 Search `docs/`, `.claude/` and `frontend/e2e/features` for names of removed tests and update the references
-- [ ] 22.5 Run code review over the whole branch and put its fixes into a follow-up commit
+- [x] 22.1 Run the full backend and frontend suites; compare the number of tests with the baseline and explain the difference from `removal-log.md`
+- [x] 22.2 Measure line and branch coverage again the same way as in 1.3 and complete `coverage-report.md` with before, after and difference per backend module and frontend directory (design D7). Explain every drop by finding ids or fix it by adding the missing lower test; put the summary into the final report and the pull request description
+- [x] 22.3 Check that the diff against the parent branch `align-invalid-authority-error` contains no file under `backend/src/main` or non-test files under `frontend/src` (the test helper `__mocks__/queryWrapper.tsx` aside)
+- [x] 22.4 Search `docs/`, `.claude/` and `frontend/e2e/features` for names of removed tests and update the references
+- [x] 22.5 Run code review over the whole branch and put its fixes into a follow-up commit
 
 ## Workflow follow-up
 

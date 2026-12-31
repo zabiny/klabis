@@ -725,6 +725,19 @@ class EventControllerTest {
         }
 
         @Test
+        @DisplayName("should pass no coordinators to the update command when the coordinators are cleared")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldClearCoordinatorsOnUpdate() throws Exception {
+            when(eventManagementService.getEvent(any(), eq(true))).thenReturn(EventTestDataBuilder.anEvent()
+                    .withCoordinator(new MemberId(UUID.randomUUID()))
+                    .build());
+
+            patchEvent("{\"coordinators\":null}").andExpect(status().isNoContent());
+
+            org.assertj.core.api.Assertions.assertThat(updatedEventCommand().coordinators()).isEmpty();
+        }
+
+        @Test
         @DisplayName("should return 403 without EVENTS:MANAGE authority")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.MEMBERS_READ})
         void shouldReturn403WhenUpdatingWithoutAuthority() throws Exception {

@@ -27,6 +27,7 @@ class UserTest {
 
             // IDs should be different for different users
             assertThat(user1.getId()).isNotEqualTo(user2.getId());
+            assertThat(user1).isNotEqualTo(user2);
         }
 
         @Test

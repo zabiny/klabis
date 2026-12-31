@@ -754,6 +754,39 @@ class EventRegistrationServiceTest {
 
             assertThat(event.findRegistration(registered).orElseThrow().excuse().excusedAt()).isEqualTo(PINNED_NOW);
         }
+
+        @Test
+        @DisplayName("withdraws the excuse on the application date and saves the event")
+        void withdrawsExcuseOnApplicationDate() {
+            Event event = EventTestDataBuilder.reconstructed(
+                    eventId, "Test Event", PINNED_TODAY.plusDays(5),
+                    "Location", "Organizer",
+                    null, null, null,
+                    RegistrationDeadlines.single(PINNED_TODAY.minusDays(1)),
+                    EventStatus.ACTIVE, null,
+                    List.of(),
+                    null, null,
+                    List.of(EventRegistration.create(EventRegistrationCreateEventRegistrationBuilder.builder()
+                            .memberId(registered).siCardNumber(SiCardNumber.of("123456")).build())),
+                    null
+            );
+            event.excuseRegistration(registered, ExcuseReason.of("Nemoc"), PINNED_TODAY);
+            when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
+
+            service.withdrawExcuse(eventId, registered);
+
+            assertThat(event.findRegistration(registered).orElseThrow().isExcused()).isFalse();
+            verify(eventRepository).save(event);
+        }
+
+        @Test
+        @DisplayName("cannot withdraw an excuse on an unknown event")
+        void withdrawExcuseOnUnknownEvent() {
+            when(eventRepository.findById(eventId)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> service.withdrawExcuse(eventId, registered))
+                    .isInstanceOf(EventNotFoundException.class);
+        }
     }
 
     @Nested

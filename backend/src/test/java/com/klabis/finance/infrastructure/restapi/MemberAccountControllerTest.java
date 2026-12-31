@@ -16,7 +16,6 @@ import com.klabis.finance.application.ReversePort;
 import com.klabis.finance.application.TransactionQueryPort;
 import com.klabis.finance.application.TransactionWithReversal;
 import com.klabis.finance.application.ViewableAccountsPort;
-import com.klabis.finance.domain.MemberAccount;
 import com.klabis.common.domain.Money;
 import com.klabis.finance.domain.Transaction;
 import com.klabis.finance.domain.TransactionAlreadyReversedException;
@@ -50,9 +49,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -60,14 +57,12 @@ import static org.hamcrest.Matchers.containsString;
 import static com.klabis.common.ProblemDetailAssertions.noIdentifiersInParameters;
 import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 
 @DisplayName("MemberAccountController REST API Tests")
 @FinanceWebMvcTest
@@ -389,7 +384,7 @@ class MemberAccountControllerTest {
 
         @Test
         @DisplayName("5.2 non-owner without FINANCE:MANAGE gets 403")
-        @WithKlabisMockUser(memberId = "99999999-9999-9999-9999-999999999999")
+        @AsOtherAccountOwner
         void shouldReturn403ForNonOwnerWithoutFinanceManage() throws Exception {
             when(transactionQueryPort.findBalance(MEMBER_ID)).thenReturn(Money.zero());
 
@@ -544,7 +539,7 @@ class MemberAccountControllerTest {
 
         @Test
         @DisplayName("5.5 returns 403 for non-owner without FINANCE:MANAGE")
-        @WithKlabisMockUser(memberId = "99999999-9999-9999-9999-999999999999")
+        @AsOtherAccountOwner
         void shouldReturn403ForNonOwnerWithoutFinanceManage() throws Exception {
             when(transactionQueryPort.findTransactionsWithReversals(any()))
                     .thenReturn(buildPageWithoutReversal(buildDepositTransaction()));
@@ -739,7 +734,7 @@ class MemberAccountControllerTest {
 
         @Test
         @DisplayName("returns 403 for non-owner without FINANCE:MANAGE")
-        @WithKlabisMockUser(memberId = "99999999-9999-9999-9999-999999999999")
+        @AsOtherAccountOwner
         void shouldReturn403ForNonOwnerOfTransaction() throws Exception {
             when(transactionQueryPort.findTransactionWithReversal(MEMBER_ID, new TransactionId(TX_UUID)))
                     .thenReturn(TransactionWithReversal.withoutReversal(buildDepositTransaction()));
@@ -1213,10 +1208,6 @@ class MemberAccountControllerTest {
                 new com.klabis.common.users.UserId(RECORDER_UUID),
                 null
         );
-    }
-
-    private MemberAccount buildAccount() {
-        return MemberAccount.openFor(MEMBER_ID);
     }
 
     private Page<TransactionWithReversal> buildPageWithoutReversal(Transaction tx) {
