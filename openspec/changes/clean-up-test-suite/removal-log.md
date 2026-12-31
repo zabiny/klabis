@@ -878,6 +878,74 @@ Not counted: Playwright E2E scenarios and the tests of `tools/openapi-bundle`.
 | NotificationControllerTest#removeRequiresAuthentication | B10-C12 | NotificationControllerTest#requiresAuthentication (row DELETE device) |
 | NotificationControllerTest#rejectsTooLongValues | B10-C12 | NotificationControllerTest#rejectsInvalidDevice (rows ... too long, field key added) |
 | NotificationControllerTest#rejectsMissingFields | B10-C12 | NotificationControllerTest#rejectsInvalidDevice (rows ... missing and empty object, field key added) |
+| EventLoggingTests#shouldLogWhenEventPersistedToOutbox | B11-C1 | none: framework behaviour tested on a test-only domain (the `[trace=` log marker is knowingly left unchecked) |
+| EventLoggingTests#shouldLogEventDetailsWhenPersisted | B11-C1 | none: framework behaviour tested on a test-only domain (the `[trace=` log marker is knowingly left unchecked) |
+| EventLoggingTests#shouldLogWhenEventPublishedToListener | B11-C1 | none: framework behaviour tested on a test-only domain (the `[trace=` log marker is knowingly left unchecked) |
+| EventLoggingTests#shouldLogListenerExecutionDetails | B11-C1 | none: framework behaviour tested on a test-only domain (the `[trace=` log marker is knowingly left unchecked) |
+| EventLoggingTests#shouldLogWhenEventMarkedComplete | B11-C1 | none: framework behaviour tested on a test-only domain (the `[trace=` log marker is knowingly left unchecked) |
+| EventLoggingTests#shouldLogSuccessfulProcessingOutcome | B11-C1 | none: framework behaviour tested on a test-only domain (the `[trace=` log marker is knowingly left unchecked) |
+| EventLoggingTests#shouldIncludeMDCValuesInLogs | B11-C1 | none: framework behaviour tested on a test-only domain (the `[trace=` log marker is knowingly left unchecked) |
+| EventLoggingTests#shouldUseConsistentLogFormat | B11-C1 | none: framework behaviour tested on a test-only domain (the `[trace=` log marker is knowingly left unchecked) |
+| EventLoggingTests#shouldLogEventLifecycleInChronologicalOrder | B11-C1 | none: framework behaviour tested on a test-only domain (the `[trace=` log marker is knowingly left unchecked) |
+| ModularEventsTest#shouldPublishOrderCreatedEventWhenOrderCreated | B11-C1 | none: framework behaviour tested on a test-only domain |
+| ModularEventsTest#shouldPublishEventToRegistryWhenOrderCreated | B11-C1 | none: framework behaviour tested on a test-only domain |
+| ModularEventsTest#shouldVerifyEventPayloadInRegistryContainsCorrectData | B11-C1 | none: framework behaviour tested on a test-only domain |
+| ModularEventsTest#shouldProcessOrderToPaymentSuccessfully | B11-C1 | none: framework behaviour tested on a test-only domain |
+| ModularEventsTest#shouldNotRollbackOrderWhenHandlerFails | B11-C1 | none: framework behaviour tested on a test-only domain |
+| ModularEventsTest#shouldExecuteEventHandlerAsynchronously | B11-C1 | none: framework behaviour tested on a test-only domain |
+| ModularEventsTest#shouldMarkEventIncompleteWhenHandlerFails | B11-C1 | none: framework behaviour tested on a test-only domain |
+| ModularEventsTest#shouldMarkEventsCompletedAfterSuccessfulProcessing | B11-C1 | none: framework behaviour tested on a test-only domain |
+| ModularEventsTest#shouldLeaveEventsIncompleteAfterFailedProcessing | B11-C1 | none: framework behaviour tested on a test-only domain |
+| ModularEventsTest#shouldDeleteOldCompletedEventsDuringCleanup | B11-C1 | none: framework behaviour tested on a test-only domain |
+| ModularEventsTest#shouldPreserveIncompleteEventsDuringCleanup | B11-C1 | none: framework behaviour tested on a test-only domain |
+| ModularEventsTest#shouldPreserveRecentCompletedEventsDuringCleanup | B11-C1 | none: framework behaviour tested on a test-only domain |
+| ModularEventsTest#shouldPreserveFailedEventsForRetry | B11-C1 | none: framework behaviour tested on a test-only domain |
+| ModularEventsTest#shouldIdentifyStaleIncompleteEventsForRepublish | B11-C1 | none: framework behaviour tested on a test-only domain |
+| ModularEventsTest#shouldHaveIncompleteEventPublicationsAvailableForManualRetry | B11-C1 | none: framework behaviour tested on a test-only domain |
+| ModularEventsTest#shouldPreserveEventPublicationOrderForRetry | B11-C1 | none: framework behaviour tested on a test-only domain |
+| EventPublishingIntegrationTest#shouldPublishUserCreatedEventToOutbox | B11-C2 | UserTest#shouldPublishUserCreatedEvent; UserJdbcRepositoryTest#shouldSaveUserWithPendingActivationStatus |
+| EventPublishingIntegrationTest#shouldNotPublishEventsForActiveUsers | B11-C2 | UserJdbcRepositoryTest#shouldSaveNewUser and #shouldReadBackActiveUser |
+| SyncSchedulerTest$FullPass#skipsTerminallyFailedRecord | B11-C3 | SyncRecordJdbcRepositoryTest#returnsRecordsStillToBeAttempted (added); SynchronizationServiceFailureHandlingIntegrationTest#repeatedFailure_retryingThenFailed |
+| SyncHistoryRetentionJobTest#removesOnlyExpiredAttempts | B11-P1 | SyncHistoryRetentionJobUnitTest#deletesAttemptsOlderThanRetention (added); SyncAttemptJdbcRepositoryTest#deletesOnlyExpiredAttempts |
+| SyncHistoryRetentionJobTest#propagatesFailure | B11-P1 | SyncHistoryRetentionJobUnitTest#propagatesFailure (added) |
+| SynchronizationServicePullAndEnrollNoAdapterIntegrationTest#pullAndEnroll_noAdapterRegistered_refused | B11-P2 | SynchronizationServiceNoAdapterIntegrationTest#pullAndEnrollRejectedWithNoAdapter |
+| SynchronizationServiceIntegrationTest#passAfterInwardWriteResolvesWithoutConflict | B11-P3 | SynchronizationServiceIntegrationTest#unchangedPairWritesNothing; #firstPassAdoptsExternal |
+| SynchronizationServiceIntegrationTest#conflictClearsWhenBothSidesAgree | B11-P3 | SyncSchedulerTest#reComparesEveryActiveRecordIncludingConflicted |
+| SynchronizationServiceIntegrationTest$SupportedResolutions#writesNeitherSideOffersOnlyAcceptDivergence | B11-C6 | SynchronizationServiceIntegrationTest#offersResolutionsByCapabilities (row) |
+| SynchronizationServiceIntegrationTest$SupportedResolutions#writesLocalAddsInward | B11-C6 | SynchronizationServiceIntegrationTest#offersResolutionsByCapabilities (row) |
+| SynchronizationServiceIntegrationTest$SupportedResolutions#writesExternalAddsOutward | B11-C6 | SynchronizationServiceIntegrationTest#offersResolutionsByCapabilities (row) |
+| SynchronizationServiceIntegrationTest$SupportedResolutions#bidirectionalOffersEveryDirection | B11-C6 | SynchronizationServiceIntegrationTest#offersResolutionsByCapabilities (row) |
+| SynchronizationServiceInAttemptRetryIntegrationTest#wrappedIoExceptionAttemptedThreeTimes | B11-P4 | SyncFailurePolicyTest row "wrapped IOException"; wiring in the remaining retry tests |
+| SynchronizationServiceInAttemptRetryIntegrationTest#dependencyNotReadyFailureAttemptedOnce | B11-P4 | SyncFailurePolicyTest row "dependency not ready"; wiring in the remaining retry tests |
+| SynchronizationServiceFailureHandlingIntegrationTest#zeroAfterSuccess | B11-P5 | SynchronizationServiceFailureHandlingIntegrationTest#countsFailuresThenResetsOnSuccess |
+| SyncRecordJdbcRepositoryTest$FindAllActive#returnsEveryNonRetiredRecord | B11-C5 | moved to SyncRecordJdbcRepositoryTest$PairingOf#activeBesideRetired; findAllActive now tested by #returnsRecordsStillToBeAttempted (added) |
+| SyncScheduleRepositoryAdapterTest#readModifyWriteApplyLosesConcurrentColumn | B11-C7 | none: tested a test-local copy of removed code |
+| SyncScheduleRepositoryAdapterTest#repeatedAppliesPersistAcrossCalls | B11-P6 | SyncScheduleRepositoryAdapterTest#secondDirtySinceDoesNotMoveExistingMarker |
+| SyncAttemptJdbcRepositoryTest#holdsNoProjections | B11-C9 | SyncAttemptJdbcRepositoryTest#shouldRoundTripHashes (rewritten) |
+| SynchronizationControllerTest$SynchronizeNow#requiresAuthority | B11-C10 | SynchronizationControllerTest$EveryStateChangingOperation#requiresAuthority (row) |
+| SynchronizationControllerTest$SynchronizeNow#returns404WhenNotEnrolled | B11-C10 | SynchronizationControllerTest$EveryStateChangingOperation#returns404WhenNotEnrolled (row) |
+| SynchronizationControllerTest$SynchronizeNow#returns404ForUnknownEntityType | B11-C10 | SynchronizationControllerTest$EveryStateChangingOperation#returns404ForUnknownEntityType (row) |
+| SynchronizationControllerTest$AcknowledgeSyncConflict#requiresAuthority | B11-C10 | SynchronizationControllerTest$EveryStateChangingOperation#requiresAuthority (row) |
+| SynchronizationControllerTest$AcknowledgeSyncConflict#returns404WhenNotEnrolled | B11-C10 | SynchronizationControllerTest$EveryStateChangingOperation#returns404WhenNotEnrolled (row) |
+| SynchronizationControllerTest$AcknowledgeSyncConflict#returns404ForUnknownEntityType | B11-C10 | SynchronizationControllerTest$EveryStateChangingOperation#returns404ForUnknownEntityType (row) |
+| SynchronizationControllerTest$ResolveSyncConflict#requiresAuthority | B11-C10 | SynchronizationControllerTest$EveryStateChangingOperation#requiresAuthority (row) |
+| SynchronizationControllerTest$ResolveSyncConflict#returns404WhenNotEnrolled | B11-C10 | SynchronizationControllerTest$EveryStateChangingOperation#returns404WhenNotEnrolled (row) |
+| SynchronizationControllerTest$ResolveSyncConflict#returns404ForUnknownEntityType | B11-C10 | SynchronizationControllerTest$EveryStateChangingOperation#returns404ForUnknownEntityType (row) |
+| SynchronizationControllerTest$ResetSyncRecord#requiresAuthority | B11-C10 | SynchronizationControllerTest$EveryStateChangingOperation#requiresAuthority (row) |
+| SynchronizationControllerTest$ResetSyncRecord#returns404WhenNotEnrolled | B11-C10 | SynchronizationControllerTest$EveryStateChangingOperation#returns404WhenNotEnrolled (row) |
+| SynchronizationControllerTest$ResetSyncRecord#returns404ForUnknownEntityType | B11-C10 | SynchronizationControllerTest$EveryStateChangingOperation#returns404ForUnknownEntityType (row) |
+| OrisClubKeyControllerTest$GetClubKeyState#withoutSystemAdministratorAuthority_returns403 | B11-C10 | OrisClubKeyControllerTest#withoutSystemAdministratorAuthority_returns403 (row, checks no port interaction) |
+| OrisClubKeyControllerTest$SetClubKey#withoutSystemAdministratorAuthority_returns403 | B11-C10 | OrisClubKeyControllerTest#withoutSystemAdministratorAuthority_returns403 (row, checks no port interaction) |
+| OrisClubKeyControllerTest$ClearClubKey#withoutSystemAdministratorAuthority_returns403 | B11-C10 | OrisClubKeyControllerTest#withoutSystemAdministratorAuthority_returns403 (row, checks no port interaction) |
+| SynchronizationControllerTest$GetSyncState#isOpenToAnyAuthenticatedCaller | B11-P7 | SynchronizationControllerTest#noAttemptsLinkForPlainUser |
+| SynchronizationControllerTest#returnsResolveAffordanceWhenAcknowledged | B11-P7 | SynchronizationControllerTest#resolveAffordanceCarriesResolutionInlineOptions (acknowledgeSyncConflict doesNotExist added) |
+| SyncAttemptsControllerTest#invalidEntityTypeQueryIsBadRequest | B11-P8 | SyncAttemptsControllerTest#rejectsInvalidFilterValues (title assertion added) |
+| OrisClubKeyControllerTest$ClearClubKey#noKeyHeld_stillSucceeds | B11-P9 | OrisClubKeyControllerTest#keyHeld_isDiscarded |
+| SyncProjectionCodecTest#hash_fieldOrderInSourceIrrelevant_hashesEqually | B11-C12 | SyncProjectionCodecTest#hash_equalProjections_hashEqually |
+| SyncProjectionCodecTest#hash_nullRepresentationNormalized_hashesEqually | B11-C12 | SyncProjectionCodecTest#hash_equalProjections_hashEqually |
+| SyncPropertiesTest$Overrides#appliesOverrides | B11-C13 | none: framework behaviour |
+| SyncProjectionFieldsServiceTest#delegatesToReader | B11-C14 | none: one-line delegation |
+| ModuleStructureVerificationTest#printsModuleStructure | B11-C15 | none: no assertion; ModuleDocumentationTests generates the documentation |
 
 ## Findings not carried out
 

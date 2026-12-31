@@ -25,7 +25,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
@@ -199,22 +198,14 @@ class SyncAttemptsControllerTest {
     }
 
     @Test
-    @DisplayName("answers 400 for an unknown outcome, entityType or malformed date")
+    @DisplayName("answers 400, not the path-segment 404, for an unknown outcome, entityType or malformed date")
     @WithKlabisMockUser(authorities = {Authority.SYNC_MANAGE})
     void rejectsInvalidFilterValues() throws Exception {
         for (String query : List.of("outcome=NOPE", "entityType=nope", "from=yesterday")) {
             mockMvc.perform(get("/api/sync/attempts?" + query).accept(MediaTypes.HAL_FORMS_JSON))
-                    .andExpect(status().isBadRequest());
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.title").value("Bad Request"));
         }
-    }
-
-    @Test
-    @DisplayName("answers 400, not the path-segment 404, for an invalid entityType query parameter")
-    @WithKlabisMockUser(authorities = {Authority.SYNC_MANAGE})
-    void invalidEntityTypeQueryIsBadRequest() throws Exception {
-        mockMvc.perform(get("/api/sync/attempts?entityType=nope").accept(MediaTypes.HAL_FORMS_JSON))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.title").value("Bad Request"));
     }
 
     @Nested

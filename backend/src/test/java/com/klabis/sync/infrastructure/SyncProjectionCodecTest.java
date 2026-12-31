@@ -63,24 +63,6 @@ class SyncProjectionCodecTest {
     }
 
     @Test
-    void hash_fieldOrderInSourceIrrelevant_hashesEqually() {
-        // Records have a fixed component order, but the codec must not depend on it —
-        // canonicalisation reorders map keys alphabetically regardless of declaration order.
-        var a = new TestProjection("Sprint", BigDecimal.TEN, "note", List.of("x"));
-        var b = new TestProjection("Sprint", BigDecimal.TEN, "note", List.of("x"));
-
-        assertThat(SyncProjectionCodec.toCanonicalJson(a)).isEqualTo(SyncProjectionCodec.toCanonicalJson(b));
-    }
-
-    @Test
-    void hash_nullRepresentationNormalized_hashesEqually() {
-        var a = new TestProjection("Sprint", BigDecimal.ONE, null, List.of());
-        var b = new TestProjection("Sprint", BigDecimal.ONE, null, List.of());
-
-        assertThat(SyncProjectionCodec.hash(a)).isEqualTo(SyncProjectionCodec.hash(b));
-    }
-
-    @Test
     void hash_differentValues_hashDifferently() {
         var a = new TestProjection("Sprint", BigDecimal.ONE, null, List.of());
         var b = new TestProjection("Relay", BigDecimal.ONE, null, List.of());

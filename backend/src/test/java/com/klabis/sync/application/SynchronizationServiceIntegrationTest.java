@@ -3,7 +3,6 @@ package com.klabis.sync.application;
 import com.klabis.CleanupTestData;
 import com.klabis.KlabisModuleTest;
 import com.klabis.TestApplicationConfiguration;
-import com.klabis.sync.SyncRecordId;
 import com.klabis.sync.domain.*;
 import com.klabis.sync.fixtures.PairedSyncRecordFixture;
 import com.klabis.sync.fixtures.TestAdapterConfiguration;
@@ -13,11 +12,18 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 
+import java.util.List;
+import java.util.stream.Stream;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
 /**
  * End-to-end tests for the synchronisation engine's pass orchestration (tasks.md 1.15,
@@ -304,35 +310,6 @@ class SynchronizationServiceIntegrationTest {
     }
 
     @Nested
-    @DisplayName("an inward write is itself a local change, but raises no conflict")
-    class InwardWriteIsItselfALocalChange {
-
-        @Test
-        @DisplayName("the pass after an inward write lands on nothing-to-do, never a conflict (design.md D9)")
-        void passAfterInwardWriteResolvesWithoutConflict() {
-            adapter.withExternalState("8108", new TestSyncProjection("Sprint", "Brno"));
-            adapter.withLocalState("event-108", new TestSyncProjection("(unset)", "(unset)"));
-            SyncTarget target = new SyncTarget(SyncEntityType.EVENT, "event-108");
-            ExternalReference externalRef = new ExternalReference(ExternalSystem.ORIS, "8108");
-
-            SyncRecord enrolled = pairedRecords.pair(target, externalRef);
-            SyncRecord afterInwardWrite = synchronizationPort.synchronizeNow(enrolled.getId(), "test-user");
-            assertThat(afterInwardWrite.getLastDirection()).isEqualTo(SyncDirection.INWARD);
-
-            // In the real system, Event.syncFromOris publishes EventUpdatedEvent exactly
-            // like every other mutating command, so the inward write above would mark
-            // this very record dirty (design.md D9). That trigger wiring is added by a
-            // later slice (events module integration); here we drive the pass the same
-            // trigger would cause and assert it resolves to "nothing to do" rather than
-            // misreading the write it just performed as a conflicting local edit.
-            SyncRecord afterFollowUpPass = synchronizationPort.synchronizeNow(enrolled.getId(), "test-user");
-
-            assertThat(afterFollowUpPass.getStatus()).isEqualTo(SyncStatus.IN_SYNC);
-            assertThat(afterFollowUpPass.getLocal().projection()).isEqualTo(new TestSyncProjection("Sprint", "Brno"));
-        }
-    }
-
-    @Nested
     @DisplayName("conflicts: detection")
     class ConflictDetection {
 
@@ -406,32 +383,6 @@ class SynchronizationServiceIntegrationTest {
 
             assertThat(afterRevert.getStatus()).isEqualTo(SyncStatus.IN_SYNC);
             assertThat(afterRevert.getLastDirection()).isEqualTo(SyncDirection.OUTWARD);
-        }
-
-        @Test
-        @DisplayName("a conflict clears itself when both sides come to agree (fixed in the external system)")
-        void conflictClearsWhenBothSidesAgree() {
-            adapter.withExternalState("8112", new TestSyncProjection("Sprint", "Brno"));
-            adapter.withLocalState("event-112", new TestSyncProjection("Sprint", "Brno"));
-            SyncTarget target = new SyncTarget(SyncEntityType.EVENT, "event-112");
-            ExternalReference externalRef = new ExternalReference(ExternalSystem.ORIS, "8112");
-
-            SyncRecord enrolled = pairedRecords.pair(target, externalRef);
-            synchronizationPort.synchronizeNow(enrolled.getId(), "test-user");
-
-            adapter.withLocalState("event-112", new TestSyncProjection("Sprint Corrected", "Brno"));
-            adapter.withExternalState("8112", new TestSyncProjection("Sprint External Edit", "Brno"));
-            SyncRecord conflicted = synchronizationPort.synchronizeNow(enrolled.getId(), "test-user");
-            assertThat(conflicted.getStatus()).isEqualTo(SyncStatus.CONFLICT);
-
-            // The manager corrects the external system directly to match Klabis (D6
-            // exit 2) — no engine operation involved. The record clears its own
-            // conflict on the next pass (design.md D7), driven here as a scheduled
-            // pass since synchronizeNow refuses a CONFLICT record outright.
-            adapter.withExternalState("8112", new TestSyncProjection("Sprint Corrected", "Brno"));
-            SyncRecord afterFix = synchronizationService.runScheduledPass(enrolled.getId());
-
-            assertThat(afterFix.getStatus()).isEqualTo(SyncStatus.IN_SYNC);
         }
 
         @Test
@@ -594,44 +545,27 @@ class SynchronizationServiceIntegrationTest {
     @DisplayName("supportedResolutions: which directions the adapter's declared capabilities allow")
     class SupportedResolutions {
 
-        @Test
-        @DisplayName("ACCEPT_DIVERGENCE only for an adapter that writes neither side")
-        void writesNeitherSideOffersOnlyAcceptDivergence() {
-            adapter.withCapabilities(new SyncCapabilities(true, true, false, false, false, false, false));
-            SyncRecord enrolled = enrollRecord("event-121", "8121");
-
-            assertThat(synchronizationPort.supportedResolutions(enrolled))
-                    .containsExactly(SyncResolution.ACCEPT_DIVERGENCE);
+        static Stream<Arguments> capabilitiesAndResolutions() {
+            return Stream.of(
+                    argumentSet("writes neither side", "8121", new SyncCapabilities(true, true, false, false, false, false, false),
+                            List.of(SyncResolution.ACCEPT_DIVERGENCE)),
+                    argumentSet("writes the local side (design.md D3 pull-only shape)", "8122", SyncCapabilities.pullOnly(),
+                            List.of(SyncResolution.INWARD, SyncResolution.ACCEPT_DIVERGENCE)),
+                    argumentSet("writes the external side",
+                            "8123", new SyncCapabilities(true, true, false, true, false, false, false),
+                            List.of(SyncResolution.OUTWARD, SyncResolution.ACCEPT_DIVERGENCE)),
+                    argumentSet("bidirectional", "8124", SyncCapabilities.bidirectional(),
+                            List.of(SyncResolution.INWARD, SyncResolution.OUTWARD, SyncResolution.ACCEPT_DIVERGENCE)));
         }
 
-        @Test
-        @DisplayName("adds INWARD when the adapter writes the local side (design.md D3 pull-only shape)")
-        void writesLocalAddsInward() {
-            adapter.withCapabilities(SyncCapabilities.pullOnly());
-            SyncRecord enrolled = enrollRecord("event-122", "8122");
+        @ParameterizedTest
+        @MethodSource("capabilitiesAndResolutions")
+        @DisplayName("offers the resolutions the adapter's capabilities allow, in declaration order")
+        void offersResolutionsByCapabilities(String externalId, SyncCapabilities capabilities, List<SyncResolution> expected) {
+            adapter.withCapabilities(capabilities);
+            SyncRecord enrolled = enrollRecord("event-" + externalId, externalId);
 
-            assertThat(synchronizationPort.supportedResolutions(enrolled))
-                    .containsExactly(SyncResolution.INWARD, SyncResolution.ACCEPT_DIVERGENCE);
-        }
-
-        @Test
-        @DisplayName("adds OUTWARD when the adapter writes the external side")
-        void writesExternalAddsOutward() {
-            adapter.withCapabilities(new SyncCapabilities(true, true, false, true, false, false, false));
-            SyncRecord enrolled = enrollRecord("event-123", "8123");
-
-            assertThat(synchronizationPort.supportedResolutions(enrolled))
-                    .containsExactly(SyncResolution.OUTWARD, SyncResolution.ACCEPT_DIVERGENCE);
-        }
-
-        @Test
-        @DisplayName("offers every direction for a bidirectional adapter, in declaration order")
-        void bidirectionalOffersEveryDirection() {
-            adapter.withCapabilities(SyncCapabilities.bidirectional());
-            SyncRecord enrolled = enrollRecord("event-124", "8124");
-
-            assertThat(synchronizationPort.supportedResolutions(enrolled))
-                    .containsExactly(SyncResolution.INWARD, SyncResolution.OUTWARD, SyncResolution.ACCEPT_DIVERGENCE);
+            assertThat(synchronizationPort.supportedResolutions(enrolled)).containsExactlyElementsOf(expected);
         }
 
         private SyncRecord enrollRecord(String entityId, String externalId) {

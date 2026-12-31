@@ -17,8 +17,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 import org.springframework.web.client.ResourceAccessException;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.net.ConnectException;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -70,29 +68,6 @@ class SynchronizationServiceInAttemptRetryIntegrationTest {
 
         assertThat(adapter.externalReadCount()).isEqualTo(3);
         assertThat(circuitBreaker.getMetrics().getNumberOfFailedCalls()).isEqualTo(3);
-    }
-
-    @Test
-    @DisplayName("an exception only wrapping an IOException is attempted 3 times")
-    void wrappedIoExceptionAttemptedThreeTimes() {
-        UncheckedIOException failure = new UncheckedIOException(new IOException("connection reset"));
-        adapter.failNextReadExternalWith(4, failure);
-
-        assertThatThrownBy(this::pullAndEnroll).isSameAs(failure);
-
-        assertThat(adapter.externalReadCount()).isEqualTo(3);
-    }
-
-    @Test
-    @DisplayName("a dependency-not-ready failure is attempted once and not counted by the circuit breaker")
-    void dependencyNotReadyFailureAttemptedOnce() {
-        DependencyNotReadyException failure = new DependencyNotReadyException("category not synchronised yet");
-        adapter.failNextReadExternalWith(3, failure);
-
-        assertThatThrownBy(this::pullAndEnroll).isSameAs(failure);
-
-        assertThat(adapter.externalReadCount()).isEqualTo(1);
-        assertThat(circuitBreaker.getMetrics().getNumberOfFailedCalls()).isZero();
     }
 
     @Test

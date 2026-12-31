@@ -252,31 +252,31 @@ Details: `findings/B10-notifications.md`
 
 Details: `findings/B11-sync-oris-test-domain.md`
 
-- [ ] 12.1 **B11-C1** `ModularEventsTest.java`, `EventLoggingTests.java`: remove both classes and the test-only Order/Payment domain (no replacement: framework behaviour; the `[trace=` log marker is knowingly left unchecked)
-- [ ] 12.2 **B11-C2** `EventPublishingIntegrationTest.java`: remove (duplicate of UserJdbcRepositoryTest#shouldSaveUserWithPendingActivationStatus (:119), #shouldSaveNewUser (:66) and its findById tests; event registration is covered by UserTest:229)
-- [ ] 12.3 **B11-C3** `SyncSchedulerTest.java`: rewrite (move to the repository test, then remove here)
-- [ ] 12.4 **B11-C4** `SyncSchedulerTest.java`: rewrite (assert that no new sync_attempt row was appended for the record, ideally with two candidates)
-- [ ] 12.5 **B11-P1** `SyncHistoryRetentionJobTest.java`: split (move 2, keep the transaction test). Write the cut-off test first. Deletion itself: SyncAttemptJdbcRepositoryTest#DeleteAttemptsStartedBefore.deletesOnlyExpiredAttempts.
-- [ ] 12.6 **B11-P2** `SynchronizationServicePullAndEnrollNoAdapterIntegrationTest.java`: remove (duplicate of SynchronizationServiceNoAdapterIntegrationTest#pullAndEnrollRejectedWithNoAdapter (:35); only the external id differs, 8100 vs 9300, and it plays no part)
-- [ ] 12.7 **B11-P3** `SynchronizationServiceIntegrationTest.java`: remove (duplicates: (1) of #unchangedPairWritesNothing (:114) - same enrol/pass/pass sequence; lastDirection INWARD after the first pass is asserted by #firstPassAdoptsExternal; (2) of SyncSchedulerTest#reComparesEveryActiveRecordIncludingConflicted (:104) - …
-- [ ] 12.8 **B11-P4** `SynchronizationServiceInAttemptRetryIntegrationTest.java`: remove (duplicate of SyncFailurePolicyTest rows "wrapped IOException" (:57, same UncheckedIOException) and "dependency not ready" (:65); wiring stays in #retryableFailureAttemptedThreeTimes... and #repeatedTerminalFailuresLeaveBreakerClosed)
-- [ ] 12.9 **B11-P5** `SynchronizationServiceFailureHandlingIntegrationTest.java`: remove (duplicate of #countsFailuresThenResetsOnSuccess (:250), which ends with the same assertion after a success)
-- [ ] 12.10 **B11-C6** `SynchronizationServiceIntegrationTest.java`: rewrite (one @ParameterizedTest over capabilities -> expected resolutions)
-- [ ] 12.11 **B11-C5** `SyncRecordJdbcRepositoryTest.java`: rewrite (move the current body to a pairingOf group; add a findAllActive test with IN_SYNC, CONFLICT, RETRYING, FAILED and RETIRED records)
-- [ ] 12.12 **B11-C7** `SyncScheduleRepositoryAdapterTest.java`: remove (no replacement: tests a test-local reimplementation of removed code)
-- [ ] 12.13 **B11-C8** `SyncScheduleRepositoryAdapterTest.java`: rewrite: a real interleaving inside apply if it is possible without a production change; otherwise an honest sequential test "apply leaves the other column alone" without threads
-- [ ] 12.14 **B11-P6** `SyncScheduleRepositoryAdapterTest.java`: remove (duplicate of #secondDirtySinceDoesNotMoveExistingMarker (:167), which applies twice and asserts the exact value)
-- [ ] 12.15 **B11-C9** `SyncAttemptJdbcRepositoryTest.java`: rewrite as a hash round-trip through findByRecordId...
-- [ ] 12.16 **B11-C10** `SynchronizationControllerTest.java`, `OrisClubKeyControllerTest.java`: rewrite (sync: three parameterized tests over the four POST endpoints; oris: one over GET/PUT/DELETE, keeping the no-port-interaction check)
-- [ ] 12.17 **B11-P7** `SynchronizationControllerTest.java`: (1) remove (duplicate of #noAttemptsLinkForPlainUser (:247): same stub, same user, asserts 200); (2) merge its `acknowledgeSyncConflict` doesNotExist assertion into #resolveAffordanceCarriesResolutionInlineOptions (:182) and remove
-- [ ] 12.18 **B11-P8** `SyncAttemptsControllerTest.java`: remove (duplicate of #rejectsInvalidFilterValues (:204) after moving the `$.title` assertion there)
-- [ ] 12.19 **B11-P9** `OrisClubKeyControllerTest.java`: remove (duplicate of #keyHeld_isDiscarded)
-- [ ] 12.20 **B11-C11** `OrisRootLinksApiTest.java`: rewrite (drop the mock, use the same @ActiveProfiles as OrisControllerTest; if the mock turns out to be needed, move it to a shared annotation). Verify by running; not executed here.
-- [ ] 12.21 **B11-C12** `SyncProjectionCodecTest.java`: remove (duplicate of #hash_equalProjections_hashEqually (:50), which already uses identical records with a null note)
-- [ ] 12.22 **B11-C13** `SyncPropertiesTest.java`: remove (no replacement: framework behaviour)
-- [ ] 12.23 **B11-C14** `SyncProjectionFieldsServiceTest.java`: remove (no replacement: one-line delegation)
-- [ ] 12.24 **B11-C15** `ModuleStructureVerificationTest.java`: remove (no replacement: no assertion; ModuleDocumentationTests already generates module documentation)
-- [ ] 12.25 Run the affected module tests, check that `removal-log.md` lists every removed method of this section, and commit
+- [x] 12.1 **B11-C1** `ModularEventsTest.java`, `EventLoggingTests.java`: remove both classes, the test-only Order/Payment domain and its migration `V999__create_test_order_payment_tables.sql` (no replacement: framework behaviour; the `[trace=` log marker is knowingly left unchecked)
+- [x] 12.2 **B11-C2** `EventPublishingIntegrationTest.java`: remove (duplicate of UserJdbcRepositoryTest#shouldSaveUserWithPendingActivationStatus (:119), #shouldSaveNewUser (:66) and its findById tests; event registration is covered by UserTest:229)
+- [x] 12.3 **B11-C3** `SyncSchedulerTest.java`: rewrite (move to the repository test, then remove here)
+- [x] 12.4 **B11-C4** `SyncSchedulerTest.java`: rewrite (assert that no new sync_attempt row was appended for the record, ideally with two candidates)
+- [x] 12.5 **B11-P1** `SyncHistoryRetentionJobTest.java`: split: cut-off and failure propagation in the new plain `SyncHistoryRetentionJobUnitTest`, the transaction test stays. Deletion itself: SyncAttemptJdbcRepositoryTest#DeleteAttemptsStartedBefore.deletesOnlyExpiredAttempts.
+- [x] 12.6 **B11-P2** `SynchronizationServicePullAndEnrollNoAdapterIntegrationTest.java`: remove (duplicate of SynchronizationServiceNoAdapterIntegrationTest#pullAndEnrollRejectedWithNoAdapter (:35); only the external id differs, 8100 vs 9300, and it plays no part)
+- [x] 12.7 **B11-P3** `SynchronizationServiceIntegrationTest.java`: remove (duplicates: (1) of #unchangedPairWritesNothing (:114) - same enrol/pass/pass sequence; lastDirection INWARD after the first pass is asserted by #firstPassAdoptsExternal; (2) of SyncSchedulerTest#reComparesEveryActiveRecordIncludingConflicted (:104) - …
+- [x] 12.8 **B11-P4** `SynchronizationServiceInAttemptRetryIntegrationTest.java`: remove (duplicate of SyncFailurePolicyTest rows "wrapped IOException" (:57, same UncheckedIOException) and "dependency not ready" (:65); wiring stays in #retryableFailureAttemptedThreeTimes... and #repeatedTerminalFailuresLeaveBreakerClosed)
+- [x] 12.9 **B11-P5** `SynchronizationServiceFailureHandlingIntegrationTest.java`: remove (duplicate of #countsFailuresThenResetsOnSuccess (:250), which ends with the same assertion after a success)
+- [x] 12.10 **B11-C6** `SynchronizationServiceIntegrationTest.java`: rewrite (one @ParameterizedTest over capabilities -> expected resolutions)
+- [x] 12.11 **B11-C5** `SyncRecordJdbcRepositoryTest.java`: rewrite (move the current body to a pairingOf group; add a findAllActive test with IN_SYNC, CONFLICT, RETRYING, FAILED and RETIRED records)
+- [x] 12.12 **B11-C7** `SyncScheduleRepositoryAdapterTest.java`: remove (no replacement: tests a test-local reimplementation of removed code)
+- [x] 12.13 **B11-C8** `SyncScheduleRepositoryAdapterTest.java`: rewrite as a real interleaving without a production change: the second `apply` starts while the first is uncommitted and waits on the row lock
+- [x] 12.14 **B11-P6** `SyncScheduleRepositoryAdapterTest.java`: remove (duplicate of #secondDirtySinceDoesNotMoveExistingMarker (:167), which applies twice and asserts the exact value)
+- [x] 12.15 **B11-C9** `SyncAttemptJdbcRepositoryTest.java`: rewrite as a hash round-trip through findByRecordId...
+- [x] 12.16 **B11-C10** `SynchronizationControllerTest.java`, `OrisClubKeyControllerTest.java`: rewrite (sync: three parameterized tests over the four POST endpoints; oris: one over GET/PUT/DELETE, keeping the no-port-interaction check)
+- [x] 12.17 **B11-P7** `SynchronizationControllerTest.java`: (1) remove (duplicate of #noAttemptsLinkForPlainUser (:247): same stub, same user, asserts 200); (2) merge its `acknowledgeSyncConflict` doesNotExist assertion into #resolveAffordanceCarriesResolutionInlineOptions (:182) and remove
+- [x] 12.18 **B11-P8** `SyncAttemptsControllerTest.java`: remove (duplicate of #rejectsInvalidFilterValues (:204) after moving the `$.title` assertion there)
+- [x] 12.19 **B11-P9** `OrisClubKeyControllerTest.java`: remove (duplicate of #keyHeld_isDiscarded)
+- [x] 12.20 **B11-C11** `OrisRootLinksApiTest.java`: rewrite (drop the mock, use the same @ActiveProfiles as OrisControllerTest; if the mock turns out to be needed, move it to a shared annotation). Verify by running; not executed here.
+- [x] 12.21 **B11-C12** `SyncProjectionCodecTest.java`: remove (duplicate of #hash_equalProjections_hashEqually (:50), which already uses identical records with a null note)
+- [x] 12.22 **B11-C13** `SyncPropertiesTest.java`: remove (no replacement: framework behaviour)
+- [x] 12.23 **B11-C14** `SyncProjectionFieldsServiceTest.java`: remove (no replacement: one-line delegation)
+- [x] 12.24 **B11-C15** `ModuleStructureVerificationTest.java`: remove (no replacement: no assertion; ModuleDocumentationTests already generates module documentation)
+- [x] 12.25 Run the affected module tests, check that `removal-log.md` lists every removed method of this section, and commit
 
 ## 13. Members
 

@@ -21,6 +21,7 @@ import org.springframework.test.context.ActiveProfiles;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
@@ -240,14 +241,47 @@ class SyncRecordJdbcRepositoryTest {
     class FindAllActive {
 
         @Test
-        @DisplayName("returns records in every non-retired status, excludes RETIRED")
-        void returnsEveryNonRetiredRecord() {
-            SyncRecord inSync = SyncRecord.enroll(SyncRecordId.newId(), new SyncTarget(SyncEntityType.EVENT, "active-1"),
-                    new ExternalReference(ExternalSystem.ORIS, "8501"));
-            SyncSnapshot agreed = SyncSnapshot.of(new TestSyncProjection("Sprint", "Brno"), hasher);
-            inSync.recordSuccess(SyncDirection.INWARD, agreed, agreed, Instant.now());
-            syncRecordRepository.save(inSync);
+        @DisplayName("returns in sync, conflicted and retrying records, not failed or retired ones")
+        void returnsRecordsStillToBeAttempted() {
+            SyncSnapshot local = SyncSnapshot.of(new TestSyncProjection("Local", "Brno"), hasher);
+            SyncSnapshot external = SyncSnapshot.of(new TestSyncProjection("External", "Brno"), hasher);
+            SyncRecord inSync = save("active-in-sync", "8501",
+                    record -> record.recordSuccess(SyncDirection.INWARD, local, local, Instant.now()));
+            SyncRecord conflicted = save("active-conflicted", "8502", record -> {
+                record.recordSuccess(SyncDirection.INWARD, local, local, Instant.now());
+                record.recordConflict(local, external, null, Instant.now());
+            });
+            SyncRecord retrying = save("active-retrying", "8503",
+                    record -> record.recordRetryableFailure(Instant.now()));
+            save("active-failed", "8504", record -> {
+                record.recordRetryableFailure(Instant.now());
+                record.recordTerminalFailure(5, "boom", Instant.now());
+            });
+            save("active-retired", "8505", record -> record.retire(Instant.now()));
 
+            assertThat(syncRecordRepository.findAllActive())
+                    .extracting(SyncRecord::getId, SyncRecord::getStatus)
+                    .containsExactlyInAnyOrder(
+                            tuple(inSync.getId(), SyncStatus.IN_SYNC),
+                            tuple(conflicted.getId(), SyncStatus.CONFLICT),
+                            tuple(retrying.getId(), SyncStatus.RETRYING));
+        }
+
+        private SyncRecord save(String entityId, String externalId, Consumer<SyncRecord> state) {
+            SyncRecord record = SyncRecord.enroll(SyncRecordId.newId(), new SyncTarget(SyncEntityType.EVENT, entityId),
+                    new ExternalReference(ExternalSystem.ORIS, externalId));
+            state.accept(record);
+            return syncRecordRepository.save(record);
+        }
+    }
+
+    @Nested
+    @DisplayName("pairingOf()")
+    class PairingOf {
+
+        @Test
+        @DisplayName("is ACTIVE when an active record exists beside a retired one")
+        void activeBesideRetired() {
             SyncRecord retired = SyncRecord.enroll(SyncRecordId.newId(), TARGET, EXTERNAL_REF);
             retired.retire(Instant.now());
             SyncRecord savedRetired = syncRecordRepository.save(retired);
@@ -264,7 +298,7 @@ class SyncRecordJdbcRepositoryTest {
     @DisplayName("lookups by entity type and by external references")
     class BatchLookups {
 
-        private SyncRecord save(String entityId, String externalId, java.util.function.Consumer<SyncRecord> state) {
+        private SyncRecord save(String entityId, String externalId, Consumer<SyncRecord> state) {
             SyncRecord record = SyncRecord.enroll(SyncRecordId.newId(), new SyncTarget(SyncEntityType.EVENT, entityId),
                     new ExternalReference(ExternalSystem.ORIS, externalId));
             state.accept(record);
