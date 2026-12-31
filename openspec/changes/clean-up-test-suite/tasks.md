@@ -302,12 +302,12 @@ Details: `findings/B12-members.md`
 
 Details: `findings/B13-membership-fees.md`
 
-- [ ] 14.1 **B13-C1** `MemberFeeSummaryControllerTest.java`, `GetFeeSummaryTests`, `GetFeeHistoryTests` …: rewrite. Summary rows, keeping today's inputs: summary/no authority, history/no authority, history/MEMBERS_READ, summary/MEMBERS_READ+MANAGE, history/MEMBERS_READ+MANAGE. Choice rows: {POST, DELETE} x {no authority, FINANCE_MANAGE}, all with …
-- [ ] 14.2 **B13-P1** `MemberFeeHistoryServiceTest.java`: remove (duplicate of #shouldKeepPastPriceWhenLaterGroupOfSameTypeChanged); drop the name from frontend/e2e/features/membership-fee-history.feature:9
-- [ ] 14.3 **B13-C2** `MembershipFeeTypeControllerTest.java`, `GetLevelTests`: rewrite (add $._templates entries for editFeeType and deleteFeeType to the assertions)
-- [ ] 14.4 **B13-C3** `MembershipFeeTypeControllerTest.java`, `DeleteRuleTests`, `DeleteLevelTests`: rewrite (verify removeRule(LEVEL_ID, new RemoveRuleCommand(EventTypeReference.of(EVENT_TYPE_UUID), "A")) and verify deleteFeeType(LEVEL_ID))
-- [ ] 14.5 **B13-C4** `FeeYearLifecycleServiceTest.java`: rewrite (lenient().when(groupRepository.findByMemberAndYear(MEMBER_WITHOUT_CHOICE, FEE_YEAR)).thenReturn(Optional.of(group)))
-- [ ] 14.6 Run the affected module tests, check that `removal-log.md` lists every removed method of this section, and commit
+- [x] 14.1 **B13-C1** `MemberFeeSummaryControllerTest.java`, `GetFeeSummaryTests`, `GetFeeHistoryTests` …: rewrite. Summary rows, keeping today's inputs: summary/no authority, history/no authority, history/MEMBERS_READ, summary/MEMBERS_READ+MANAGE, history/MEMBERS_READ+MANAGE. Choice rows: {POST, DELETE} x {no authority, FINANCE_MANAGE}, all with …
+- [x] 14.2 **B13-P1** `MemberFeeHistoryServiceTest.java`: remove (duplicate of #shouldKeepPastPriceWhenLaterGroupOfSameTypeChanged); drop the name from frontend/e2e/features/membership-fee-history.feature:9
+- [x] 14.3 **B13-C2** `MembershipFeeTypeControllerTest.java`, `GetLevelTests`: rewrite (add $._templates entries for editFeeType and deleteFeeType to the assertions)
+- [x] 14.4 **B13-C3** `MembershipFeeTypeControllerTest.java`, `DeleteRuleTests`, `DeleteLevelTests`: rewrite (verify removeRule(LEVEL_ID, new RemoveRuleCommand(EventTypeReference.of(EVENT_TYPE_UUID), "A")) and verify deleteFeeType(LEVEL_ID))
+- [x] 14.5 **B13-C4** `FeeYearLifecycleServiceTest.java`: rewrite (lenient().when(groupRepository.findByMemberAndYear(MEMBER_WITHOUT_CHOICE, FEE_YEAR)).thenReturn(Optional.of(group)))
+- [x] 14.6 Run the affected module tests, check that `removal-log.md` lists every removed method of this section, and commit
 
 ## 15. Common: scheduling, time travel, tagging, groups
 

@@ -976,6 +976,16 @@ Not counted: Playwright E2E scenarios and the tests of `tools/openapi-bundle`.
 | MemberTest#shouldAllowSettingBirthNumberOnCzechMember | B12-C5 | MemberTest#updateWithoutUpdatedByPublishesNoEvent |
 | MemberCompletenessTest#neverMissesGuardian | B12-P9 | MemberCompletenessTest#complete |
 | MemberImportFromOrisTest#doesNotFlagCompleteAdultAsIncomplete | B12-P10 | MemberImportFromOrisTest#createsCompleteMemberWhenDataIsComplete (isDataIncomplete added) |
+| MemberFeeSummaryControllerTest#GetFeeSummaryTests.shouldReturn403WhenAccessingOtherMember | B13-C1 | MemberFeeSummaryControllerTest#shouldReturn403WithoutChoiceRight (row fee-summary, no authority) |
+| MemberFeeSummaryControllerTest#GetFeeHistoryTests.shouldReturn403WhenAccessingOtherMember | B13-C1 | MemberFeeSummaryControllerTest#shouldReturn403WithoutChoiceRight (row fee-history, no authority) |
+| MemberFeeSummaryControllerTest#shouldReturn403ToMembersReadHolder | B13-C1 | MemberFeeSummaryControllerTest#shouldReturn403WithoutChoiceRight (row fee-history, MEMBERS_READ) |
+| MemberFeeSummaryControllerTest#shouldReturn403ToMembersManageHolderForSummary | B13-C1 | MemberFeeSummaryControllerTest#shouldReturn403WithoutChoiceRight (row fee-summary, MEMBERS_MANAGE) |
+| MemberFeeSummaryControllerTest#shouldReturn403ToMembersManageHolderForHistory | B13-C1 | MemberFeeSummaryControllerTest#shouldReturn403WithoutChoiceRight (row fee-history, MEMBERS_MANAGE) |
+| MemberFeeChoiceControllerTest#ChooseLevelTests.shouldReturn403WhenOtherMember | B13-C1 | MemberFeeChoiceControllerTest#shouldReturn403ForAnotherMember (row choose, no authority; verifyNoInteractions added) |
+| MemberFeeChoiceControllerTest#ChooseLevelTests.shouldReturn403WhenManagerActsAsOtherMember | B13-C1 | MemberFeeChoiceControllerTest#shouldReturn403ForAnotherMember (row choose, FINANCE_MANAGE) |
+| MemberFeeChoiceControllerTest#RemoveChoiceTests.shouldReturn403WhenOtherMember | B13-C1 | MemberFeeChoiceControllerTest#shouldReturn403ForAnotherMember (row withdraw, no authority; verifyNoInteractions added) |
+| MemberFeeChoiceControllerTest#RemoveChoiceTests.shouldReturn403WhenManagerActsAsOtherMember | B13-C1 | MemberFeeChoiceControllerTest#shouldReturn403ForAnotherMember (row withdraw, FINANCE_MANAGE) |
+| MemberFeeHistoryServiceTest#shouldReturnYearlyFeeFromSnapshot | B13-P1 | MemberFeeHistoryServiceTest#shouldKeepPastPriceWhenLaterGroupOfSameTypeChanged |
 
 ## Findings not carried out
 

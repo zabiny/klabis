@@ -932,6 +932,8 @@ class FeeYearLifecycleServiceTest {
         void shouldThrowWhenRemovingAfterDeadline() {
             MembershipFeeGroup group = buildGroup(LEVEL_ID_A, "Group", PublishedLevelStatus.EDITABLE,
                     membershipOf(MEMBER_WITHOUT_CHOICE, FEE_YEAR));
+            lenient().when(groupRepository.findByMemberAndYear(MEMBER_WITHOUT_CHOICE, FEE_YEAR))
+                    .thenReturn(Optional.of(group));
             when(campaignRepository.findByYear(FEE_YEAR)).thenReturn(Optional.of(campaignWithDeadline(CHOICE_TODAY.minusDays(1))));
 
             assertThatThrownBy(() -> testedInstance.removeFeeChoice(MEMBER_WITHOUT_CHOICE, FEE_YEAR))

@@ -1,5 +1,14 @@
 package com.klabis.membershipfees.infrastructure.restapi;
 
+import com.klabis.common.security.JwtParams;
+import com.klabis.common.security.KlabisAuthenticationFactory;
+import org.junit.jupiter.api.Named;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import java.util.stream.Stream;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import com.klabis.common.SelfGrants;
 import com.klabis.common.WithKlabisMockUser;
 import com.klabis.membershipfees.MembershipFeesWebMvcTest;
@@ -92,34 +101,6 @@ class MemberFeeChoiceControllerTest {
                     .andExpect(status().isBadRequest());
         }
 
-        @Test
-        @DisplayName("should return 403 when member acts as another member")
-        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID)
-        void shouldReturn403WhenOtherMember() throws Exception {
-            mockMvc.perform(
-                            post("/api/members/{memberId}/fee-choice/{year}", MEMBER_UUID, YEAR)
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content("""
-                                            {"membershipFeeGroupId": "%s"}
-                                            """.formatted(GROUP_UUID)))
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
-        @DisplayName("should return 403 choosing for another member even with FINANCE:MANAGE")
-        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID, authorities = Authority.FINANCE_MANAGE)
-        void shouldReturn403WhenManagerActsAsOtherMember() throws Exception {
-            mockMvc.perform(
-                            post("/api/members/{memberId}/fee-choice/{year}", MEMBER_UUID, YEAR)
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content("""
-                                            {"membershipFeeGroupId": "%s"}
-                                            """.formatted(GROUP_UUID)))
-                    .andExpect(status().isForbidden());
-            verifyNoInteractions(feeYearLifecyclePort);
-        }
     }
 
     @Nested
@@ -152,25 +133,38 @@ class MemberFeeChoiceControllerTest {
                     .andExpect(status().isBadRequest());
         }
 
-        @Test
-        @DisplayName("should return 403 when member acts as another member")
-        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID)
-        void shouldReturn403WhenOtherMember() throws Exception {
-            mockMvc.perform(
-                            delete("/api/members/{memberId}/fee-choice/{year}", MEMBER_UUID, YEAR)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isForbidden());
-        }
+    }
 
-        @Test
-        @DisplayName("should return 403 removing another member's choice even with FINANCE:MANAGE")
-        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID, authorities = Authority.FINANCE_MANAGE)
-        void shouldReturn403WhenManagerActsAsOtherMember() throws Exception {
-            mockMvc.perform(
-                            delete("/api/members/{memberId}/fee-choice/{year}", MEMBER_UUID, YEAR)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isForbidden());
-            verifyNoInteractions(feeYearLifecyclePort);
-        }
+    static Stream<Arguments> choiceRequestsForAnotherMember() {
+        var choose = Named.of("choose", post("/api/members/{memberId}/fee-choice/{year}", MEMBER_UUID, YEAR)
+                .contentType("application/json")
+                .content("""
+                        {"membershipFeeGroupId": "%s"}
+                        """.formatted(GROUP_UUID)));
+        var withdraw = Named.of("withdraw", delete("/api/members/{memberId}/fee-choice/{year}", MEMBER_UUID, YEAR));
+        Authority[] none = {};
+        Authority[] financeManager = {Authority.FINANCE_MANAGE};
+        return Stream.of(
+                Arguments.of(choose, none),
+                Arguments.of(choose, financeManager),
+                Arguments.of(withdraw, none),
+                Arguments.of(withdraw, financeManager));
+    }
+
+    @ParameterizedTest(name = "{0} with authorities {1}")
+    @MethodSource("choiceRequestsForAnotherMember")
+    @DisplayName("should return 403 when acting as another member")
+    void shouldReturn403ForAnotherMember(MockHttpServletRequestBuilder request, Authority[] authorities) throws Exception {
+        UUID caller = UUID.fromString(OTHER_MEMBER_ID);
+
+        mockMvc.perform(request
+                        .with(authentication(KlabisAuthenticationFactory.createAuthenticationToken(
+                                JwtParams.jwtTokenParams("ZBM8001", caller)
+                                        .withMemberId(caller)
+                                        .withAuthorities(authorities))))
+                        .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(feeYearLifecyclePort);
     }
 }

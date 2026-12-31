@@ -406,7 +406,9 @@ class MembershipFeeTypeControllerTest {
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._links.self.href").exists())
-                    .andExpect(jsonPath("$._links.collection.href").exists());
+                    .andExpect(jsonPath("$._links.collection.href").exists())
+                    .andExpect(jsonPath("$._templates.editFeeType").exists())
+                    .andExpect(jsonPath("$._templates.deleteFeeType").exists());
         }
 
         @Test
@@ -979,6 +981,9 @@ class MembershipFeeTypeControllerTest {
                                     LEVEL_UUID, EVENT_TYPE_UUID, RANKING)
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isNoContent());
+
+            verify(managementPort).removeRule(LEVEL_ID, new MembershipFeeTypeManagementPort.RemoveRuleCommand(
+                    com.klabis.membershipfees.domain.EventTypeReference.of(EVENT_TYPE_UUID), RANKING));
         }
 
         @Test
@@ -1011,6 +1016,8 @@ class MembershipFeeTypeControllerTest {
                             delete("/api/membership-fee-types/{id}", LEVEL_UUID)
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isNoContent());
+
+            verify(managementPort).deleteFeeType(LEVEL_ID);
         }
     }
 
