@@ -36,9 +36,9 @@ npx vitest run --coverage --coverage.include='src/**' --coverage.reporter=json-s
 Tables, from the repository root:
 
 ```bash
-cd openspec/changes/clean-up-test-suite/coverage
-PYTHONDONTWRITEBYTECODE=1 python3 backend.py ../../../../backend
-PYTHONDONTWRITEBYTECODE=1 python3 frontend.py ../../../../frontend/coverage/coverage-summary.json
+cd openspec/changes/archive/2026-12-31-clean-up-test-suite/coverage
+PYTHONDONTWRITEBYTECODE=1 python3 backend.py ../../../../../backend
+PYTHONDONTWRITEBYTECODE=1 python3 frontend.py ../../../../../frontend/coverage/coverage-summary.json
 ```
 
 ## Definitions
