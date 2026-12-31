@@ -12,8 +12,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 @DisplayName("NotificationTypes")
 class NotificationTypesTest {
@@ -61,8 +59,7 @@ class NotificationTypesTest {
     @Test
     @DisplayName("fails on a handler without a category")
     void handlerWithoutCategory() {
-        NotificationTypeHandler<?> uncategorized = mock(NotificationTypeHandler.class);
-        when(uncategorized.type()).thenReturn(new NotificationType("uncategorized"));
+        NotificationTypeHandler<?> uncategorized = new StubHandler(new NotificationType("uncategorized"), null);
 
         assertThatThrownBy(() -> new NotificationTypes(List.of(uncategorized)))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -70,9 +67,10 @@ class NotificationTypesTest {
     }
 
     private static NotificationTypeHandler<?> groupsHandler(String key) {
-        NotificationTypeHandler<?> mocked = mock(NotificationTypeHandler.class);
-        when(mocked.type()).thenReturn(new NotificationType(key));
-        when(mocked.category()).thenReturn(NotificationCategory.GROUPS);
-        return mocked;
+        return new StubHandler(new NotificationType(key), NotificationCategory.GROUPS);
+    }
+
+    private record StubHandler(NotificationType type, NotificationCategory category)
+            implements NotificationTypeHandler<TestNotification> {
     }
 }

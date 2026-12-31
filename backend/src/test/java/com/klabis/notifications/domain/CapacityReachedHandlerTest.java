@@ -62,10 +62,4 @@ class CapacityReachedHandlerTest {
         assertThat(copy.getEventName()).isEqualTo("Žebříček");
         assertThat(copy.getLimit()).isEqualTo(Limit.TRANSPORT);
     }
-
-    @Test
-    @DisplayName("is registered under its notification type")
-    void metadata() {
-        assertThat(handler.type()).isEqualTo(CapacityReachedNotification.TYPE);
-    }
 }

@@ -1,25 +1,18 @@
-package com.klabis.notifications;
+package com.klabis.notifications.application;
 
-import com.klabis.KlabisModuleTest;
-import com.klabis.events.application.EventDataProvider;
-import com.klabis.notifications.infrastructure.rendering.NotificationRenderer;
 import com.klabis.notifications.domain.NotificationCategory;
 import com.klabis.notifications.domain.NotificationTypeHandler;
-import com.klabis.notifications.application.NotificationTypes;
+import com.klabis.notifications.infrastructure.rendering.NotificationRenderer;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
-@KlabisModuleTest(extraIncludes = {"members", "sync"})
+@NotificationTemplatesContext
 @DisplayName("Notification templates of registered types")
 class NotificationTemplatesTest {
-
-    @MockitoBean
-    private EventDataProvider eventDataProvider;
 
     @Autowired
     private NotificationTypes registry;

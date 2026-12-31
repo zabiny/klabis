@@ -148,10 +148,4 @@ class TrainingGroupPlacementHandlerTest {
 
         assertThat(recipients(notifications)).containsExactlyInAnyOrder(t1, t3, member);
     }
-
-    @Test
-    @DisplayName("is registered under the training-group-placement key")
-    void metadata() {
-        assertThat(handler.type().key()).isEqualTo("training-group-placement");
-    }
 }

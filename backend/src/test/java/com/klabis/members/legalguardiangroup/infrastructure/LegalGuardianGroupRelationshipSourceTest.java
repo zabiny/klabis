@@ -112,6 +112,7 @@ class LegalGuardianGroupRelationshipSourceTest {
         assertThat(grants.get(Authority.MEMBERS_EDIT_PROFILE)).containsExactly(member(staying));
         assertThat(grants.get(Authority.FINANCE_VIEW)).containsExactly(member(staying));
         assertThat(grants.get(Authority.EVENTS_REGISTER_MEMBER)).containsExactly(member(staying));
+        assertThat(grants.get(Authority.NOTIFICATIONS_MANAGE_SETTINGS)).containsExactly(member(staying));
     }
 
     @Test

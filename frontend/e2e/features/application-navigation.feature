@@ -38,8 +38,7 @@ Feature: Application navigation
   #     `DisciplineControllerTest`, `EventTypeControllerTest` and `CategoryPresetControllerTest`.
   #   - Non-member guardian sees the entry (Nastavení): "lists the settings link in the main section and routes it to the
   #     settings page", src/pages/Layout.test.tsx "is shown in the desktop menu"; backend
-  #     `NotificationsRootLinkTest.linksSettings` (the link is offered to every signed-in user; B10-P1 of the change
-  #     clean-up-test-suite moves the assertion to `NotificationFeedControllerTest.rootLinksFeed`).
+  #     `NotificationFeedControllerTest.rootLinksFeed` (the link is offered to every signed-in user).
   # Covered by another scenario:
   #   - Non-member guardian sees the Finance entry: member-accounts "Non-member guardian opens Finance"
   #   - Entry opens the event settings page: event-settings "Manager opens event settings"

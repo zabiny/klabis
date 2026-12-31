@@ -16,10 +16,14 @@ import org.springframework.http.MediaType;
 import com.klabis.notifications.domain.PushEndpoint;
 import com.klabis.notifications.domain.PushKeys;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.junit.jupiter.params.provider.ValueSource;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -27,11 +31,11 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.not;
-import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -87,26 +91,24 @@ class NotificationControllerTest {
         verify(settingsPort).settingsOf(eq(currentUser));
     }
 
-    @Test
-    @WithKlabisMockUser(userId = USER_ID)
-    @DisplayName("GET /api/notifications asks for the settings of the current user only")
-    void neverQueriesOtherUsers() throws Exception {
-        UserId otherUser = new UserId(UUID.randomUUID());
-        when(settingsPort.settingsOf(otherUser)).thenReturn(NotificationSettingsViews.of(List.of(
-                NotificationDeviceTestDataBuilder.aDevice().withOwner(otherUser).build())));
-
-        mockMvc.perform(get("/api/notifications").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.devices", hasSize(0)));
-
-        verify(settingsPort).settingsOf(eq(new UserId(UUID.fromString(USER_ID))));
+    static Stream<Arguments> endpoints() {
+        return Stream.of(
+                Arguments.of("GET settings", get("/api/notifications")),
+                Arguments.of("POST device", post("/api/notifications/devices")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body("https://push.example.org/1", "pk", "au"))),
+                Arguments.of("POST test notification", post("/api/notifications/test")),
+                Arguments.of("DELETE device", delete("/api/notifications/devices/" + UUID.randomUUID())));
     }
 
-    @Test
-    @DisplayName("GET /api/notifications is not available to anonymous callers")
-    void requiresAuthentication() throws Exception {
-        mockMvc.perform(get("/api/notifications").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("endpoints")
+    @DisplayName("is not available to anonymous callers")
+    void requiresAuthentication(String ignored, MockHttpServletRequestBuilder request) throws Exception {
+        mockMvc.perform(request.accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                 .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(settingsPort, devicesPort, deliveryPort);
     }
 
     @Test
@@ -169,52 +171,31 @@ class NotificationControllerTest {
         verify(devicesPort, never()).registerDevice(any());
     }
 
-    @Test
-    @WithKlabisMockUser(userId = USER_ID)
-    @DisplayName("POST /api/notifications/devices rejects too long values")
-    void rejectsTooLongValues() throws Exception {
-        String longEndpoint = "https://push.example.org/" + "a".repeat(1000);
-        for (String payload : new String[]{
-                body(longEndpoint, "pk", "au"),
-                body("https://push.example.org/1", "p".repeat(201), "au"),
-                body("https://push.example.org/1", "pk", "a".repeat(101))}) {
-            mockMvc.perform(post("/api/notifications/devices")
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                            .content(payload))
-                    .andExpect(status().isBadRequest());
-        }
-
-        verify(devicesPort, never()).registerDevice(any());
+    static Stream<Arguments> invalidDevices() {
+        String endpoint = "https://push.example.org/1";
+        return Stream.of(
+                Arguments.of("endpoint too long", body("https://push.example.org/" + "a".repeat(1000), "pk", "au"), "endpoint"),
+                Arguments.of("p256dh too long", body(endpoint, "p".repeat(201), "au"), "p256dh"),
+                Arguments.of("auth too long", body(endpoint, "pk", "a".repeat(101)), "auth"),
+                Arguments.of("endpoint missing", body(null, "pk", "au"), "endpoint"),
+                Arguments.of("p256dh missing", body(endpoint, null, "au"), "p256dh"),
+                Arguments.of("auth missing", body(endpoint, "pk", null), "auth"),
+                Arguments.of("empty object", "{}", "endpoint"));
     }
 
-    @Test
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("invalidDevices")
     @WithKlabisMockUser(userId = USER_ID)
-    @DisplayName("POST /api/notifications/devices rejects missing fields")
-    void rejectsMissingFields() throws Exception {
-        for (String payload : new String[]{
-                body(null, "pk", "au"),
-                body("https://push.example.org/1", null, "au"),
-                body("https://push.example.org/1", "pk", null),
-                "{}"}) {
-            mockMvc.perform(post("/api/notifications/devices")
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                            .content(payload))
-                    .andExpect(status().isBadRequest());
-        }
-
-        verify(devicesPort, never()).registerDevice(any());
-    }
-
-    @Test
-    @DisplayName("POST /api/notifications/devices is not available to anonymous callers")
-    void registerRequiresAuthentication() throws Exception {
+    @DisplayName("POST /api/notifications/devices rejects an invalid value and names the field")
+    void rejectsInvalidDevice(String ignored, String payload, String field) throws Exception {
         mockMvc.perform(post("/api/notifications/devices")
                         .contentType(MediaType.APPLICATION_JSON)
                         .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                        .content(body("https://push.example.org/1", "pk", "au")))
-                .andExpect(status().isUnauthorized());
+                        .content(payload))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors." + field).exists());
+
+        verify(devicesPort, never()).registerDevice(any());
     }
 
     @Test
@@ -257,14 +238,6 @@ class NotificationControllerTest {
     }
 
     @Test
-    @DisplayName("POST /api/notifications/test is not available to anonymous callers")
-    void testNotificationRequiresAuthentication() throws Exception {
-        mockMvc.perform(post("/api/notifications/test").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                .andExpect(status().isUnauthorized());
-        verify(deliveryPort, never()).sendTestPush(any());
-    }
-
-    @Test
     @WithKlabisMockUser(userId = USER_ID)
     @DisplayName("DELETE /api/notifications/devices/{id} removes the own device and answers 204")
     void removesDevice() throws Exception {
@@ -290,13 +263,6 @@ class NotificationControllerTest {
         mockMvc.perform(delete("/api/notifications/devices/" + id.value()).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.type").value("/errors/notification-device-not-found"));
-    }
-
-    @Test
-    @DisplayName("DELETE /api/notifications/devices/{id} is not available to anonymous callers")
-    void removeRequiresAuthentication() throws Exception {
-        mockMvc.perform(delete("/api/notifications/devices/" + UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                .andExpect(status().isUnauthorized());
     }
 
     @Test

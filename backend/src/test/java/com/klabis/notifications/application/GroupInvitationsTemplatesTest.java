@@ -1,17 +1,12 @@
 package com.klabis.notifications.application;
 
-import com.klabis.common.templating.ThymeleafTemplateRenderer;
 import com.klabis.members.MemberDto;
 import com.klabis.members.MemberDtoBuilder;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
 import com.klabis.notifications.domain.GroupInvitationNotification;
 import com.klabis.notifications.domain.GroupInvitationsHandler;
-import com.klabis.notifications.TestNotificationPropertiesConfiguration;
 import com.klabis.notifications.domain.NotificationChannel;
-import com.klabis.notifications.infrastructure.rendering.GroupInvitationsLinkBuilder;
-import com.klabis.notifications.infrastructure.rendering.NotificationMessageFactory;
-import com.klabis.notifications.infrastructure.rendering.NotificationRenderer;
 import com.klabis.notifications.application.RenderedNotification;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -20,11 +15,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 import java.time.Instant;
 import java.util.Map;
@@ -38,7 +28,7 @@ import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.when;
 
 @DisplayName("group-invitations templates")
-@SpringJUnitConfig(GroupInvitationsTemplatesTest.Config.class)
+@NotificationTemplatesContext
 class GroupInvitationsTemplatesTest {
 
     private static final MemberId INVITEE = new MemberId(UUID.randomUUID());
@@ -46,24 +36,7 @@ class GroupInvitationsTemplatesTest {
     private static final UUID GROUP = UUID.randomUUID();
     private static final Instant NOW = Instant.parse("2026-03-01T10:00:00Z");
 
-    @TestConfiguration
-    @Import({GroupInvitationsMapper.class, NotificationTypes.class, NotificationTypeRegistry.class,
-            TestNotificationPropertiesConfiguration.class, NotificationRendering.class,
-            GroupInvitationsLinkBuilder.class, NotificationMessageFactory.class,
-            NotificationRenderer.class})
-    static class Config {
-        @Bean
-        ThymeleafTemplateRenderer templateRenderer() {
-            return new ThymeleafTemplateRenderer();
-        }
-
-        @Bean
-        GroupInvitationsHandler groupInvitationsHandler() {
-            return new GroupInvitationsHandler();
-        }
-    }
-
-    @MockitoBean
+    @Autowired
     private Members members;
 
     @Autowired
@@ -124,12 +97,6 @@ class GroupInvitationsTemplatesTest {
         RenderedNotification rendered = renderer.render(notification(false), NotificationChannel.EMAIL);
 
         assertThat(rendered.targetPath()).isEqualTo("/groups");
-    }
-
-    @Test
-    @DisplayName("all six templates exist")
-    void templatesExist() {
-        assertThat(NotificationRenderer.missingTemplates(handler.type())).isEmpty();
     }
 
     @ParameterizedTest(name = "{0}")

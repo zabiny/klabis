@@ -229,24 +229,24 @@ Details: `findings/B09-calendar-and-finance.md`
 
 Details: `findings/B10-notifications.md`
 
-- [ ] 11.1 **B10-P1** `NotificationsRootLinkTest.java`: split (move the `_links.settings.href` assertion, plus `_links.notifications` doesNotExist if still wanted, into rootLinksFeed; delete the class)
-- [ ] 11.2 **B10-P2** `CapacityReachedListenerModuleTest.java`: remove (duplicate of NotificationServiceTest#storesCopiesForGuardians: minor addressee, recipients = addressee + each guardian)
-- [ ] 11.3 **B10-P3** `NotificationTemplatesTest.java`: move
-- [ ] 11.4 **B10-P4** `CapacityReachedTemplatesTest.java`, `GroupChangesTemplatesTest.java`, `GroupInvitationsTemplatesTest.java` …: remove (duplicate of NotificationTemplatesTest#everyHandlerHasAllTemplates; apply together with B10-P3, otherwise the replacement is at a higher layer)
-- [ ] 11.5 **B10-C1** `TemplatesTest.java`, `NotificationRenderingTest.java`, `NotificationEmailTest.java`: rewrite (one shared context for the six *TemplatesTest classes and NotificationEmailTest; NotificationRenderingTest keeps its test-type config)
-- [ ] 11.6 **B10-C2** `NegativeBalanceMapperTest.java`: split: first add a NegativeBalance round-trip with -50.5 to NotificationRepositoryTest, then remove the class (templateVariables is covered by NegativeBalanceTemplatesTest#feed/#email, the type key by NotificationTemplatesTest#registryMatchesSpecTable)
-- [ ] 11.7 **B10-C3** `NotificationDeliveryServiceTest.java`, `NotificationFeedServiceTest.java`: rewrite (DeliveryService); remove #rendersForFeed (NotificationRenderingTest#rendersFeed covers the rendering; the delegation itself needs no test)
-- [ ] 11.8 **B10-C4** `NotificationLinkPathsTest.java`, `NegativeBalanceLinkBuilderTest.java`: rewrite (build notifications with the domain handlers/public constructors; fold the guardian-copy case into #account and remove NegativeBalanceLinkBuilderTest)
-- [ ] 11.9 **B10-C5** `NotificationLinkTest.java`: remove (no replacement: framework behaviour)
-- [ ] 11.10 **B10-C6** `NotificationSettingsPostprocessorTest.java`: remove (no replacement: unreachable through the REST API)
-- [ ] 11.11 **B10-C7** `NotificationControllerTest.java`: remove (duplicate of #returnsOwnDevices: verify(settingsPort).settingsOf(eq(currentUser)) with the same USER_ID)
-- [ ] 11.12 **B10-P5** `NotificationPreferencesControllerTest.java`: remove (duplicate of #forbidsSomeoneElse: same grant shape, no grant over the target)
-- [ ] 11.13 **B10-C8** `GroupChangesListenerTest.java`, `GroupInvitationsListenerTest.java`, `NegativeBalanceListenerTest.java`: remove (duplicates of the named handler tests, same inputs; siblings #cancelled / #notifies keep the event-to-handler mapping)
-- [ ] 11.14 **B10-C10** `CapacityReachedHandlerTest.java`, `NegativeBalanceHandlerTest.java`, `TrainingGroupPlacementHandlerTest.java`: remove (duplicate of #registryMatchesSpecTable; apply with B10-P3)
-- [ ] 11.15 **B10-C11** `NotificationMessageFactoryTest.java`: remove (duplicate of #rendersFeed: TestNotificationLinkBuilder '/api/test-targets/{id}' -> '/test-targets/{id}')
-- [ ] 11.16 **B10-C12** `NotificationDeliveryServiceTest.java`, `CapacityReachedServiceTest.java`, `NotificationControllerTest.java`: rewrite (@EnumSource for channel and kind, @MethodSource for 401 endpoints and 400 payloads with the error field key)
-- [ ] 11.17 **B10-C13** `NotificationTypesTest.java`: rewrite (small record/anonymous implementation of the two-method interface)
-- [ ] 11.18 Run the affected module tests, check that `removal-log.md` lists every removed method of this section, and commit
+- [x] 11.1 **B10-P1** `NotificationsRootLinkTest.java`: split (move the `_links.settings.href` assertion, plus `_links.notifications` doesNotExist, into rootLinksFeed; delete the class)
+- [x] 11.2 **B10-P2** `CapacityReachedListenerModuleTest.java`: remove (duplicate of NotificationServiceTest#storesCopiesForGuardians: minor addressee, recipients = addressee + each guardian)
+- [x] 11.3 **B10-P3** `NotificationTemplatesTest.java`: move to the `application` package, into the shared rendering context of 11.5 (no context of its own)
+- [x] 11.4 **B10-P4** `CapacityReachedTemplatesTest.java`, `GroupChangesTemplatesTest.java`, `GroupInvitationsTemplatesTest.java` …: remove (duplicate of NotificationTemplatesTest#everyHandlerHasAllTemplates; apply together with B10-P3, otherwise the replacement is at a higher layer)
+- [x] 11.5 **B10-C1** `TemplatesTest.java`, `NotificationRenderingTest.java`, `NotificationEmailTest.java`: rewrite (one shared context, `@NotificationTemplatesContext`, for the six *TemplatesTest classes, NotificationEmailTest and NotificationTemplatesTest; NotificationRenderingTest keeps its test-type config)
+- [x] 11.6 **B10-C2** `NegativeBalanceMapperTest.java`: split: first add a NegativeBalance round-trip with -50.5 to NotificationRepositoryTest, then remove the class (templateVariables is covered by NegativeBalanceTemplatesTest#feed/#email, the type key by NotificationTemplatesTest#registryMatchesSpecTable)
+- [x] 11.7 **B10-C3** `NotificationDeliveryServiceTest.java`, `NotificationFeedServiceTest.java`: rewrite (DeliveryService); remove #rendersForFeed (NotificationRenderingTest#rendersFeed covers the rendering; the delegation itself needs no test)
+- [x] 11.8 **B10-C4** `NotificationLinkPathsTest.java`, `NegativeBalanceLinkBuilderTest.java`: rewrite (build notifications with the domain handlers/public constructors; fold the guardian-copy case into #account and remove NegativeBalanceLinkBuilderTest)
+- [x] 11.9 **B10-C5** `NotificationLinkTest.java`: remove (no replacement: framework behaviour)
+- [x] 11.10 **B10-C6** `NotificationSettingsPostprocessorTest.java`: remove (no replacement: unreachable through the REST API)
+- [x] 11.11 **B10-C7** `NotificationControllerTest.java`: remove (duplicate of #returnsOwnDevices: verify(settingsPort).settingsOf(eq(currentUser)) with the same USER_ID)
+- [x] 11.12 **B10-P5** `NotificationPreferencesControllerTest.java`: remove (duplicate of #forbidsSomeoneElse: same grant shape, no grant over the target)
+- [x] 11.13 **B10-C8** `GroupChangesListenerTest.java`, `GroupInvitationsListenerTest.java`, `NegativeBalanceListenerTest.java`: remove (duplicates of the named handler tests, same inputs; siblings #cancelled / #notifies keep the event-to-handler mapping)
+- [x] 11.14 **B10-C10** `CapacityReachedHandlerTest.java`, `NegativeBalanceHandlerTest.java`, `TrainingGroupPlacementHandlerTest.java`: remove (duplicate of #registryMatchesSpecTable; apply with B10-P3)
+- [x] 11.15 **B10-C11** `NotificationMessageFactoryTest.java`: remove (duplicate of #rendersFeed: TestNotificationLinkBuilder '/api/test-targets/{id}' -> '/test-targets/{id}')
+- [x] 11.16 **B10-C12** `NotificationDeliveryServiceTest.java`, `CapacityReachedServiceTest.java`, `NotificationControllerTest.java`: rewrite (@EnumSource for channel and kind, @MethodSource for 401 endpoints and 400 payloads with the error field key)
+- [x] 11.17 **B10-C13** `NotificationTypesTest.java`: rewrite (small record/anonymous implementation of the two-method interface)
+- [x] 11.18 Run the affected module tests, check that `removal-log.md` lists every removed method of this section, and commit
 
 ## 12. Sync, oris, test domain
 

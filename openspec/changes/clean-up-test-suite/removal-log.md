@@ -839,6 +839,45 @@ Not counted: Playwright E2E scenarios and the tests of `tools/openapi-bundle`.
 | MemberAccountControllerTest#shouldReturn409WhenTransactionAlreadyReversed | B09-C13 | MemberAccountControllerTest#alreadyReversedNamesMemberAndAmount (detail assertion added) |
 | MemberAccountControllerTest#shouldSupportSortingByOccurredAt | B09-C14 | MemberAccountControllerTest#shouldPassRequestedSortToQuery (rewritten, parameterized) |
 | MemberAccountControllerTest#shouldSupportSortingByAmountDesc | B09-C14 | MemberAccountControllerTest#shouldPassRequestedSortToQuery (rewritten, parameterized) |
+| NotificationsRootLinkTest$Configured#linksSettings | B10-P1 | NotificationFeedControllerTest#rootLinksFeed (settings href and no notifications link added) |
+| NotificationsRootLinkTest$NotConfigured#linksSettings | B10-P1 | NotificationFeedControllerTest#rootLinksFeed (the link does not depend on VAPID keys) |
+| CapacityReachedListenerModuleTest#guardianGetsCopy | B10-P2 | NotificationServiceTest#storesCopiesForGuardians |
+| NotificationTemplatesTest#everyHandlerHasAllTemplates | B10-P3 | moved to com.klabis.notifications.application.NotificationTemplatesTest#everyHandlerHasAllTemplates |
+| NotificationTemplatesTest#registryMatchesSpecTable | B10-P3 | moved to com.klabis.notifications.application.NotificationTemplatesTest#registryMatchesSpecTable |
+| CapacityReachedTemplatesTest#templatesExist | B10-P4 | NotificationTemplatesTest#everyHandlerHasAllTemplates |
+| GroupChangesTemplatesTest#templatesExist | B10-P4 | NotificationTemplatesTest#everyHandlerHasAllTemplates |
+| GroupInvitationsTemplatesTest#templatesExist | B10-P4 | NotificationTemplatesTest#everyHandlerHasAllTemplates |
+| NegativeBalanceTemplatesTest#templatesExist | B10-P4 | NotificationTemplatesTest#everyHandlerHasAllTemplates |
+| RegistrationsByOthersTemplatesTest#templatesExist | B10-P4 | NotificationTemplatesTest#everyHandlerHasAllTemplates |
+| TrainingGroupPlacementTemplatesTest#templatesExist | B10-P4 | NotificationTemplatesTest#everyHandlerHasAllTemplates |
+| NegativeBalanceMapperTest#metadata | B10-C2 | NotificationTemplatesTest#registryMatchesSpecTable; NotificationRepositoryTest#roundTripNegativeBalance |
+| NegativeBalanceMapperTest#templateVariables | B10-C2 | NegativeBalanceTemplatesTest (feed and e-mail texts) |
+| NegativeBalanceMapperTest#roundTrip | B10-C2 | NotificationRepositoryTest#roundTripNegativeBalance (added) |
+| NotificationFeedServiceTest#rendersForFeed | B10-C3 | NotificationRenderingTest#rendersFeed; none for the one-line delegation |
+| NegativeBalanceLinkBuilderTest#link | B10-C4 | NotificationLinkPathsTest#account (guardian copy folded in) |
+| NotificationLinkTest#relativePath | B10-C5 | none: framework behaviour |
+| NotificationSettingsPostprocessorTest#failsWithoutContext | B10-C6 | none: unreachable through the REST API |
+| NotificationControllerTest#neverQueriesOtherUsers | B10-C7 | NotificationControllerTest#returnsOwnDevices |
+| NotificationPreferencesControllerTest#formerGuardianIsForbidden | B10-P5 | NotificationPreferencesControllerTest#forbidsSomeoneElse; LegalGuardianGroupRelationshipSourceTest#shouldGrantNothingOverMinorWhoLeft (NOTIFICATIONS_MANAGE_SETTINGS assertion added) |
+| GroupChangesListenerTest#automatic | B10-C8 | GroupChangesHandlerTest#cancellationRecipients (row automatic cancel notifies all owners) |
+| GroupInvitationsListenerTest#automaticCancellation | B10-C8 | GroupInvitationsHandlerTest#automaticCancelNotifiesNobody |
+| NegativeBalanceListenerTest#doesNotNotify | B10-C8 | NegativeBalanceHandlerTest#doesNotNotify (row -10,-50) |
+| CapacityReachedHandlerTest#metadata | B10-C10 | NotificationTemplatesTest#registryMatchesSpecTable |
+| NegativeBalanceHandlerTest#metadata | B10-C10 | NotificationTemplatesTest#registryMatchesSpecTable |
+| TrainingGroupPlacementHandlerTest#metadata | B10-C10 | NotificationTemplatesTest#registryMatchesSpecTable |
+| NotificationMessageFactoryTest#dropsApiPrefix | B10-C11 | NotificationRenderingTest#rendersFeed |
+| NotificationDeliveryServiceTest$Email#unknownType | B10-C12 | NotificationDeliveryServiceTest#unknownType (per channel) |
+| NotificationDeliveryServiceTest$Push#unknownType | B10-C12 | NotificationDeliveryServiceTest#unknownType (per channel) |
+| NotificationDeliveryServiceTest$Email#missingNotification | B10-C12 | NotificationDeliveryServiceTest#missingNotification (per channel) |
+| NotificationDeliveryServiceTest$Push#missingNotification | B10-C12 | NotificationDeliveryServiceTest#missingNotification (per channel) |
+| NotificationDeliveryServiceTest$Email#failingLookup | B10-C12 | NotificationDeliveryServiceTest#failingLookup (per channel) |
+| NotificationDeliveryServiceTest$Push#failingLookup | B10-C12 | NotificationDeliveryServiceTest#failingLookup (per channel) |
+| CapacityReachedServiceTest#accommodation | B10-C12 | CapacityReachedServiceTest#notifiesCoordinators (per kind) |
+| NotificationControllerTest#registerRequiresAuthentication | B10-C12 | NotificationControllerTest#requiresAuthentication (row POST device) |
+| NotificationControllerTest#testNotificationRequiresAuthentication | B10-C12 | NotificationControllerTest#requiresAuthentication (row POST test notification) |
+| NotificationControllerTest#removeRequiresAuthentication | B10-C12 | NotificationControllerTest#requiresAuthentication (row DELETE device) |
+| NotificationControllerTest#rejectsTooLongValues | B10-C12 | NotificationControllerTest#rejectsInvalidDevice (rows ... too long, field key added) |
+| NotificationControllerTest#rejectsMissingFields | B10-C12 | NotificationControllerTest#rejectsInvalidDevice (rows ... missing and empty object, field key added) |
 
 ## Findings not carried out
 

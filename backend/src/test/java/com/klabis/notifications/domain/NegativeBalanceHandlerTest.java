@@ -49,10 +49,4 @@ class NegativeBalanceHandlerTest {
     void doesNotNotify(String previous, String current) {
         assertThat(change(previous, current)).isEmpty();
     }
-
-    @Test
-    @DisplayName("is registered under the negative-balance key")
-    void metadata() {
-        assertThat(handler.type().key()).isEqualTo("negative-balance");
-    }
 }

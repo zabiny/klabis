@@ -1,6 +1,5 @@
 package com.klabis.notifications.application;
 
-import com.klabis.common.templating.ThymeleafTemplateRenderer;
 import com.klabis.common.users.UserId;
 import com.klabis.members.MemberDto;
 import com.klabis.members.MemberDtoBuilder;
@@ -8,20 +7,11 @@ import com.klabis.members.MemberId;
 import com.klabis.members.Members;
 import com.klabis.notifications.domain.NegativeBalanceHandler;
 import com.klabis.notifications.domain.NegativeBalanceNotification;
-import com.klabis.notifications.TestNotificationPropertiesConfiguration;
 import com.klabis.notifications.domain.NotificationChannel;
-import com.klabis.notifications.infrastructure.rendering.NegativeBalanceLinkBuilder;
-import com.klabis.notifications.infrastructure.rendering.NotificationMessageFactory;
-import com.klabis.notifications.infrastructure.rendering.NotificationRenderer;
 import com.klabis.notifications.application.RenderedNotification;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -33,31 +23,14 @@ import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.when;
 
 @DisplayName("negative-balance templates")
-@SpringJUnitConfig(NegativeBalanceTemplatesTest.Config.class)
+@NotificationTemplatesContext
 class NegativeBalanceTemplatesTest {
 
     private static final MemberId CHILD = new MemberId(UUID.randomUUID());
     private static final UserId GUARDIAN = new UserId(UUID.randomUUID());
     private static final Instant NOW = Instant.parse("2026-03-01T10:00:00Z");
 
-    @TestConfiguration
-    @Import({NegativeBalanceMapper.class, NotificationTypes.class, NotificationTypeRegistry.class,
-            TestNotificationPropertiesConfiguration.class, NotificationRendering.class,
-            NegativeBalanceLinkBuilder.class, NotificationMessageFactory.class,
-            NotificationRenderer.class})
-    static class Config {
-        @Bean
-        ThymeleafTemplateRenderer templateRenderer() {
-            return new ThymeleafTemplateRenderer();
-        }
-
-        @Bean
-        NegativeBalanceHandler negativeBalanceHandler() {
-            return new NegativeBalanceHandler();
-        }
-    }
-
-    @MockitoBean
+    @Autowired
     private Members members;
 
     @Autowired
@@ -133,11 +106,5 @@ class NegativeBalanceTemplatesTest {
         assertThat(rendered.title()).isEqualTo("Záporný zůstatek: Jan Novák");
         assertThat(rendered.text()).contains("Jan Novák");
         assertThat(rendered.targetPath()).isEqualTo("/members/" + CHILD.uuid() + "/account");
-    }
-
-    @Test
-    @DisplayName("all six templates exist")
-    void templatesExist() {
-        assertThat(NotificationRenderer.missingTemplates(handler.type())).isEmpty();
     }
 }

@@ -1,18 +1,13 @@
 package com.klabis.notifications.application;
 
-import com.klabis.common.templating.ThymeleafTemplateRenderer;
 import com.klabis.common.users.UserId;
 import com.klabis.members.MemberDto;
 import com.klabis.members.MemberDtoBuilder;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
-import com.klabis.notifications.TestNotificationPropertiesConfiguration;
 import com.klabis.notifications.domain.NotificationChannel;
 import com.klabis.notifications.domain.TrainingGroupPlacementHandler;
 import com.klabis.notifications.domain.TrainingGroupPlacementNotification;
-import com.klabis.notifications.infrastructure.rendering.NotificationMessageFactory;
-import com.klabis.notifications.infrastructure.rendering.TrainingGroupPlacementLinkBuilder;
-import com.klabis.notifications.infrastructure.rendering.NotificationRenderer;
 import com.klabis.notifications.application.RenderedNotification;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -21,11 +16,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 import java.time.Instant;
 import java.util.Map;
@@ -38,7 +28,7 @@ import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.when;
 
 @DisplayName("training-group-placement templates")
-@SpringJUnitConfig(TrainingGroupPlacementTemplatesTest.Config.class)
+@NotificationTemplatesContext
 class TrainingGroupPlacementTemplatesTest {
 
     private static final MemberId CHILD = new MemberId(UUID.randomUUID());
@@ -47,24 +37,7 @@ class TrainingGroupPlacementTemplatesTest {
     private static final UUID DOROST = UUID.randomUUID();
     private static final Instant NOW = Instant.parse("2026-03-01T10:00:00Z");
 
-    @TestConfiguration
-    @Import({TrainingGroupPlacementMapper.class, NotificationTypes.class, NotificationTypeRegistry.class,
-            TestNotificationPropertiesConfiguration.class, NotificationRendering.class,
-            TrainingGroupPlacementLinkBuilder.class, NotificationMessageFactory.class,
-            NotificationRenderer.class})
-    static class Config {
-        @Bean
-        ThymeleafTemplateRenderer templateRenderer() {
-            return new ThymeleafTemplateRenderer();
-        }
-
-        @Bean
-        TrainingGroupPlacementHandler trainingGroupPlacementHandler() {
-            return new TrainingGroupPlacementHandler();
-        }
-    }
-
-    @MockitoBean
+    @Autowired
     private Members members;
 
     @Autowired
@@ -152,11 +125,5 @@ class TrainingGroupPlacementTemplatesTest {
         RenderedNotification rendered = renderer.render(placement(), NotificationChannel.EMAIL);
 
         assertThat(rendered.text()).contains("je nově v tréninkové skupině").contains("Žáci");
-    }
-
-    @Test
-    @DisplayName("all six templates exist")
-    void templatesExist() {
-        assertThat(NotificationRenderer.missingTemplates(handler.type())).isEmpty();
     }
 }
