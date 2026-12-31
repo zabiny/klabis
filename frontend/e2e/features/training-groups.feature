@@ -7,7 +7,7 @@
 #   "$title the "Mimo věk" badge when outsideAgeRange is $outsideAgeRange".
 # - "Trainer sees only the groups they train": `TrainingGroupViewServiceTest` "a trainer lists only the groups they train",
 #   `TrainingGroupControllerTest` "a trainer gets the trained groups without the create template" and `TrainingGroupsPage.test`
-#   "renders the group list for a loaded resource".
+#   "names the trainers of each group from their member links" (lists the group).
 # - "Member within the range has no label" and "Manually moved member shows the label": groups created by scenarios use an age range no real age reaches, so every trainee is outside it; the label rule is asserted by `TrainingGroupDetailPage.outsideAge.test`.
 # - "Trainer of another group cannot move the trainee": the ownership check answering 403 is asserted by the backend `TrainingGroupControllerTest#shouldReturn403WhenOwnershipIsOverAnotherGroup`.
 # - "Trainer sees no create action": the trainer's missing "create a training group" action (create action iff the template exists) is asserted by `TrainingGroupsPage.test`.
