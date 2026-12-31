@@ -282,21 +282,21 @@ Details: `findings/B11-sync-oris-test-domain.md`
 
 Details: `findings/B12-members.md`
 
-- [ ] 13.1 **B12-P1** `MemberListAccessIntegrationTest.java`: remove (duplicate of MemberViewServiceTest#regularCallerIsRestricted / #managerGetsRequestedFilter, domain/MemberFilterTest (l.23, l.30), infrastructure/jdbc/MemberRepositoryTest#shouldReturnOnlyMembersMatchingFilter rows "status ACTIVE/INACTIVE" (l.252-253), …
-- [ ] 13.2 **B12-P2** `CurrentUserIntegrationTest.java`: remove (duplicate of real-endpoint slice tests: FreeGroupControllerTest refuses a caller without a member profile on POST and GET /api/groups, #shouldPassNullViewerForCallerWithoutProfile covers the missing member id)
-- [ ] 13.3 **B12-C1** `BirthNumberAuditLogJdbcRepositoryTest.java`: rewrite (the adapter is @Component, so the include filter must also pick it up)
-- [ ] 13.4 **B12-C2** `MemberLegalGuardianGroupLinksApiTest.java`: rewrite
-- [ ] 13.5 **B12-P3** `MemberLegalGuardianGroupLinksApiTest.java`: remove (duplicate of #addsGuardiansLinkForAdmin at this layer and LegalGuardianGroupServiceTest#minorLists for the rule)
-- [ ] 13.6 **B12-C3** `MemberDetailApiTest.java`: remove (no replacement: the only producer is the calendar list postprocessor)
-- [ ] 13.7 **B12-C4** `UpdateMemberApiTest.java`: rewrite
-- [ ] 13.8 **B12-P4** `MemberActivationContactVerifierTest.java`: remove (duplicate of the domain tests; keep the member match, guardian match, unknown user and null e-mail cases)
-- [ ] 13.9 **B12-P5** `MinorAgeOutJobTest.java`, `MemberDiscoveryTriggerTest.java`, `GuardianSuspendedListenerTest.java` …: first add an integration test: publishing MinorAgedOutEvent really removes the member from the legal guardian group; then remove all listed tests (no replacement for the others: one-line delegation; the guardian listener is also covered by …
-- [ ] 13.10 **B12-P6** `BirthNumberAuditServiceTest.java`, `MemberSynchronizationTest.java`, `LegalGuardiansImplTest.java`: remove (no replacement: delegation; readExternal behaviour covered by OrisMemberSourceAdapterTest)
-- [ ] 13.11 **B12-P8** `TrainerLicenseTest.java`, `RefereeLicenseTest.java`, `NationalityTest.java` …: remove (no replacement: generated record accessors/equals)
-- [ ] 13.12 **B12-C5** `MemberTest.java`: remove (duplicate of #updateWithoutUpdatedByPublishesNoEvent, which changes the number on a CZ member and asserts the new value)
-- [ ] 13.13 **B12-P9** `MemberCompletenessTest.java`: remove (duplicate of MemberCompletenessTest#complete)
-- [ ] 13.14 **B12-P10** `MemberImportFromOrisTest.java`: remove (duplicate of #createsCompleteMemberWhenDataIsComplete after merging the assertion)
-- [ ] 13.15 Run the affected module tests, check that `removal-log.md` lists every removed method of this section, and commit
+- [x] 13.1 **B12-P1** `MemberListAccessIntegrationTest.java`: remove (duplicate of MemberViewServiceTest#regularCallerIsRestricted / #managerGetsRequestedFilter, domain/MemberFilterTest (l.23, l.30), infrastructure/jdbc/MemberRepositoryTest#shouldReturnOnlyMembersMatchingFilter rows "status ACTIVE/INACTIVE" (l.252-253), …
+- [x] 13.2 **B12-P2** `CurrentUserIntegrationTest.java`: remove (duplicate of real-endpoint slice tests: FreeGroupControllerTest refuses a caller without a member profile on POST and GET /api/groups, #shouldPassNullViewerForCallerWithoutProfile covers the missing member id)
+- [x] 13.3 **B12-C1** `BirthNumberAuditLogJdbcRepositoryTest.java`: rewrite (append through the `BirthNumberAuditLog` port; the adapter is added with `@Import`)
+- [x] 13.4 **B12-C2** `MemberLegalGuardianGroupLinksApiTest.java`: rewrite
+- [x] 13.5 **B12-P3** `MemberLegalGuardianGroupLinksApiTest.java`: remove (duplicate of #addsGuardiansLinkForAdmin at this layer and LegalGuardianGroupServiceTest#minorLists for the rule)
+- [x] 13.6 **B12-C3** `MemberDetailApiTest.java`: remove (no replacement: the only producer is the calendar list postprocessor)
+- [x] 13.7 **B12-C4** `UpdateMemberApiTest.java`: rewrite
+- [x] 13.8 **B12-P4** `MemberActivationContactVerifierTest.java`: remove (duplicate of the domain tests; keep the member match, guardian match, unknown user and null e-mail cases)
+- [x] 13.9 **B12-P5** `MinorAgeOutJobTest.java`, `MemberDiscoveryTriggerTest.java`, `GuardianSuspendedListenerTest.java` …: first add an integration test: publishing MinorAgedOutEvent really removes the member from the legal guardian group; then remove all listed tests (no replacement for the others: one-line delegation; the guardian listener is also covered by …
+- [x] 13.10 **B12-P6** `BirthNumberAuditServiceTest.java`, `MemberSynchronizationTest.java`, `LegalGuardiansImplTest.java`: remove (no replacement: delegation; readExternal behaviour covered by OrisMemberSourceAdapterTest)
+- [x] 13.11 **B12-P8** `TrainerLicenseTest.java`, `RefereeLicenseTest.java`, `NationalityTest.java` …: remove (no replacement: generated record accessors/equals)
+- [x] 13.12 **B12-C5** `MemberTest.java`: remove (duplicate of #updateWithoutUpdatedByPublishesNoEvent, which changes the number on a CZ member and asserts the new value)
+- [x] 13.13 **B12-P9** `MemberCompletenessTest.java`: remove (duplicate of MemberCompletenessTest#complete)
+- [x] 13.14 **B12-P10** `MemberImportFromOrisTest.java`: remove (duplicate of #createsCompleteMemberWhenDataIsComplete after merging the assertion)
+- [x] 13.15 Run the affected module tests, check that `removal-log.md` lists every removed method of this section, and commit
 
 ## 14. Membership fees
 

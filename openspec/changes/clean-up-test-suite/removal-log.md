@@ -408,7 +408,7 @@ Not counted: Playwright E2E scenarios and the tests of `tools/openapi-bundle`.
 | PasswordChangeControllerTest#unauthenticated_returns401 | B07-P2 | PasswordChangeControllerTest#shouldReturn401ToAnonymousRequest |
 | PasswordChangeControllerTest#blankCurrentPassword_returns400 | B07-P2 | PasswordChangeControllerTest#shouldReturn400ForBlankField |
 | PasswordChangeControllerTest#blankNewPassword_returns400 | B07-P2 | PasswordChangeControllerTest#shouldReturn400ForBlankField |
-| PasswordSetupRequestSecurityIntegrationTest#foreignEmailGetsSameResponseAndSendsNoMail | B07-P3 | PasswordSetupServiceTest#shouldSendNothingWhenEmailDoesNotMatchActivationContact + MemberActivationContactVerifierTest#rejectsOtherAddress + PasswordSetupControllerTest#shouldReturnErrorForUnsupportedOperation (fixed anonymous response) |
+| PasswordSetupRequestSecurityIntegrationTest#foreignEmailGetsSameResponseAndSendsNoMail | B07-P3 | PasswordSetupServiceTest#shouldSendNothingWhenEmailDoesNotMatchActivationContact + MemberTest#rejectsOtherAddress + PasswordSetupControllerTest#shouldReturnErrorForUnsupportedOperation (fixed anonymous response) |
 | PasswordSetupRequestSecurityIntegrationTest#matchingEmailGetsSameResponseAndSendsMail | B07-P3 | PasswordSetupServiceTest#shouldGenerateNewTokenForPendingActivationUser + MemberActivationContactVerifierTest#matchesAdultMembersOwnEmail; real wiring in MemberLifecycleCrossModuleTest |
 | UserMementoTest#shouldCreateMementoFromUserWithBasicFields | B07-C1 | UserJdbcRepositoryTest#shouldReadBackActiveUser, #shouldReadBackPendingActivationUser, #shouldReadBackUserWithAltUsername |
 | UserMementoTest#shouldCreateMementoFromUserWithAllFields | B07-C1 | UserJdbcRepositoryTest#shouldReadBackActiveUser, #shouldReadBackPendingActivationUser, #shouldReadBackUserWithAltUsername |
@@ -557,7 +557,7 @@ Not counted: Playwright E2E scenarios and the tests of `tools/openapi-bundle`.
 | PasswordSetupTokenTest#shouldHandleVeryLongValidityPeriod | B07-C10 | PasswordSetupTokenTest#shouldCalculateCorrectExpirationTime (PT1S, P7D) |
 | PasswordSetupTokenTest#shouldImplementEqualsBasedOnId | B07-C10 | PasswordSetupTokenTest#shouldImplementEqualsAndHashCodeBasedOnId |
 | PasswordSetupTokenTest#shouldImplementHashCodeBasedOnId | B07-C10 | PasswordSetupTokenTest#shouldImplementEqualsAndHashCodeBasedOnId |
-| PasswordSetupServiceTest#shouldMatchEmailTrimmedAndCaseInsensitive | B07-C11 | MemberActivationContactVerifierTest#matchesTrimmedAndCaseInsensitively |
+| PasswordSetupServiceTest#shouldMatchEmailTrimmedAndCaseInsensitive | B07-C11 | MemberTest#matchesOwnEmail |
 | PasswordSetupServiceTest#shouldInvalidateExistingTokensBeforeGeneratingNewOne | B07-C11 | PasswordSetupServiceTest#shouldGenerateTokenForPendingActivationUser |
 | KlabisAuthorizationServerCustomizerTest#shouldAddUserIdClaimWhenUserDetailsExist | B07-C12 | KlabisAuthorizationServerCustomizerTest#shouldAddAllClaimsForUserWithMemberProfile |
 | KlabisAuthorizationServerCustomizerTest#shouldAddMemberIdClaimWhenMemberExists | B07-C12 | KlabisAuthorizationServerCustomizerTest#shouldAddAllClaimsForUserWithMemberProfile |
@@ -946,6 +946,36 @@ Not counted: Playwright E2E scenarios and the tests of `tools/openapi-bundle`.
 | SyncPropertiesTest$Overrides#appliesOverrides | B11-C13 | none: framework behaviour |
 | SyncProjectionFieldsServiceTest#delegatesToReader | B11-C14 | none: one-line delegation |
 | ModuleStructureVerificationTest#printsModuleStructure | B11-C15 | none: no assertion; ModuleDocumentationTests generates the documentation |
+| MemberListAccessIntegrationTest#regularCallerIsForcedToActive | B12-P1 | MemberViewServiceTest#regularCallerIsRestricted; MemberFilterTest#regularViewerIsForcedToActive; MemberRepositoryTest#shouldReturnOnlyMembersMatchingFilter (status ACTIVE row) |
+| MemberListAccessIntegrationTest#managerGetsRequestedStatus | B12-P1 | MemberViewServiceTest#managerGetsRequestedFilter; MemberFilterTest#managerKeepsRequestedStatus; MemberRepositoryTest#shouldReturnOnlyMembersMatchingFilter (status INACTIVE row); MemberListFilterApiTest#requestedStatusReachesService |
+| CurrentUserIntegrationTest#shouldInjectCurrentUserDataWithMemberIdInController | B12-P2 | MemberSuspendResumeApiTest (commands compared with the caller user id); FreeGroupControllerTest (createGroup called with the caller member id) |
+| CurrentUserIntegrationTest#shouldInjectCurrentUserDataWithoutMemberIdInController | B12-P2 | FreeGroupControllerTest#shouldPassNullViewerForCallerWithoutProfile |
+| CurrentUserIntegrationTest#shouldInjectMemberIdViaActingMember | B12-P2 | FreeGroupControllerTest (createGroup called with the caller member id) |
+| CurrentUserIntegrationTest#shouldReturn403WhenActingMemberHasNoMemberProfile | B12-P2 | FreeGroupControllerTest$AccessMatrix#shouldReturn403WhenNoMemberProfile |
+| MemberLegalGuardianGroupLinksApiTest#addsGuardiansLinkForTheMinorThemself | B12-P3 | MemberLegalGuardianGroupLinksApiTest#addsGuardiansLinkForAdmin; LegalGuardianGroupServiceTest#minorLists |
+| MemberLegalGuardianGroupLinksApiTest#addsNoGuardiansLinkForOthers | B12-P3 | renamed to MemberLegalGuardianGroupLinksApiTest#addsNoGuardiansLinkWhenListingIsNotAllowed (same input and assertion) |
+| MemberDetailApiTest#memberDetailShouldNotIncludeIcalTokenLink | B12-C3 | none: only the calendar list adds the link |
+| MemberActivationContactVerifierTest#matchesTrimmedAndCaseInsensitively | B12-P4 | MemberTest#matchesOwnEmail; LegalGuardianTest#isActivationContactMatchesOwnEmail |
+| MemberActivationContactVerifierTest#rejectsOtherAddress | B12-P4 | MemberTest#rejectsOtherAddress |
+| MemberActivationContactVerifierTest#rejectsMinor | B12-P4 | MemberTest#rejectsMinor |
+| MemberActivationContactVerifierTest#rejectsForeignAddressOfLegalGuardian | B12-P4 | LegalGuardianTest#isActivationContactMatchesOwnEmail |
+| MinorAgeOutJobTest#shouldDelegateToPort | B12-P5 | none: one-line delegation |
+| MinorAgeOutJobTest#shouldRunOnTimeAdvanced | B12-P5 | none: one-line delegation |
+| MemberDiscoveryTriggerTest#shouldDelegateToPort | B12-P5 | none: one-line delegation |
+| GuardianSuspendedListenerTest#shouldRemoveSuspendedMemberFromGuardians | B12-P5 | MemberSuspensionGuardianInvariantIntegrationTest#suspensionRemovesGuardianFromGroupWithAnotherGuardian |
+| MinorAgedOutListenerTest#shouldRemoveMinorThroughGroupPort | B12-P5 | MemberSuspensionGuardianInvariantIntegrationTest#agedOutMinorLeavesLegalGuardianGroup (added) |
+| BirthNumberAuditServiceTest#appendsAccess | B12-P6 | none: one-line delegation |
+| MemberSynchronizationTest#returnsSourceProjection | B12-P6 | none: one-line delegation; reading covered by OrisMemberSourceAdapterTest#mapsMatchingEntryIntoProjection |
+| MemberSynchronizationTest#propagatesNotFound | B12-P6 | none: one-line delegation; OrisMemberSourceAdapterTest#throwsWhenNoEntryMatches |
+| LegalGuardiansImplTest#wardsOfDelegatesToGroups | B12-P6 | none: one-line delegation |
+| TrainerLicenseTest#shouldCreateForEveryLevel | B12-P8 | none: generated record accessors and equality |
+| RefereeLicenseTest#shouldCreateForEveryLevel | B12-P8 | none: generated record accessors and equality |
+| NationalityTest#shouldCreateValidAlpha2Nationality | B12-P8 | none: generated record accessors and equality |
+| NationalityTest#shouldWrapCountry | B12-P8 | none: generated record accessors and equality |
+| CountryTest#shouldBeEqualAfterNormalization | B12-P8 | none: generated record accessors and equality |
+| MemberTest#shouldAllowSettingBirthNumberOnCzechMember | B12-C5 | MemberTest#updateWithoutUpdatedByPublishesNoEvent |
+| MemberCompletenessTest#neverMissesGuardian | B12-P9 | MemberCompletenessTest#complete |
+| MemberImportFromOrisTest#doesNotFlagCompleteAdultAsIncomplete | B12-P10 | MemberImportFromOrisTest#createsCompleteMemberWhenDataIsComplete (isDataIncomplete added) |
 
 ## Findings not carried out
 

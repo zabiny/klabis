@@ -47,6 +47,7 @@ class MemberImportFromOrisTest {
                 .toRegisterMemberCommand());
 
         assertThat(missing(member).isEmpty()).isTrue();
+        assertThat(member.isDataIncomplete()).isFalse();
     }
 
     @Test
@@ -89,17 +90,6 @@ class MemberImportFromOrisTest {
                 MissingDataItem.GUARDIAN, MissingDataItem.PHONE, MissingDataItem.BIRTH_NUMBER);
     }
 
-    @Test
-    @DisplayName("does not flag an imported complete adult as data incomplete")
-    void doesNotFlagCompleteAdultAsIncomplete() {
-        Member member = Member.importFromOris(aMember()
-                .withDateOfBirth(LocalDate.of(1990, 5, 15))
-                .withNationality("CZ")
-                .withBirthNumber("900515/1234")
-                .toRegisterMemberCommand());
-
-        assertThat(member.isDataIncomplete()).isFalse();
-    }
 
     @Test
     @DisplayName("still refuses a birth number for a non-Czech national (consistency rule)")

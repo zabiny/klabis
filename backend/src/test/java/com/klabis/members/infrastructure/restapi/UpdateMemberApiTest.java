@@ -310,34 +310,35 @@ class UpdateMemberApiTest {
 
         static Stream<Arguments> lengthAndFormatViolations() {
             return Stream.of(
-                    violation("chipNumber with letters", "{\"chipNumber\": \"ABC123\"}"),
-                    violation("chipNumber over 50 characters", "{\"chipNumber\": \"%s\"}".formatted("1".repeat(51))),
-                    violation("dietaryRestrictions over 500 characters",
+                    violation("chipNumber with letters", "chipNumber", "{\"chipNumber\": \"ABC123\"}"),
+                    violation("chipNumber over 50 characters", "chipNumber", "{\"chipNumber\": \"%s\"}".formatted("1".repeat(51))),
+                    violation("dietaryRestrictions over 500 characters", "dietaryRestrictions",
                             "{\"dietaryRestrictions\": \"%s\"}".formatted("A".repeat(501))),
-                    violation("firstName over 100 characters", "{\"firstName\": \"%s\"}".formatted("A".repeat(101))),
-                    violation("lastName over 100 characters", "{\"lastName\": \"%s\"}".formatted("A".repeat(101))),
-                    violation("email over 255 characters",
+                    violation("firstName over 100 characters", "firstName", "{\"firstName\": \"%s\"}".formatted("A".repeat(101))),
+                    violation("lastName over 100 characters", "lastName", "{\"lastName\": \"%s\"}".formatted("A".repeat(101))),
+                    violation("email over 255 characters", "email",
                             "{\"email\": \"%s\"}".formatted("a".repeat(244) + "@example.com")),
-                    violation("phone over 50 characters", "{\"phone\": \"%s\"}".formatted("+420" + "1".repeat(47))),
-                    violation("nationality over 2 characters", "{\"nationality\": \"CZEE\"}"),
-                    violation("bankAccountNumber over 50 characters",
+                    violation("phone over 50 characters", "phone", "{\"phone\": \"%s\"}".formatted("+420" + "1".repeat(47))),
+                    violation("nationality over 2 characters", "nationality", "{\"nationality\": \"CZEE\"}"),
+                    violation("bankAccountNumber over 50 characters", "bankAccountNumber",
                             "{\"bankAccountNumber\": \"%s\"}".formatted("1".repeat(51))),
-                    violation("identityCard number over 50 characters",
+                    violation("identityCard number over 50 characters", "identityCard.cardNumber",
                             "{\"identityCard\": {\"cardNumber\": \"%s\", \"validityDate\": \"2030-01-01\"}}"
                                     .formatted("A".repeat(51))));
         }
 
-        private static Arguments violation(String name, String json) {
-            return Arguments.of(Named.of(name, json));
+        private static Arguments violation(String name, String field, String json) {
+            return Arguments.of(Named.of(name, json), field);
         }
 
         @ParameterizedTest(name = "{0} should return 400 not 500")
         @MethodSource("lengthAndFormatViolations")
         @WithKlabisMockUser(authorities = {Authority.MEMBERS_MANAGE})
-        void shouldReturn400WhenFieldViolatesLengthOrFormat(String json) throws Exception {
+        void shouldReturn400WhenFieldViolatesLengthOrFormat(String json, String field) throws Exception {
             patchJson(testMemberId, json)
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.title").value("Bad Request"));
+                    .andExpect(jsonPath("$.title").value("Bad Request"))
+                    .andExpect(jsonPath("$.fieldErrors['%s']".formatted(field)).exists());
         }
     }
 }

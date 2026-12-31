@@ -20,12 +20,6 @@ class CountryTest {
         assertThat(Country.of(input).code()).isEqualTo(expected);
     }
 
-    @Test
-    @DisplayName("Should treat codes equal after normalization")
-    void shouldBeEqualAfterNormalization() {
-        assertThat(Country.of("cz")).isEqualTo(Country.of("CZ"));
-        assertThat(Country.of("CZ")).isNotEqualTo(Country.of("SK"));
-    }
 
     @ParameterizedTest
     @NullAndEmptySource

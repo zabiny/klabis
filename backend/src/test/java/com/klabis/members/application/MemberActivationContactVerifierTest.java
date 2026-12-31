@@ -61,33 +61,6 @@ class MemberActivationContactVerifierTest {
         assertThat(verifier.isActivationContact(userId, "member@example.com")).isTrue();
     }
 
-    @Test
-    @DisplayName("matches trimmed and case-insensitively")
-    void matchesTrimmedAndCaseInsensitively() {
-        givenMember(adultMember("member@example.com"));
-
-        assertThat(verifier.isActivationContact(userId, "  Member@Example.com  ")).isTrue();
-    }
-
-    @Test
-    @DisplayName("rejects any other address of an adult member")
-    void rejectsOtherAddress() {
-        givenMember(adultMember("member@example.com"));
-
-        assertThat(verifier.isActivationContact(userId, "attacker@example.com")).isFalse();
-    }
-
-    @Test
-    @DisplayName("never accepts a minor, not even with their own e-mail")
-    void rejectsMinor() {
-        Member minor = MemberTestDataBuilder.aMemberWithId(userId.uuid())
-                .withDateOfBirth(LocalDate.now().minusYears(12))
-                .withEmail("child@example.com")
-                .build();
-        givenMember(minor);
-
-        assertThat(verifier.isActivationContact(userId, "child@example.com")).isFalse();
-    }
 
     @Test
     @DisplayName("matches a non-member legal guardian's e-mail")
@@ -99,15 +72,6 @@ class MemberActivationContactVerifierTest {
         assertThat(verifier.isActivationContact(userId, "Jan@example.com")).isTrue();
     }
 
-    @Test
-    @DisplayName("rejects a foreign address of a legal guardian")
-    void rejectsForeignAddressOfLegalGuardian() {
-        when(memberRepository.findById(MemberId.fromUserId(userId))).thenReturn(Optional.empty());
-        when(legalGuardianRepository.findById(userId)).thenReturn(Optional.of(LegalGuardian.create(
-                new LegalGuardian.CreateLegalGuardian(userId, "Jan", "Novák", "jan@example.com", "+420 777 123 456"))));
-
-        assertThat(verifier.isActivationContact(userId, "other@example.com")).isFalse();
-    }
 
     @Test
     @DisplayName("returns false for a user who is neither a member nor a legal guardian")

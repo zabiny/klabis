@@ -3,7 +3,6 @@ package com.klabis.members.application.sync;
 import com.klabis.members.MemberId;
 import com.klabis.members.MemberTestDataBuilder;
 import com.klabis.members.application.ManagementPort;
-import com.klabis.members.application.MemberNotFoundException;
 import com.klabis.members.application.RegistrationPort;
 import com.klabis.members.domain.*;
 import com.klabis.sync.infrastructure.SyncProjectionCodec;
@@ -21,7 +20,6 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
@@ -161,28 +159,6 @@ class MemberSynchronizationTest {
         }
     }
 
-    @Nested
-    @DisplayName("readExternal()")
-    class ReadExternalMethod {
-
-        @Test
-        @DisplayName("returns the projection the ORIS source reads for the external id")
-        void returnsSourceProjection() {
-            MemberProjection projection = referenceLocalProjection("1000001");
-            when(orisMemberSource.read(ORIS_ID)).thenReturn(projection);
-
-            assertThat(adapter.readExternal(ORIS_ID)).isSameAs(projection);
-        }
-
-        @Test
-        @DisplayName("lets the source's not-found failure through")
-        void propagatesNotFound() {
-            when(orisMemberSource.read(ORIS_ID)).thenThrow(new MemberNotFoundException(ORIS_ID));
-
-            assertThatThrownBy(() -> adapter.readExternal(ORIS_ID))
-                    .isInstanceOf(MemberNotFoundException.class);
-        }
-    }
 
     @Nested
     @DisplayName("readLocal()")
