@@ -90,8 +90,6 @@ class CalendarControllerTest {
         @WithKlabisMockUser(username = ADMIN_USERNAME)
         void shouldUseCurrentMonthAsDefault() throws Exception {
             LocalDate today = LocalDate.now();
-            LocalDate firstDay = today.withDayOfMonth(1);
-            LocalDate lastDay = today.withDayOfMonth(today.lengthOfMonth());
 
             CalendarItem item = CalendarItemTestDataBuilder.aCalendarItem()
                     .withName("Current Month Event")
@@ -109,6 +107,12 @@ class CalendarControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._embedded.calendarItemDtoList[0].name").value("Current Month Event"))
                     .andExpect(jsonPath("$._embedded.calendarItemDtoList").isArray());
+
+            // the current month is applied by the service, so the controller must not fill the bounds in
+            ArgumentCaptor<CalendarItemsQuery> query = ArgumentCaptor.forClass(CalendarItemsQuery.class);
+            verify(calendarManagementService).listCalendarItems(query.capture());
+            assertThat(query.getValue().startDate()).isNull();
+            assertThat(query.getValue().endDate()).isNull();
         }
 
         @Test
@@ -123,23 +127,6 @@ class CalendarControllerTest {
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                     )
                     .andExpect(status().isBadRequest());
-        }
-
-        @Test
-        @DisplayName("should include ical-token link for any authenticated user")
-        @WithKlabisMockUser(username = ADMIN_USERNAME)
-        void shouldIncludeIcalTokenLink() throws Exception {
-            when(calendarManagementService.listCalendarItems(any()))
-                    .thenReturn(List.of());
-
-            mockMvc.perform(
-                            get("/api/calendar-items")
-                                    .param("startDate", "2026-03-01")
-                                    .param("endDate", "2026-03-31")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._links['ical-token'].href").value(org.hamcrest.Matchers.endsWith("/api/me/ical-token")));
         }
 
         @Test
@@ -417,6 +404,10 @@ class CalendarControllerTest {
                     .andExpect(status().isCreated())
                     .andExpect(header().exists("Location"))
                     .andExpect(header().string("Location", org.hamcrest.Matchers.containsString("/api/calendar-items/" + createdItem.getId().value())));
+
+            verify(calendarManagementService).createCalendarItem(new CalendarItem.CreateCalendarItem(
+                    "Training Session", "Weekly training session at the park",
+                    LocalDate.of(2026, 3, 15), LocalDate.of(2026, 3, 15)));
         }
 
         @Test
@@ -511,6 +502,10 @@ class CalendarControllerTest {
                                             """)
                     )
                     .andExpect(status().isNoContent());
+
+            verify(calendarManagementService).updateCalendarItem(new CalendarItemId(calendarItemId),
+                    new CalendarItem.UpdateCalendarItem("Updated Training Session", "Updated description",
+                            LocalDate.of(2026, 3, 20), LocalDate.of(2026, 3, 20)));
         }
 
         @Test
@@ -740,6 +735,8 @@ class CalendarControllerTest {
                             delete("/api/calendar-items/{id}", calendarItemId)
                     )
                     .andExpect(status().isNoContent());
+
+            verify(calendarManagementService).deleteCalendarItem(new CalendarItemId(calendarItemId));
         }
 
         @Test

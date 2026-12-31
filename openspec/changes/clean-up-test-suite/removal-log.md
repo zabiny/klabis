@@ -715,6 +715,130 @@ Not counted: Playwright E2E scenarios and the tests of `tools/openapi-bundle`.
 | AgeRangeTest#shouldReturnFalseWhenOtherIsEntirelyAbove | B08-P17 | AgeRangeTest#shouldReturnFalseForStrictlyAdjacentRanges |
 | InvitationApplicationTimeTest#stampsCreatedAtFromApplicationClock | B08-C13 | FreeGroupTest InvitationApplicationTime#stampsCreatedAtFromApplicationClock (moved) |
 | InvitationApplicationTimeTest#stampsCancelledAtFromApplicationClock | B08-C13 | FreeGroupTest InvitationApplicationTime#stampsCancelledAtFromApplicationClock (moved) |
+| IcalTokenControllerTest#noExistingToken_returnsFullUrl | B09-P1 | IcalTokenControllerTest#post_returnsFullUrlWithRawToken (merged) |
+| IcalTokenControllerTest#existingToken_regeneratesAndInvalidatesOldToken | B09-P1 | CalendarFeedTokenTest#shouldInvalidateOldToken + CalendarFeedTokenRepositoryTest#shouldUpdateTokenOnRegenerate + IcalTokenServiceTest#shouldRotateExistingToken (new hash matches the returned token) |
+| IcalTokenControllerTest#tokenExists_maskedUrlDoesNotExposeRawToken | B09-P1 | IcalTokenControllerTest#tokenExists_returnsMaskedUrlAndLastSetAt (merged) |
+| IcalFeedControllerTest#response_includesCacheControlHeader | B09-P2 | IcalFeedControllerWebMvcTest#response_includesCacheControlHeader (moved) |
+| IcalFeedControllerTest#emptySchedule_returns200WithEmptyCalendar | B09-P2 | ICalendarRendererTest#shouldRenderEmptyCalendar + IcalFeedServiceTest#shouldReturnEmptyListWhenMemberHasNoInvolvement |
+| IcalFeedControllerTest#scheduleWindow_usesInjectedClock | B09-P2 | IcalFeedServiceTest#shouldUseConfiguredWindowOffsets |
+| IcalFeedControllerTest#invalidToken_returns401 | B09-P2 | IcalTokenAuthenticationFilterTest#invalidToken_returns401 + IcalFeedControllerTest#invalidToken_withTextHtmlAccept_returns401 |
+| GuardianAccountAccessIntegrationTest#deniedUnrelatedMinor (MemberGuardian) | B09-P3 | LegalGuardianGroupRelationshipSourceTest#shouldNotGrantOverOtherMinors (FINANCE_VIEW added) + MemberAccountControllerTest 403 for non-owner (account, transactions) and #memberDetailHasNoAccountLinkWithoutFinanceManage |
+| GuardianAccountAccessIntegrationTest#losesAccess (MemberGuardian) | B09-P3 | LegalGuardianGroupRelationshipSourceTest#shouldGrantNothingOverMinorWhoLeft + MemberAccountControllerTest 403 for non-owner (account, transactions, #shouldReturn403ForNonOwnerOfTransaction added) |
+| GuardianAccountAccessIntegrationTest#deniedUnrelatedMinor (ExtGuardian) | B09-P3 | LegalGuardianGroupRelationshipSourceTest#shouldNotGrantOverOtherMinors (FINANCE_VIEW added) + MemberAccountControllerTest 403 for non-owner (account, transactions) and #memberDetailHasNoAccountLinkWithoutFinanceManage |
+| GuardianAccountAccessIntegrationTest#losesAccess (ExtGuardian) | B09-P3 | LegalGuardianGroupRelationshipSourceTest#shouldGrantNothingOverMinorWhoLeft + MemberAccountControllerTest 403 for non-owner (account, transactions, #shouldReturn403ForNonOwnerOfTransaction added) |
+| CalendarEventSyncIntegrationTest#publishWithoutDeadlineCreatesOneEventDateItem | B09-P4 | CalendarEventSyncServiceTest#shouldCreateOnlyEventDateItemWhenNoDeadline |
+| CalendarEventSyncIntegrationTest#publishWithDeadlineCreatesTwoItems | B09-P4 | CalendarEventSyncServiceTest#shouldCreateBothItemsWhenEventHasDeadline |
+| CalendarEventSyncIntegrationTest#updateToAddDeadlineCreatesTwoItems | B09-P4 | CalendarEventSyncServiceTest#shouldCreateDeadlineItemWhenDeadlineIsAdded |
+| CalendarEventSyncIntegrationTest#updateToClearDeadlineRemovesDeadlineItem | B09-P4 | CalendarEventSyncServiceTest#shouldDeleteDeadlineItemWhenDeadlineIsCleared |
+| CalendarEventSyncIntegrationTest#renameEventUpdatesBothItemLabels | B09-P4 | CalendarEventSyncServiceTest#shouldUpdateBothItemLabelsWhenEventIsRenamed |
+| CalendarEventSyncIntegrationTest#cancelEventWithTwoItemsRemovesBoth | B09-P4 | CalendarEventSyncServiceTest#shouldDeleteBothItemsWhenBothExist |
+| AccountOwnerAccessIntegrationTest#memberIsDeniedOtherAccount | B09-P5 | MemberAccountControllerTest 403 for non-owner (account, transactions, #shouldReturn403ForNonOwnerOfTransaction added) |
+| AccountOwnerAccessIntegrationTest#financeManagerReadsAnyAccount | B09-P5 | MemberAccountControllerTest#shouldReturn200ForFinanceManager + reverse affordance tests for FINANCE:MANAGE on list and detail |
+| NegativeBalanceNotificationScenarioTest#notifiedOnlyOnCrossing | B09-P6 | NegativeBalanceHandlerTest#doesNotNotify (row -30,-50 added) |
+| AccountRootLinkProcessorTest#linksToFirstViewableAccount | B09-P7 | MemberAccountControllerTest#rootLinksToFirstViewableAccount (added) |
+| AccountRootLinkProcessorTest#noViewableAccountMeansNoLink | B09-P7 | MemberAccountControllerTest#rootHasNoAccountLinkWithoutMemberProfile |
+| AccountMemberLinkContributorTest#absentOnOwnProfile | B09-P7 | MemberAccountControllerTest#memberDetailHasNoAccountLinkOnOwnProfile (added) |
+| AccountMemberLinkContributorTest#absentOnUnrelatedProfile | B09-P7 | MemberAccountControllerTest#memberDetailHasNoAccountLinkWithoutFinanceManage (grant over another member added) |
+| AccountMemberLinkContributorTest#presentForFinanceManager | B09-P7 | MemberAccountControllerTest#memberDetailContainsAccountLinkForFinanceManager |
+| AccountMemberLinkContributorTest#presentForFinanceViewHolder | B09-P7 | MemberAccountControllerTest#memberDetailContainsAccountLinkForFinanceViewHolder (added) |
+| CalendarItemIdJacksonTest#shouldSerializeCalendarItemIdAsUuidString | B09-C1 | none: mixin not used by the REST contract (id rendering asserted by CalendarControllerTest#shouldGetManualCalendarItem) |
+| CalendarItemIdJacksonTest#shouldDeserializeCalendarItemIdFromUuidString | B09-C1 | none: mixin not used by the REST contract (id rendering asserted by CalendarControllerTest#shouldGetManualCalendarItem) |
+| MemberAccountRepositoryTest#shouldPreventDoubleReversalAtDomainLevel | B09-P8 | MemberAccountTest#reverseOfAlreadyReversedTransactionThrows |
+| CalendarRepositoryAdapterTest#shouldConvertManualCalendarItemToMementoSaveAndConvertBack | B09-C2 | CalendarJdbcRepositoryTest#shouldSaveAndFindManualCalendarItem |
+| CalendarRepositoryAdapterTest#shouldConvertEventCalendarItemToMementoSaveAndConvertBack | B09-C2 | CalendarJdbcRepositoryTest#shouldSaveAndFindEventCalendarItem |
+| CalendarRepositoryAdapterTest#shouldFindByIdAndReturnManualCalendarItem | B09-C2 | CalendarJdbcRepositoryTest#shouldSaveAndFindManualCalendarItem |
+| CalendarRepositoryAdapterTest#shouldReturnEmptyWhenCalendarItemNotFound | B09-C2 | CalendarJdbcRepositoryTest#shouldReturnEmptyWhenCalendarItemNotFound |
+| CalendarRepositoryAdapterTest#shouldDelegateToTemplateWithDateRangeCriteriaWhenNoRestrictions | B09-C2 | CalendarJdbcRepositoryTest#shouldFindItemsWithinDateRange |
+| CalendarRepositoryAdapterTest#shouldFilterLoadedItemsInMemory | B09-C2 | CalendarJdbcRepositoryTest#shouldReturnOnlyEventDateItemsLinkedToGivenEventIds (item of an unrelated event added) |
+| CalendarRepositoryAdapterTest#shouldRestrictQueryToDateRange | B09-C2 | CalendarJdbcRepositoryTest#shouldFindItemsWithinDateRange + boundary and overlap cases |
+| CalendarRepositoryAdapterTest#shouldReturnEmptyListWhenNoResults | B09-C2 | CalendarJdbcRepositoryTest#shouldReturnEmptyListWhenNoItemsInRange |
+| CalendarRepositoryAdapterTest#shouldApplyDefaultSortWhenSortIsUnsorted | B09-C2 | CalendarJdbcRepositoryTest#shouldSortByStartDateAndNameWhenUnsorted (added) |
+| CalendarRepositoryAdapterTest#shouldAppendNameTiebreakerToRequestedSort | B09-C2 | CalendarJdbcRepositoryTest#shouldSortResultsByStartDateAndName |
+| CalendarRepositoryAdapterTest#shouldDelegateToTemplateWithEventIdCriteria | B09-C2 | CalendarJdbcRepositoryTest#shouldFindCalendarItemByEventIdAsList |
+| CalendarRepositoryAdapterTest#shouldReturnEmptyListWhenNoCalendarItemLinkedToEvent | B09-C2 | CalendarJdbcRepositoryTest#shouldReturnEmptyListWhenNoCalendarItemLinkedToEvent |
+| CalendarRepositoryAdapterTest#mementoKindColumnMapsManualCorrectly | B09-C2 | CalendarJdbcRepositoryTest#shouldSaveAndFindManualCalendarItem |
+| CalendarRepositoryAdapterTest#mementoKindColumnMapsEventDateCorrectly | B09-C2 | CalendarJdbcRepositoryTest#shouldSaveAndFindEventCalendarItem |
+| CalendarRepositoryAdapterTest#mementoKindColumnMapsEventRegistrationDateCorrectly | B09-C2 | CalendarJdbcRepositoryTest#shouldSaveAndFindRegistrationDeadlineCalendarItem |
+| CalendarRepositoryAdapterTest#shouldConvertRegistrationDeadlineItemToMementoSaveAndConvertBack | B09-C2 | CalendarJdbcRepositoryTest#shouldSaveAndFindRegistrationDeadlineCalendarItem |
+| CalendarRepositoryAdapterTest#shouldDeleteCalendarItemById | B09-C2 | CalendarJdbcRepositoryTest#shouldDeleteCalendarItem |
+| ICalendarRendererTest#shouldEscapeComma | B09-C3 | ICalendarRendererTest#shouldEscapeSpecialCharactersInSummary |
+| ICalendarRendererTest#shouldEscapeSemicolon | B09-C3 | ICalendarRendererTest#shouldEscapeSpecialCharactersInSummary |
+| ICalendarRendererTest#shouldEscapeBackslash | B09-C3 | ICalendarRendererTest#shouldEscapeBackslashInTextFields |
+| CalendarItemTest#shouldCreateManualCalendarItemWithAllFields | B09-C4 | ManualCalendarItemTest#shouldCreateManualItemWithAllFields |
+| CalendarItemTest#shouldCreateCalendarItemWithSameStartAndEndDate | B09-C4 | ManualCalendarItemTest#shouldCreateManualItemWithAllFields |
+| CalendarItemTest#shouldIdentifyManualCalendarItem | B09-C4 | ManualCalendarItemTest#shouldCreateManualItemWithAllFields |
+| CalendarItemTest#shouldCreateMultiDayCalendarItem | B09-C4 | ManualCalendarItemTest#shouldCreateMultiDayItem (moved) |
+| CalendarItemTest#shouldCreateCalendarItemWithNullDescription | B09-C4 | ManualCalendarItemTest#shouldCreateItemWithNullDescription (moved) |
+| CalendarItemTest#shouldFailWhenNameIsNull | B09-C4 | ManualCalendarItemTest#shouldFailWhenNameIsNull |
+| CalendarItemTest#shouldStillRejectMissingName | B09-C4 | ManualCalendarItemTest#shouldFailWhenNameIsNull |
+| CalendarItemTest#shouldFailWhenNameIsBlank | B09-C4 | ManualCalendarItemTest#shouldFailWhenNameIsBlank |
+| CalendarItemTest#shouldStillRejectMissingStartDate | B09-C4 | ManualCalendarItemTest#shouldFailWhenStartDateIsNull |
+| CalendarItemTest#shouldFailWhenStartDateIsNull | B09-C4 | ManualCalendarItemTest#shouldFailWhenStartDateIsNull |
+| CalendarItemTest#shouldStillRejectMissingEndDate | B09-C4 | ManualCalendarItemTest#shouldFailWhenEndDateIsNull |
+| CalendarItemTest#shouldFailWhenEndDateIsNull | B09-C4 | ManualCalendarItemTest#shouldFailWhenEndDateIsNull |
+| CalendarItemTest#shouldStillRejectEndDateBeforeStartDate | B09-C4 | ManualCalendarItemTest#shouldFailWhenEndDateBeforeStartDate |
+| CalendarItemTest#shouldFailWhenEndDateIsBeforeStartDate | B09-C4 | ManualCalendarItemTest#shouldFailWhenEndDateBeforeStartDate |
+| CalendarItemTest#shouldUpdateManualCalendarItemWithValidData | B09-C4 | ManualCalendarItemTest#shouldMutateFieldsOnUpdate |
+| CalendarItemTest#shouldUpdateManualCalendarItemToSingleDay | B09-C4 | ManualCalendarItemTest#shouldMutateFieldsOnUpdate |
+| CalendarItemTest#shouldFailToUpdateEventCalendarItem | B09-C4 | EventCalendarItemTest#shouldThrowCalendarItemReadOnlyException (message assertion added) |
+| CalendarItemTest#shouldStillThrowForEventLinkedItems | B09-C4 | EventCalendarItemTest#shouldThrowCalendarItemReadOnlyException (message assertion added) |
+| CalendarItemTest#shouldThrowForEventCalendarItem | B09-C4 | EventCalendarItemTest#shouldThrowCalendarItemReadOnlyException (message assertion added) |
+| CalendarItemTest#shouldFailToUpdateWithNullName | B09-C4 | ManualCalendarItemTest#shouldFailUpdateWhenNameIsNull |
+| CalendarItemTest#shouldFailToUpdateWithBlankName | B09-C4 | ManualCalendarItemTest#shouldFailUpdateWhenNameIsBlank (moved) |
+| CalendarItemTest#shouldUpdateManualCalendarItemWithNullDescription | B09-C4 | ManualCalendarItemTest#shouldClearDescriptionOnUpdateWithNull (moved) |
+| CalendarItemTest#shouldClearExistingDescriptionWhenUpdateCommandHasNullDescription | B09-C4 | ManualCalendarItemTest#shouldClearDescriptionOnUpdateWithNull (moved) |
+| CalendarItemTest#shouldFailToUpdateWithNullStartDate | B09-C4 | ManualCalendarItemTest#shouldFailUpdateWhenStartDateIsNull (moved) |
+| CalendarItemTest#shouldFailToUpdateWithNullEndDate | B09-C4 | ManualCalendarItemTest#shouldFailUpdateWhenEndDateIsNull (moved) |
+| CalendarItemTest#shouldFailToUpdateWithEndDateBeforeStartDate | B09-C4 | ManualCalendarItemTest#shouldFailUpdateWhenEndDateBeforeStartDate (moved) |
+| CalendarItemTest#shouldSynchronizeEventCalendarItem | B09-C4 | EventCalendarItemTest#shouldUpdateEventDateItemFromEventFields |
+| CalendarItemTest#shouldSynchronizeWithWebsiteUrl | B09-C4 | EventCalendarItemTest#shouldUpdateEventDateItemFromEventFields |
+| CalendarItemTest#shouldFailSynchronizationWhenNameIsBlank | B09-C4 | EventCalendarItemTest#shouldFailWhenNameIsBlankDuringSync |
+| CalendarItemTest#shouldSynchronizeWithNullLocation | B09-C4 | EventCalendarItemTest#shouldJoinDescription (row null location) |
+| CalendarItemTest#nullLocationOrganizerOnly | B09-C4 | EventCalendarItemTest#shouldJoinDescription (row null location) |
+| CalendarItemTest#shouldSynchronizeWithBlankLocation | B09-C4 | EventCalendarItemTest#shouldJoinDescription (row blank location added) |
+| CalendarItemTest#shouldFailSynchronizationWhenEventDateIsNull | B09-C4 | EventCalendarItemTest#shouldFailWhenEventDateIsNullDuringSync (moved) |
+| CalendarItemTest#shouldNotThrowForManualCalendarItem | B09-C4 | none: a manual item has nothing to guard; ManualCalendarItemTest#shouldReturnNormally |
+| CalendarItemTest#shouldIdentifyEventCalendarItem | B09-C4 | EventCalendarItemTest#shouldCreateEventLinkedItemWithEventData |
+| CalendarItemTest#locationAndOrganizerJoined | B09-C4 | EventCalendarItemTest#shouldJoinDescription (same row) |
+| CalendarItemTest#locationOrganizerAndWebsiteUrl | B09-C4 | EventCalendarItemTest#shouldJoinDescription (same row) |
+| CalendarItemTest#nullLocationNullOrganizerWithUrl | B09-C4 | EventCalendarItemTest#shouldJoinDescription (same row) |
+| CalendarItemTest#allNullReturnsNull | B09-C4 | EventCalendarItemTest#shouldJoinDescription (same row) |
+| CalendarItemTest#blankInputsReturnNull | B09-C4 | EventCalendarItemTest#shouldJoinDescription (same row) |
+| CalendarItemTest#parametrizedCases | B09-C4 | EventCalendarItemTest#shouldJoinDescription (moved) |
+| CalendarEventSyncServiceTest#shouldCreateCalendarItemWithoutWebsiteUrl | B09-C5 | EventCalendarItemTest#shouldJoinDescription + sync and create paths in CalendarEventSyncServiceTest |
+| CalendarEventSyncServiceTest#shouldCreateCalendarItemWithOrganizerOnlyWhenEventHasNoLocation | B09-C5 | EventCalendarItemTest#shouldJoinDescription + sync and create paths in CalendarEventSyncServiceTest |
+| CalendarEventSyncServiceTest#shouldCreateCalendarItemWithNullDescriptionWhenAllFieldsMissing | B09-C5 | EventCalendarItemTest#shouldJoinDescription + sync and create paths in CalendarEventSyncServiceTest |
+| CalendarEventSyncServiceTest#shouldUpdateCalendarItemWithoutWebsiteUrl | B09-C5 | EventCalendarItemTest#shouldJoinDescription + sync and create paths in CalendarEventSyncServiceTest |
+| CalendarEventSyncServiceTest#shouldUpdateCalendarItemWithOrganizerOnlyWhenEventLocationBecomesNull | B09-C5 | EventCalendarItemTest#shouldJoinDescription + sync and create paths in CalendarEventSyncServiceTest |
+| EventsEventListenerTest#shouldDelegateToServiceWhenEventIsPublished | B09-C6 | none: one-line delegation; wiring shown by the 3 kept CalendarEventSyncIntegrationTest tests |
+| EventsEventListenerTest#shouldDelegateToServiceWhenEventIsUpdated | B09-C6 | none: one-line delegation; wiring shown by the 3 kept CalendarEventSyncIntegrationTest tests |
+| EventsEventListenerTest#shouldDelegateToServiceWithNullWebsiteUrl | B09-C6 | none: one-line delegation; wiring shown by the 3 kept CalendarEventSyncIntegrationTest tests |
+| EventsEventListenerTest#shouldDelegateToServiceWhenEventIsCancelled | B09-C6 | none: one-line delegation; wiring shown by the 3 kept CalendarEventSyncIntegrationTest tests |
+| IcalTokenAuthenticationProviderTest#validToken_returnsAuthenticatedToken | B09-C7 | IcalTokenAuthenticationFilterTest#validToken_authenticatesAndProceedsToChain |
+| IcalTokenAuthenticationProviderTest#invalidToken_throwsBadCredentials | B09-C7 | IcalTokenAuthenticationFilterTest#invalidToken_returns401 |
+| IcalTokenAuthenticationProviderTest#supportsIcalTokenAuthenticationToken | B09-C7 | IcalTokenAuthenticationFilterTest#validToken_authenticatesAndProceedsToChain (through ProviderManager) |
+| IcalTokenAuthenticationProviderTest#doesNotSupportOtherTokenTypes | B09-C7 | none: supports() one-liner |
+| IcalTokenAuthenticationFilterTest#unknownToken_returns401 | B09-C7 | IcalTokenAuthenticationFilterTest#invalidToken_returns401 |
+| CalendarItemIdTest#shouldCreateCalendarItemIdFromValidUuid | B09-C8 | none: compiler-generated record behaviour and one-line factories |
+| CalendarItemIdTest#shouldCreateCalendarItemIdFromUuidString | B09-C8 | none: compiler-generated record behaviour and one-line factories |
+| CalendarItemIdTest#shouldGenerateNewCalendarItemIdWithRandomUuid | B09-C8 | none: compiler-generated record behaviour and one-line factories |
+| CalendarItemIdTest#shouldBeEqualWhenUuidsAreSame | B09-C8 | none: compiler-generated record behaviour and one-line factories |
+| CalendarItemIdTest#shouldNotBeEqualWhenUuidsAreDifferent | B09-C8 | none: compiler-generated record behaviour and one-line factories |
+| CalendarItemIdTest#shouldBeEqualToItself | B09-C8 | none: compiler-generated record behaviour and one-line factories |
+| CalendarItemIdTest#shouldNotBeEqualToNull | B09-C8 | none: compiler-generated record behaviour and one-line factories |
+| FinanceModuleStructureTest#financeModuleIsDetected | B09-C9 | none: a violation fails ModuleStructureVerificationTest#verifiesModuleStructure |
+| FinanceModuleStructureTest#financeModuleHasApplicationNamedInterface | B09-C9 | none: a violation fails ModuleStructureVerificationTest#verifiesModuleStructure |
+| FinanceModuleStructureTest#noCircularDependencies | B09-C9 | ModuleStructureVerificationTest#verifiesModuleStructure |
+| ChargeServiceTest#chargeMembershipFeeChargesCorrectAccount | B09-C10 | ChargeServiceTest#chargeMembershipFeeSavesAccount |
+| ChargeServiceTest#chargeMembershipFeeUsesCurrentDate | B09-C10 | ChargeServiceTest#chargeMembershipFeeUsesClockDate |
+| ChargeServiceTest#chargeMembershipFeeUsesCorrectNote | B09-C10 | ChargeServiceTest#chargeMembershipFeeUsesClockDate |
+| IcalFeedServiceTest#shouldSkipEventsNotFoundInRepository | B09-C11 | none: skipping is done by EventDataProvider, the service has no such branch |
+| IcalFeedServiceTest#shouldReturnParticipantEntriesWhenRegistered | B09-C11 | IcalFeedServiceTest#shouldHandleBothRolesWithoutDuplication |
+| IcalFeedServiceTest#shouldReturnCoordinatorEntryWhenMemberIsCoordinator | B09-C11 | IcalFeedServiceTest#shouldHandleBothRolesWithoutDuplication |
+| CalendarControllerTest#shouldIncludeIcalTokenLink | B09-C12 | CalendarControllerTest#shouldIncludeIcalTokenLinkForPlainMember |
+| MemberAccountControllerTest#shouldReturn409WhenTransactionAlreadyReversed | B09-C13 | MemberAccountControllerTest#alreadyReversedNamesMemberAndAmount (detail assertion added) |
+| MemberAccountControllerTest#shouldSupportSortingByOccurredAt | B09-C14 | MemberAccountControllerTest#shouldPassRequestedSortToQuery (rewritten, parameterized) |
+| MemberAccountControllerTest#shouldSupportSortingByAmountDesc | B09-C14 | MemberAccountControllerTest#shouldPassRequestedSortToQuery (rewritten, parameterized) |
 
 ## Findings not carried out
 

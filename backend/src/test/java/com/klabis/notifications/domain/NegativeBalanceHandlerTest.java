@@ -44,7 +44,7 @@ class NegativeBalanceHandlerTest {
     }
 
     @ParameterizedTest(name = "{0} -> {1}")
-    @CsvSource({"-10,-50", "-50,0", "-50,100", "100,0", "0,0", "100,50"})
+    @CsvSource({"-30,-50", "-10,-50", "-50,0", "-50,100", "100,0", "0,0", "100,50"})
     @DisplayName("creates nothing when the balance does not cross from zero or above to below zero")
     void doesNotNotify(String previous, String current) {
         assertThat(change(previous, current)).isEmpty();

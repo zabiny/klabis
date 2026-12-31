@@ -83,19 +83,6 @@ class IcalTokenAuthenticationFilterTest {
             verifyNoInteractions(filterChain);
             assertThat(response.getStatus()).isEqualTo(401);
         }
-
-        @Test
-        @DisplayName("unknown token → 401 response, chain not called")
-        void unknownToken_returns401() throws Exception {
-            when(icalTokenPort.validate(anyString())).thenReturn(Optional.empty());
-            MockHttpServletRequest request = icalRequest("unknownToken1234567890");
-            MockHttpServletResponse response = new MockHttpServletResponse();
-
-            filter.doFilter(request, response, filterChain);
-
-            verifyNoInteractions(filterChain);
-            assertThat(response.getStatus()).isEqualTo(401);
-        }
     }
 
     @Nested

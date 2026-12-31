@@ -1,5 +1,8 @@
 package com.klabis.finance.infrastructure.restapi;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.params.ParameterizedTest;
 import com.klabis.common.TargetGrant;
@@ -551,44 +554,38 @@ class MemberAccountControllerTest {
                     .andExpect(status().isForbidden());
         }
 
-        @Test
-        @DisplayName("5.6 supports sorting by occurredAt")
+        @ParameterizedTest(name = "sort={0}")
+        @CsvSource({"'occurredAt,asc', occurredAt, ASC", "'amount,desc', amount, DESC"})
+        @DisplayName("5.6 passes the requested sort to the query")
         @AsAccountOwner
-        void shouldSupportSortingByOccurredAt() throws Exception {
-            Page<TransactionWithReversal> page = new PageImpl<>(List.of(), PageRequest.of(0, 20, Sort.by(Sort.Direction.ASC, "occurredAt")), 0);
-            when(transactionQueryPort.findTransactionsWithReversals(any())).thenReturn(page);
+        void shouldPassRequestedSortToQuery(String sortParam, String property, Sort.Direction direction) throws Exception {
+            when(transactionQueryPort.findTransactionsWithReversals(any())).thenReturn(Page.empty(PageRequest.of(0, 20)));
 
             mockMvc.perform(get("/api/members/{id}/account/transactions", MEMBER_UUID)
-                            .param("sort", "occurredAt,asc")
+                            .param("sort", sortParam)
                             .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk());
-        }
 
-        @Test
-        @DisplayName("5.6 supports sorting by amount desc")
-        @AsAccountOwner
-        void shouldSupportSortingByAmountDesc() throws Exception {
-            Page<TransactionWithReversal> page = new PageImpl<>(List.of(), PageRequest.of(0, 20, Sort.by(Sort.Direction.DESC, "amount")), 0);
-            when(transactionQueryPort.findTransactionsWithReversals(any())).thenReturn(page);
-
-            mockMvc.perform(get("/api/members/{id}/account/transactions", MEMBER_UUID)
-                            .param("sort", "amount,desc")
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isOk());
+            assertThat(capturedQuery().pageable().getSort()).isEqualTo(Sort.by(direction, property));
         }
 
         @Test
         @DisplayName("5.7 supports filtering by date range")
         @AsAccountOwner
         void shouldSupportFilteringByDateRange() throws Exception {
-            Page<TransactionWithReversal> page = new PageImpl<>(List.of(), PageRequest.of(0, 20), 0);
-            when(transactionQueryPort.findTransactionsWithReversals(any())).thenReturn(page);
+            when(transactionQueryPort.findTransactionsWithReversals(any())).thenReturn(Page.empty(PageRequest.of(0, 20)));
 
             mockMvc.perform(get("/api/members/{id}/account/transactions", MEMBER_UUID)
                             .param("occurredAtFrom", "2026-01-01")
                             .param("occurredAtTo", "2026-12-31")
                             .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk());
+
+            TransactionQueryPort.TransactionQuery query = capturedQuery();
+            assertThat(query.memberId()).isEqualTo(MEMBER_ID);
+            assertThat(query.occurredAtFrom()).isEqualTo(LocalDate.of(2026, 1, 1));
+            assertThat(query.occurredAtTo()).isEqualTo(LocalDate.of(2026, 12, 31));
+            assertThat(query.type()).isNull();
         }
 
         @Test
@@ -604,6 +601,15 @@ class MemberAccountControllerTest {
                             .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._embedded.transactions", hasSize(1)));
+
+            assertThat(capturedQuery().type()).isEqualTo(TransactionType.DEPOSIT);
+        }
+
+        private TransactionQueryPort.TransactionQuery capturedQuery() {
+            ArgumentCaptor<TransactionQueryPort.TransactionQuery> query =
+                    ArgumentCaptor.forClass(TransactionQueryPort.TransactionQuery.class);
+            verify(transactionQueryPort).findTransactionsWithReversals(query.capture());
+            return query.getValue();
         }
 
         @Test
@@ -729,6 +735,18 @@ class MemberAccountControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._links.recordedBy.href")
                             .value(containsString("/api/members/" + RECORDER_UUID)));
+        }
+
+        @Test
+        @DisplayName("returns 403 for non-owner without FINANCE:MANAGE")
+        @WithKlabisMockUser(memberId = "99999999-9999-9999-9999-999999999999")
+        void shouldReturn403ForNonOwnerOfTransaction() throws Exception {
+            when(transactionQueryPort.findTransactionWithReversal(MEMBER_ID, new TransactionId(TX_UUID)))
+                    .thenReturn(TransactionWithReversal.withoutReversal(buildDepositTransaction()));
+
+            mockMvc.perform(get("/api/members/{id}/account/transactions/{txId}", MEMBER_UUID, TX_UUID)
+                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isForbidden());
         }
 
         @Test
@@ -860,22 +878,6 @@ class MemberAccountControllerTest {
                     .andExpect(header().string("Location",
                             containsString("/api/members/" + MEMBER_UUID + "/account/transactions/" + reversalTxUuid)));
         }
-
-        @Test
-        @DisplayName("returns 409 Conflict when transaction has already been reversed")
-        @WithKlabisMockUser(authorities = {Authority.FINANCE_MANAGE})
-        void shouldReturn409WhenTransactionAlreadyReversed() throws Exception {
-            when(reversePort.reverse(any())).thenThrow(
-                    new TransactionAlreadyReversedException(MEMBER_ID, new TransactionId(TX_UUID), Money.zero()));
-
-            mockMvc.perform(post("/api/members/{id}/account/transactions/{txId}/reverse",
-                            MEMBER_UUID, TX_UUID)
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(validReverseBody()))
-                    .andExpect(status().is(409))
-                    .andExpect(jsonPath("$.type").value("/errors/transaction-already-reversed"))
-                    .andExpect(jsonPath("$.detail").value(containsString("has already been reversed")));
-        }
     }
 
     @Nested
@@ -899,6 +901,7 @@ class MemberAccountControllerTest {
                     .andExpect(jsonPath("$.type").value("/errors/transaction-already-reversed"))
                     .andExpect(jsonPath("$.memberName").value("Jan Novák"))
                     .andExpect(jsonPath("$.amount").value("250 CZK"))
+                    .andExpect(jsonPath("$.detail").value(containsString("has already been reversed")))
                     .andExpect(jsonPath("$.field").doesNotExist())
                     .andExpect(noIdentifiersInParameters());
         }
@@ -1018,6 +1021,20 @@ class MemberAccountControllerTest {
         }
 
         @Test
+        @DisplayName("root account link points to the first of several viewable accounts")
+        @WithKlabisMockUser(memberId = "11111111-1111-1111-1111-111111111111", targetGrants = @TargetGrant(authority = Authority.FINANCE_VIEW, type = TargetType.MEMBER, ids = {"11111111-1111-1111-1111-111111111111", "55555555-5555-5555-5555-555555555555"}))
+        void rootLinksToFirstViewableAccount() throws Exception {
+            when(viewableAccountsPort.viewableAccounts()).thenReturn(List.of(
+                    new ViewableAccountsPort.ViewableAccount(new MemberId(OTHER_MEMBER_UUID), "Bob Adamec"),
+                    new ViewableAccountsPort.ViewableAccount(MEMBER_ID, "Anna Novak")));
+
+            mockMvc.perform(get("/api").accept(MediaTypes.HAL_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._links.account.href")
+                            .value(containsString("/api/members/" + OTHER_MEMBER_UUID + "/account")));
+        }
+
+        @Test
         @DisplayName("root has no account link for a user without a member profile")
         @WithKlabisMockUser(username = "noMemberUser")
         void rootHasNoAccountLinkWithoutMemberProfile() throws Exception {
@@ -1051,8 +1068,31 @@ class MemberAccountControllerTest {
 
         @Test
         @DisplayName("member detail has no account link without FINANCE:MANAGE")
-        @WithKlabisMockUser(authorities = {Authority.MEMBERS_READ})
+        @WithKlabisMockUser(authorities = {Authority.MEMBERS_READ}, targetGrants = @TargetGrant(authority = Authority.FINANCE_VIEW, type = TargetType.MEMBER, ids = "66666666-6666-6666-6666-666666666666"))
         void memberDetailHasNoAccountLinkWithoutFinanceManage() throws Exception {
+            stubMember(true);
+
+            mockMvc.perform(get("/api/members/{id}", OTHER_MEMBER_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._links.account").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("member detail contains account link for FINANCE:VIEW over the displayed member")
+        @WithKlabisMockUser(authorities = {Authority.MEMBERS_READ}, targetGrants = @TargetGrant(authority = Authority.FINANCE_VIEW, type = TargetType.MEMBER, ids = "55555555-5555-5555-5555-555555555555"))
+        void memberDetailContainsAccountLinkForFinanceViewHolder() throws Exception {
+            stubMember(true);
+
+            mockMvc.perform(get("/api/members/{id}", OTHER_MEMBER_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._links.account.href")
+                            .value(containsString("/api/members/" + OTHER_MEMBER_UUID + "/account")));
+        }
+
+        @Test
+        @DisplayName("member detail has no account link on the user's own profile")
+        @WithKlabisMockUser(memberId = "55555555-5555-5555-5555-555555555555", authorities = {Authority.MEMBERS_READ}, targetGrants = @TargetGrant(authority = Authority.FINANCE_VIEW, type = TargetType.MEMBER, ids = "55555555-5555-5555-5555-555555555555"))
+        void memberDetailHasNoAccountLinkOnOwnProfile() throws Exception {
             stubMember(true);
 
             mockMvc.perform(get("/api/members/{id}", OTHER_MEMBER_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))

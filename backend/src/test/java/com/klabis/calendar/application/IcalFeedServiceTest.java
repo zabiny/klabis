@@ -76,40 +76,6 @@ class IcalFeedServiceTest {
         }
 
         @Test
-        @DisplayName("should return entries as participant when member is registered but not coordinator")
-        void shouldReturnParticipantEntriesWhenRegistered() {
-            EventId eventId = EventId.generate();
-            EventData event = eventWithCoordinator(eventId, new MemberId(UUID.randomUUID()));
-
-            when(eventScheduleQuery.findEventIdsForMemberSchedule(eq(MEMBER_ID), any(), any()))
-                    .thenReturn(Set.of(eventId));
-            when(eventDataProvider.getEventData(Set.of(eventId))).thenReturn(List.of(event));
-
-            List<IcalFeedPort.EventScheduleEntry> result = service.getMySchedule(MEMBER_ID).entries();
-
-            assertThat(result).hasSize(1);
-            assertThat(result.get(0).event()).isSameAs(event);
-            assertThat(result.get(0).isCoordinator()).isFalse();
-        }
-
-        @Test
-        @DisplayName("should return entry as coordinator when member is the event coordinator")
-        void shouldReturnCoordinatorEntryWhenMemberIsCoordinator() {
-            EventId eventId = EventId.generate();
-            EventData event = eventWithCoordinator(eventId, MEMBER_ID);
-
-            when(eventScheduleQuery.findEventIdsForMemberSchedule(eq(MEMBER_ID), any(), any()))
-                    .thenReturn(Set.of(eventId));
-            when(eventDataProvider.getEventData(Set.of(eventId))).thenReturn(List.of(event));
-
-            List<IcalFeedPort.EventScheduleEntry> result = service.getMySchedule(MEMBER_ID).entries();
-
-            assertThat(result).hasSize(1);
-            assertThat(result.get(0).event()).isSameAs(event);
-            assertThat(result.get(0).isCoordinator()).isTrue();
-        }
-
-        @Test
         @DisplayName("should return both registration and coordinator entries without duplication")
         void shouldHandleBothRolesWithoutDuplication() {
             EventId participantEventId = EventId.generate();
@@ -134,24 +100,6 @@ class IcalFeedServiceTest {
                 assertThat(e.event()).isSameAs(coordinatorEvent);
                 assertThat(e.isCoordinator()).isTrue();
             });
-        }
-
-        @Test
-        @DisplayName("should skip events not found by event data provider")
-        void shouldSkipEventsNotFoundInRepository() {
-            EventId existingId = EventId.generate();
-            EventId missingId = EventId.generate();
-
-            EventData existingEvent = eventWithCoordinator(existingId, new MemberId(UUID.randomUUID()));
-
-            when(eventScheduleQuery.findEventIdsForMemberSchedule(eq(MEMBER_ID), any(), any()))
-                    .thenReturn(Set.of(existingId, missingId));
-            when(eventDataProvider.getEventData(Set.of(existingId, missingId))).thenReturn(List.of(existingEvent));
-
-            List<IcalFeedPort.EventScheduleEntry> result = service.getMySchedule(MEMBER_ID).entries();
-
-            assertThat(result).hasSize(1);
-            assertThat(result.get(0).event()).isSameAs(existingEvent);
         }
 
         @Test

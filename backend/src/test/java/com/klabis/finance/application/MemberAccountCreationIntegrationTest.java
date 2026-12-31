@@ -1,5 +1,6 @@
 package com.klabis.finance.application;
 
+import com.klabis.CleanupTestData;
 import com.klabis.common.domain.Money;
 import com.klabis.TestApplicationConfiguration;
 import com.klabis.finance.domain.MemberAccountRepository;
@@ -26,6 +27,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@CleanupTestData
 @SpringBootTest
 @AutoConfigureMockMvc
 @EnableScenarios

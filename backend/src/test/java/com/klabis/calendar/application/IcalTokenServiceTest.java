@@ -34,16 +34,13 @@ class IcalTokenServiceTest {
     @Mock
     private CalendarFeedTokenRepository tokenRepository;
 
-    @Mock
-    private PasswordEncoder passwordEncoder;
-
     private IcalTokenService service;
 
     private static final UserId USER_ID = new UserId(UUID.randomUUID());
 
     @BeforeEach
     void setUp() {
-        service = new IcalTokenService(tokenRepository, passwordEncoder);
+        service = new IcalTokenService(tokenRepository, REAL_ENCODER);
     }
 
     @Nested
@@ -54,7 +51,6 @@ class IcalTokenServiceTest {
         @DisplayName("should create and save a new token when none exists")
         void shouldCreateTokenWhenNoneExists() {
             when(tokenRepository.findByUserId(USER_ID)).thenReturn(Optional.empty());
-            when(passwordEncoder.encode(anyString())).thenReturn("hashed");
             when(tokenRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
             IcalTokenPort.GenerateResult result = service.generateOrRotate(USER_ID);
@@ -65,6 +61,7 @@ class IcalTokenServiceTest {
             verify(tokenRepository).save(captor.capture());
             assertThat(captor.getValue().getUserId()).isEqualTo(USER_ID);
             assertThat(captor.getValue().isNew()).isTrue();
+            assertThat(REAL_ENCODER.matches(result.rawToken(), captor.getValue().getTokenHash())).isTrue();
         }
 
         @Test
@@ -72,7 +69,6 @@ class IcalTokenServiceTest {
         void shouldRotateExistingToken() {
             CalendarFeedToken existing = CalendarFeedToken.reconstruct(USER_ID, "oldhash", "oldlook", Instant.now());
             when(tokenRepository.findByUserId(USER_ID)).thenReturn(Optional.of(existing));
-            when(passwordEncoder.encode(anyString())).thenReturn("newhash");
             when(tokenRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
             IcalTokenPort.GenerateResult result = service.generateOrRotate(USER_ID);
@@ -80,6 +76,7 @@ class IcalTokenServiceTest {
             assertThat(result.rawToken()).isNotBlank();
             assertThat(result.lastSetAt()).isNotNull();
             verify(tokenRepository).save(existing);
+            assertThat(REAL_ENCODER.matches(result.rawToken(), existing.getTokenHash())).isTrue();
         }
 
         @Test
@@ -91,27 +88,43 @@ class IcalTokenServiceTest {
     }
 
     @Nested
+    @DisplayName("getTokenState()")
+    class GetTokenStateTests {
+
+        @Test
+        @DisplayName("should return empty when the user has no token")
+        void shouldReturnEmptyWhenNoToken() {
+            when(tokenRepository.findByUserId(USER_ID)).thenReturn(Optional.empty());
+
+            assertThat(service.getTokenState(USER_ID)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("should return lookup prefix and time of the existing token")
+        void shouldReturnLookupAndLastSetAt() {
+            Instant lastSetAt = Instant.parse("2026-03-01T10:00:00Z");
+            when(tokenRepository.findByUserId(USER_ID))
+                    .thenReturn(Optional.of(CalendarFeedToken.reconstruct(USER_ID, "hash", "lookup12", lastSetAt)));
+
+            assertThat(service.getTokenState(USER_ID))
+                    .contains(new IcalTokenPort.TokenState("lookup12", lastSetAt));
+        }
+    }
+
+    @Nested
     @DisplayName("validate()")
     class ValidateTests {
-
-        private final PasswordEncoder realEncoder = REAL_ENCODER;
-        private IcalTokenService serviceWithRealEncoder;
-
-        @BeforeEach
-        void setUpRealEncoder() {
-            serviceWithRealEncoder = new IcalTokenService(tokenRepository, realEncoder);
-        }
 
         @Test
         @DisplayName("should return userId for a valid token")
         void shouldReturnUserIdForValidToken() {
-            CalendarFeedToken.Result result = CalendarFeedToken.generate(USER_ID, realEncoder);
+            CalendarFeedToken.Result result = CalendarFeedToken.generate(USER_ID, REAL_ENCODER);
             String raw = result.rawToken();
             String lookup = raw.substring(0, 8);
 
             when(tokenRepository.findByTokenLookup(lookup)).thenReturn(List.of(result.token()));
 
-            Optional<UserId> validated = serviceWithRealEncoder.validate(raw);
+            Optional<UserId> validated = service.validate(raw);
 
             assertThat(validated).isPresent().contains(USER_ID);
         }
@@ -119,14 +132,14 @@ class IcalTokenServiceTest {
         @Test
         @DisplayName("should return empty for a token with wrong suffix")
         void shouldReturnEmptyForWrongSuffix() {
-            CalendarFeedToken.Result result = CalendarFeedToken.generate(USER_ID, realEncoder);
+            CalendarFeedToken.Result result = CalendarFeedToken.generate(USER_ID, REAL_ENCODER);
             String raw = result.rawToken();
             String lookup = raw.substring(0, 8);
             String tampered = lookup + "XXXXXXXXXXXXXXXXXXXXXXXXXXXX";
 
             when(tokenRepository.findByTokenLookup(lookup)).thenReturn(List.of(result.token()));
 
-            Optional<UserId> validated = serviceWithRealEncoder.validate(tampered);
+            Optional<UserId> validated = service.validate(tampered);
 
             assertThat(validated).isEmpty();
         }
@@ -136,7 +149,7 @@ class IcalTokenServiceTest {
         void shouldReturnEmptyWhenNoTokenMatchesLookup() {
             when(tokenRepository.findByTokenLookup(anyString())).thenReturn(List.of());
 
-            Optional<UserId> validated = serviceWithRealEncoder.validate("abcdefghXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX");
+            Optional<UserId> validated = service.validate("abcdefghXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX");
 
             assertThat(validated).isEmpty();
         }
@@ -144,7 +157,7 @@ class IcalTokenServiceTest {
         @Test
         @DisplayName("should return empty for null token")
         void shouldReturnEmptyForNullToken() {
-            Optional<UserId> validated = serviceWithRealEncoder.validate(null);
+            Optional<UserId> validated = service.validate(null);
 
             assertThat(validated).isEmpty();
             verifyNoInteractions(tokenRepository);
@@ -153,7 +166,7 @@ class IcalTokenServiceTest {
         @Test
         @DisplayName("should return empty for token shorter than 8 chars")
         void shouldReturnEmptyForShortToken() {
-            Optional<UserId> validated = serviceWithRealEncoder.validate("short");
+            Optional<UserId> validated = service.validate("short");
 
             assertThat(validated).isEmpty();
             verifyNoInteractions(tokenRepository);
@@ -162,16 +175,16 @@ class IcalTokenServiceTest {
         @Test
         @DisplayName("should not match an invalidated token after regeneration")
         void shouldNotMatchInvalidatedTokenAfterRegeneration() {
-            CalendarFeedToken.Result original = CalendarFeedToken.generate(USER_ID, realEncoder);
+            CalendarFeedToken.Result original = CalendarFeedToken.generate(USER_ID, REAL_ENCODER);
             String oldRaw = original.rawToken();
             CalendarFeedToken token = original.token();
 
-            token.regenerate(realEncoder);
+            token.regenerate(REAL_ENCODER);
 
             String lookup = oldRaw.substring(0, 8);
             when(tokenRepository.findByTokenLookup(lookup)).thenReturn(List.of(token));
 
-            Optional<UserId> validated = serviceWithRealEncoder.validate(oldRaw);
+            Optional<UserId> validated = service.validate(oldRaw);
 
             assertThat(validated).isEmpty();
         }

@@ -45,7 +45,6 @@ class NegativeBalanceNotificationScenarioTest extends FinanceAccessIntegrationTe
     private Member memberGuardian;
     private UserId extGuardian;
     private Member minor;
-    private Member adult;
 
     @BeforeEach
     void membersWithAccounts() {
@@ -55,8 +54,7 @@ class NegativeBalanceNotificationScenarioTest extends FinanceAccessIntegrationTe
                         "+420777111222")).guardian().getId();
         minor = registerMinor("Dítě", List.of(GuardianInput.existing(memberGuardian.getId().toUserId()),
                 GuardianInput.existing(extGuardian)));
-        adult = registerAdult("Petr", "Dospělý");
-        awaitAccountsOf(minor, adult, memberGuardian);
+        awaitAccountsOf(minor, memberGuardian);
     }
 
     private void charge(Member member, String amount) {
@@ -85,20 +83,5 @@ class NegativeBalanceNotificationScenarioTest extends FinanceAccessIntegrationTe
             assertThat(notification.getAccountId()).isEqualTo(minor.getId());
             assertThat(notification.getNewBalance()).isEqualByComparingTo("-30");
         }
-    }
-
-    @Test
-    @DisplayName("a further charge while the balance stays negative does not notify again")
-    void notifiedOnlyOnCrossing() {
-        charge(adult, "30");
-        await().atMost(Duration.ofSeconds(10))
-                .untilAsserted(() -> assertThat(notificationsOf(adult.getId().toUserId())).hasSize(1));
-
-        charge(adult, "20");
-        charge(memberGuardian, "10");
-        await().atMost(Duration.ofSeconds(10))
-                .untilAsserted(() -> assertThat(notificationsOf(memberGuardian.getId().toUserId())).hasSize(1));
-
-        assertThat(notificationsOf(adult.getId().toUserId())).hasSize(1);
     }
 }

@@ -247,24 +247,6 @@ class ICalendarRendererTest {
         }
 
         @Test
-        @DisplayName("should escape backslash")
-        void shouldEscapeBackslash() {
-            assertThat(ICalendarRenderer.escapeText("a\\b")).isEqualTo("a\\\\b");
-        }
-
-        @Test
-        @DisplayName("should escape comma")
-        void shouldEscapeComma() {
-            assertThat(ICalendarRenderer.escapeText("a,b")).isEqualTo("a\\,b");
-        }
-
-        @Test
-        @DisplayName("should escape semicolon")
-        void shouldEscapeSemicolon() {
-            assertThat(ICalendarRenderer.escapeText("a;b")).isEqualTo("a\\;b");
-        }
-
-        @Test
         @DisplayName("should escape newline as \\n")
         void shouldEscapeNewline() {
             assertThat(ICalendarRenderer.escapeText("a\nb")).isEqualTo("a\\nb");

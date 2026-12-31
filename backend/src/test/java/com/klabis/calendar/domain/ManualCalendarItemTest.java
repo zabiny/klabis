@@ -37,6 +37,28 @@ class ManualCalendarItemTest {
         }
 
         @Test
+        @DisplayName("should create multi-day item")
+        void shouldCreateMultiDayItem() {
+            ManualCalendarItem item = ManualCalendarItem.create(new CalendarItem.CreateCalendarItem(
+                    "Summer Camp", "5-day orienteering summer camp",
+                    LocalDate.of(2026, 7, 1), LocalDate.of(2026, 7, 5)));
+
+            assertThat(item.getStartDate()).isEqualTo(LocalDate.of(2026, 7, 1));
+            assertThat(item.getEndDate()).isEqualTo(LocalDate.of(2026, 7, 5));
+        }
+
+        @Test
+        @DisplayName("should create item with null description")
+        void shouldCreateItemWithNullDescription() {
+            ManualCalendarItem item = ManualCalendarItem.create(new CalendarItem.CreateCalendarItem(
+                    "Klubová schůze", null, LocalDate.of(2026, 6, 15), LocalDate.of(2026, 6, 15)));
+
+            assertThat(item.getId()).isNotNull();
+            assertThat(item.getName()).isEqualTo("Klubová schůze");
+            assertThat(item.getDescription()).isNull();
+        }
+
+        @Test
         @DisplayName("should normalize blank description to null")
         void shouldNormalizeBlankDescriptionToNullOnCreate() {
             for (String blank : new String[]{"", "   "}) {
@@ -153,6 +175,66 @@ class ManualCalendarItemTest {
                     LocalDate.of(2026, 7, 1), LocalDate.of(2026, 7, 1))))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining("name");
+        }
+
+        @Test
+        @DisplayName("should clear description when update command has null description")
+        void shouldClearDescriptionOnUpdateWithNull() {
+            ManualCalendarItem item = ManualCalendarItem.create(new CalendarItem.CreateCalendarItem(
+                    "Name", "Existing description", LocalDate.of(2026, 6, 15), LocalDate.of(2026, 6, 15)));
+
+            item.update(new CalendarItem.UpdateCalendarItem(
+                    "Name", null, LocalDate.of(2026, 6, 15), LocalDate.of(2026, 6, 15)));
+
+            assertThat(item.getDescription()).isNull();
+        }
+
+        @Test
+        @DisplayName("should fail update when name is blank")
+        void shouldFailUpdateWhenNameIsBlank() {
+            ManualCalendarItem item = ManualCalendarItem.create(new CalendarItem.CreateCalendarItem(
+                    "Name", "desc", LocalDate.of(2026, 6, 15), LocalDate.of(2026, 6, 15)));
+
+            assertThatThrownBy(() -> item.update(new CalendarItem.UpdateCalendarItem(
+                    "   ", "desc", LocalDate.of(2026, 7, 1), LocalDate.of(2026, 7, 1))))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("name");
+        }
+
+        @Test
+        @DisplayName("should fail update when startDate is null")
+        void shouldFailUpdateWhenStartDateIsNull() {
+            ManualCalendarItem item = ManualCalendarItem.create(new CalendarItem.CreateCalendarItem(
+                    "Name", "desc", LocalDate.of(2026, 6, 15), LocalDate.of(2026, 6, 15)));
+
+            assertThatThrownBy(() -> item.update(new CalendarItem.UpdateCalendarItem(
+                    "Name", "desc", null, LocalDate.of(2026, 7, 1))))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("Start date");
+        }
+
+        @Test
+        @DisplayName("should fail update when endDate is null")
+        void shouldFailUpdateWhenEndDateIsNull() {
+            ManualCalendarItem item = ManualCalendarItem.create(new CalendarItem.CreateCalendarItem(
+                    "Name", "desc", LocalDate.of(2026, 6, 15), LocalDate.of(2026, 6, 15)));
+
+            assertThatThrownBy(() -> item.update(new CalendarItem.UpdateCalendarItem(
+                    "Name", "desc", LocalDate.of(2026, 7, 1), null)))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("End date");
+        }
+
+        @Test
+        @DisplayName("should fail update when endDate is before startDate")
+        void shouldFailUpdateWhenEndDateBeforeStartDate() {
+            ManualCalendarItem item = ManualCalendarItem.create(new CalendarItem.CreateCalendarItem(
+                    "Name", "desc", LocalDate.of(2026, 6, 15), LocalDate.of(2026, 6, 15)));
+
+            assertThatThrownBy(() -> item.update(new CalendarItem.UpdateCalendarItem(
+                    "Name", "desc", LocalDate.of(2026, 7, 10), LocalDate.of(2026, 7, 5))))
+                    .isInstanceOf(CalendarItemEndBeforeStartException.class)
+                    .hasMessageContaining("End date must be on or after start date");
         }
     }
 

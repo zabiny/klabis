@@ -1,60 +1,41 @@
 package com.klabis.calendar.infrastructure.restapi;
 
-import com.klabis.CrossModuleTest;
+import com.klabis.calendar.CalendarWebMvcTest;
 import com.klabis.calendar.application.IcalTokenPort;
 import com.klabis.common.security.JwtParams;
 import com.klabis.common.users.UserId;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.MediaTypes;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 
 import static com.klabis.common.security.KlabisMvcRequestBuilders.klabisAuthentication;
 import static org.hamcrest.Matchers.*;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/**
- * Integration tests for GET /api/me/ical-token and POST /api/me/ical-token.
- * <p>
- * Uses full Spring Boot context via @CrossModuleTest. Authentication is simulated via klabisAuthentication().
- */
-@CrossModuleTest
-@DisplayName("IcalTokenController Integration Tests")
+@DisplayName("IcalTokenController API tests")
+@CalendarWebMvcTest
 class IcalTokenControllerTest {
 
-    private static final UUID USER_UUID = UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
-    private static final UserId USER_ID = new UserId(USER_UUID);
+    private static final UserId USER_ID = new UserId(UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"));
+    private static final Instant LAST_SET_AT = Instant.parse("2026-03-01T10:00:00Z");
+
+    private final JwtParams userAuth = JwtParams.jwtTokenParams("ZBM8200", USER_ID);
 
     @Autowired
     private MockMvc mockMvc;
 
     @Autowired
     private IcalTokenPort icalTokenPort;
-
-    @Autowired
-    private JdbcTemplate jdbcTemplate;
-
-    private JwtParams userAuth;
-
-    @BeforeEach
-    void setUp() {
-        jdbcTemplate.execute("DELETE FROM calendar.calendar_feed_token WHERE user_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'");
-        jdbcTemplate.execute("DELETE FROM common.users WHERE id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'");
-        jdbcTemplate.execute("""
-                INSERT INTO common.users (id, user_name, password_hash, account_status, created_at, modified_at, version)
-                VALUES ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'ZBM8200', 'hash', 'ACTIVE',
-                        CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)
-                """);
-        userAuth = JwtParams.jwtTokenParams("ZBM8200", USER_ID);
-    }
 
     @Nested
     @DisplayName("GET /api/me/ical-token")
@@ -63,6 +44,8 @@ class IcalTokenControllerTest {
         @Test
         @DisplayName("no token yet → 200 with url=null and no lastSetAt")
         void noToken_returnsNullUrl() throws Exception {
+            when(icalTokenPort.getTokenState(USER_ID)).thenReturn(Optional.empty());
+
             mockMvc.perform(get("/api/me/ical-token")
                             .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                             .with(klabisAuthentication(userAuth)))
@@ -74,39 +57,26 @@ class IcalTokenControllerTest {
         }
 
         @Test
-        @DisplayName("token exists → 200 with masked url and lastSetAt")
+        @DisplayName("token exists → 200 with masked url and lastSetAt, without any part of the token")
         void tokenExists_returnsMaskedUrlAndLastSetAt() throws Exception {
-            icalTokenPort.generateOrRotate(USER_ID);
+            when(icalTokenPort.getTokenState(USER_ID))
+                    .thenReturn(Optional.of(new IcalTokenPort.TokenState("lookup12", LAST_SET_AT)));
 
             mockMvc.perform(get("/api/me/ical-token")
                             .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                             .with(klabisAuthentication(userAuth)))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.url").isString())
-                    .andExpect(jsonPath("$.url", containsString("/ical/my-schedule.ics")))
-                    .andExpect(jsonPath("$.url", containsString("token=")))
-                    .andExpect(jsonPath("$.url", not(blankString())))
-                    .andExpect(jsonPath("$.lastSetAt").isString())
-                    .andExpect(jsonPath("$._links.self.href").exists());
-        }
-
-        @Test
-        @DisplayName("token exists → masked url does not contain raw token")
-        void tokenExists_maskedUrlDoesNotExposeRawToken() throws Exception {
-            String rawToken = icalTokenPort.generateOrRotate(USER_ID).rawToken();
-
-            String responseBody = mockMvc.perform(get("/api/me/ical-token")
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                            .with(klabisAuthentication(userAuth)))
-                    .andExpect(status().isOk())
-                    .andReturn().getResponse().getContentAsString();
-
-            org.assertj.core.api.Assertions.assertThat(responseBody).doesNotContain(rawToken);
+                    .andExpect(jsonPath("$.url", containsString("/ical/my-schedule.ics?token=••••")))
+                    .andExpect(jsonPath("$.lastSetAt").value(LAST_SET_AT.toString()))
+                    .andExpect(jsonPath("$._links.self.href").exists())
+                    .andExpect(content().string(not(containsString("lookup12"))));
         }
 
         @Test
         @DisplayName("response includes regenerate affordance on self link")
         void response_includesRegenerateAffordance() throws Exception {
+            when(icalTokenPort.getTokenState(USER_ID)).thenReturn(Optional.empty());
+
             mockMvc.perform(get("/api/me/ical-token")
                             .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                             .with(klabisAuthentication(userAuth)))
@@ -127,46 +97,18 @@ class IcalTokenControllerTest {
     class GenerateTokenTests {
 
         @Test
-        @DisplayName("no existing token → generates new token, returns full subscribe URL once")
-        void noExistingToken_returnsFullUrl() throws Exception {
-            mockMvc.perform(post("/api/me/ical-token")
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                            .with(klabisAuthentication(userAuth)))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.url").isString())
-                    .andExpect(jsonPath("$.url", containsString("/ical/my-schedule.ics?token=")))
-                    .andExpect(jsonPath("$.lastSetAt").isString())
-                    .andExpect(jsonPath("$._links.self.href").exists());
-        }
-
-        @Test
-        @DisplayName("existing token → regenerates; old raw token no longer valid")
-        void existingToken_regeneratesAndInvalidatesOldToken() throws Exception {
-            String oldRawToken = icalTokenPort.generateOrRotate(USER_ID).rawToken();
-
-            mockMvc.perform(post("/api/me/ical-token")
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                            .with(klabisAuthentication(userAuth)))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.url", not(containsString(oldRawToken))));
-
-            // Old token is invalidated — validate returns empty
-            org.assertj.core.api.Assertions.assertThat(icalTokenPort.validate(oldRawToken)).isEmpty();
-        }
-
-        @Test
-        @DisplayName("POST returns full URL containing the raw token (not masked)")
+        @DisplayName("returns the full subscribe URL with the raw token once")
         void post_returnsFullUrlWithRawToken() throws Exception {
-            String responseBody = mockMvc.perform(post("/api/me/ical-token")
+            when(icalTokenPort.generateOrRotate(USER_ID))
+                    .thenReturn(new IcalTokenPort.GenerateResult("new-raw-token", LAST_SET_AT));
+
+            mockMvc.perform(post("/api/me/ical-token")
                             .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                             .with(klabisAuthentication(userAuth)))
                     .andExpect(status().isOk())
-                    .andReturn().getResponse().getContentAsString();
-
-            // URL must not contain mask characters; must contain a real-looking token (43 base64url chars for 32 bytes)
-            org.assertj.core.api.Assertions.assertThat(responseBody)
-                    .contains("/ical/my-schedule.ics?token=")
-                    .doesNotContain("••••");
+                    .andExpect(jsonPath("$.url", endsWith("/ical/my-schedule.ics?token=new-raw-token")))
+                    .andExpect(jsonPath("$.lastSetAt").value(LAST_SET_AT.toString()))
+                    .andExpect(jsonPath("$._links.self.href").exists());
         }
 
         @Test

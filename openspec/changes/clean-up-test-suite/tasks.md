@@ -196,34 +196,34 @@ Details: `findings/B08-groups.md`
 
 Details: `findings/B09-calendar-and-finance.md`
 
-- [ ] 10.1 **B09-P1** `IcalTokenControllerTest.java`: move + merge the two pairs. First add to IcalTokenServiceTest: getTokenState empty / present (lookup, lastSetAt) - no lower test calls getTokenState today. Old-token invalidation is already covered by CalendarFeedTokenTest#shouldInvalidateOldToken:111 and …
-- [ ] 10.2 **B09-P2** `IcalFeedControllerTest.java`: split: move Cache-Control to WebMvc; remove emptySchedule (duplicate of ICalendarRendererTest#shouldRenderEmptyCalendar:50 + IcalFeedServiceTest#shouldReturnEmptyListWhenMemberHasNoInvolvement:68), scheduleWindow (duplicate of …
-- [ ] 10.3 **B09-P3** `GuardianAccountAccessIntegrationTest.java`: remove the 4 after adding: (a) FINANCE_VIEW assertion to RelationshipSourceTest#shouldNotGrantOverOtherMinors:75 (it asserts other authorities only); (b) 403 on GET .../transactions/{txId} for a non-owner in MemberAccountControllerTest (none exists). Already …
-- [ ] 10.4 **B09-P4** `CalendarEventSyncIntegrationTest.java`: remove (duplicate of #shouldCreateOnlyEventDateItemWhenNoDeadline:94, #shouldCreateBothItemsWhenEventHasDeadline:116, #shouldCreateDeadlineItemWhenDeadlineIsAdded:268, #shouldDeleteDeadlineItemWhenDeadlineIsCleared:246, …
-- [ ] 10.5 **B09-P5** `AccountOwnerAccessIntegrationTest.java`: remove: financeManager is a duplicate of #shouldReturn200ForFinanceManager:401, #shouldIncludeReverseAffordanceForFinanceManagerOnUnreversedTransaction:627, #shouldExposeReverseAffordanceForFinanceManagerOnUnreversedTransaction:768; memberIsDenied of :390 and …
-- [ ] 10.6 **B09-P6** `NegativeBalanceNotificationScenarioTest.java`: add CsvSource row "-30,-50" (the exact input of the scenario), then remove (duplicate of that row).
-- [ ] 10.7 **B09-P7** `AccountRootLinkProcessorTest.java`, `AccountMemberLinkContributorTest.java`: move 3 (first of TWO viewable accounts on GET /api; absent on own profile with a self FINANCE_VIEW grant; present for a FINANCE_VIEW holder over the displayed member - none of these is in the WebMvc class); remove 3 (duplicates of …
-- [ ] 10.8 **B09-C1** `CalendarItemIdJacksonTest.java`: remove (no replacement: mixin not used by the REST contract; id rendering is asserted by CalendarControllerTest#shouldGetManualCalendarItem:323)
-- [ ] 10.9 **B09-P8** `MemberAccountRepositoryTest.java`: remove (duplicate of that test; reload of reversesTransactionId is covered by #shouldPersistAndReloadReversalTransaction:84)
-- [ ] 10.10 **B09-C2** `CalendarRepositoryAdapterTest.java`: remove the file. Move 1: add to CalendarJdbcRepositoryTest a findByFilter case with Sort.unsorted() (default startDate,name order; every existing case passes Sort.by("startDate")). Other 16 are duplicates of #shouldSaveAndFind* :59-:137, …
-- [ ] 10.11 **B09-C3** `ICalendarRendererTest.java`: rewrite in place: keep the renderer test (deep component with many variations); remove only #shouldEscapeComma, #shouldEscapeSemicolon and #shouldEscapeBackslash (duplicates of #shouldEscapeSpecialCharactersInSummary:147 and …
-- [ ] 10.12 **B09-C4** `CalendarItemTest.java`: split and delete the file. Move (9 methods): :59 multi-day create, :125 null description create, :338 blank name update, :358 null description update, :421/:441/:461 update null start / null end / end before start, :601 sync with null eventDate, :708 …
-- [ ] 10.13 **B09-C5** `CalendarEventSyncServiceTest.java`: remove (duplicate of CalendarItemTest#parametrizedCases rows and #shouldSynchronizeWithNullLocation:557, kept/moved to EventCalendarItemTest)
-- [ ] 10.14 **B09-C6** `EventsEventListenerTest.java`: remove (no replacement: one-line delegation; wiring shown by the 3 kept CalendarEventSyncIntegrationTest tests)
-- [ ] 10.15 **B09-C7** `IcalTokenAuthenticationProviderTest.java`, `IcalTokenAuthenticationFilterTest.java`: remove (duplicate of #validToken_authenticatesAndProceedsToChain:52 and #invalidToken_returns401:76; supports() one-liners are exercised through ProviderManager; no replacement for the negative supports case)
-- [ ] 10.16 **B09-C8** `CalendarItemIdTest.java`: remove (no replacement: compiler-generated) Keep #shouldThrowWhenUuidIsNull and #shouldReturnUuidStringRepresentation (hand-written).
-- [ ] 10.17 **B09-C9** `FinanceModuleStructureTest.java`: remove (duplicate of verifiesModuleStructure; detection / named-interface checks: no replacement needed, violations fail verify)
-- [ ] 10.18 **B09-C10** `ChargeServiceTest.java`: remove (duplicate of #chargeMembershipFeeSavesAccount:142 and #chargeMembershipFeeUsesClockDate:86)
-- [ ] 10.19 **B09-C11** `IcalFeedServiceTest.java`: remove (duplicate of :114; :141 no replacement: behaviour is not in this class)
-- [ ] 10.20 **B09-C12** `CalendarControllerTest.java`: remove (duplicate of #shouldIncludeIcalTokenLinkForPlainMember:148)
-- [ ] 10.21 **B09-C13** `MemberAccountControllerTest.java`: remove (duplicate of #alreadyReversedNamesMemberAndAmount:890)
-- [ ] 10.22 **B09-C14** `MemberAccountControllerTest.java`: rewrite: capture TransactionQuery and assert sort/from/to/type (parameterize the two sort cases)
-- [ ] 10.23 **B09-C15** `CalendarControllerTest.java`: rewrite (capture the query and assert null startDate/endDate)
-- [ ] 10.24 **B09-C16** `CalendarControllerTest.java`: rewrite: verify the port call with id and command fields
-- [ ] 10.25 **B09-C17** `CalendarManagementServiceTest.java`: rewrite: capture the saved ManualCalendarItem and assert fields
-- [ ] 10.26 **B09-C18** `IcalTokenServiceTest.java`: rewrite with REAL_ENCODER
-- [ ] 10.27 **B09-C19** `MemberAccountCreationIntegrationTest.java`: rewrite: add @CleanupTestData
-- [ ] 10.28 Run the affected module tests, check that `removal-log.md` lists every removed method of this section, and commit
+- [x] 10.1 **B09-P1** `IcalTokenControllerTest.java`: move + merge the two pairs. First add to IcalTokenServiceTest: getTokenState empty / present (lookup, lastSetAt) - no lower test calls getTokenState today. Old-token invalidation is already covered by CalendarFeedTokenTest#shouldInvalidateOldToken:111 and …
+- [x] 10.2 **B09-P2** `IcalFeedControllerTest.java`: split: move Cache-Control to WebMvc; remove emptySchedule (duplicate of ICalendarRendererTest#shouldRenderEmptyCalendar:50 + IcalFeedServiceTest#shouldReturnEmptyListWhenMemberHasNoInvolvement:68), scheduleWindow (duplicate of …
+- [x] 10.3 **B09-P3** `GuardianAccountAccessIntegrationTest.java`: remove the 4 after adding: (a) FINANCE_VIEW assertion to RelationshipSourceTest#shouldNotGrantOverOtherMinors:75 (it asserts other authorities only); (b) 403 on GET .../transactions/{txId} for a non-owner in MemberAccountControllerTest (none exists). Already …
+- [x] 10.4 **B09-P4** `CalendarEventSyncIntegrationTest.java`: remove (duplicate of #shouldCreateOnlyEventDateItemWhenNoDeadline:94, #shouldCreateBothItemsWhenEventHasDeadline:116, #shouldCreateDeadlineItemWhenDeadlineIsAdded:268, #shouldDeleteDeadlineItemWhenDeadlineIsCleared:246, …
+- [x] 10.5 **B09-P5** `AccountOwnerAccessIntegrationTest.java`: remove: financeManager is a duplicate of #shouldReturn200ForFinanceManager:401, #shouldIncludeReverseAffordanceForFinanceManagerOnUnreversedTransaction:627, #shouldExposeReverseAffordanceForFinanceManagerOnUnreversedTransaction:768; memberIsDenied of :390 and …
+- [x] 10.6 **B09-P6** `NegativeBalanceNotificationScenarioTest.java`: add CsvSource row "-30,-50" (the exact input of the scenario), then remove (duplicate of that row).
+- [x] 10.7 **B09-P7** `AccountRootLinkProcessorTest.java`, `AccountMemberLinkContributorTest.java`: move 3 (first of TWO viewable accounts on GET /api; absent on own profile with a self FINANCE_VIEW grant; present for a FINANCE_VIEW holder over the displayed member - none of these is in the WebMvc class); remove 3 (duplicates of …
+- [x] 10.8 **B09-C1** `CalendarItemIdJacksonTest.java`: remove (no replacement: mixin not used by the REST contract; id rendering is asserted by CalendarControllerTest#shouldGetManualCalendarItem:323)
+- [x] 10.9 **B09-P8** `MemberAccountRepositoryTest.java`: remove (duplicate of that test; reload of reversesTransactionId is covered by #shouldPersistAndReloadReversalTransaction:84)
+- [x] 10.10 **B09-C2** `CalendarRepositoryAdapterTest.java`: remove the file. Move 1: add to CalendarJdbcRepositoryTest a findByFilter case with Sort.unsorted() (default startDate,name order; every existing case passes Sort.by("startDate")). Other 16 are duplicates of #shouldSaveAndFind* :59-:137, …
+- [x] 10.11 **B09-C3** `ICalendarRendererTest.java`: rewrite in place: keep the renderer test (deep component with many variations); remove only #shouldEscapeComma, #shouldEscapeSemicolon and #shouldEscapeBackslash (duplicates of #shouldEscapeSpecialCharactersInSummary:147 and …
+- [x] 10.12 **B09-C4** `CalendarItemTest.java`: split and delete the file. Move (9 methods): :59 multi-day create, :125 null description create, :338 blank name update, :358 null description update, :421/:441/:461 update null start / null end / end before start, :601 sync with null eventDate, :708 …
+- [x] 10.13 **B09-C5** `CalendarEventSyncServiceTest.java`: remove (duplicate of CalendarItemTest#parametrizedCases rows and #shouldSynchronizeWithNullLocation:557, kept/moved to EventCalendarItemTest)
+- [x] 10.14 **B09-C6** `EventsEventListenerTest.java`: remove (no replacement: one-line delegation; wiring shown by the 3 kept CalendarEventSyncIntegrationTest tests)
+- [x] 10.15 **B09-C7** `IcalTokenAuthenticationProviderTest.java`, `IcalTokenAuthenticationFilterTest.java`: remove (duplicate of #validToken_authenticatesAndProceedsToChain:52 and #invalidToken_returns401:76; supports() one-liners are exercised through ProviderManager; no replacement for the negative supports case)
+- [x] 10.16 **B09-C8** `CalendarItemIdTest.java`: remove (no replacement: compiler-generated) Keep #shouldThrowWhenUuidIsNull and #shouldReturnUuidStringRepresentation (hand-written).
+- [x] 10.17 **B09-C9** `FinanceModuleStructureTest.java`: remove (duplicate of verifiesModuleStructure; detection / named-interface checks: no replacement needed, violations fail verify)
+- [x] 10.18 **B09-C10** `ChargeServiceTest.java`: remove (duplicate of #chargeMembershipFeeSavesAccount:142 and #chargeMembershipFeeUsesClockDate:86)
+- [x] 10.19 **B09-C11** `IcalFeedServiceTest.java`: remove (duplicate of :114; :141 no replacement: behaviour is not in this class)
+- [x] 10.20 **B09-C12** `CalendarControllerTest.java`: remove (duplicate of #shouldIncludeIcalTokenLinkForPlainMember:148)
+- [x] 10.21 **B09-C13** `MemberAccountControllerTest.java`: remove (duplicate of #alreadyReversedNamesMemberAndAmount:890)
+- [x] 10.22 **B09-C14** `MemberAccountControllerTest.java`: rewrite: capture TransactionQuery and assert sort/from/to/type (parameterize the two sort cases)
+- [x] 10.23 **B09-C15** `CalendarControllerTest.java`: rewrite (capture the query and assert null startDate/endDate)
+- [x] 10.24 **B09-C16** `CalendarControllerTest.java`: rewrite: verify the port call with id and command fields
+- [x] 10.25 **B09-C17** `CalendarManagementServiceTest.java`: rewrite: capture the saved ManualCalendarItem and assert fields
+- [x] 10.26 **B09-C18** `IcalTokenServiceTest.java`: rewrite with REAL_ENCODER
+- [x] 10.27 **B09-C19** `MemberAccountCreationIntegrationTest.java`: rewrite: add @CleanupTestData
+- [x] 10.28 Run the affected module tests, check that `removal-log.md` lists every removed method of this section, and commit
 
 ## 11. Notifications
 
