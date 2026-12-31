@@ -1,5 +1,10 @@
 package com.klabis.common.scheduling.infrastructure.restapi;
 
+import org.junit.jupiter.api.Named;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import java.util.stream.Stream;
 import com.klabis.common.CommonWebMvcTest;
 import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.scheduling.application.JobAlreadyRunningException;
@@ -96,15 +101,6 @@ class ScheduledJobControllerTest {
                     .andExpect(jsonPath("$._embedded.scheduledJobResponseList[1].lastRun").doesNotExist());
         }
 
-        @Test
-        @WithKlabisMockUser(authorities = Authority.MEMBERS_MANAGE)
-        @DisplayName("is forbidden for a user who is not a system administrator")
-        void shouldRejectNonAdministrator() throws Exception {
-            mockMvc.perform(get("/api/scheduled-jobs").accept(MediaTypes.HAL_FORMS_JSON))
-                    .andExpect(status().isForbidden());
-
-            verifyNoInteractions(jobs);
-        }
     }
 
     @Nested
@@ -157,15 +153,6 @@ class ScheduledJobControllerTest {
                     .andExpect(jsonPath("$.type").value("/errors/scheduled-job-not-found"));
         }
 
-        @Test
-        @WithKlabisMockUser(authorities = Authority.MEMBERS_MANAGE)
-        @DisplayName("is forbidden for a user who is not a system administrator")
-        void shouldRejectNonAdministrator() throws Exception {
-            mockMvc.perform(get("/api/scheduled-jobs/sync-due-scan").accept(MediaTypes.HAL_FORMS_JSON))
-                    .andExpect(status().isForbidden());
-
-            verifyNoInteractions(jobs);
-        }
     }
 
     @Nested
@@ -188,14 +175,6 @@ class ScheduledJobControllerTest {
             verify(jobs).startByHand("sync-due-scan");
         }
 
-        @Test
-        @WithKlabisMockUser(authorities = Authority.MEMBERS_MANAGE)
-        @DisplayName("is forbidden for a user who is not a system administrator")
-        void shouldRejectNonAdministrator() throws Exception {
-            run("sync-due-scan").andExpect(status().isForbidden());
-
-            verifyNoInteractions(jobs);
-        }
 
         @Test
         @WithKlabisMockUser(authorities = Authority.SYSTEM_ADMINISTRATOR)
@@ -250,5 +229,23 @@ class ScheduledJobControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._links.scheduledJobs").doesNotExist());
         }
+    }
+
+    static Stream<Arguments> endpoints() {
+        return Stream.of(
+                Arguments.of(Named.of("list", get("/api/scheduled-jobs"))),
+                Arguments.of(Named.of("get one", get("/api/scheduled-jobs/sync-due-scan"))),
+                Arguments.of(Named.of("run", post("/api/scheduled-jobs/{jobId}/run", "sync-due-scan"))));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("endpoints")
+    @WithKlabisMockUser(authorities = Authority.MEMBERS_MANAGE)
+    @DisplayName("is forbidden for a user who is not a system administrator")
+    void shouldRejectNonAdministrator(MockHttpServletRequestBuilder request) throws Exception {
+        mockMvc.perform(request.accept(MediaTypes.HAL_FORMS_JSON))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(jobs);
     }
 }

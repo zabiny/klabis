@@ -313,16 +313,16 @@ Details: `findings/B13-membership-fees.md`
 
 Details: `findings/B14-common-scheduling-time-travel-tagging-groups.md`
 
-- [ ] 15.1 **B14-C1** `TimeTravelRootLinkAbsenceTest.java`: rewrite (register `TimeTravelService` in the runner and assert without the profile that there is no `TimeTravel` bean; drop the slice method)
-- [ ] 15.2 **B14-C2** `ScheduledJobControllerTest.java`, `TimeTravelControllerTest.java`, `TagControllerTest.java`: rewrite (same requests and same `verifyNoInteractions` / `verify(never())` checks as parameter rows)
-- [ ] 15.3 **B14-C3** `GroupParticipantsJdbcSourceTest.java`: move (keep all four cases, including the non-member guardian; save through the group repositories and read through the source)
-- [ ] 15.4 **B14-C4** `ScheduledJobExecutorTest.java`: remove (duplicate of `ScheduledJobsServiceTest#listsJobs`, which expects `JobState.IDLE` and a null last run for jobs that never ran)
-- [ ] 15.5 **B14-C5** `GroupApplicationTimeTest.java`, `MemberGroupTest.java`: remove (duplicate of `GroupApplicationTimeTest#stampsJoinedAtFromApplicationClock`)
-- [ ] 15.6 **B14-C6** `MemberGroupTest.java`: remove (duplicate of `shouldAddNewMember`)
-- [ ] 15.7 **B14-C7** `MemberGroupTest.java`: rewrite (one `@ParameterizedTest` each for create names, rename names and null member id per operation)
-- [ ] 15.8 **B14-C8** `MemberGroupTest.java`: remove (no replacement: generic typing is compiler-checked)
-- [ ] 15.9 **B14-C9** `TaggingServiceTest.java`: remove (no replacement: one-line delegation, the query behaviour stays covered by the repository tests)
-- [ ] 15.10 Run the affected module tests, check that `removal-log.md` lists every removed method of this section, and commit
+- [x] 15.1 **B14-C1** `TimeTravelRootLinkAbsenceTest.java`: rewrite (register `TimeTravelService` in an `ApplicationContextRunner` in `TimeTravelServiceTest`, which shares its package, and assert without the profile that there is no `TimeTravel` bean; drop the slice method)
+- [x] 15.2 **B14-C2** `ScheduledJobControllerTest.java`, `TimeTravelControllerTest.java`, `TagControllerTest.java`: rewrite (same requests and same `verifyNoInteractions` / `verify(never())` checks as parameter rows)
+- [x] 15.3 **B14-C3** `GroupParticipantsJdbcSourceTest.java`: move (keep all four cases, including the non-member guardian; save through the group repositories and read through the source)
+- [x] 15.4 **B14-C4** `ScheduledJobExecutorTest.java`: remove (duplicate of `ScheduledJobsServiceTest#listsJobs`, which expects `JobState.IDLE` and a null last run for jobs that never ran)
+- [x] 15.5 **B14-C5** `GroupApplicationTimeTest.java`, `MemberGroupTest.java`: remove (duplicate of `GroupApplicationTimeTest#stampsJoinedAtFromApplicationClock`)
+- [x] 15.6 **B14-C6** `MemberGroupTest.java`: remove (duplicate of `shouldAddNewMember`)
+- [x] 15.7 **B14-C7** `MemberGroupTest.java`: rewrite (one `@ParameterizedTest` each for create names, rename names and null member id per operation)
+- [x] 15.8 **B14-C8** `MemberGroupTest.java`: remove (no replacement: generic typing is compiler-checked)
+- [x] 15.9 **B14-C9** `TaggingServiceTest.java`: remove (no replacement: one-line delegation, the query behaviour stays covered by the repository tests)
+- [x] 15.10 Run the affected module tests, check that `removal-log.md` lists every removed method of this section, and commit
 
 ## 16. Frontend: events
 

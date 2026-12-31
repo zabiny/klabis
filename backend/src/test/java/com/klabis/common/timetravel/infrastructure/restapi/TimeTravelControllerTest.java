@@ -1,5 +1,11 @@
 package com.klabis.common.timetravel.infrastructure.restapi;
 
+import org.junit.jupiter.api.Named;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import java.util.stream.Stream;
 import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.CommonWebMvcMockitoBeans;
 import com.klabis.common.KlabisWebMvcSliceConfiguration;
@@ -152,15 +158,6 @@ class TimeTravelControllerTest {
                     .andExpect(jsonPath("$._templates.advanceTime").exists());
         }
 
-        @Test
-        @WithKlabisMockUser(authorities = Authority.MEMBERS_MANAGE)
-        @DisplayName("is forbidden for a user who is not the system administrator")
-        void shouldRejectNonAdministrator() throws Exception {
-            mockMvc.perform(post("/api/time-travel").accept(MediaTypes.HAL_FORMS_JSON))
-                    .andExpect(status().isForbidden());
-
-            verify(timeTravel, never()).advanceOneDay();
-        }
     }
 
     @Nested
@@ -181,15 +178,6 @@ class TimeTravelControllerTest {
                     .andExpect(jsonPath("$._templates.resetTime").doesNotExist());
         }
 
-        @Test
-        @WithKlabisMockUser(authorities = Authority.MEMBERS_MANAGE)
-        @DisplayName("is forbidden for a user who is not the system administrator")
-        void shouldRejectNonAdministrator() throws Exception {
-            mockMvc.perform(post("/api/time-travel/reset").accept(MediaTypes.HAL_FORMS_JSON))
-                    .andExpect(status().isForbidden());
-
-            verify(timeTravel, never()).reset();
-        }
 
         @Test
         @WithKlabisMockUser(authorities = Authority.SYSTEM_ADMINISTRATOR)
@@ -214,5 +202,23 @@ class TimeTravelControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._links.timeTravel.href").value(endsWith("/api/time-travel")));
         }
+    }
+
+    static Stream<Arguments> administratorEndpoints() {
+        return Stream.of(
+                Arguments.of(Named.of("advance", post("/api/time-travel"))),
+                Arguments.of(Named.of("reset", post("/api/time-travel/reset"))));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("administratorEndpoints")
+    @WithKlabisMockUser(authorities = Authority.MEMBERS_MANAGE)
+    @DisplayName("is forbidden for a user who is not the system administrator")
+    void shouldRejectNonAdministrator(MockHttpServletRequestBuilder request) throws Exception {
+        mockMvc.perform(request.accept(MediaTypes.HAL_FORMS_JSON))
+                .andExpect(status().isForbidden());
+
+        verify(timeTravel, never()).advanceOneDay();
+        verify(timeTravel, never()).reset();
     }
 }

@@ -65,12 +65,6 @@ class ScheduledJobExecutorTest {
         when(clock.now()).thenReturn(STARTED, STARTED.plusSeconds(3));
     }
 
-    @Test
-    @DisplayName("has no last run before the job runs")
-    void hasNoLastRunBeforeTheJobRuns() {
-        assertThat(runStates.lastRun("job")).isEmpty();
-        assertThat(runStates.state("job")).isEqualTo(JobState.IDLE);
-    }
 
     @Test
     @DisplayName("records a successful run")

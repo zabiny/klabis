@@ -986,6 +986,31 @@ Not counted: Playwright E2E scenarios and the tests of `tools/openapi-bundle`.
 | MemberFeeChoiceControllerTest#RemoveChoiceTests.shouldReturn403WhenOtherMember | B13-C1 | MemberFeeChoiceControllerTest#shouldReturn403ForAnotherMember (row withdraw, no authority; verifyNoInteractions added) |
 | MemberFeeChoiceControllerTest#RemoveChoiceTests.shouldReturn403WhenManagerActsAsOtherMember | B13-C1 | MemberFeeChoiceControllerTest#shouldReturn403ForAnotherMember (row withdraw, FINANCE_MANAGE) |
 | MemberFeeHistoryServiceTest#shouldReturnYearlyFeeFromSnapshot | B13-P1 | MemberFeeHistoryServiceTest#shouldKeepPastPriceWhenLaterGroupOfSameTypeChanged |
+| TimeTravelRootLinkAbsenceTest#shouldNotCreateTimeTravelBean | B14-C1 | TimeTravelServiceTest#withoutProfileNoTimeTravelBeanExists (added) |
+| ScheduledJobControllerTest#ListJobs.shouldRejectNonAdministrator | B14-C2 | ScheduledJobControllerTest#shouldRejectNonAdministrator (parameterized row) |
+| ScheduledJobControllerTest#GetJob.shouldRejectNonAdministrator | B14-C2 | ScheduledJobControllerTest#shouldRejectNonAdministrator (parameterized row) |
+| ScheduledJobControllerTest#RunJob.shouldRejectNonAdministrator | B14-C2 | ScheduledJobControllerTest#shouldRejectNonAdministrator (parameterized row) |
+| TimeTravelControllerTest#Advance.shouldRejectNonAdministrator | B14-C2 | TimeTravelControllerTest#shouldRejectNonAdministrator (parameterized row) |
+| TimeTravelControllerTest#Reset.shouldRejectNonAdministrator | B14-C2 | TimeTravelControllerTest#shouldRejectNonAdministrator (parameterized row) |
+| TagControllerTest#ListTags.shouldRejectUnauthenticated | B14-C2 | TagControllerTest#shouldRejectUnauthenticated (parameterized row) |
+| TagControllerTest#TagOptions.shouldRejectUnauthenticated | B14-C2 | TagControllerTest#shouldRejectUnauthenticated (parameterized row) |
+| TagControllerTest#AssignedTags.shouldRejectUnauthenticated | B14-C2 | TagControllerTest#shouldRejectUnauthenticated (parameterized row) |
+| ScheduledJobExecutorTest#hasNoLastRunBeforeTheJobRuns | B14-C4 | ScheduledJobsServiceTest#listsJobs |
+| GroupApplicationTimeTest#groupMembershipFactoryStampsJoinedAtFromApplicationClock | B14-C5 | GroupApplicationTimeTest#stampsJoinedAtFromApplicationClock |
+| MemberGroupTest#shouldSetJoinedAtTimestamp | B14-C5 | GroupApplicationTimeTest#stampsJoinedAtFromApplicationClock |
+| MemberGroupTest#shouldReturnTrueForMember | B14-C6 | MemberGroupTest#shouldAddNewMember |
+| MemberGroupTest#CreateMethod.shouldRejectBlankName | B14-C7 | MemberGroupTest$CreateMethod#shouldRejectMissingName (row) |
+| MemberGroupTest#CreateMethod.shouldRejectNullName | B14-C7 | MemberGroupTest$CreateMethod#shouldRejectMissingName (row) |
+| MemberGroupTest#RenameMethod.shouldRejectBlankName | B14-C7 | MemberGroupTest$RenameMethod#shouldRejectMissingName (row) |
+| MemberGroupTest#RenameMethod.shouldRejectNullName | B14-C7 | MemberGroupTest$RenameMethod#shouldRejectMissingName (row) |
+| MemberGroupTest#AddOwnerMethod.shouldRejectNullMemberId | B14-C7 | MemberGroupTest#shouldRejectNullMemberId (parameterized row) |
+| MemberGroupTest#RemoveOwnerMethod.shouldRejectNullMemberId | B14-C7 | MemberGroupTest#shouldRejectNullMemberId (parameterized row) |
+| MemberGroupTest#AddMemberMethod.shouldRejectNullMemberId | B14-C7 | MemberGroupTest#shouldRejectNullMemberId (parameterized row) |
+| MemberGroupTest#RemoveMemberMethod.shouldRejectNullMemberId | B14-C7 | MemberGroupTest#shouldRejectNullMemberId (parameterized row) |
+| MemberGroupTest#shouldSupportOtherMemberIdType | B14-C8 | none: generic typing is checked by the compiler |
+| TaggingServiceTest#shouldReturnObjectsTaggedWithAny | B14-C9 | none: one-line delegation |
+| TaggingServiceTest#shouldListTags | B14-C9 | none: one-line delegation |
+| TaggingServiceTest#shouldDetachAll | B14-C9 | none: one-line delegation |
 
 ## Findings not carried out
 
