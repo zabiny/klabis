@@ -1,4 +1,8 @@
 @spec:event-registrations
+# Not automated here:
+# - "Member sees an excused registration" (every user sees the registration flagged, without the reason):
+#   `EventRegistrationsTable.test` "flags only excused registrations in the list, with the reason when present" and the
+#   backend `EventRegistrationControllerTest.ordinaryMemberSeesFlagWithoutReasonInList`.
 Feature: Event participation
   After the registration deadline a registered member who cannot come is excused instead of unregistering,
   and on the event day the coordinator takes the roll-call. Eva and Tomáš are club members,
@@ -15,15 +19,6 @@ Feature: Event participation
       And the registration deadline of event "Mountain race" has passed
       When Eva excuses herself from event "Mountain race" with the reason "Nemoc"
       Then the registration of Eva for event "Mountain race" is marked "omluven"
-
-  Rule: Every user sees excused registrations flagged, without the reason
-
-    Scenario: Member sees an excused registration
-      Given Eva is registered for the open event "Forest sprint"
-      And the registration deadline of event "Forest sprint" has passed
-      And Eva has excused herself from event "Forest sprint" with the reason "Nemoc"
-      When Tomáš opens the detail of event "Forest sprint"
-      Then the registration of Eva is flagged "omluven" without the reason "Nemoc"
 
   Rule: The coordinator takes the roll-call from the first day of the event on
 

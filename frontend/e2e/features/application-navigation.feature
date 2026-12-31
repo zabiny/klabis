@@ -2,7 +2,7 @@
 Feature: Application navigation
   The main menu is derived from the destinations the signed-in user is authorized for.
   Jan administers the club, Eva is a club member without administration permissions,
-  Ivana is a legal guardian who is not a club member, Tomáš is a club member who coordinates events.
+  Tomáš is a club member who coordinates events.
 
   # Not automated in E2E, covered by frontend tests.
   # Mobile bottom navigation and "Více" (src/components/navigation/BottomNavigation.test.tsx,
@@ -29,6 +29,21 @@ Feature: Application navigation
   # Active entry of the main menu (src/components/navigation/activeMenuItem.test.tsx):
   #   - Other tab of event settings
   #   - Fee selection campaign
+  # Offer of the menu entries (menu = links of the API root, src/hooks/useRootNavigation.test.ts):
+  #   - Administrator also sees the administration destinations: "assigns admin section and label "Synchronizace" to
+  #     syncOverview rel"; backend `SyncAttemptsControllerTest` "root exposes syncOverview to SYNC:MANAGE". The other
+  #     entries are asserted against the backend by "User sees only menu items they are authorized for".
+  #   - Event manager sees one event settings entry: "merges disciplines, event-types and category-presets into one admin
+  #     item "Nastavení akcí"" and "keeps the three links out of the menu items"; backend root link tests of
+  #     `DisciplineControllerTest`, `EventTypeControllerTest` and `CategoryPresetControllerTest`.
+  #   - Non-member guardian sees the entry (Nastavení): "lists the settings link in the main section and routes it to the
+  #     settings page", src/pages/Layout.test.tsx "is shown in the desktop menu"; backend
+  #     `NotificationsRootLinkTest.linksSettings` (the link is offered to every signed-in user; B10-P1 of the change
+  #     clean-up-test-suite moves the assertion to `NotificationFeedControllerTest.rootLinksFeed`).
+  # Covered by another scenario:
+  #   - Non-member guardian sees the Finance entry: member-accounts "Non-member guardian opens Finance"
+  #   - Entry opens the event settings page: event-settings "Manager opens event settings"
+  #   - User sees the Nastavení entry: "Following the entry opens the notification settings tab"
 
   Rule: The main menu offers exactly the destinations the user is authorized for
 
@@ -44,52 +59,12 @@ Feature: Application navigation
         | Synchronizace  |
         | Nastavení akcí |
 
-    Scenario: Administrator also sees the administration destinations
-      When Jan opens the application
-      Then the main menu offers:
-        | Kalendář      |
-        | Akce          |
-        | Finance       |
-        | Skupiny       |
-        | Členové       |
-        | Synchronizace |
-
-    Scenario: Non-member guardian sees the Finance entry
-      When Ivana opens the application
-      Then the main menu offers:
-        | Finance |
-
-  Rule: Event settings are offered as one menu entry for event managers
-
-    Scenario: Event manager sees one event settings entry
-      When Jan opens the application
-      Then the main menu offers:
-        | Nastavení akcí |
-      And the main menu does not offer:
-        | Disciplíny        |
-        | Typy akcí         |
-        | Šablony kategorií |
-
-    Scenario: Entry opens the event settings page
-      When Jan opens "Nastavení akcí" from the main menu
-      Then the event settings page is shown
-
   Rule: The main menu offers the personal settings to every logged-in user
-
-    Scenario: User sees the Nastavení entry
-      When Eva opens the application
-      Then the main menu offers:
-        | Nastavení |
 
     Scenario: Following the entry opens the notification settings tab
       When Eva opens "Nastavení" from the main menu
       Then the settings page is shown
       And the tab "Nastavení notifikací" is selected
-
-    Scenario: Non-member guardian sees the entry
-      When Ivana opens the application
-      Then the main menu offers:
-        | Nastavení |
 
   Rule: Tag administrators see the tag list in the administration
 

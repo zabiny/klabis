@@ -1,5 +1,11 @@
 @spec:event-registrations
 # Not automated:
+# - "Category column is not shown when the event has no categories" and "SI card number column is not shown when the event
+#   does not use SI cards": `RegistrationManagementPage.test` "shows the %s column only when a row template has %s" and
+#   "registers a member on an event without categories and SI cards, sending neither"; backend `RegistrationTemplatesTest`
+#   "is hidden when the event has no categories" and "number and rental are hidden when the event does not use SI cards"
+#   (both including the management row), `EventTest` "should register without category when event has no categories" and
+#   "NOT_USED: registers without number and drops a supplied number and rental".
 # - "Groups Filter On The Registration Management Page": which items are offered (trainer, guardian, free group leader,
 #   combined roles, no personal groups) is covered by RegistrationManagementQueryTest, hiding and applying the filter by
 #   RegistrationManagementPage.test.tsx.
@@ -97,20 +103,3 @@ Feature: Event registrations
         | member | transport                     |
         | Tomáš  | v autobuse                    |
         | Jan    | náhradník                     |
-
-  Rule: The registration management table shows the SI card number and the category only where the event has them
-
-    Scenario: Category column is not shown when the event has no categories
-      Given event "Forest walk" is open for registration without categories
-      And member "Walker" is registered
-      When Jan registers member "Walker" for event "Forest walk" through the registration management
-      Then the registration management of Jan has no "Kategorie" column
-      And member "Walker" is on the list of registered members of event "Forest walk" as seen by Jan
-
-    Scenario: SI card number column is not shown when the event does not use SI cards
-      Given event "City walk" is open for registration without SI cards
-      And member "Holder" is registered
-      And the profile of member "Holder" has the SI card number "8001234"
-      When Jan registers member "Holder" for event "City walk" in category "M21" through the registration management
-      Then the registration management of Jan has no "SI čip" column
-      And member "Holder" is on the list of registered members of event "City walk" as seen by Jan

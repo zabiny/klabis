@@ -1,9 +1,22 @@
 @spec:notifications
 Feature: Notification feed
-  Members read their notifications on the "Notifikace" page, newest first, loading older ones on request.
+  Members read their notifications on the "Notifikace" page, newest first.
   Tomáš is a club member whose account a finance manager charges below zero.
 
   # Not automated here (covered by `NotificationFeedPage.test`):
+  # - "User loads older notifications": `NotificationFeedPage.test` "shows the count of shown and total notifications",
+  #   "raises count by 20 in the URL and requests that size" and "requests size from the count in the URL, keeping category";
+  #   `NotificationFeedControllerTest` "GET feed passes the requested paging to the port", `NotificationFeedServiceTest`
+  #   "listFeed always sorts newest first: a client supplied sort is dropped" and `NotificationRepositoryTest`
+  #   "filters by recipient and returns newest first".
+  # - "Feed opens with unread notifications only": `NotificationFeedPage.test` "requests the size for %s as %i" (row
+  #   "/notifications", which also asserts unread=true) and "is checked without a URL parameter"; `NotificationFeedControllerTest`
+  #   "GET feed with unread=true lists only unread, combines with category and its paging links keep both" and
+  #   `NotificationFeedServiceTest` "listFeed with unread restricts to unread notifications, combined with the category".
+  # - "User opens settings from the feed": `NotificationFeedPage.test` "opens the notification settings from the toolbar
+  #   button" and `SettingsPage.test` "shows the notification settings tab with the preferences table and the device part";
+  #   `NotificationFeedControllerTest` "GET feed lists the user's notifications in the order of the port (newest first) with
+  #   default size 20" (notificationSettings link).
   # - "User loads the last notifications": "hides the button when everything is shown".
   # - "Loaded notifications are kept after opening a notification and going back" and "... after reloading the page":
   #   "requests size from the count in the URL, keeping category" and "raises count from the URL value, not from the number
@@ -31,14 +44,6 @@ Feature: Notification feed
   # - "Switching the filter returns to the first page": `NotificationFeedPage.test` "puts unread=false into the URL when
   #   switched off and resets count" and "removes unread from the URL when switched back on".
 
-  Rule: Older notifications are loaded on request, 20 at a time
-
-    Scenario: User loads older notifications
-      Given Tomáš has at least 41 unread notifications
-      And Tomáš has the notification feed open showing the 20 newest notifications
-      When Tomáš loads older notifications
-      Then Tomáš sees the 40 newest notifications
-
   Rule: The notification feed can be narrowed to one notification category
 
     Scenario: User shows only one category
@@ -51,13 +56,6 @@ Feature: Notification feed
       And Tomáš finds no "Záporný zůstatek" notification in the listed notifications
 
   Rule: The notification feed lists only unread notifications until the user asks for the read ones too
-
-    Scenario: Feed opens with unread notifications only
-      Given Tomáš has at least 3 unread notifications
-      And Tomáš has read all notifications
-      And Tomáš receives 2 new notifications
-      When Tomáš opens the notification feed
-      Then Tomáš sees only the 2 unread notifications
 
     Scenario: User shows read notifications too
       Given Tomáš has at least 3 unread notifications
@@ -73,11 +71,3 @@ Feature: Notification feed
       And Tomáš has the notification feed open
       When Tomáš opens a listed notification and returns with the back button
       Then Tomáš still sees only unread notifications, now 1 of them
-
-  Rule: The feed links to the notification settings
-
-    Scenario: User opens settings from the feed
-      Given Tomáš has the notification feed open
-      When Tomáš opens the notification settings from the feed
-      Then the settings page is shown
-      And the tab "Nastavení notifikací" is selected

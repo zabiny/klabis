@@ -33,25 +33,12 @@ Given('e-mail is switched on for the notification category {string} of {persona}
     await setChannel(page, category, 'email', true);
 });
 
-Given('push is switched off for the notification category {string} of {persona}', async ({page, actAs}, category: string, persona: Persona) => {
-    await openSettings(page, persona, actAs);
-    await setChannel(page, category, 'push', false);
-});
-
 When('{persona} switches off e-mail for the notification category {string} and saves', async ({page}, _persona: Persona, category: string) => {
     await setChannel(page, category, 'email', false);
-});
-
-When('{persona} opens the notification settings', async ({page, actAs}, persona: Persona) => {
-    await openSettings(page, persona, actAs);
 });
 
 Then('e-mail is shown switched off for the notification category {string} after {persona} reloads the page', async ({page, currentRole}, category: string, persona: Persona) => {
     expectActing(currentRole, persona);
     await page.reload();
     await expect(channelSwitch(page, category, 'email')).not.toBeChecked();
-});
-
-Then('push is shown switched off for the notification category {string}', async ({page}, category: string) => {
-    await expect(channelSwitch(page, category, 'push')).not.toBeChecked();
 });

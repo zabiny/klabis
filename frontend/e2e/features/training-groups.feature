@@ -1,4 +1,13 @@
 # Not automated here:
+# - "Training group "add trainee" dialog excludes trainees of other training groups": the candidates are asserted by the
+#   backend `TrainingGroupViewServiceTest.traineeCandidates` and `TrainingGroupControllerTest.returnsTraineeCandidates`, the
+#   dialog offering them by `TrainingGroupDetailPage.trainers.test` ""Přidat člena" dialog uses the template's options link".
+# - "Trainer sees a member who is outside the age range of the group": `TrainingGroupViewServiceTest.traineeOutsideAgeRangeIsMarked`,
+#   `TrainingGroupControllerTest.shouldMarkTraineeOutsideAgeRange` and `TrainingGroupDetailPage.outsideAge.test`
+#   "$title the "Mimo věk" badge when outsideAgeRange is $outsideAgeRange".
+# - "Trainer sees only the groups they train": `TrainingGroupViewServiceTest` "a trainer lists only the groups they train",
+#   `TrainingGroupControllerTest` "a trainer gets the trained groups without the create template" and `TrainingGroupsPage.test`
+#   "renders the group list for a loaded resource".
 # - "Member within the range has no label" and "Manually moved member shows the label": groups created by scenarios use an age range no real age reaches, so every trainee is outside it; the label rule is asserted by `TrainingGroupDetailPage.outsideAge.test`.
 # - "Trainer of another group cannot move the trainee": the ownership check answering 403 is asserted by the backend `TrainingGroupControllerTest#shouldReturn403WhenOwnershipIsOverAnotherGroup`.
 # - "Trainer sees no create action": the trainer's missing "create a training group" action (create action iff the template exists) is asserted by `TrainingGroupsPage.test`.
@@ -24,31 +33,3 @@ Feature: Training groups
       And member "Novák" is a trainee of training group "Dorost"
       When Eva moves member "Novák" from training group "Dorost" to training group "Žáci"
       Then Tomáš is notified about member "Novák" joining the group they train
-
-  Rule: A dialog that selects a member for a group does not offer members who cannot be added
-
-    Scenario: Training group "add trainee" dialog excludes trainees of other training groups
-      Given training group "Dorost" exists
-      And training group "Žáci" exists
-      And member "Novák" is a trainee of training group "Žáci"
-      And member "Svoboda" belongs to no training group
-      When Jan starts adding a trainee to training group "Dorost"
-      Then member "Svoboda" is offered as the new trainee
-      And member "Novák" is not offered as the new trainee
-
-  Rule: A trainee whose age falls outside the group's age range is marked
-
-    Scenario: Trainer sees a member who is outside the age range of the group
-      Given Eva trains training group "Žáci"
-      And member "Starý" is a trainee of training group "Žáci"
-      When Eva opens the detail of training group "Žáci" from the main menu
-      Then member "Starý" is marked as outside the age range of the group
-
-  Rule: A trainer without the training groups permission sees only the groups they train
-
-    Scenario: Trainer sees only the groups they train
-      Given Eva trains training group "Žáci"
-      And training group "Dorost" exists
-      When Eva opens the training groups page
-      Then the training groups page lists training group "Žáci"
-      And the training groups page does not list training group "Dorost"

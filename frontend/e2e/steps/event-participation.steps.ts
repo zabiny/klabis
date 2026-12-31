@@ -41,11 +41,6 @@ Given('event {name} takes place today and its registrations are closed', async (
     await closeRegistrations(apiAs('admin'), name, {eventDate: localIsoDate(0)});
 });
 
-Given('{persona} has excused herself from event {name} with the reason {string}', async ({page, actAs, apiAs}, persona: Persona, name: string, reason: string) => {
-    await actAs(persona);
-    await excuse(page, name, await memberIdentity(apiAs(personas[persona])), reason);
-});
-
 When('{persona} excuses herself from event {name} with the reason {string}', async ({page, actAs, apiAs}, persona: Persona, name: string, reason: string) => {
     await actAs(persona);
     await excuse(page, name, await memberIdentity(apiAs(personas[persona])), reason);
@@ -55,13 +50,6 @@ Then('the registration of {persona} for event {name} is marked {string}', async 
     const {firstName, lastName} = await memberIdentity(apiAs(personas[persona]));
     await openEvent(page, name);
     await expect(registrationRow(page, firstName, lastName).getByText(flag, {exact: true})).toBeVisible();
-});
-
-Then('the registration of {persona} is flagged {string} without the reason {string}', async ({page, apiAs}, persona: Persona, flag: string, reason: string) => {
-    const {firstName, lastName} = await memberIdentity(apiAs(personas[persona]));
-    const row = registrationRow(page, firstName, lastName);
-    await expect(row.getByText(flag, {exact: true})).toBeVisible();
-    await expect(row.getByText(reason)).toHaveCount(0);
 });
 
 const openRollCall = async (page: Page, name: string) => {

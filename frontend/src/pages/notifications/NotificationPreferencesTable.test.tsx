@@ -37,6 +37,7 @@ describe('NotificationPreferencesTable', () => {
         expect(screen.getByRole('switch', {name: 'Finance: Push'})).toBeChecked();
         expect(screen.getByRole('switch', {name: 'Finance: E-mail'})).not.toBeChecked();
         expect(screen.getByRole('switch', {name: 'Skupiny: E-mail'})).toBeChecked();
+        expect(screen.getByRole('switch', {name: 'Skupiny: Push'})).not.toBeChecked();
     });
 
     it('sends all rows with the toggled values to the template target', async () => {

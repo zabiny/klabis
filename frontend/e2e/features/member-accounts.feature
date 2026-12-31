@@ -1,4 +1,7 @@
 # Not automated here:
+# - "Member without minor children sees no account switcher": `ViewableAccountsServiceTest.noSwitcherForSingleAccount`,
+#   `MemberAccountControllerTest.ViewableAccountLinks` "asks the port for the switcher of the displayed account and adds no
+#   links when it is empty" and `MemberAccountManagePage.test` "is absent without viewableAccount links".
 # - "Account is created together with a new member": the account created on member registration is asserted by `MemberAccountCreationIntegrationTest.registeringMemberResultsInFinanceAccountBeingCreated` (listener unit test `CreateAccountOnMemberRegisteredTest`); the registration journey is in `members.feature`.
 # - "Overdraft limit blocks a registration payment" and "... permits a registration payment that stays within it": no event registration charges the account yet
 #   (chargeForRegistration has no REST path) and the limit is a deployment setting (default -500 CZK) that a scenario cannot change.
@@ -49,10 +52,6 @@ Feature: Member financial accounts
       When Ivana opens Finance from the main menu
       Then the account of member "Klára Dlouhá" is shown with the owner's name and registration number
       And the account switcher offers the accounts of "Klára Dlouhá" and "Adam Dlouhý"
-
-    Scenario: Member without minor children sees no account switcher
-      When Tomáš opens Finance from the main menu
-      Then Tomáš sees no account switcher
 
   Rule: A finance manager records a deposit that increases the balance
 

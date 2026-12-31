@@ -1,4 +1,4 @@
-import {expect, type Page} from '@playwright/test';
+import {expect, type Page, type Request} from '@playwright/test';
 import {createBdd} from 'playwright-bdd';
 import {createCategoryPreset, createDraftEvent, createOpenEvent} from '../support/eventsApi';
 import {openEvent, openEventList} from '../support/eventsPages';
@@ -7,7 +7,7 @@ import {memberIdentity} from '../support/halApi';
 import {scenarioPrefix} from '../support/parameters';
 import {expectActing, personas, type Persona} from '../support/personas';
 import type {Role} from '../support/roles';
-import {action, click, heading, select, submit} from '../support/ui';
+import {action, click, heading, submit} from '../support/ui';
 
 const forbiddenResponses = new WeakMap<Page, string[]>();
 
@@ -66,21 +66,9 @@ When('{persona} applies category preset {name} to event {name}', async ({page, a
 
 When('{persona} filters the event list by coordinator {persona}', filterByCoordinator);
 
-Given('{persona} has filtered the event list by coordinator {persona}', filterByCoordinator);
-
-When('{persona} clears the coordinator filter', async ({page, currentRole}, persona: Persona) => {
-    expectActing(currentRole, persona);
-    await select(page, 'Vedoucí', '—');
-});
-
 Then('the event list does not contain {name}', async ({page}, name: string) => {
     await expect(page.getByRole('table').locator('tbody tr').first()).toBeVisible();
     await expect(page.getByRole('cell', {name})).toHaveCount(0);
-});
-
-Then('event {name} is active', async ({page}, name: string) => {
-    await openEvent(page, name);
-    await expect(page.getByText('Aktivní', {exact: true}).first()).toBeVisible();
 });
 
 Then('{persona} is not offered to publish or cancel event {name}', async ({page, currentRole}, persona: Persona, name: string) => {
@@ -104,10 +92,18 @@ When('{persona} opens the category presets of the edit form of event {name}', as
     page.on('response', (response) => {
         if (response.status() === 403) forbidden.push(response.url());
     });
+    const pending = new Set<Request>();
+    page.on('request', (request) => {
+        if (request.url().includes('/api/')) pending.add(request);
+    });
+    page.on('requestfinished', (request) => pending.delete(request));
+    page.on('requestfailed', (request) => pending.delete(request));
     await openEvent(page, name);
     await click(page, 'Upravit');
     await click(page, 'Vybrat ze šablon');
     await expect(page.getByRole('dialog')).toBeVisible();
+    // The option requests of the edit form may still be in flight; a late 403 must be seen too.
+    await expect.poll(() => pending.size).toBe(0);
 });
 
 Then('the application made no forbidden requests', async ({page}) => {
