@@ -9,7 +9,6 @@ import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.jmolecules.ddd.annotation.Repository;
 
 import java.time.Instant;
-import java.util.List;
 import java.util.Optional;
 
 /**
@@ -41,15 +40,6 @@ class PasswordSetupTokenRepositoryAdapter implements PasswordSetupTokenRepositor
     public Optional<PasswordSetupToken> findByTokenHash(TokenHash tokenHash) {
         return jdbcRepository.findByTokenHash(tokenHash.getValue())
                 .map(PasswordSetupTokenMemento::toPasswordSetupToken);
-    }
-
-    @Override
-    public List<PasswordSetupToken> findActiveTokensForUser(UserId userId, Instant now) {
-        List<PasswordSetupTokenMemento> mementos =
-                jdbcRepository.findActiveTokensForUser(userId.uuid(), now);
-        return mementos.stream()
-                .map(PasswordSetupTokenMemento::toPasswordSetupToken)
-                .toList();
     }
 
     @Override

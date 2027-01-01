@@ -3,7 +3,6 @@ package com.klabis.common.groups.infrastructure.restapi;
 import com.klabis.common.exceptions.UserFacingError;
 import com.klabis.common.exceptions.UserFacingErrorResponses;
 import com.klabis.common.groups.domain.CannotRemoveLastOwnerException;
-import com.klabis.common.groups.domain.DirectMemberAdditionNotAllowedException;
 import com.klabis.common.groups.domain.MemberAlreadyInGroupException;
 import com.klabis.common.groups.domain.MemberNameLookup;
 import com.klabis.common.groups.domain.MemberNotInGroupException;
@@ -48,19 +47,6 @@ class GroupsExceptionHandler {
     )
     public ErrorResponse handleCannotRemoveLastOwner(CannotRemoveLastOwnerException ex) {
         return namedMember(ex, ex.memberId(), HttpStatusCode.valueOf(422), "Cannot Remove Last Owner");
-    }
-
-    @ExceptionHandler(DirectMemberAdditionNotAllowedException.class)
-    @ApiResponse(
-            responseCode = "422",
-            description = "Unprocessable entity - direct member addition not allowed for invitation-based groups",
-            content = @Content(
-                    mediaType = "application/problem+json",
-                    schema = @Schema(implementation = ProblemDetail.class)
-            )
-    )
-    public ErrorResponse handleDirectMemberAdditionNotAllowed(DirectMemberAdditionNotAllowedException ex) {
-        return UserFacingErrorResponses.of(ex, HttpStatusCode.valueOf(422), "Direct Member Addition Not Allowed");
     }
 
     @ExceptionHandler(OwnerCannotBeMemberException.class)

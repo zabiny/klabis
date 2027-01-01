@@ -461,34 +461,6 @@ class FreeGroupManagementServiceTest {
     }
 
     @Nested
-    @DisplayName("getGroupsWithPendingInvitations()")
-    class GetGroupsWithPendingInvitationsMethod {
-
-        @Test
-        @DisplayName("should return groups with pending invitations for member")
-        void shouldReturnGroupsWithPendingInvitations() {
-            FreeGroup group = FreeGroup.reconstruct(GROUP_ID, "Test Group", Set.of(CREATOR), Set.of(), Set.of(), Set.of(), null);
-            when(freeGroupRepository.findAll(FreeGroupFilter.all().withPendingInvitationFor(OTHER_MEMBER)))
-                    .thenReturn(List.of(group));
-
-            List<FreeGroup> result = service.getGroupsWithPendingInvitations(OTHER_MEMBER);
-
-            assertThat(result).hasSize(1);
-        }
-
-        @Test
-        @DisplayName("should return empty list when no pending invitations")
-        void shouldReturnEmptyListWhenNoPendingInvitations() {
-            when(freeGroupRepository.findAll(FreeGroupFilter.all().withPendingInvitationFor(OTHER_MEMBER)))
-                    .thenReturn(List.of());
-
-            List<FreeGroup> result = service.getGroupsWithPendingInvitations(OTHER_MEMBER);
-
-            assertThat(result).isEmpty();
-        }
-    }
-
-    @Nested
     @DisplayName("getPendingInvitationsForMember()")
     class GetPendingInvitationsForMemberMethod {
 

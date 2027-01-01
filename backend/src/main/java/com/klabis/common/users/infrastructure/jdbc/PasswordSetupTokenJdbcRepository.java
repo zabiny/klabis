@@ -7,7 +7,6 @@ import org.springframework.data.repository.CrudRepository;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -23,7 +22,6 @@ import java.util.UUID;
  * <p>
  * Derived and custom query methods:
  * - findByTokenHash: Find token memento by token hash
- * - findActiveTokensForUser: Custom SQL query to find active (unused and not expired) tokens for a user
  * - deleteByExpiresAtBefore: Modifying query to delete expired tokens
  * - deleteAllByUserId: Modifying query to delete all tokens for a user
  */
@@ -38,30 +36,6 @@ public interface PasswordSetupTokenJdbcRepository extends CrudRepository<Passwor
      * @return optional containing token memento if found
      */
     Optional<PasswordSetupTokenMemento> findByTokenHash(String tokenHash);
-
-    /**
-     * Find all active tokens for a user.
-     * <p>
-     * Active tokens are those that:
-     * - Belong to the specified user
-     * - Have not been used (used_at IS NULL)
-     * - Have not expired (expires_at > :currentTime)
-     * <p>
-     * Uses custom SQL query to check both conditions.
-     *
-     * @param userId      the user ID
-     * @param currentTime the current time to check expiration against
-     * @return list of active token mementos for the user
-     */
-    @Query("""
-            SELECT *
-            FROM common.password_setup_tokens
-            WHERE user_id = :userId
-            AND used_at IS NULL
-            AND expires_at > :currentTime
-            ORDER BY created_at DESC
-            """)
-    List<PasswordSetupTokenMemento> findActiveTokensForUser(@Param("userId") UUID userId, @Param("currentTime") Instant currentTime);
 
     /**
      * Delete all tokens that have expired.

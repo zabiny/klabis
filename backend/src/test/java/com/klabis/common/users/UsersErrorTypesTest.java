@@ -9,11 +9,8 @@ import com.klabis.common.exceptions.ResourceNotFoundException;
 import com.klabis.common.exceptions.UserFacingError;
 import com.klabis.common.users.application.PasswordComplexityValidator;
 import com.klabis.common.users.domain.AuthorityNotGrantableOverAllException;
-import com.klabis.common.users.domain.AuthorityValidator;
 import com.klabis.common.users.domain.AuthorizationPolicy;
-import com.klabis.common.users.domain.CannotRemoveLastPermissionManagerException;
 import com.klabis.common.users.domain.IncorrectCurrentPasswordException;
-import com.klabis.common.users.domain.InvalidAuthorityException;
 import com.klabis.common.users.domain.PasswordValidationException;
 import com.klabis.common.users.domain.PasswordValidationException.Violation;
 import com.klabis.common.users.domain.PasswordsDoNotMatchException;
@@ -47,28 +44,13 @@ class UsersErrorTypesTest {
     }
 
     @Test
-    @DisplayName("the permission lockouts are conflicts of their own types")
-    void permissionLockouts() {
-        CannotRemoveLastPermissionManagerException lastManager = new CannotRemoveLastPermissionManagerException();
+    @DisplayName("the admin lockout is a conflict of its own type")
+    void adminLockout() {
         AuthorizationPolicy.AdminLockoutException lockout = new AuthorizationPolicy.AdminLockoutException("lockout");
 
-        assertThat(lastManager).isInstanceOf(ConflictException.class);
-        assertThat(lastManager.errorType()).isEqualTo("cannot-remove-last-permission-manager");
         assertThat(lockout).isInstanceOf(ConflictException.class);
         assertThat(lockout.errorType()).isEqualTo("admin-lockout");
-        assertThat(lastManager.messageParameters()).isEmpty();
         assertThat(lockout.messageParameters()).isEmpty();
-    }
-
-    @Test
-    @DisplayName("an unknown authority value is reported by the value")
-    void invalidAuthority() {
-        assertThatThrownBy(() -> AuthorityValidator.validate(Set.of("NOPE:NOPE")))
-                .isInstanceOfSatisfying(InvalidAuthorityException.class, ex -> {
-                    assertThat(ex).isInstanceOf(InvalidDataException.class);
-                    assertThat(ex.errorType()).isEqualTo("invalid-authority");
-                    assertThat(ex.messageParameters()).containsOnly(Map.entry("authority", "NOPE:NOPE"));
-                });
     }
 
     @Test

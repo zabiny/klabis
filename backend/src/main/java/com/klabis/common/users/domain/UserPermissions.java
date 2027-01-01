@@ -155,61 +155,6 @@ public class UserPermissions extends KlabisAggregateRoot<UserPermissions, UserId
     }
 
     /**
-     * Grants a direct authority to this user.
-     * <p>
-     * This method:
-     * - Is idempotent (granting existing authority is a no-op)
-     * - Creates a new set to maintain immutability semantics
-     * - Does NOT enforce admin lockout prevention (caller must check via AuthorizationPolicy)
-     * <p>
-     * Admin lockout prevention must be checked before calling this method.
-     *
-     * @param authority the authority to grant
-     * @see AuthorizationPolicy#checkAdminLockoutPrevention
-     */
-    public void grantAuthority(Authority authority) {
-        Assert.notNull(authority, "Authority must not be null");
-        requireGrantableOverAll(Set.of(authority));
-
-        // Idempotent: if authority already exists, no change needed
-        if (directAuthorities.contains(authority)) {
-            return;
-        }
-
-        // Create new set to maintain immutability
-        Set<Authority> newAuthorities = new HashSet<>(this.directAuthorities);
-        newAuthorities.add(authority);
-        this.directAuthorities = newAuthorities;
-    }
-
-    /**
-     * Revokes a direct authority from this user.
-     * <p>
-     * This method:
-     * - Is idempotent (revoking non-existent authority is a no-op)
-     * - Creates a new set to maintain immutability semantics
-     * - Does NOT enforce admin lockout prevention (caller must check via AuthorizationPolicy)
-     * <p>
-     * Admin lockout prevention must be checked before calling this method.
-     *
-     * @param authority the authority to revoke
-     * @see AuthorizationPolicy#checkAdminLockoutPrevention
-     */
-    public void revokeAuthority(Authority authority) {
-        Assert.notNull(authority, "Authority must not be null");
-
-        // Idempotent: if authority doesn't exist, no change needed
-        if (!directAuthorities.contains(authority)) {
-            return;
-        }
-
-        // Create new set to maintain immutability
-        Set<Authority> newAuthorities = new HashSet<>(this.directAuthorities);
-        newAuthorities.remove(authority);
-        this.directAuthorities = newAuthorities;
-    }
-
-    /**
      * Replaces all direct authorities with a new set.
      * <p>
      * This method does NOT enforce admin lockout prevention.

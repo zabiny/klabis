@@ -257,7 +257,7 @@ String newEmail = request.email().patchValue(member.getEmail().value());</code><
         <tr><td><code>AuthorizationException</code>, <code>InsufficientAuthorityException</code></td><td>403</td></tr>
         <tr><td><code>ResourceNotFoundException</code></td><td>404</td></tr>
         <tr><td><code>OptimisticLockingFailureException</code></td><td>409</td></tr>
-        <tr><td><code>CannotRemoveLastOwnerException</code>, <code>DirectMemberAdditionNotAllowedException</code>, …</td><td>422</td></tr>
+        <tr><td><code>CannotRemoveLastOwnerException</code>, <code>OwnerCannotBeMemberException</code>, …</td><td>422</td></tr>
         <tr><td><code>MethodArgumentNotValidException</code> / <code>HandlerMethodValidationException</code></td><td>400 (s <code>errors[]</code>)</td></tr>
     </tbody>
 </table>

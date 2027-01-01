@@ -408,12 +408,8 @@ const errorTypes: Record<ErrorType, (params: ErrorParams) => string> = {
             : `${range} se překrývá s jinou tréninkovou skupinou.`;
     },
     '/errors/user-not-found': () => 'Uživatel nebyl nalezen.',
-    '/errors/cannot-remove-last-permission-manager': () =>
-        'Nelze odebrat oprávnění správce — systém musí mít alespoň jednoho uživatele se správou oprávnění.',
     '/errors/admin-lockout': () =>
         'Změna by odebrala přístup ke správě oprávnění všem administrátorům. Alespoň jeden aktivní uživatel musí toto oprávnění zachovat.',
-    '/errors/invalid-authority': ({authority}) =>
-        nonEmptyString(authority) ? `Oprávnění „${authority}“ není platné.` : 'Zadané oprávnění není platné.',
     '/errors/incorrect-current-password': () => 'Zadané aktuální heslo je nesprávné.',
     '/errors/passwords-do-not-match': () => 'Hesla se neshodují.',
     '/errors/password-requirements-not-met': ({violations, minLength}) =>

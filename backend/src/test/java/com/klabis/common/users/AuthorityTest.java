@@ -17,6 +17,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DisplayName("Authority target type and grant forms")
 class AuthorityTest {
@@ -157,6 +158,14 @@ class AuthorityTest {
                 .doesNotContain(Authority.GROUPS_OWNER, Authority.GROUPS_INVITATIONS);
         assertThat(Authority.grantableOverAll())
                 .doesNotContain(Authority.GROUPS_OWNER, Authority.GROUPS_INVITATIONS);
+    }
+
+    @Test
+    @DisplayName("an unknown wire value is refused")
+    void shouldRefuseUnknownValue() {
+        assertThatThrownBy(() -> Authority.fromString("MEMBERS:UNKNOWN"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("MEMBERS:UNKNOWN");
     }
 
     @Test

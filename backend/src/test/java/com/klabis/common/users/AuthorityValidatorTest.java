@@ -1,7 +1,6 @@
 package com.klabis.common.users;
 
 import com.klabis.common.users.domain.AuthorityValidator;
-import com.klabis.common.users.domain.InvalidAuthorityException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -12,82 +11,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DisplayName("AuthorityValidator tests")
 class AuthorityValidatorTest {
-
-    @Nested
-    @DisplayName("validate(Set<String>) method")
-    class ValidateStringSetMethod {
-
-        @Test
-        @DisplayName("should accept valid authority strings")
-        void shouldAcceptValidAuthorityStrings() {
-            // No exception should be thrown
-            AuthorityValidator.validate(Set.of("MEMBERS:READ", "MEMBERS:MANAGE"));
-        }
-
-        @Test
-        @DisplayName("should accept single valid authority")
-        void shouldAcceptSingleValidAuthority() {
-            AuthorityValidator.validate(Set.of("MEMBERS:READ"));
-        }
-
-        @Test
-        @DisplayName("should accept all valid authorities")
-        void shouldAcceptAllValidAuthorities() {
-            Set<String> allAuthorities = Set.of(
-                    "CALENDAR:MANAGE",
-                    "MEMBERS:MANAGE",
-                    "MEMBERS:READ",
-                    "MEMBERS:PERMISSIONS",
-                    "EVENTS:READ",
-                    "EVENTS:MANAGE",
-                    "EVENTS:REGISTER_MEMBER",
-                    "GROUPS:TRAINING"
-            );
-            AuthorityValidator.validate(allAuthorities);
-        }
-
-        @Test
-        @DisplayName("should throw exception for null authorities")
-        void shouldThrowExceptionForNullAuthorities() {
-            assertThatThrownBy(() -> AuthorityValidator.validate((Set<String>) null))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessage("Authorities required");
-        }
-
-        @Test
-        @DisplayName("should accept empty authorities")
-        void shouldAcceptEmptyAuthorities() {
-            // No exception should be thrown
-            AuthorityValidator.validate(Set.of());
-        }
-
-        @Test
-        @DisplayName("should throw exception for invalid authority string")
-        void shouldThrowExceptionForInvalidAuthority() {
-            assertThatThrownBy(() -> AuthorityValidator.validate(Set.of("INVALID:AUTHORITY")))
-                    .isInstanceOf(InvalidAuthorityException.class)
-                    .hasMessageContaining("Invalid authority")
-                    .hasMessageContaining("INVALID:AUTHORITY")
-                    .hasMessageContaining("Valid authorities");
-        }
-
-        @Test
-        @DisplayName("should throw exception for mixed valid and invalid authorities")
-        void shouldThrowExceptionForMixedAuthorities() {
-            assertThatThrownBy(() -> AuthorityValidator.validate(Set.of("MEMBERS:READ", "INVALID")))
-                    .isInstanceOf(InvalidAuthorityException.class)
-                    .hasMessageContaining("Invalid authority");
-        }
-
-        @Test
-        @DisplayName("should include valid authorities in error message")
-        void shouldIncludeValidAuthoritiesInErrorMessage() {
-            assertThatThrownBy(() -> AuthorityValidator.validate(Set.of("BAD")))
-                    .isInstanceOf(InvalidAuthorityException.class)
-                    .hasMessageContaining("MEMBERS:MANAGE")
-                    .hasMessageContaining("MEMBERS:READ");
-        }
-    }
 
     @Nested
     @DisplayName("validateAuthorityEnums(Set<Authority>) method")

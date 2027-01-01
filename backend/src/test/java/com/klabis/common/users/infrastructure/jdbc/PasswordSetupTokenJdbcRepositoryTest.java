@@ -2,7 +2,6 @@ package com.klabis.common.users.infrastructure.jdbc;
 
 import com.klabis.CleanupTestData;
 import com.klabis.common.users.PasswordSetupTokenId;
-import com.klabis.common.users.UserId;
 import com.klabis.common.users.domain.PasswordSetupToken;
 import com.klabis.common.users.domain.TokenHash;
 import com.klabis.common.users.domain.User;
@@ -36,7 +35,6 @@ import static org.assertj.core.api.Assertions.assertThat;
  * - CRUD operations
  * - Token hash persistence
  * - Instant fields persistence (createdAt, expiresAt, usedAt)
- * - Active token queries (unused, not expired)
  * - Token invalidation and cleanup
  * - Custom queries
  * <p>
@@ -238,113 +236,6 @@ class PasswordSetupTokenJdbcRepositoryTest {
 
             // Then
             assertThat(found).isEmpty();
-        }
-    }
-
-    @Nested
-    @DisplayName("findActiveTokensForUser() method")
-    class FindActiveTokensForUserMethod {
-
-        @Test
-        @DisplayName("should find active (unused, not expired) tokens for user")
-        void shouldFindActiveTokensForUser() {
-            // Given
-            User user = createTestUser("ZBM9007");
-            PasswordSetupToken activeToken = PasswordSetupToken.generateFor(user.getId(), Duration.ofHours(4));
-            tokenRepository.save(activeToken);
-
-            // When
-            List<PasswordSetupToken> activeTokens = tokenRepository.findActiveTokensForUser(user.getId(), Instant.now());
-
-            // Then
-            assertThat(activeTokens).hasSize(1);
-            assertThat(activeTokens.get(0).getId()).isEqualTo(activeToken.getId());
-            assertThat(activeTokens.get(0).isValid()).isTrue();
-        }
-
-        @Test
-        @DisplayName("should not find expired tokens")
-        void shouldNotFindExpiredTokens() {
-            // Given - Create expired token (created 5 hours ago, expired 1 hour ago)
-            User user = createTestUser("ZBM9008");
-            UUID tokenId = UUID.randomUUID();
-            UserId userId = user.getId();
-            TokenHash hash = TokenHash.hash("test-token");
-            Instant past = Instant.now().minus(Duration.ofHours(5));
-            Instant expired = Instant.now().minus(Duration.ofHours(1));
-
-            PasswordSetupToken expiredToken = PasswordSetupToken.reconstruct(
-                    new PasswordSetupTokenId(tokenId), userId, hash, past, expired, null, null, null
-            );
-            tokenRepository.save(expiredToken);
-
-            // When
-            List<PasswordSetupToken> activeTokens = tokenRepository.findActiveTokensForUser(user.getId(), Instant.now());
-
-            // Then
-            assertThat(activeTokens).isEmpty();
-        }
-
-        @Test
-        @DisplayName("should not find used tokens")
-        void shouldNotFindUsedTokens() {
-            // Given
-            User user = createTestUser("ZBM9009");
-            PasswordSetupToken token = PasswordSetupToken.generateFor(user.getId(), Duration.ofHours(4));
-            token.markAsUsed("192.168.1.100");
-            tokenRepository.save(token);
-
-            // When
-            List<PasswordSetupToken> activeTokens = tokenRepository.findActiveTokensForUser(user.getId(), Instant.now());
-
-            // Then
-            assertThat(activeTokens).isEmpty();
-        }
-
-        @Test
-        @DisplayName("should return empty list when no active tokens")
-        void shouldReturnEmptyListWhenNoActiveTokens() {
-            // Given
-            User user = createTestUser("ZBM9010");
-
-            // When
-            List<PasswordSetupToken> activeTokens = tokenRepository.findActiveTokensForUser(user.getId(), Instant.now());
-
-            // Then
-            assertThat(activeTokens).isEmpty();
-        }
-
-        @Test
-        @DisplayName("should find only active tokens when mixed tokens exist")
-        void shouldFindOnlyActiveTokensWhenMixedTokensExist() {
-            // Given
-            User user = createTestUser("ZBM9011");
-
-            // Active token
-            PasswordSetupToken activeToken = PasswordSetupToken.generateFor(user.getId(), Duration.ofHours(4));
-            tokenRepository.save(activeToken);
-
-            // Used token
-            PasswordSetupToken usedToken = PasswordSetupToken.generateFor(user.getId(), Duration.ofHours(4));
-            usedToken.markAsUsed("192.168.1.100");
-            tokenRepository.save(usedToken);
-
-            // Expired token
-            UUID expiredTokenId = UUID.randomUUID();
-            TokenHash expiredHash = TokenHash.hash("expired-token");
-            Instant past = Instant.now().minus(Duration.ofHours(5));
-            Instant expired = Instant.now().minus(Duration.ofHours(1));
-            PasswordSetupToken expiredToken = PasswordSetupToken.reconstruct(
-                    new PasswordSetupTokenId(expiredTokenId), user.getId(), expiredHash, past, expired, null, null, null
-            );
-            tokenRepository.save(expiredToken);
-
-            // When
-            List<PasswordSetupToken> activeTokens = tokenRepository.findActiveTokensForUser(user.getId(), Instant.now());
-
-            // Then
-            assertThat(activeTokens).hasSize(1);
-            assertThat(activeTokens.get(0).getId()).isEqualTo(activeToken.getId());
         }
     }
 

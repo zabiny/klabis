@@ -395,28 +395,6 @@ class PasswordSetupTokenTest {
     }
 
     @Nested
-    @DisplayName("Local datetime getters")
-    class LocalDatetimeGetters {
-
-        @Test
-        @DisplayName("should provide local datetime variants")
-        void shouldProvideLocalDatetimeVariants() {
-            // Given
-            User user = User.createdUser(USER_NAME, PASSWORD_HASH);
-            PasswordSetupToken token = PasswordSetupToken.generateFor(user.getId(), Duration.ofHours(4));
-
-            // When/Then
-            assertThat(token.getCreatedAtLocal()).isNotNull();
-            assertThat(token.getExpiresAtLocal()).isNotNull();
-            assertThat(token.getUsedAtLocal()).isNull(); // Not used yet
-
-            // After marking as used
-            token.markAsUsed("192.168.1.100");
-            assertThat(token.getUsedAtLocal()).isNotNull();
-        }
-    }
-
-    @Nested
     @DisplayName("Object methods (equals, hashCode, toString)")
     class ObjectMethods {
 
