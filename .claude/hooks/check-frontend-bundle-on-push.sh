@@ -13,7 +13,14 @@ base=$(git rev-parse --verify -q '@{u}' || git rev-parse --verify -q origin/main
 range="$base..HEAD"
 static=backend/src/main/resources/static
 
-f=$(git log -1 --format=%H "$range" -- frontend/src)
+# No production code imports these, so a commit touching only them needs no new bundle.
+tests=(
+  ':(exclude,glob)frontend/src/**/*.test.ts'
+  ':(exclude,glob)frontend/src/**/*.test.tsx'
+  ':(exclude,glob)frontend/src/**/__mocks__/**'
+  ':(exclude)frontend/src/setupTests.ts'
+)
+f=$(git log -1 --format=%H "$range" -- frontend/src "${tests[@]}")
 [ -z "$f" ] && exit 0
 
 s=$(git log -1 --format=%H "$range" -- "$static")
@@ -22,7 +29,7 @@ if [ -n "$s" ] && { [ "$s" = "$f" ] || git merge-base --is-ancestor "$f" "$s"; }
 fi
 
 {
-  echo "Push zablokován: poslední změna frontend/src ($(git log -1 --format='%h %s' "$f")) nemá v pushovaných commitech stejný nebo novější commit s bundlem v $static."
+  echo "Push zablokován: poslední netestová změna frontend/src ($(git log -1 --format='%h %s' "$f")) nemá v pushovaných commitech stejný nebo novější commit s bundlem v $static."
   echo "Spusť 'cd frontend && npm run publish-frontend-resources', zkontroluj git status (vč. index.html) a bundle zacommituj, pak push zopakuj."
 } >&2
 exit 2

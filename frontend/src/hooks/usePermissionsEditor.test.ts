@@ -97,13 +97,12 @@ describe('resolvePermissionErrorMessage', () => {
         expect(lockout).toContain('Změna by odebrala přístup');
     });
 
-    it('does not treat an untyped 409 as an admin lockout', () => {
-        expect(resolvePermissionErrorMessage(new ApiError(409))).toBe(
-            'Nepodařilo se uložit oprávnění. Zkuste to prosím znovu.');
-    });
-
-    it('falls back to the save failure text for other errors', () => {
-        expect(resolvePermissionErrorMessage(new Error('boom'))).toBe(
+    it.each([
+        ['a non-API error', new Error('boom')],
+        ['an untyped 409, which is not treated as an admin lockout', new ApiError(409)],
+        ['an invalid request', new ApiError(400, {type: '/errors/invalid-request'})],
+    ])('falls back to the save failure text for %s', (_case, error) => {
+        expect(resolvePermissionErrorMessage(error)).toBe(
             'Nepodařilo se uložit oprávnění. Zkuste to prosím znovu.');
     });
 });
