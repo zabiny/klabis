@@ -45,10 +45,10 @@ The version check and the example data belong to one commit: without the example
 
 ## 6. Outdated event form is refused
 
-- [ ] 6.1 Write failing tests of the event fingerprint: it changes with each value of the edit form and with values taken over from ORIS; it does not change with registrations, cars, tags or publishing, nor with the order of coordinators; it is the same after loading the event again
-- [ ] 6.2 Implement the fingerprint from the values of the update command and verify the tests from 6.1 pass
-- [ ] 6.3 Write failing tests: the event detail returns `ETag`; an edit with an outdated `If-Match` is refused with 412, changes nothing and is counted as `event` / `outdated-form`; it is accepted after members registered; without `If-Match` it is refused with 428
-- [ ] 6.4 Return and compare the headers in the transaction of the update, describe them in `docs/openapi/spec/events.yaml`; verify the tests from 6.3 pass
+- [x] 6.1 Write failing tests of the event fingerprint: it changes with each value of the edit form and with values taken over from ORIS; it does not change with registrations, cars or publishing (tags are not part of the update command), nor with the order of coordinators and categories; it is the same after loading the event again
+- [x] 6.2 Implement the fingerprint from the values of the update command and verify the tests from 6.1 pass
+- [x] 6.3 Write failing tests: the event detail returns `ETag`; an edit with an outdated `If-Match` is refused with 412, changes nothing and is counted as `event` / `outdated-form`; it is accepted after members registered; without `If-Match` it is refused with 428
+- [x] 6.4 Return and compare the headers in the transaction of the update, describe them in `docs/openapi/spec/events.yaml`; verify the tests from 6.3 pass
 - [x] 6.5 Write a frontend test that the event edit form sends `If-Match`, also when opened from the events list; verify it passes
 - [ ] 6.6 Correct tests and E2E support code that edit an event so that they send `If-Match` (`frontend/e2e/support/eventsApi.ts`); verify the `events` tests pass
 - [ ] 6.7 Add one E2E scenario: a registration edited in two browser sessions; the later save is refused, and after opening the form again it succeeds; verify it passes

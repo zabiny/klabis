@@ -30,6 +30,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.hateoas.MediaTypes;
+import org.springframework.http.HttpHeaders;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.ObjectMapper;
 
@@ -688,7 +689,7 @@ class EventControllerTest {
             UUID eventId = UUID.randomUUID();
 
             mockMvc.perform(
-                            patch("/api/events/{id}", eventId)
+                            patch("/api/events/{id}", eventId).header(HttpHeaders.IF_MATCH, "\"opened\"")
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("{\"name\":\"Updated Event\",\"eventDate\":\"2026-05-15\",\"location\":\"Updated Location\",\"organizer\":\"PRG\",\"websiteUrl\":\"https://updated.com\"}")
@@ -746,7 +747,7 @@ class EventControllerTest {
             UUID eventId = UUID.randomUUID();
 
             mockMvc.perform(
-                            patch("/api/events/{id}", eventId)
+                            patch("/api/events/{id}", eventId).header(HttpHeaders.IF_MATCH, "\"opened\"")
                                     .contentType("application/json")
                                     .content("{\"name\":\"Updated Event\",\"eventDate\":\"2026-05-01\",\"location\":\"Location\",\"organizer\":\"OOB\",\"siUsage\":\"REQUIRED\"}")
                     )
@@ -760,7 +761,7 @@ class EventControllerTest {
             UUID eventId = UUID.randomUUID();
 
             mockMvc.perform(
-                            patch("/api/events/{id}", eventId)
+                            patch("/api/events/{id}", eventId).header(HttpHeaders.IF_MATCH, "\"opened\"")
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("{\"name\":\"Updated Event No Location\",\"eventDate\":\"2026-05-15\",\"organizer\":\"PRG\"}")
@@ -775,7 +776,7 @@ class EventControllerTest {
             UUID eventId = UUID.randomUUID();
 
             mockMvc.perform(
-                            patch("/api/events/{id}", eventId)
+                            patch("/api/events/{id}", eventId).header(HttpHeaders.IF_MATCH, "\"opened\"")
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("{\"name\":\"Updated Race\",\"eventDate\":\"2026-09-20\",\"location\":\"Forest\",\"organizer\":\"OOB\",\"deadlines\":[\"2026-09-01\",\"2026-09-10\"]}")
@@ -785,7 +786,7 @@ class EventControllerTest {
             verify(eventManagementService).updateEvent(any(), argThat((Event.UpdateEvent cmd) ->
                     cmd.registrationDeadlines().deadline1().map(d -> d.equals(LocalDate.of(2026, 9, 1))).orElse(false)
                     && cmd.registrationDeadlines().deadline2().map(d -> d.equals(LocalDate.of(2026, 9, 10))).orElse(false)
-            ));
+            ), any());
         }
 
         @Test
@@ -803,7 +804,7 @@ class EventControllerTest {
             when(eventManagementService.getEvent(any(), eq(true))).thenReturn(defaultExistingEvent);
 
             mockMvc.perform(
-                            patch("/api/events/{id}", eventId)
+                            patch("/api/events/{id}", eventId).header(HttpHeaders.IF_MATCH, "\"opened\"")
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("{\"sharedAccommodationEnabled\":true}")
@@ -812,7 +813,7 @@ class EventControllerTest {
 
             verify(eventManagementService).updateEvent(any(), argThat((Event.UpdateEvent cmd) ->
                     Boolean.TRUE.equals(cmd.sharedAccommodationEnabled())
-                    && cmd.transportOffer().hasBus()));
+                    && cmd.transportOffer().hasBus()), any());
         }
 
         @Test
@@ -829,7 +830,7 @@ class EventControllerTest {
             when(eventManagementService.getEvent(any(), eq(true))).thenReturn(defaultExistingEvent);
 
             mockMvc.perform(
-                            patch("/api/events/{id}", eventId)
+                            patch("/api/events/{id}", eventId).header(HttpHeaders.IF_MATCH, "\"opened\"")
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("{\"transportMode\":\"CLUB_BUS\"}")
@@ -837,7 +838,7 @@ class EventControllerTest {
                     .andExpect(status().isNoContent());
 
             verify(eventManagementService).updateEvent(any(), argThat((Event.UpdateEvent cmd) ->
-                    cmd.transportOffer().hasBus()));
+                    cmd.transportOffer().hasBus()), any());
         }
 
         @ParameterizedTest
@@ -850,11 +851,11 @@ class EventControllerTest {
             patchBus("{\"transportMode\":\"" + mode + "\"}").andExpect(status().isNoContent());
 
             verify(eventManagementService).updateEvent(any(), argThat((Event.UpdateEvent cmd) ->
-                    cmd.transportOffer().mode() == com.klabis.events.domain.TransportMode.valueOf(mode)));
+                    cmd.transportOffer().mode() == com.klabis.events.domain.TransportMode.valueOf(mode)), any());
         }
 
         private org.springframework.test.web.servlet.ResultActions patchBus(String body) throws Exception {
-            return mockMvc.perform(patch("/api/events/{id}", UUID.randomUUID())
+            return mockMvc.perform(patch("/api/events/{id}", UUID.randomUUID()).header(HttpHeaders.IF_MATCH, "\"opened\"")
                     .contentType("application/json")
                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                     .content(body));
@@ -872,7 +873,7 @@ class EventControllerTest {
 
         private void verifyUpdatedOffer(TransportOffer expected) {
             verify(eventManagementService).updateEvent(any(), argThat((Event.UpdateEvent cmd) ->
-                    expected.equals(cmd.transportOffer())));
+                    expected.equals(cmd.transportOffer())), any());
         }
 
         @Test
@@ -990,7 +991,7 @@ class EventControllerTest {
 
         private void verifyUpdatedAccommodation(Capacity expected) {
             verify(eventManagementService).updateEvent(any(), argThat((Event.UpdateEvent cmd) ->
-                    expected.equals(cmd.accommodationCapacity())));
+                    expected.equals(cmd.accommodationCapacity())), any());
         }
 
         @Test
@@ -1060,7 +1061,7 @@ class EventControllerTest {
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
         void shouldOverlaySiPolicyOnUpdate() throws Exception {
             mockMvc.perform(
-                            patch("/api/events/{id}", UUID.randomUUID())
+                            patch("/api/events/{id}", UUID.randomUUID()).header(HttpHeaders.IF_MATCH, "\"opened\"")
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("{\"siUsage\":\"OPTIONAL\",\"siRentalAllowed\":false}")
@@ -1068,7 +1069,7 @@ class EventControllerTest {
                     .andExpect(status().isNoContent());
 
             verify(eventManagementService).updateEvent(any(), argThat((Event.UpdateEvent cmd) ->
-                    SiPolicy.of(SiUsage.OPTIONAL, false).equals(cmd.siPolicy())));
+                    SiPolicy.of(SiUsage.OPTIONAL, false).equals(cmd.siPolicy())), any());
         }
 
         @Test
@@ -1081,7 +1082,7 @@ class EventControllerTest {
             when(eventManagementService.getEvent(any(), eq(true))).thenReturn(defaultExistingEvent);
 
             mockMvc.perform(
-                            patch("/api/events/{id}", UUID.randomUUID())
+                            patch("/api/events/{id}", UUID.randomUUID()).header(HttpHeaders.IF_MATCH, "\"opened\"")
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("{\"name\":\"Renamed\"}")
@@ -1089,7 +1090,7 @@ class EventControllerTest {
                     .andExpect(status().isNoContent());
 
             verify(eventManagementService).updateEvent(any(), argThat((Event.UpdateEvent cmd) ->
-                    SiPolicy.of(SiUsage.OPTIONAL, true).equals(cmd.siPolicy())));
+                    SiPolicy.of(SiUsage.OPTIONAL, true).equals(cmd.siPolicy())), any());
         }
 
         @Test
@@ -1102,7 +1103,7 @@ class EventControllerTest {
             when(eventManagementService.getEvent(any(), eq(true))).thenReturn(defaultExistingEvent);
 
             mockMvc.perform(
-                            patch("/api/events/{id}", UUID.randomUUID())
+                            patch("/api/events/{id}", UUID.randomUUID()).header(HttpHeaders.IF_MATCH, "\"opened\"")
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("{\"siUsage\":null,\"siRentalAllowed\":false}")
@@ -1110,7 +1111,7 @@ class EventControllerTest {
                     .andExpect(status().isNoContent());
 
             verify(eventManagementService).updateEvent(any(), argThat((Event.UpdateEvent cmd) ->
-                    SiPolicy.of(SiUsage.OPTIONAL, false).equals(cmd.siPolicy())));
+                    SiPolicy.of(SiUsage.OPTIONAL, false).equals(cmd.siPolicy())), any());
         }
 
         @Test
@@ -1123,7 +1124,7 @@ class EventControllerTest {
             when(eventManagementService.getEvent(any(), eq(true))).thenReturn(defaultExistingEvent);
 
             mockMvc.perform(
-                            patch("/api/events/{id}", UUID.randomUUID())
+                            patch("/api/events/{id}", UUID.randomUUID()).header(HttpHeaders.IF_MATCH, "\"opened\"")
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("{\"siUsage\":\"OPTIONAL\"}")
@@ -1131,7 +1132,7 @@ class EventControllerTest {
                     .andExpect(status().isNoContent());
 
             verify(eventManagementService).updateEvent(any(), argThat((Event.UpdateEvent cmd) ->
-                    SiPolicy.of(SiUsage.OPTIONAL, true).equals(cmd.siPolicy())));
+                    SiPolicy.of(SiUsage.OPTIONAL, true).equals(cmd.siPolicy())), any());
         }
 
         @Test
@@ -1142,7 +1143,7 @@ class EventControllerTest {
             when(eventManagementService.getEvent(any(), eq(true))).thenReturn(coordinatorEvent);
 
             mockMvc.perform(
-                            patch("/api/events/{id}", coordinatorEvent.getId().value())
+                            patch("/api/events/{id}", coordinatorEvent.getId().value()).header(HttpHeaders.IF_MATCH, "\"opened\"")
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("{\"siUsage\":\"NOT_USED\"}")
@@ -1150,7 +1151,7 @@ class EventControllerTest {
                     .andExpect(status().isNoContent());
 
             verify(eventManagementService).updateEvent(any(), argThat((Event.UpdateEvent cmd) ->
-                    SiPolicy.of(SiUsage.NOT_USED, false).equals(cmd.siPolicy())));
+                    SiPolicy.of(SiUsage.NOT_USED, false).equals(cmd.siPolicy())), any());
         }
 
         @Test
@@ -1161,7 +1162,7 @@ class EventControllerTest {
             when(eventManagementService.getEvent(any(), eq(true))).thenReturn(coordinatorEvent);
 
             mockMvc.perform(
-                            patch("/api/events/{id}", coordinatorEvent.getId().value())
+                            patch("/api/events/{id}", coordinatorEvent.getId().value()).header(HttpHeaders.IF_MATCH, "\"opened\"")
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("{\"memberInfo\":\"Sraz v 8:00\"}")
@@ -1169,7 +1170,7 @@ class EventControllerTest {
                     .andExpect(status().isNoContent());
 
             verify(eventManagementService).updateEvent(any(), argThat((Event.UpdateEvent cmd) ->
-                    "Sraz v 8:00".equals(cmd.memberInfo())));
+                    "Sraz v 8:00".equals(cmd.memberInfo())), any());
         }
 
         @Test
@@ -1180,22 +1181,22 @@ class EventControllerTest {
             when(eventManagementService.getEvent(any(), eq(true))).thenReturn(coordinatorEvent);
 
             mockMvc.perform(
-                            patch("/api/events/{id}", coordinatorEvent.getId().value())
+                            patch("/api/events/{id}", coordinatorEvent.getId().value()).header(HttpHeaders.IF_MATCH, "\"opened\"")
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("{\"location\":\"Les\"}"))
                     .andExpect(status().isNoContent());
             verify(eventManagementService).updateEvent(any(), argThat((Event.UpdateEvent cmd) ->
-                    "Původní".equals(cmd.memberInfo())));
+                    "Původní".equals(cmd.memberInfo())), any());
 
             mockMvc.perform(
-                            patch("/api/events/{id}", coordinatorEvent.getId().value())
+                            patch("/api/events/{id}", coordinatorEvent.getId().value()).header(HttpHeaders.IF_MATCH, "\"opened\"")
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("{\"memberInfo\":null}"))
                     .andExpect(status().isNoContent());
             verify(eventManagementService).updateEvent(any(), argThat((Event.UpdateEvent cmd) ->
-                    cmd.memberInfo() == null));
+                    cmd.memberInfo() == null), any());
         }
 
         @Test
@@ -1206,7 +1207,7 @@ class EventControllerTest {
             when(eventManagementService.getEvent(any(), eq(true))).thenReturn(coordinatorEvent);
 
             mockMvc.perform(
-                            patch("/api/events/{id}", coordinatorEvent.getId().value())
+                            patch("/api/events/{id}", coordinatorEvent.getId().value()).header(HttpHeaders.IF_MATCH, "\"opened\"")
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("{\"memberInfo\":\"" + "x".repeat(2001) + "\"}"))
@@ -1221,7 +1222,7 @@ class EventControllerTest {
             UUID eventId = UUID.randomUUID();
 
             mockMvc.perform(
-                            patch("/api/events/{id}", eventId)
+                            patch("/api/events/{id}", eventId).header(HttpHeaders.IF_MATCH, "\"opened\"")
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("{\"name\":\"Bad Deadlines\",\"eventDate\":\"2026-09-20\",\"organizer\":\"OOB\",\"deadlines\":[\"2026-09-10\",\"2026-09-01\"]}")
@@ -1236,7 +1237,7 @@ class EventControllerTest {
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
         void shouldAcceptOrderedOrClearedDeadlinesOnUpdate(String deadlines) throws Exception {
             mockMvc.perform(
-                            patch("/api/events/{id}", UUID.randomUUID())
+                            patch("/api/events/{id}", UUID.randomUUID()).header(HttpHeaders.IF_MATCH, "\"opened\"")
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("{\"name\":\"Deadlines\",\"eventDate\":\"2026-09-20\",\"organizer\":\"OOB\",\"deadlines\":" + deadlines + "}")
@@ -1252,7 +1253,7 @@ class EventControllerTest {
             UUID typeId = UUID.randomUUID();
 
             mockMvc.perform(
-                            patch("/api/events/{id}", eventId)
+                            patch("/api/events/{id}", eventId).header(HttpHeaders.IF_MATCH, "\"opened\"")
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("{\"eventTypeId\":\"" + typeId + "\"}")
@@ -1263,7 +1264,7 @@ class EventControllerTest {
                     new com.klabis.events.EventTypeId(typeId).equals(cmd.eventTypeId())
                     && "Existing Event".equals(cmd.name())
                     && "OOB".equals(cmd.organizer())
-            ));
+            ), any());
         }
 
         @Test
@@ -1274,7 +1275,7 @@ class EventControllerTest {
             when(rankingLevelSource.listLevels()).thenReturn(List.of(EventRanking.of(3, "A", "Národní závod")));
 
             mockMvc.perform(
-                            patch("/api/events/{id}", eventId)
+                            patch("/api/events/{id}", eventId).header(HttpHeaders.IF_MATCH, "\"opened\"")
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("{\"ranking\":\"A\",\"baseEntryFee\":\"350\"}")
@@ -1289,7 +1290,7 @@ class EventControllerTest {
                     && cmd.baseEntryFee() != null
                     && new java.math.BigDecimal("350").compareTo(cmd.baseEntryFee().amount()) == 0
                     && "CZK".equals(cmd.baseEntryFee().currency().getCurrencyCode())
-            ));
+            ), any());
         }
 
         private void givenExistingEventWithBaseEntryFee() {
@@ -1331,7 +1332,7 @@ class EventControllerTest {
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.fieldErrors.baseEntryFee").exists());
 
-            verify(eventManagementService, never()).updateEvent(any(), any());
+            verify(eventManagementService, never()).updateEvent(any(), any(), any());
         }
 
         @Test
@@ -1358,7 +1359,7 @@ class EventControllerTest {
 
         private org.springframework.test.web.servlet.ResultActions patchEvent(String body) throws Exception {
             return mockMvc.perform(
-                    patch("/api/events/{id}", UUID.randomUUID())
+                    patch("/api/events/{id}", UUID.randomUUID()).header(HttpHeaders.IF_MATCH, "\"opened\"")
                             .contentType("application/json")
                             .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                             .content(body));
@@ -1366,7 +1367,7 @@ class EventControllerTest {
 
         private Event.UpdateEvent updatedEventCommand() {
             var command = org.mockito.ArgumentCaptor.forClass(Event.UpdateEvent.class);
-            verify(eventManagementService).updateEvent(any(), command.capture());
+            verify(eventManagementService).updateEvent(any(), command.capture(), any());
             return command.getValue();
         }
 
@@ -1422,7 +1423,7 @@ class EventControllerTest {
                     .andExpect(jsonPath("$.field").value("ranking"))
                     .andExpect(com.klabis.common.ProblemDetailAssertions.noIdentifiersInParameters());
 
-            verify(eventManagementService, never()).updateEvent(any(), any());
+            verify(eventManagementService, never()).updateEvent(any(), any(), any());
         }
 
         @Test
@@ -1432,7 +1433,7 @@ class EventControllerTest {
             UUID eventId = UUID.randomUUID();
 
             mockMvc.perform(
-                            patch("/api/events/{id}", eventId)
+                            patch("/api/events/{id}", eventId).header(HttpHeaders.IF_MATCH, "\"opened\"")
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("{}")
@@ -1443,7 +1444,7 @@ class EventControllerTest {
                     "Existing Event".equals(cmd.name())
                     && LocalDate.of(2026, 5, 1).equals(cmd.eventDate())
                     && "OOB".equals(cmd.organizer())
-            ));
+            ), any());
         }
 
         @Test
@@ -1455,7 +1456,7 @@ class EventControllerTest {
             when(eventManagementService.getEvent(any(), eq(true))).thenReturn(coordinatorEvent);
 
             mockMvc.perform(
-                            patch("/api/events/{id}", coordinatorEvent.getId().value())
+                            patch("/api/events/{id}", coordinatorEvent.getId().value()).header(HttpHeaders.IF_MATCH, "\"opened\"")
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("{\"name\":\"Updated By Coordinator\"}")
@@ -1471,7 +1472,7 @@ class EventControllerTest {
             when(eventManagementService.getEvent(any(), eq(true))).thenReturn(eventWithDifferentCoordinator);
 
             mockMvc.perform(
-                            patch("/api/events/{id}", eventWithDifferentCoordinator.getId().value())
+                            patch("/api/events/{id}", eventWithDifferentCoordinator.getId().value()).header(HttpHeaders.IF_MATCH, "\"opened\"")
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("{\"name\":\"Should Be Rejected\"}")
@@ -1487,7 +1488,7 @@ class EventControllerTest {
             when(eventManagementService.getEvent(any(), eq(true))).thenReturn(eventWithDifferentCoordinator);
 
             mockMvc.perform(
-                            patch("/api/events/{id}", eventWithDifferentCoordinator.getId().value())
+                            patch("/api/events/{id}", eventWithDifferentCoordinator.getId().value()).header(HttpHeaders.IF_MATCH, "\"opened\"")
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("{\"name\":\"Should Be Rejected\"}")
@@ -1503,14 +1504,14 @@ class EventControllerTest {
             when(eventManagementService.getEvent(any(), eq(true))).thenReturn(event);
 
             mockMvc.perform(
-                            patch("/api/events/{id}", COORDINATED_EVENT_ID)
+                            patch("/api/events/{id}", COORDINATED_EVENT_ID).header(HttpHeaders.IF_MATCH, "\"opened\"")
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("{\"coordinators\":[\"" + UUID.randomUUID() + "\"]}")
                     )
                     .andExpect(status().isForbidden());
 
-            verify(eventManagementService, never()).updateEvent(any(), any());
+            verify(eventManagementService, never()).updateEvent(any(), any(), any());
         }
 
         @Test
@@ -1521,7 +1522,7 @@ class EventControllerTest {
             when(eventManagementService.getEvent(any(), eq(true))).thenReturn(event);
 
             mockMvc.perform(
-                            patch("/api/events/{id}", event.getId().value())
+                            patch("/api/events/{id}", event.getId().value()).header(HttpHeaders.IF_MATCH, "\"opened\"")
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("{\"coordinators\":[\"" + UUID.randomUUID() + "\"]}")
@@ -1537,7 +1538,7 @@ class EventControllerTest {
             UUID eventId = eventWithCategories(existingCategory);
 
             mockMvc.perform(
-                            patch("/api/events/{id}", eventId)
+                            patch("/api/events/{id}", eventId).header(HttpHeaders.IF_MATCH, "\"opened\"")
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("""
@@ -1551,7 +1552,7 @@ class EventControllerTest {
                     cmd.categoryChanges().size() == 1
                     && cmd.categoryChanges().get(0).id().equals(existingCategory.id())
                     && cmd.categoryChanges().get(0).name().equals("M21-renamed")
-            ));
+            ), any());
         }
 
         @Test
@@ -1561,7 +1562,7 @@ class EventControllerTest {
             UUID eventId = eventWithCategories();
 
             mockMvc.perform(
-                            patch("/api/events/{id}", eventId)
+                            patch("/api/events/{id}", eventId).header(HttpHeaders.IF_MATCH, "\"opened\"")
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("""
@@ -1575,7 +1576,7 @@ class EventControllerTest {
                     cmd.categoryChanges().size() == 1
                     && cmd.categoryChanges().get(0).id() == null
                     && cmd.categoryChanges().get(0).name().equals("W21")
-            ));
+            ), any());
         }
 
         @Test
@@ -1586,7 +1587,7 @@ class EventControllerTest {
             UUID eventId = eventWithCategories(existingCategory);
 
             mockMvc.perform(
-                            patch("/api/events/{id}", eventId)
+                            patch("/api/events/{id}", eventId).header(HttpHeaders.IF_MATCH, "\"opened\"")
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("""
@@ -1599,7 +1600,7 @@ class EventControllerTest {
                     cmd.categoryChanges().size() == 1
                     && cmd.categoryChanges().get(0).id().equals(existingCategory.id())
                     && cmd.categoryChanges().get(0).name().equals("M21")
-            ));
+            ), any());
         }
     }
 
@@ -4588,7 +4589,7 @@ class EventControllerTest {
             when(eventManagementService.getEvent(any(), eq(true))).thenReturn(eventCoordinatedInDomain());
 
             mockMvc.perform(
-                            patch("/api/events/{id}", COORDINATED_EVENT_ID)
+                            patch("/api/events/{id}", COORDINATED_EVENT_ID).header(HttpHeaders.IF_MATCH, "\"opened\"")
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("{\"name\":\"Nope\"}")
@@ -4623,7 +4624,7 @@ class EventControllerTest {
             when(eventManagementService.getEvent(any(), eq(true))).thenReturn(eventCoordinatedInDomain());
 
             mockMvc.perform(
-                            patch("/api/events/{id}", COORDINATED_EVENT_ID)
+                            patch("/api/events/{id}", COORDINATED_EVENT_ID).header(HttpHeaders.IF_MATCH, "\"opened\"")
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("{\"name\":\"Nope\"}")

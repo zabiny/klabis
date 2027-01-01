@@ -1,5 +1,6 @@
 package com.klabis.events.application;
 
+import com.klabis.common.concurrency.ConcurrencyConflicts;
 import com.klabis.common.ApplicationClock;
 import com.klabis.common.FixedApplicationClock;
 import com.klabis.common.SecurityContextAuthorizationEvaluator;
@@ -72,7 +73,7 @@ class EventManagementServiceTest {
 
     private EventManagementPort serviceDecidingOver(AuthorizationEvaluator evaluator) {
         return new EventManagementService(eventRepository, members, taggingPort, evaluator, ApplicationClock.asClock(),
-                new EventActingCapacity(evaluator));
+                new EventActingCapacity(evaluator), mock(ConcurrencyConflicts.class));
     }
 
     @Nested
@@ -270,7 +271,7 @@ class EventManagementServiceTest {
             when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
 
             // When
-            service.updateEvent(eventId, command);
+            service.updateEvent(eventId, command, null);
 
             // Then
             Event saved = savedEvent();
@@ -293,7 +294,7 @@ class EventManagementServiceTest {
             when(eventRepository.findById(any(EventId.class))).thenReturn(Optional.empty());
 
             // When & Then
-            assertThatThrownBy(() -> service.updateEvent(new EventId(eventId), command))
+            assertThatThrownBy(() -> service.updateEvent(new EventId(eventId), command, null))
                     .isInstanceOf(EventNotFoundException.class);
         }
     }
@@ -961,7 +962,7 @@ class EventManagementServiceTest {
             when(members.findByIds(any(Collection.class))).thenReturn(Map.of());
 
             // When & Then
-            assertThatThrownBy(() -> service.updateEvent(eventId, command))
+            assertThatThrownBy(() -> service.updateEvent(eventId, command, null))
                     .isInstanceOf(CoordinatorNotFoundException.class);
             verify(eventRepository, never()).save(any(Event.class));
         }

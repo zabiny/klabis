@@ -1,11 +1,13 @@
 package com.klabis.events.application;
 
+import com.klabis.common.concurrency.EntityTag;
 import com.klabis.common.tagging.TagId;
 import com.klabis.events.EventId;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventFilter;
 import com.klabis.members.MemberId;
 import org.jmolecules.architecture.hexagonal.PrimaryPort;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -17,7 +19,12 @@ public interface EventManagementPort {
 
     Event createEvent(Event.CreateEvent command);
 
-    void updateEvent(EventId eventId, Event.UpdateEvent command);
+    /**
+     * @param openedWith tag of the values the edit form was opened with, {@code null} when the change does not come
+     *                   from an edit form
+     * @throws com.klabis.common.concurrency.OutdatedFormException when the values of the event changed since then
+     */
+    void updateEvent(EventId eventId, Event.UpdateEvent command, @Nullable EntityTag openedWith);
 
     void publishEvent(EventId eventId);
 

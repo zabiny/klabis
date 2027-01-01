@@ -54,6 +54,19 @@ Authorization: Bearer {{$auth.token("AuthorizationCode")}}
 
 ###
 
+### Update event
+PATCH {{host}}/api/events/{{eventId}}
+Authorization: Bearer {{$auth.token("AuthorizationCode")}}
+# The value of the ETag header returned by the event detail
+If-Match: "{{eventEtag}}"
+Content-Type: application/json
+
+{
+  "location": "Dubnany"
+}
+
+###
+
 ### Get all members compact (hal format)
 GET {{host}}/api/members?view=compact
 Authorization: Bearer {{$auth.token("AuthorizationCode")}}

@@ -201,7 +201,7 @@ class EventSynchronizationScenarioIntegrationTest {
             Event.UpdateEvent corrected = EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
                     .name(name)
                     .build();
-            eventManagementPort.updateEvent(eventId, corrected);
+            eventManagementPort.updateEvent(eventId, corrected, null);
         }
     }
 
@@ -271,7 +271,7 @@ class EventSynchronizationScenarioIntegrationTest {
             Event.UpdateEvent corrected = EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
                     .name(name)
                     .build();
-            eventManagementPort.updateEvent(eventId, corrected);
+            eventManagementPort.updateEvent(eventId, corrected, null);
         }
     }
 
@@ -352,7 +352,7 @@ class EventSynchronizationScenarioIntegrationTest {
             Event.UpdateEvent corrected = EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
                     .name("Manager's Correction")
                     .build();
-            eventManagementPort.updateEvent(eventId, corrected);
+            eventManagementPort.updateEvent(eventId, corrected, null);
 
             SyncRecord afterEdit = synchronizationPort.state(enrolled.getId());
             assertThat(afterEdit.getDirtySince())

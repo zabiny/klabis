@@ -1,5 +1,7 @@
 package com.klabis.events.infrastructure.restapi;
 
+import com.klabis.common.concurrency.EntityTag;
+import com.klabis.common.mvc.EditStateETag;
 import com.klabis.common.authorization.AuthorizationEvaluator;
 import com.klabis.common.authorization.TargetRef;
 import com.klabis.common.mvc.MvcComponent;
@@ -139,8 +141,10 @@ public class EventController implements EventsApi {
     @Override
     public ResponseEntity<Void> updateEvent(
             @PathVariable UUID id,
-            UpdateEventRequest request) {
+            UpdateEventRequest request,
+            String ifMatch) {
 
+        EntityTag openedWith = EntityTag.required(ifMatch);
         EventId eventId = new EventId(id);
         Event existingEvent = eventManagementService.getEvent(eventId, true);
 
@@ -150,7 +154,7 @@ public class EventController implements EventsApi {
                 ? null
                 : eventRankings.rankingFor(rankingShortName, prefilled.ranking());
         Event.UpdateEvent command = UpdateEventRequestMapper.toCommand(request, prefilled, ranking);
-        eventManagementService.updateEvent(eventId, command);
+        eventManagementService.updateEvent(eventId, command, openedWith);
         return ResponseEntity.noContent().build();
     }
 
@@ -163,6 +167,7 @@ public class EventController implements EventsApi {
                 authorizationEvaluator.isAllowed(List.of(Authority.EVENTS_MANAGE, Authority.EVENTS_EDIT),
                         TargetRef.event(id)));
         Event event = detail.event();
+        EditStateETag.send(EntityTag.of(Event.UpdateEvent.from(event).fingerprint()));
 
         EventDto dto = conversionService.convert(event, EventDto.class);
         dto = EventDtoBuilder.builder(dto)
@@ -529,14 +534,14 @@ class EventAffordanceSupport {
         switch (event.getStatus()) {
             case DRAFT:
                 selfLink = selfLink.andAffordances(klabisAfford(
-                        methodOn(EventsApi.class).updateEvent(eventId, null), updateForm));
+                        methodOn(EventsApi.class).updateEvent(eventId, null, null), updateForm));
                 selfLink = selfLink.andAffordances(klabisAfford(methodOn(EventsApi.class).publishEvent(eventId)));
                 selfLink = selfLink.andAffordances(klabisAfford(methodOn(EventsApi.class).cancelEvent(eventId, null)));
                 break;
 
             case ACTIVE:
                 selfLink = selfLink.andAffordances(klabisAfford(
-                        methodOn(EventsApi.class).updateEvent(eventId, null), updateForm));
+                        methodOn(EventsApi.class).updateEvent(eventId, null, null), updateForm));
                 selfLink = selfLink.andAffordances(klabisAfford(methodOn(EventsApi.class).cancelEvent(eventId, null)));
                 break;
 
