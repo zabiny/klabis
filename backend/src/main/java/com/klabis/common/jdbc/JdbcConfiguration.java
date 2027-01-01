@@ -2,13 +2,18 @@ package com.klabis.common.jdbc;
 
 import com.klabis.common.encryption.EncryptedString;
 import com.klabis.common.encryption.EncryptionConfiguration;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.data.auditing.DateTimeProvider;
 import org.springframework.data.domain.AuditorAware;
+import org.springframework.data.jdbc.core.JdbcAggregateTemplate;
+import org.springframework.data.jdbc.core.convert.DataAccessStrategy;
+import org.springframework.data.jdbc.core.convert.JdbcConverter;
 import org.springframework.data.jdbc.core.convert.JdbcCustomConversions;
+import org.springframework.data.jdbc.core.mapping.JdbcMappingContext;
 import org.springframework.data.jdbc.repository.config.AbstractJdbcConfiguration;
 import org.springframework.data.jdbc.repository.config.EnableJdbcAuditing;
 import org.springframework.data.jdbc.repository.config.EnableJdbcRepositories;
@@ -50,6 +55,15 @@ public class JdbcConfiguration extends AbstractJdbcConfiguration {
                 encryptedStringToStringConverter,
                 stringToEncryptedStringConverter
         ));
+    }
+
+    @Override
+    @Bean
+    public JdbcAggregateTemplate jdbcAggregateTemplate(ApplicationContext applicationContext,
+                                                       JdbcMappingContext mappingContext,
+                                                       JdbcConverter converter,
+                                                       DataAccessStrategy dataAccessStrategy) {
+        return new VersionGuardingJdbcAggregateTemplate(applicationContext, mappingContext, converter, dataAccessStrategy);
     }
 
     // Without it, Spring Data stamps audit dates from the system clock and bypasses application time (ADR-016).

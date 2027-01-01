@@ -73,6 +73,7 @@ class DisciplineMemento implements Persistable<UUID> {
         memento.createdBy = discipline.getCreatedBy();
         memento.lastModifiedAt = discipline.getLastModifiedAt();
         memento.lastModifiedBy = discipline.getLastModifiedBy();
+        memento.version = discipline.getVersion();
 
         memento.isNew = (discipline.getAuditMetadata() == null);
         memento.discipline = discipline;

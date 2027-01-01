@@ -849,7 +849,8 @@ CREATE TABLE calendar.calendar_feed_token
     user_id     UUID         NOT NULL PRIMARY KEY REFERENCES common.users (id) ON DELETE CASCADE,
     token_hash  VARCHAR(255) NOT NULL,
     token_lookup VARCHAR(16) NOT NULL,
-    last_set_at TIMESTAMP    NOT NULL
+    last_set_at TIMESTAMP    NOT NULL,
+    version     BIGINT       NOT NULL DEFAULT 0
 );
 
 -- Indexed lookup: find token row by non-secret prefix before bcrypt comparison (O(1), no full-table scan)

@@ -4,6 +4,7 @@ import com.klabis.calendar.domain.CalendarFeedToken;
 import com.klabis.common.users.UserId;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.Transient;
+import org.springframework.data.annotation.Version;
 import org.springframework.data.domain.Persistable;
 import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
@@ -28,6 +29,10 @@ class CalendarFeedTokenMemento implements Persistable<UUID> {
     @Column("last_set_at")
     private Instant lastSetAt;
 
+    @Version
+    @Column("version")
+    private Long version;
+
     @Transient
     private boolean isNew;
 
@@ -43,6 +48,7 @@ class CalendarFeedTokenMemento implements Persistable<UUID> {
         m.tokenLookup = token.getTokenLookup();
         m.lastSetAt = token.getLastSetAt();
         m.isNew = token.isNew();
+        m.version = token.getVersion();
         return m;
     }
 
@@ -51,7 +57,8 @@ class CalendarFeedTokenMemento implements Persistable<UUID> {
                 new UserId(userId),
                 tokenHash,
                 tokenLookup,
-                lastSetAt
+                lastSetAt,
+                version
         );
     }
 

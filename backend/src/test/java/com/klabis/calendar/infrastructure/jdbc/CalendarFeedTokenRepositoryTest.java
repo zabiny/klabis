@@ -8,6 +8,8 @@ import org.jmolecules.ddd.annotation.Repository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jdbc.test.autoconfigure.DataJdbcTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
@@ -128,6 +130,39 @@ class CalendarFeedTokenRepositoryTest {
             assertThat(foundA.get(0).getUserId()).isEqualTo(USER_A);
             assertThat(foundB).hasSize(1);
             assertThat(foundB.get(0).getUserId()).isEqualTo(USER_B);
+        }
+    }
+
+    @Nested
+    @DisplayName("Optimistic locking")
+    class OptimisticLocking {
+
+        @Test
+        @DisplayName("should refuse saving an outdated copy of a token")
+        void shouldRefuseSavingOutdatedCopy() {
+            tokenRepository.save(CalendarFeedToken.generate(USER_A, PASSWORD_ENCODER).token());
+            CalendarFeedToken current = tokenRepository.findByUserId(USER_A).orElseThrow();
+            CalendarFeedToken outdated = tokenRepository.findByUserId(USER_A).orElseThrow();
+            String currentRaw = current.regenerate(PASSWORD_ENCODER);
+            tokenRepository.save(current);
+
+            outdated.regenerate(PASSWORD_ENCODER);
+
+            assertThatThrownBy(() -> tokenRepository.save(outdated))
+                    .isInstanceOf(OptimisticLockingFailureException.class);
+            assertThat(PASSWORD_ENCODER.matches(currentRaw,
+                    tokenRepository.findByUserId(USER_A).orElseThrow().getTokenHash())).isTrue();
+        }
+
+        @Test
+        @DisplayName("should refuse the second of two first tokens generated at once")
+        void shouldRefuseSecondFirstToken() {
+            CalendarFeedToken first = CalendarFeedToken.generate(USER_A, PASSWORD_ENCODER).token();
+            CalendarFeedToken second = CalendarFeedToken.generate(USER_A, PASSWORD_ENCODER).token();
+            tokenRepository.save(first);
+
+            assertThatThrownBy(() -> tokenRepository.save(second))
+                    .isInstanceOf(OptimisticLockingFailureException.class);
         }
     }
 }

@@ -32,6 +32,7 @@ class MemberMemento implements Persistable<UUID> {
         m.firstName = member.getPersonalInformation().getName().firstName();
         m.email = member.getEmail().value();
         m.member = member;
+        m.version = member.getVersion();   // without it the update is refused, see domain-layer.md
         m.isNew = (member.getAuditMetadata() == null);
         return m;
     }

@@ -104,7 +104,9 @@ State of the application:
 
 An event has a single version for its own data, registrations and cars.
 
-**Enforcement.** All saves pass through one place, which also records conflicts (D5). It refuses to update an aggregate without a version as a programming error, with an error in the log, instead of saving it unprotected. An architecture test checks that the stored form of every aggregate has a version, with the synchronisation attempt as the only exemption. Together they cover both mistakes found here: a missing version and a version not carried back.
+**Enforcement.** All saves pass through one place, which also records conflicts (D5). It refuses to update an aggregate without a version as a programming error, with an error in the log, instead of saving it unprotected. An architecture test checks that the stored form of every aggregate has a version, with the synchronisation attempt as the only exemption. Together they cover both mistakes found here: the test a missing version, the check while saving a version not carried back. Stored data that are not aggregates (system settings, audit log of birth numbers, registration blocks, synchronisation schedule) are listed in the test by name.
+
+Two first calendar feed tokens of one user generated at once have no version to compare; the primary key refuses the second one and it is reported as the same conflict.
 
 **Outside the version:**
 

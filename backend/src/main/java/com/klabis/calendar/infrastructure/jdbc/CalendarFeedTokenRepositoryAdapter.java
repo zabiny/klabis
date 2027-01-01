@@ -4,6 +4,8 @@ import com.klabis.calendar.domain.CalendarFeedToken;
 import com.klabis.calendar.domain.CalendarFeedTokenRepository;
 import com.klabis.common.users.UserId;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -21,7 +23,12 @@ class CalendarFeedTokenRepositoryAdapter implements CalendarFeedTokenRepository 
 
     @Override
     public CalendarFeedToken save(CalendarFeedToken token) {
-        return jdbcRepository.save(CalendarFeedTokenMemento.from(token)).toDomain();
+        try {
+            return jdbcRepository.save(CalendarFeedTokenMemento.from(token)).toDomain();
+        } catch (DuplicateKeyException e) {
+            // Two first tokens of one user generated at once: there is no version to compare yet
+            throw new OptimisticLockingFailureException("Calendar feed token was generated at the same moment", e);
+        }
     }
 
     @Override

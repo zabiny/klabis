@@ -67,6 +67,7 @@ class CategoryPresetMemento implements Persistable<UUID> {
         memento.createdBy = preset.getCreatedBy();
         memento.lastModifiedAt = preset.getLastModifiedAt();
         memento.lastModifiedBy = preset.getLastModifiedBy();
+        memento.version = preset.getVersion();
 
         memento.isNew = (preset.getAuditMetadata() == null);
 

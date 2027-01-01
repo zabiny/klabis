@@ -148,7 +148,7 @@ class CalendarFeedTokenTest {
         @DisplayName("should mark token as not new")
         void shouldMarkTokenAsNotNew() {
             CalendarFeedToken token = CalendarFeedToken.reconstruct(
-                    USER_ID, "hash", "lookup12", Instant.now());
+                    USER_ID, "hash", "lookup12", Instant.now(), 0L);
 
             assertThat(token.isNew()).isFalse();
         }
@@ -157,7 +157,7 @@ class CalendarFeedTokenTest {
         @DisplayName("should preserve all fields")
         void shouldPreserveAllFields() {
             Instant lastSetAt = Instant.parse("2026-01-01T10:00:00Z");
-            CalendarFeedToken token = CalendarFeedToken.reconstruct(USER_ID, "hash", "lookup123", lastSetAt);
+            CalendarFeedToken token = CalendarFeedToken.reconstruct(USER_ID, "hash", "lookup123", lastSetAt, 0L);
 
             assertThat(token.getUserId()).isEqualTo(USER_ID);
             assertThat(token.getTokenHash()).isEqualTo("hash");

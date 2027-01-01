@@ -14,12 +14,12 @@ The version check and the example data belong to one commit: without the example
 
 ## 2. All aggregates are protected
 
-- [ ] 2.1 Write failing tests: saving an outdated copy of an event type, a discipline and a category preset is refused with a version conflict
-- [ ] 2.2 Carry the version in the three mappings and verify the tests from 2.1 and the tests of the `events` module pass
-- [ ] 2.3 Write failing test: saving an outdated copy of a calendar feed token is refused; add the version with its column in `V001` and verify the test and the tests of the `calendar` module pass
-- [ ] 2.4 Write failing tests: updating an aggregate without a version fails as a programming error and nothing is saved; inserting a new one works. Implement the check in one place around saving of all repositories (design D2) and verify the whole backend test suite passes
-- [ ] 2.5 Add an architecture test that the stored form of every aggregate has a version, with the synchronisation attempt as the only exemption; verify it fails when the version is removed from one of them
-- [ ] 2.6 Add the rule to the skill `backend-patterns` (aggregate checklist, domain layer); verify the text matches the code
+- [x] 2.1 Write failing tests: saving an outdated copy of an event type, a discipline and a category preset is refused with a version conflict
+- [x] 2.2 Carry the version in the three mappings and verify the tests from 2.1 and the tests of the `events` module pass
+- [x] 2.3 Write failing test: saving an outdated copy of a calendar feed token is refused, and so is the second of two first tokens generated at once; add the version with its column in `V001` and verify the test and the tests of the `calendar` module pass
+- [x] 2.4 Write failing tests: updating an aggregate without a version fails as a programming error and nothing is saved; inserting a new one works. Implement the check in one place around saving of all repositories (design D2) and verify the whole backend test suite passes
+- [x] 2.5 Add an architecture test that the stored form of every aggregate has a version, with the synchronisation attempt as the only exemption; verify it fails when the version is removed from one of them
+- [x] 2.6 Add the rule to the skill `backend-patterns` (aggregate checklist, domain layer); verify the text matches the code
 
 ## 3. Conflicts at the same moment are logged and counted
 
