@@ -32,8 +32,8 @@ The version check and the example data belong to one commit: without the example
 - [x] 4.1 Write failing tests: the member detail returns the version in `ETag`; updating with an older `If-Match` is refused with 412 `/errors/concurrent-update`, changes nothing and is counted as `member` / `outdated-form`; a request without `If-Match` is refused with 428; the current version is accepted, also as `W/"3"`; the detail is sent with `Cache-Control: no-store`
 - [x] 4.2 Describe both headers and the responses 412 and 428 in `docs/openapi/spec/members.yaml`, as shared components usable by other modules, and compare the version in the transaction of the update; verify the tests from 4.1 pass and the update template is unchanged
 - [x] 4.3 Write failing frontend tests and implement: a form sends `If-Match` with the `ETag` its data came with, also after the page data were refreshed in the background; it sends none when the data had no `ETag` or the form saves to another address; verify the tests pass
-- [x] 4.4 Write failing frontend test and implement: after a 412 or 409 `/errors/concurrent-update` the data are loaded again, the message is shown and the typed values stay in the form; verify the test passes
-- [ ] 4.5 Correct tests and E2E steps that update a member so that they send `If-Match` (`frontend/e2e/steps/members.steps.ts`); verify the `members` tests and the E2E feature `members` pass
+- [x] 4.4 Write failing frontend test and implement: after a 412 or 409 `/errors/concurrent-update` the message is shown and the typed values stay in the form, also when the current data no longer allow the edit; the data are loaded again when the form closes; verify the test passes
+- [x] 4.5 Correct tests and E2E steps that update a member so that they send `If-Match` (shared helper in `frontend/e2e/support/fixtures.ts`); verify the `members` tests and the E2E feature `members` pass
 
 ## 5. Outdated registration form is refused
 
@@ -50,8 +50,8 @@ The version check and the example data belong to one commit: without the example
 - [x] 6.3 Write failing tests: the event detail returns `ETag`; an edit with an outdated `If-Match` is refused with 412, changes nothing and is counted as `event` / `outdated-form`; it is accepted after members registered; without `If-Match` it is refused with 428
 - [x] 6.4 Return and compare the headers in the transaction of the update, describe them in `docs/openapi/spec/events.yaml`; verify the tests from 6.3 pass
 - [x] 6.5 Write a frontend test that the event edit form sends `If-Match`, also when opened from the events list; verify it passes
-- [ ] 6.6 Correct tests and E2E support code that edit an event so that they send `If-Match` (`frontend/e2e/support/eventsApi.ts`); verify the `events` tests pass
-- [ ] 6.7 Add one E2E scenario: a registration edited in two browser sessions; the later save is refused, and after opening the form again it succeeds; verify it passes
+- [x] 6.6 Correct tests and E2E support code that edit an event so that they send `If-Match` (the same shared helper); verify the `events` tests pass
+- [x] 6.7 Add one E2E scenario: a registration edited in two browser sessions; the later save is refused, and after opening the form again it succeeds; verify it passes
 
 ## 7. Grafana dashboard
 

@@ -175,8 +175,8 @@ Alternative: a version in the response body and a hidden form field. It follows 
 **Frontend:**
 
 - When data are loaded, the value of `ETag` is kept with them. A form remembers it when it opens and sends it when it saves to the same address the data came from. It must not use the value from the page at the moment of saving, because the page may have been refreshed in the background while the form still shows old values.
-- After a 412 or 409 `/errors/concurrent-update` the frontend loads the data again, so that a form opened again has the current version. The open form keeps the typed values.
-- A form opened while newer data are being loaded waits for them. Otherwise a user who offers a car on the "Doprava" tab and then edits the registration would be refused because of their own change.
+- After a 412 or 409 `/errors/concurrent-update` the open form keeps the message and the typed values. The data are loaded again when the form closes, not earlier: the current data may no longer allow the edit (for example registrations were closed meanwhile), and the form would disappear together with the message. Changes made outside a form load the data at once.
+- A form loads the current data when it opens and waits for them. Otherwise a page opened some time ago would be refused because of a change made before the edit started, and a user who offers a car on the "Doprava" tab and then edits the registration would be refused because of their own change.
 
 **Backend:**
 

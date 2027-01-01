@@ -22,14 +22,14 @@ const registrationRow = (page: Page, firstName: string, lastName: string) =>
 
 type RegistrationOwner = {firstName: string; lastName: string};
 
-const openRegistration = async (page: Page, name: string, owner: RegistrationOwner) => {
+export const openRegistration = async (page: Page, name: string, owner: RegistrationOwner) => {
     await openEvent(page, name);
     const row = registrationRow(page, owner.firstName, owner.lastName);
     await expect(row, `the registration of ${owner.firstName} ${owner.lastName} is listed`).toBeVisible();
     await action(row, 'Upravit přihlášku').first().click();
 };
 
-const expectRegisteredIn = async (page: Page, name: string, owner: RegistrationOwner, category: string) => {
+export const expectRegisteredIn = async (page: Page, name: string, owner: RegistrationOwner, category: string) => {
     await openEvent(page, name);
     await expect(registrationRow(page, owner.firstName, owner.lastName).filter({hasText: category})).toBeVisible();
 };
