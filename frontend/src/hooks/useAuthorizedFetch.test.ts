@@ -148,6 +148,7 @@ describe('useAuthorizedQuery', () => {
             });
 
             expect(result.current.isLoading).toBe(true);
+            expect(result.current.data).toBeUndefined();
 
             await waitFor(() => {
                 expect(result.current.isLoading).toBe(false);
@@ -178,6 +179,7 @@ describe('useAuthorizedQuery', () => {
                 ok: false,
                 status: 400,
                 statusText: 'Bad request',
+                headers: new Headers(),
                 json: vi.fn().mockRejectedValue(new Error('Not JSON')),
                 clone: () => ({
                     text: vi.fn().mockResolvedValue('Bad request'),
@@ -190,30 +192,9 @@ describe('useAuthorizedQuery', () => {
             });
 
             await waitFor(() => {
-                expect(result.current.error).toBeDefined();
+                expect(result.current.error).toBeInstanceOf(ApiError);
             });
-        });
-    });
-
-    describe('Error Handling', () => {
-        it('should handle query errors', async () => {
-            const error = new Error('Request failed');
-            fetchSpy.mockRejectedValueOnce(error);
-
-            renderHook(() => useAuthorizedQuery('/api/items/999'), {
-                wrapper: createWrapper(),
-            });
-
-            // Verify fetch was attempted
-            await waitFor(() => {
-                expect(fetchSpy).toHaveBeenCalled();
-            });
-
-            // Verify the error was passed to fetch
-            expect(fetchSpy).toHaveBeenCalledWith(
-                '/api/items/999',
-                expect.any(Object)
-            );
+            expect(result.current.error?.status).toBe(400);
         });
     });
 
@@ -227,17 +208,11 @@ describe('useAuthorizedQuery', () => {
             });
 
             await waitFor(() => {
-                expect(fetchSpy).toHaveBeenCalled();
+                expect(fetchSpy).toHaveBeenCalledWith(
+                    '/api/items',
+                    expect.objectContaining({headers: expect.objectContaining(customHeaders)})
+                );
             });
-        });
-
-        it('should respect enabled flag', async () => {
-            renderHook(() => useAuthorizedQuery('/api/items', {enabled: false}), {
-                wrapper: createWrapper(),
-            });
-
-            // Should not call fetch when disabled
-            expect(fetchSpy).not.toHaveBeenCalled();
         });
 
         it('should allow custom staleTime', async () => {
@@ -258,7 +233,8 @@ describe('useAuthorizedQuery', () => {
                 wrapper: createWrapper(),
             });
 
-            // Should still only be called once due to caching
+            // authorizedFetch awaits the user before calling fetch, so a refetch would show up only later
+            await new Promise(resolve => setTimeout(resolve, 50));
             expect(fetchSpy).toHaveBeenCalledTimes(1);
             expect(result2.current.data).toEqual(result1.current.data);
         });
@@ -323,26 +299,6 @@ describe('useAuthorizedQuery', () => {
 
             // Should only fetch once
             expect(fetchSpy).toHaveBeenCalledTimes(1);
-        });
-    });
-
-    describe('Loading States', () => {
-        it('should transition from loading to loaded', async () => {
-            const mockData = {id: 1};
-            fetchSpy.mockResolvedValueOnce(createMockResponse(mockData));
-
-            const {result} = renderHook(() => useAuthorizedQuery('/api/items/1'), {
-                wrapper: createWrapper(),
-            });
-
-            expect(result.current.isLoading).toBe(true);
-            expect(result.current.data).toBeUndefined();
-
-            await waitFor(() => {
-                expect(result.current.isLoading).toBe(false);
-            });
-
-            expect(result.current.data).toEqual(mockData);
         });
     });
 });
@@ -470,28 +426,10 @@ describe('useAuthorizedMutation', () => {
             result.current.mutate({url: '/api/items', data: {}});
 
             await waitFor(() => {
-                expect(result.current.error).toBeDefined();
+                expect(result.current.error).not.toBeNull();
             });
 
             expect(result.current.error?.message).toBe(errorMessage);
-        });
-
-        it('should handle network errors during mutation', async () => {
-            const networkError = new Error('Network failed');
-            fetchSpy.mockRejectedValue(networkError);
-
-            const {result} = renderHook(
-                () => useAuthorizedMutation({method: 'POST'}),
-                {wrapper: createWrapper()}
-            );
-
-            result.current.mutate({url: '/api/items', data: {}});
-
-            await waitFor(() => {
-                expect(result.current.error).toBeDefined();
-            });
-
-            expect(result.current.error).toEqual(networkError);
         });
 
         it('should reject with ApiError parsed from problem+json response', async () => {
@@ -522,30 +460,6 @@ describe('useAuthorizedMutation', () => {
     });
 
     describe('Callbacks', () => {
-        it('should call onSuccess callback after successful mutation', async () => {
-            const responseData = {id: 1, name: 'New Item'};
-            fetchSpy.mockResolvedValueOnce(createMockResponse(responseData));
-
-            const onSuccess = vi.fn();
-            const {result} = renderHook(
-                () => useAuthorizedMutation({method: 'POST'}),
-                {wrapper: createWrapper()}
-            );
-
-            result.current.mutate({url: '/api/items', data: {name: 'New Item'}}, {onSuccess});
-
-            await waitFor(() => {
-                expect(result.current.isPending).toBe(false);
-            });
-
-            expect(onSuccess).toHaveBeenCalledWith(
-                {data: responseData, location: null},
-                expect.objectContaining({url: '/api/items', data: {name: 'New Item'}}),
-                undefined,
-                expect.any(Object)
-            );
-        });
-
         it('should call onError callback after failed mutation', async () => {
             const errorMessage = 'HTTP 500: Server Error';
             const error = new Error(errorMessage);
@@ -598,27 +512,6 @@ describe('useAuthorizedMutation', () => {
                     body: JSON.stringify(requestData),
                 })
             );
-        });
-    });
-
-    describe('Loading States', () => {
-        it('should transition from pending to idle', async () => {
-            fetchSpy.mockResolvedValueOnce(createMockResponse({id: 1}));
-
-            const {result} = renderHook(
-                () => useAuthorizedMutation({method: 'POST'}),
-                {wrapper: createWrapper()}
-            );
-
-            expect(result.current.isPending).toBe(false);
-
-            // React Query updates isPending asynchronously, so we use waitFor
-            result.current.mutate({url: '/api/items', data: {}});
-
-            await waitFor(() => {
-                expect(result.current.isPending).toBe(false);
-                expect(result.current.data).toEqual({data: {id: 1}, location: null});
-            });
         });
     });
 

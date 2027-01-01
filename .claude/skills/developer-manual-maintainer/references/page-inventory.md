@@ -114,7 +114,7 @@ Onboarding pro vývojáře bez Spring/DDD znalostí. Žádný projektový kód �
 - `@WithKlabisMockUser`
 - `@CrossModuleTest` meta-annotation
 - `@ApplicationModuleTest` + Scenario API
-- Custom AssertJ asserts (`MemberAssert`, `UserAssert`, `EventAssert`, `CalendarItemAssert`)
+- Custom AssertJ asserts (`MemberAssert`, `UserAssert`, `EventAssert`)
 - Memento round-trip test
 - Test data buildery
 - Spouštění (test-runner skill)

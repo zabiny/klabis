@@ -5,7 +5,6 @@ import userEvent from '@testing-library/user-event';
 import {Formik, Form, Field} from 'formik';
 import {vi} from 'vitest';
 import {BirthNumberConditionalField} from './BirthNumberConditionalField';
-import {isCzNationality} from './isCzNationality';
 
 const renderInput = (name: string): ReactNode => (
     <Field key={name} as="input" data-testid={`input-${name}`} name={name}/>
@@ -21,37 +20,16 @@ const renderInFormik = (initialValues: Record<string, unknown>): ReactElement =>
 );
 
 describe('BirthNumberConditionalField', () => {
-    describe('isCzNationality', () => {
-        it.each([
-            ['CZ', true],
-            ['CZE', true],
-            ['SK', false],
-            ['', false],
-            [null, false],
-            [undefined, false],
-        ])('returns %s for %s', (input, expected) => {
-            expect(isCzNationality(input)).toBe(expected);
-        });
-    });
-
-    it('shows birth number field when nationality is CZ', () => {
-        render(renderInFormik({nationality: 'CZ', birthNumber: ''}));
-        expect(screen.getByText('Rodné číslo')).toBeInTheDocument();
-    });
-
-    it('shows birth number field when nationality is CZE', () => {
-        render(renderInFormik({nationality: 'CZE', birthNumber: ''}));
-        expect(screen.getByText('Rodné číslo')).toBeInTheDocument();
-    });
-
-    it('hides birth number field when nationality is non-CZ', () => {
-        render(renderInFormik({nationality: 'SK', birthNumber: ''}));
-        expect(screen.queryByText('Rodné číslo')).not.toBeInTheDocument();
-    });
-
-    it('hides birth number field when nationality is empty', () => {
-        render(renderInFormik({nationality: '', birthNumber: ''}));
-        expect(screen.queryByText('Rodné číslo')).not.toBeInTheDocument();
+    it.each([
+        ['CZ', true],
+        ['CZE', true],
+        ['SK', false],
+        ['', false],
+        [null, false],
+        [undefined, false],
+    ])('shows the birth number field for nationality %j: %s', (nationality, shown) => {
+        render(renderInFormik({nationality, birthNumber: ''}));
+        expect(screen.queryAllByText('Rodné číslo')).toHaveLength(shown ? 1 : 0);
     });
 
     it('clears birth number value and hides field when nationality changes from CZ to non-CZ', async () => {
@@ -66,5 +44,10 @@ describe('BirthNumberConditionalField', () => {
         await user.type(nationalityInput, 'SK');
 
         expect(screen.queryByText('Rodné číslo')).not.toBeInTheDocument();
+
+        await user.clear(nationalityInput);
+        await user.type(nationalityInput, 'CZ');
+
+        expect(screen.getByTestId('input-birthNumber')).toHaveValue('');
     });
 });

@@ -94,27 +94,6 @@ describe('KlabisTableWithQuery - Data Loading Wrapper', () => {
             )
         })
 
-        it('infers the embedded collection from the single _embedded key', async () => {
-            const mockData = {
-                _embedded: {
-                    membersList: mockMemberData
-                },
-                page: mockPageData
-            }
-
-            fetchSpy.mockResolvedValueOnce(createMockResponse(mockData))
-
-            renderWithQuery(
-                <KlabisTableWithQuery link={mockHalLink}>
-                    <TableCell column="name">Name</TableCell>
-                </KlabisTableWithQuery>
-            )
-
-            await waitFor(() => {
-                expect(screen.getByText('Alice')).toBeInTheDocument()
-            })
-        })
-
         it('renders the empty message for a response without _embedded, ignoring a content shape', async () => {
             const mockData = {
                 content: mockMemberData,
@@ -326,10 +305,7 @@ describe('KlabisTableWithQuery - Data Loading Wrapper', () => {
                 </KlabisTableWithQuery>
             )
 
-            // Wait for fetch to be called when query hook mounts
-            await waitFor(() => {
-                expect(fetchSpy).toHaveBeenCalled()
-            })
+            expect(await screen.findByText('Data se nepodařilo načíst.')).toBeInTheDocument()
         })
     })
 

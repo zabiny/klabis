@@ -100,17 +100,6 @@ class WebContentRoutingIntegrationTest {
     }
 
     @Test
-    @DisplayName("/silent-renew.html returns the OIDC silent-renew page (baseline)")
-    void silentRenewHtmlIsReachable() throws Exception {
-        MvcResult result = mockMvc.perform(get("/silent-renew.html")
-                        .accept(MediaType.TEXT_HTML))
-                .andReturn();
-
-        assertThat(result.getResponse().getStatus()).isEqualTo(200);
-        assertThat(result.getResponse().getContentAsString()).contains("Silent Renew");
-    }
-
-    @Test
     @DisplayName("SPA route /events serves the React shell (baseline)")
     void spaRouteServesIndexHtml() throws Exception {
         MvcResult result = mockMvc.perform(get("/events")

@@ -6,22 +6,17 @@ import {HalFormsSelect} from './HalFormsSelect.tsx';
 import type {HalFormsProperty} from '../../../../api';
 import type {HalFormsInputProps} from '../types.ts';
 import {getFieldLabel} from '../../../../localization';
-
-vi.mock('../../../../hooks/useHalFormOptions', () => ({
-    useHalFormOptions: () => ({
-        options: [{value: 'a', label: 'Option A'}],
-        isLoading: false,
-        error: null,
-    }),
-}));
+import {QueryWrapper} from '../../../../__mocks__/queryWrapper.tsx';
 
 const renderSelect = (prop: HalFormsProperty, renderMode?: HalFormsInputProps['renderMode']) =>
     render(
         <Formik initialValues={{[prop.name]: ''}} onSubmit={vi.fn()}>
             <Form>
-                <HalFormsSelect prop={prop} subElementProps={vi.fn()} renderMode={renderMode}/>
+                <HalFormsSelect prop={{...prop, options: {inline: [{value: 'a', prompt: 'Option A'}]}}}
+                                subElementProps={vi.fn()} renderMode={renderMode}/>
             </Form>
-        </Formik>
+        </Formik>,
+        {wrapper: QueryWrapper}
     );
 
 describe('HalFormsSelect', () => {

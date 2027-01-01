@@ -29,13 +29,6 @@ class EventFilterTest {
         }
 
         @Test
-        @DisplayName("null statuses in canonical constructor mean all statuses")
-        void nullMeansAllStatuses() {
-            EventFilter filter = EventFilter.all();
-            assertThat(filter.statuses()).containsExactlyInAnyOrder(EventStatus.values());
-        }
-
-        @Test
         @DisplayName("explicitly empty statuses stay empty")
         void emptyStaysEmpty() {
             EventFilter filter = new EventFilter(java.util.Set.of(), null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);

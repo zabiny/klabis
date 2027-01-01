@@ -3,7 +3,7 @@
 # - "Non-administrator cannot manage the catalog"
 #   -> MembershipFeeTypeControllerTest (#shouldReturnListOfLevels, #isOfferedNoManagementOnCatalog,
 #      #isOfferedNoTypeAffordances, #isOfferedNoRuleCollectionAffordances, #shouldReturn403WhenMissingAuthority),
-#      HalFormButton.test "should render nothing when template with given name does not exist"
+#      HalFormButton.test "should render nothing when %s"
 # - "Administrator defines a fixed amount rule"
 #   -> MembershipFeeTypeControllerTest#shouldReturn201ForFixedAmountRule,
 #      MembershipFeeTypePersistenceTest#shouldSaveAndRetrieveLevelWithFixedAmountRule,

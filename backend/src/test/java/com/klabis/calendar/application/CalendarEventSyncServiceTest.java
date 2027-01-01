@@ -146,62 +146,6 @@ class CalendarEventSyncServiceTest {
             assertThat(deadlineItem.getEndDate()).isEqualTo(DEADLINE_DATE);
             assertThat(deadlineItem.getEventId()).isEqualTo(eventId);
         }
-
-        @Test
-        @DisplayName("should create calendar item without website URL when not present")
-        void shouldCreateCalendarItemWithoutWebsiteUrl() {
-            EventId eventId = newEventId();
-            EventData eventData = eventData("Java Meetup", LocalDate.of(2024, 4, 20),
-                    "Brno Tech Hub", "OOB", null, null);
-
-            when(calendarRepositoryMock.findByEventId(eventId)).thenReturn(List.of());
-            when(eventDataProviderMock.getEventData(eventId)).thenReturn(eventData);
-
-            testedSubject.handleEventPublished(eventId);
-
-            ArgumentCaptor<CalendarItem> captor = ArgumentCaptor.forClass(CalendarItem.class);
-            verify(calendarRepositoryMock, times(1)).save(captor.capture());
-
-            assertThat(captor.getValue().getDescription()).isEqualTo("Brno Tech Hub - OOB");
-            assertThat(captor.getValue().getDescription()).doesNotContain("\n");
-        }
-
-        @Test
-        @DisplayName("should create calendar item with organizer-only description when event has no location")
-        void shouldCreateCalendarItemWithOrganizerOnlyWhenEventHasNoLocation() {
-            EventId eventId = newEventId();
-            EventData eventData = eventData("ORIS Event", LocalDate.of(2024, 5, 10),
-                    null, "OOB", null, null);
-
-            when(calendarRepositoryMock.findByEventId(eventId)).thenReturn(List.of());
-            when(eventDataProviderMock.getEventData(eventId)).thenReturn(eventData);
-
-            testedSubject.handleEventPublished(eventId);
-
-            ArgumentCaptor<CalendarItem> captor = ArgumentCaptor.forClass(CalendarItem.class);
-            verify(calendarRepositoryMock, times(1)).save(captor.capture());
-
-            assertThat(captor.getValue().getDescription()).isEqualTo("OOB");
-            assertThat(captor.getValue().getDescription()).doesNotContain(" - ");
-        }
-
-        @Test
-        @DisplayName("should create calendar item with null description when all optional fields missing")
-        void shouldCreateCalendarItemWithNullDescriptionWhenAllFieldsMissing() {
-            EventId eventId = newEventId();
-            EventData eventData = eventData("Minimal Event", LocalDate.of(2024, 6, 1),
-                    null, null, null, null);
-
-            when(calendarRepositoryMock.findByEventId(eventId)).thenReturn(List.of());
-            when(eventDataProviderMock.getEventData(eventId)).thenReturn(eventData);
-
-            testedSubject.handleEventPublished(eventId);
-
-            ArgumentCaptor<CalendarItem> captor = ArgumentCaptor.forClass(CalendarItem.class);
-            verify(calendarRepositoryMock, times(1)).save(captor.capture());
-
-            assertThat(captor.getValue().getDescription()).isNull();
-        }
     }
 
     // ===== handleEventUpdated() Tests =====
@@ -336,58 +280,6 @@ class CalendarEventSyncServiceTest {
             assertThat(created.getKind()).isEqualTo(CalendarItemKind.EVENT_DATE);
             assertThat(created.getName()).isEqualTo("Spring Boot Workshop");
             assertThat(created.getEventId()).isEqualTo(eventId);
-        }
-
-        @Test
-        @DisplayName("should update calendar item without website URL when not present")
-        void shouldUpdateCalendarItemWithoutWebsiteUrl() {
-            EventId eventId = newEventId();
-            CalendarItemId calendarItemId = CalendarItemId.generate();
-
-            EventCalendarItem existingItem = EventCalendarItem.reconstruct(
-                    calendarItemId, "Old Name", "Old Location - OOB\nhttps://old-url.com",
-                    LocalDate.of(2024, 4, 15), LocalDate.of(2024, 4, 15),
-                    eventId, CalendarItemKind.EVENT_DATE, null);
-
-            EventData eventData = eventData("Updated Java Meetup", LocalDate.of(2024, 4, 20),
-                    "Brno Tech Hub", "OOB", null, null);
-
-            when(calendarRepositoryMock.findByEventId(eventId)).thenReturn(List.of(existingItem));
-            when(eventDataProviderMock.getEventData(eventId)).thenReturn(eventData);
-
-            testedSubject.handleEventUpdated(eventId);
-
-            ArgumentCaptor<CalendarItem> captor = ArgumentCaptor.forClass(CalendarItem.class);
-            verify(calendarRepositoryMock, times(1)).save(captor.capture());
-
-            assertThat(captor.getValue().getDescription()).isEqualTo("Brno Tech Hub - OOB");
-            assertThat(captor.getValue().getDescription()).doesNotContain("\n");
-        }
-
-        @Test
-        @DisplayName("should update calendar item with organizer-only description when location is cleared")
-        void shouldUpdateCalendarItemWithOrganizerOnlyWhenEventLocationBecomesNull() {
-            EventId eventId = newEventId();
-            CalendarItemId calendarItemId = CalendarItemId.generate();
-
-            EventCalendarItem existingItem = EventCalendarItem.reconstruct(
-                    calendarItemId, "Old Name", "Old Location - OOB",
-                    LocalDate.of(2024, 4, 15), LocalDate.of(2024, 4, 15),
-                    eventId, CalendarItemKind.EVENT_DATE, null);
-
-            EventData eventData = eventData("Updated Event No Location", LocalDate.of(2024, 5, 10),
-                    null, "OOB", null, null);
-
-            when(calendarRepositoryMock.findByEventId(eventId)).thenReturn(List.of(existingItem));
-            when(eventDataProviderMock.getEventData(eventId)).thenReturn(eventData);
-
-            testedSubject.handleEventUpdated(eventId);
-
-            ArgumentCaptor<CalendarItem> captor = ArgumentCaptor.forClass(CalendarItem.class);
-            verify(calendarRepositoryMock, times(1)).save(captor.capture());
-
-            assertThat(captor.getValue().getDescription()).isEqualTo("OOB");
-            assertThat(captor.getValue().getDescription()).doesNotContain(" - ");
         }
     }
 

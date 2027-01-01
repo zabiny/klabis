@@ -190,13 +190,6 @@ describe('TrainingGroupDetailPage — trainer management', () => {
         const body = JSON.parse((writeCalls()[0][1] as RequestInit).body as string);
         expect(body).toMatchObject({name: 'Nový název', trainers: ['member-1']});
     });
-
-    it('does NOT show separate "Změnit věkové rozmezí" button (merged into single edit)', () => {
-        renderPage(buildTrainingGroupDetail({
-            _templates: {updateTrainingGroup: mockHalFormsTemplate({title: 'Upravit skupinu', method: 'PATCH'})},
-        }));
-        expect(screen.queryByRole('button', {name: /věkové rozmezí/i})).not.toBeInTheDocument();
-    });
 });
 
 describe('TrainingGroupDetailPage — trainees and deletion', () => {

@@ -1,4 +1,13 @@
 @spec:events
+# Not automated here:
+# - "Coordinator edits their own DRAFT event" and "Coordinator publishes their own DRAFT event": backend `EventControllerTest`
+#   (`coordinatorCanUpdateEventWithoutEventsManage`, `updateAffordancePresentForCoordinator`,
+#   `publishAndCancelOfferedToCoordinator`, `coordinatorCanPublish`) and
+#   `EventCoordinatorRelationshipSourceTest.shouldGrantBothAuthoritiesOverCoordinatedEvents`; `EventDetailPage.test`
+#   "shows the %s button iff its template exists". The same editing and publishing journeys run for a manager in `events.feature`.
+# - "Clearing the coordinator filter shows all events again": `useEventsFilterState.test` "round-trips coordinator through
+#   handleFilterChange and clears it" and "omits the coordinator parameter by default", `EventsFilterBar.test` "emits an empty
+#   coordinator when cleared".
 Feature: Event coordinators
   A member without the event manager permission who coordinates an event can see, edit, publish and
   prepare it. Jan is an event manager and Eva is a club member without that permission.
@@ -13,16 +22,6 @@ Feature: Event coordinators
       And the event list does not contain "Foreign race"
 
   Rule: Coordinators edit and publish their own events
-
-    Scenario: Coordinator edits their own DRAFT event
-      Given Eva coordinates the draft event "Coordinated race"
-      When Eva changes the location of event "Coordinated race" to "Znojmo"
-      Then event "Coordinated race" takes place in "Znojmo"
-
-    Scenario: Coordinator publishes their own DRAFT event
-      Given Eva coordinates the draft event "Coordinated race"
-      When Eva publishes event "Coordinated race"
-      Then event "Coordinated race" is active
 
     Scenario: Coordinator cannot publish an event they do not coordinate
       Given Eva coordinates the draft event "Coordinated race"
@@ -52,10 +51,3 @@ Feature: Event coordinators
       When Eva filters the event list by coordinator Jan
       Then the event list contains "Jan's race"
       And the event list does not contain "Eva's race"
-
-    Scenario: Clearing the coordinator filter shows all events again
-      Given Jan coordinates the open event "Jan's race"
-      And Eva coordinates the open event "Eva's race"
-      And Eva has filtered the event list by coordinator Jan
-      When Eva clears the coordinator filter
-      Then the event list contains "Eva's race"

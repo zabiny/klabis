@@ -6,7 +6,7 @@ Feature: Registering a non-member legal guardian as a member
   Spec scenarios not automated here: pre-filled registration form, change of pre-filled data, cancelling,
   the action missing on the guardian's own profile,
   login with the former login number (backend test OidcAltUsernameLoginTest),
-  "Suspended guardian is removed from a group with another guardian" (backend `MemberSuspensionGuardianInvariantIntegrationTest.suspensionRemovesGuardianFromGroupWithAnotherGuardian`, `GuardianSuspendedListenerTest.shouldRemoveSuspendedMemberFromGuardians`).
+  "Suspended guardian is removed from a group with another guardian" (backend `MemberSuspensionGuardianInvariantIntegrationTest.suspensionRemovesGuardianFromGroupWithAnotherGuardian`).
 
   Rule: A user with member management permission registers a non-member guardian as a member from the guardian's profile
 

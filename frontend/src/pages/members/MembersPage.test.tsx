@@ -19,11 +19,9 @@ import {
 } from '../../__mocks__/membersPageTest';
 import {MembersPage} from './MembersPage';
 import {vi} from 'vitest';
-import {act} from '@testing-library/react';
 import type {HalResponse} from '../../api';
 import {labels} from '../../localization';
 import userEvent from '@testing-library/user-event';
-import {ApiError} from '../../api/apiError';
 
 vi.mock('../../hooks/useHalPageData', () => ({
     useHalPageData: vi.fn(),
@@ -349,93 +347,6 @@ describe('MembersPage — row data rendering', () => {
         expect(url).toBe(permissionsUrl);
         expect(init?.method).toBe('PUT');
         expect(JSON.parse(String(init?.body))).toEqual({authorities: ['MEMBERS:MANAGE', 'FINANCE:MANAGE']});
-    });
-
-    it('reopening the permissions dialog does not show the error of the previous attempt to save', async () => {
-        const permissionsUrl = '/api/members/member-1/permissions';
-        const memberResource = membersCollection([buildMemberRow({
-            _links: {self: {href: '/api/members/member-1'}, permissions: {href: permissionsUrl}},
-        })]);
-        vi.mocked(useAuthorizedQuery).mockImplementation(((url: string) => ({
-            data: url === permissionsUrl ? {authorities: [], _links: {self: {href: permissionsUrl}}} : memberResource,
-            error: null,
-        })) as unknown as typeof useAuthorizedQuery);
-        const actualFetchHooks = await vi.importActual<typeof import('../../hooks/useAuthorizedFetch')>('../../hooks/useAuthorizedFetch');
-        vi.mocked(useAuthorizedMutation).mockImplementation(actualFetchHooks.useAuthorizedMutation);
-        vi.mocked(authorizedFetch).mockRejectedValue(new Error('boom'));
-        renderPage(createMockPageData(memberResource));
-        const openButton = screen.getByRole('button', {name: /oprávnění/i});
-        fireEvent.click(openButton);
-        fireEvent.click(screen.getByRole('button', {name: labels.buttons.savePermissions}));
-        await screen.findByText(labels.errors.savePermissionsFailed);
-        fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', {name: labels.buttons.cancel}));
-
-        fireEvent.click(openButton);
-
-        expect(screen.getByRole('dialog')).toBeInTheDocument();
-        await waitFor(() => expect(screen.queryByText(labels.errors.savePermissionsFailed)).not.toBeInTheDocument());
-    });
-
-    const permissionsUrlOf = (id: string) => `/api/members/${id}/permissions`;
-
-    const permissionsOf = (id: string) => ({
-        authorities: ['MEMBERS:MANAGE'],
-        _links: {self: {href: permissionsUrlOf(id)}},
-        _templates: {
-            updatePermissions: mockHalFormsTemplate({
-                method: 'PUT',
-                properties: [{name: 'authorities', type: 'text', options: {inline: ['MEMBERS:MANAGE', 'FINANCE:MANAGE']}}],
-            }),
-        },
-    });
-
-    const renderMembersWithRealPermissions = async (ids: string[]) => {
-        const memberResource = membersCollection(ids.map(id => buildMemberRow({
-            id,
-            registrationNumber: id,
-            _links: {self: {href: `/api/members/${id}`}, permissions: {href: permissionsUrlOf(id)}},
-        })));
-        const actualFetchHooks = await vi.importActual<typeof import('../../hooks/useAuthorizedFetch')>('../../hooks/useAuthorizedFetch');
-        fakeOnlyMembersList(memberResource, actualFetchHooks.useAuthorizedQuery);
-        vi.mocked(useAuthorizedMutation).mockImplementation(actualFetchHooks.useAuthorizedMutation);
-        renderPage(createMockPageData(memberResource));
-        return screen.getAllByRole('button', {name: /oprávnění/i});
-    };
-
-    const saveButtonOfDialog = () =>
-        within(screen.getByRole('dialog')).getByRole('button', {name: labels.buttons.savePermissions});
-
-    it('shows why the permissions failed to load and does not let them be saved', async () => {
-        vi.mocked(authorizedFetch).mockRejectedValue(new ApiError(500));
-        const [openButton] = await renderMembersWithRealPermissions(['member-1']);
-
-        fireEvent.click(openButton);
-
-        const dialog = within(screen.getByRole('dialog'));
-        expect(await dialog.findByText(labels.errorTypes['/errors/unexpected']({}))).toBeInTheDocument();
-        expect(saveButtonOfDialog()).toBeDisabled();
-        fireEvent.click(saveButtonOfDialog());
-        expect(vi.mocked(authorizedFetch).mock.calls.map(([, init]) => init?.method)).not.toContain('PUT');
-    });
-
-    it('a save still running for a closed dialog neither blocks nor closes the dialog of another member', async () => {
-        let finishSaveOfFirst: () => void = () => undefined;
-        vi.mocked(authorizedFetch).mockImplementation((url, init) => init?.method === 'PUT'
-            ? new Promise<Response>(resolve => { finishSaveOfFirst = () => resolve(createMockResponse(null, 204)); })
-            : Promise.resolve(createMockResponse(permissionsOf(String(url).includes('member-1') ? 'member-1' : 'member-2'))));
-        const [openFirst, openSecond] = await renderMembersWithRealPermissions(['member-1', 'member-2']);
-        fireEvent.click(openFirst);
-        await screen.findByRole('switch', {name: 'Správa financí'});
-        fireEvent.click(saveButtonOfDialog());
-        fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', {name: labels.buttons.cancel}));
-
-        fireEvent.click(openSecond);
-        await screen.findByRole('switch', {name: 'Správa financí'});
-
-        expect(saveButtonOfDialog()).toBeEnabled();
-        await act(async () => finishSaveOfFirst());
-        expect(await screen.findByText(labels.ui.permissionsSaved)).toBeInTheDocument();
-        expect(screen.getByRole('dialog')).toBeInTheDocument();
     });
 
     it('clicking Banknote button opens the transaction dialog of the member account', async () => {

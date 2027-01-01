@@ -18,26 +18,17 @@ import com.klabis.notifications.domain.NotificationChannel;
 import com.klabis.notifications.domain.NotificationFilter;
 import com.klabis.notifications.domain.NotificationPreferencesRepository;
 import com.klabis.notifications.domain.NotificationRepository;
-import com.klabis.notifications.infrastructure.rendering.GroupChangesLinkBuilder;
-import com.klabis.notifications.infrastructure.rendering.NotificationMessageFactory;
-import com.klabis.notifications.infrastructure.rendering.NotificationRenderer;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
 import org.springframework.core.io.ClassPathResource;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -51,30 +42,14 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @DisplayName("notification e-mail built from the real templates")
-@SpringJUnitConfig(NotificationEmailTest.Config.class)
+@NotificationTemplatesContext
 class NotificationEmailTest {
 
     private static final MemberId MEMBER = new MemberId(UUID.randomUUID());
     private static final MemberId OWNER = new MemberId(UUID.randomUUID());
     private static final UUID GROUP = UUID.randomUUID();
 
-    @TestConfiguration
-    @Import({GroupChangesMapper.class, NotificationTypes.class, NotificationTypeRegistry.class,
-            TestNotificationPropertiesConfiguration.class, NotificationRendering.class, GroupChangesLinkBuilder.class,
-            NotificationMessageFactory.class, NotificationRenderer.class})
-    static class Config {
-        @Bean
-        ThymeleafTemplateRenderer templateRenderer() {
-            return new ThymeleafTemplateRenderer();
-        }
-
-        @Bean
-        GroupChangesHandler groupChangesHandler() {
-            return new GroupChangesHandler();
-        }
-    }
-
-    @MockitoBean
+    @Autowired
     private Members members;
 
     @Autowired

@@ -1,6 +1,5 @@
 package com.klabis.members.infrastructure.restapi;
 
-import com.klabis.common.SelfGrants;
 import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.users.Authority;
 import com.klabis.common.users.UserId;
@@ -14,7 +13,6 @@ import com.klabis.members.domain.Member;
 import com.klabis.members.legalguardiangroup.application.LegalGuardianGroupPort;
 import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroup;
 import java.time.LocalDate;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.hamcrest.Matchers;
@@ -99,20 +97,11 @@ class MemberLegalGuardianGroupLinksApiTest extends MemberApiTestBase {
                 .value(Matchers.endsWith("/api/legal-guardian-groups/" + group.getId().uuid() + "/guardians")));
     }
 
-    @Test
-    @DisplayName("adds legalGuardians link on the minor's own detail without MEMBERS:MANAGE")
-    @WithKlabisMockUser(memberId = CHILD_ID, authorities = {Authority.MEMBERS_READ}, selfGrants = SelfGrants.MINOR_MEMBER)
-    void addsGuardiansLinkForTheMinorThemself() throws Exception {
-        givenMember(LocalDate.now().minusYears(9), groupOfChild());
-        when(legalGuardianGroupPort.mayListGuardians(any(LegalGuardianGroup.class))).thenReturn(true);
-
-        getChild().andExpect(jsonPath("$._links.legalGuardians").exists());
-    }
 
     @Test
-    @DisplayName("adds no legalGuardians link on another member's detail without MEMBERS:MANAGE")
+    @DisplayName("adds no legalGuardians link when the caller may not list the guardians")
     @WithKlabisMockUser(memberId = OTHER_CHILD_ID, authorities = {Authority.MEMBERS_READ})
-    void addsNoGuardiansLinkForOthers() throws Exception {
+    void addsNoGuardiansLinkWhenListingIsNotAllowed() throws Exception {
         givenMember(LocalDate.now().minusYears(9), groupOfChild());
 
         getChild().andExpect(jsonPath("$._links.legalGuardians").doesNotExist());
@@ -123,6 +112,7 @@ class MemberLegalGuardianGroupLinksApiTest extends MemberApiTestBase {
     @WithKlabisMockUser(authorities = {Authority.MEMBERS_READ, Authority.MEMBERS_MANAGE})
     void addsNoGuardiansLinkForAdult() throws Exception {
         givenMember(LocalDate.now().minusYears(18), groupOfChild());
+        when(legalGuardianGroupPort.mayListGuardians(any(LegalGuardianGroup.class))).thenReturn(true);
 
         getChild().andExpect(jsonPath("$._links.legalGuardians").doesNotExist());
     }

@@ -72,8 +72,8 @@ class SyncAttemptJdbcRepositoryTest {
     }
 
     @Test
-    @DisplayName("holds no projections, only hashes")
-    void holdsNoProjections() {
+    @DisplayName("reads back the local and external hash")
+    void shouldRoundTripHashes() {
         SyncRecordId recordId = syncRecordRepository.save(
                 com.klabis.sync.domain.SyncRecord.enroll(
                         SyncRecordId.newId(),
@@ -82,10 +82,14 @@ class SyncAttemptJdbcRepositoryTest {
         ).getId();
 
         SyncAttempt attempt = SyncAttempt.record(recordId, Instant.now(), SyncTriggerKind.SCHEDULED, null, SyncOutcome.SUCCESS,
-                SyncHash.of("hash-only"), SyncHash.of("hash-only"), null, null);
-        SyncAttempt saved = syncAttemptRepository.save(attempt);
+                SyncHash.of("hash-local"), SyncHash.of("hash-external"), null, null);
+        syncAttemptRepository.save(attempt);
 
-        assertThat(saved.getLocalHash().value()).isEqualTo("hash-only");
+        assertThat(syncAttemptRepository.findByRecordIdOrderByStartedAtDesc(recordId)).singleElement()
+                .satisfies(loaded -> {
+                    assertThat(loaded.getLocalHash()).isEqualTo(SyncHash.of("hash-local"));
+                    assertThat(loaded.getExternalHash()).isEqualTo(SyncHash.of("hash-external"));
+                });
     }
 
     @Nested

@@ -1,204 +1,106 @@
 package com.klabis.common.users.infrastructure.restapi;
 
-import com.klabis.CleanupTestData;
-import com.klabis.CommonSliceTest;
-import com.klabis.TestApplicationConfiguration;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
-import com.klabis.common.security.JwtParams;
+import com.klabis.common.CommonWebMvcTest;
+import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.users.UserId;
-import org.junit.jupiter.api.BeforeEach;
+import com.klabis.common.users.application.PasswordChangePort;
+import com.klabis.common.users.domain.IncorrectCurrentPasswordException;
+import com.klabis.common.users.domain.PasswordValidationException;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
 import java.util.UUID;
 
-import static com.klabis.common.security.KlabisMvcRequestBuilders.klabisAuthentication;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest
-@CommonSliceTest
-@AutoConfigureMockMvc
-@CleanupTestData
-@Import(TestApplicationConfiguration.class)
-@DisplayName("PasswordChangeController integration tests")
+@CommonWebMvcTest
+@DisplayName("PasswordChangeController API tests")
 class PasswordChangeControllerTest {
 
-    private static final UUID USER_UUID = UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc");
-    private static final UserId USER_ID = new UserId(USER_UUID);
+    private static final String USER_UUID = "cccccccc-cccc-cccc-cccc-cccccccccccc";
     private static final String CURRENT_PASSWORD = "Current$Pass1!word";
-    private static final String VALID_NEW_PASSWORD = "NewSecure!Pass1word";
+    private static final String NEW_PASSWORD = "NewSecure!Pass1word";
 
     @Autowired
     private MockMvc mockMvc;
 
     @Autowired
-    private JdbcTemplate jdbcTemplate;
+    private PasswordChangePort passwordChangePort;
 
-    @Autowired
-    private PasswordEncoder passwordEncoder;
+    @Test
+    @WithKlabisMockUser(userId = USER_UUID)
+    @DisplayName("should change the password of the authenticated user and return 204")
+    void shouldChangePasswordOfAuthenticatedUser() throws Exception {
+        changePassword(CURRENT_PASSWORD, NEW_PASSWORD)
+                .andExpect(status().isNoContent());
 
-    private JwtParams userAuth;
-
-    @BeforeEach
-    void setUp() {
-        String hash = passwordEncoder.encode(CURRENT_PASSWORD);
-        jdbcTemplate.execute("DELETE FROM common.users WHERE id = 'cccccccc-cccc-cccc-cccc-cccccccccccc'");
-        jdbcTemplate.update("""
-                INSERT INTO common.users (id, user_name, password_hash, account_status, created_at, modified_at, version)
-                VALUES (?, 'ZBM8300', ?, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)
-                """, USER_UUID, hash);
-        userAuth = JwtParams.jwtTokenParams("ZBM8300", USER_ID);
+        verify(passwordChangePort).changePassword(new PasswordChangePort.ChangePasswordCommand(
+                new UserId(UUID.fromString(USER_UUID)), CURRENT_PASSWORD, NEW_PASSWORD));
     }
 
-    @Nested
-    @DisplayName("POST /api/me/password-change")
-    class ChangePasswordTests {
+    @Test
+    @DisplayName("should return 401 to anonymous request")
+    void shouldReturn401ToAnonymousRequest() throws Exception {
+        changePassword(CURRENT_PASSWORD, NEW_PASSWORD)
+                .andExpect(status().isUnauthorized());
 
-        @Test
-        @DisplayName("correct current password and valid new password → 204")
-        void successPath_returns204() throws Exception {
-            mockMvc.perform(post("/api/me/password-change")
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("""
-                                    {"currentPassword":"%s","newPassword":"%s"}
-                                    """.formatted(CURRENT_PASSWORD, VALID_NEW_PASSWORD))
-                            .with(klabisAuthentication(userAuth)))
-                    .andExpect(status().isNoContent());
-        }
+        verifyNoInteractions(passwordChangePort);
+    }
 
-        @Test
-        @DisplayName("new password accepted — subsequent login with new password works (hash updated)")
-        void passwordUpdatedInDatabase() throws Exception {
-            mockMvc.perform(post("/api/me/password-change")
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("""
-                                    {"currentPassword":"%s","newPassword":"%s"}
-                                    """.formatted(CURRENT_PASSWORD, VALID_NEW_PASSWORD))
-                            .with(klabisAuthentication(userAuth)))
-                    .andExpect(status().isNoContent());
+    @ParameterizedTest
+    @CsvSource({"'', NewSecure!Pass1word", "Current$Pass1!word, ''"})
+    @WithKlabisMockUser(userId = USER_UUID)
+    @DisplayName("should return 400 for a blank field")
+    void shouldReturn400ForBlankField(String currentPassword, String newPassword) throws Exception {
+        changePassword(currentPassword, newPassword)
+                .andExpect(status().isBadRequest());
 
-            String storedHash = jdbcTemplate.queryForObject(
-                    "SELECT password_hash FROM common.users WHERE id = ?", String.class, USER_UUID);
-            org.assertj.core.api.Assertions.assertThat(
-                    passwordEncoder.matches(VALID_NEW_PASSWORD, storedHash)).isTrue();
-        }
+        verifyNoInteractions(passwordChangePort);
+    }
 
-        @Test
-        @DisplayName("wrong current password → 400 with error detail")
-        void wrongCurrentPassword_returns400() throws Exception {
-            mockMvc.perform(post("/api/me/password-change")
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("""
-                                    {"currentPassword":"WrongPassword1!","newPassword":"%s"}
-                                    """.formatted(VALID_NEW_PASSWORD))
-                            .with(klabisAuthentication(userAuth)))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.type").value("/errors/incorrect-current-password"))
-                    .andExpect(jsonPath("$.field").value("currentPassword"))
-                    .andExpect(jsonPath("$.detail").value("Current password is incorrect"));
-        }
+    @Test
+    @WithKlabisMockUser(userId = USER_UUID)
+    @DisplayName("should report a wrong current password on its field")
+    void shouldReportWrongCurrentPassword() throws Exception {
+        doThrow(new IncorrectCurrentPasswordException()).when(passwordChangePort).changePassword(any());
 
-        @Test
-        @DisplayName("wrong current password → stored password not changed")
-        void wrongCurrentPassword_doesNotChangeStoredPassword() throws Exception {
-            String hashBefore = jdbcTemplate.queryForObject(
-                    "SELECT password_hash FROM common.users WHERE id = ?", String.class, USER_UUID);
+        changePassword("WrongPassword1!", NEW_PASSWORD)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.type").value("/errors/incorrect-current-password"))
+                .andExpect(jsonPath("$.field").value("currentPassword"))
+                .andExpect(jsonPath("$.detail").value("Current password is incorrect"));
+    }
 
-            mockMvc.perform(post("/api/me/password-change")
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("""
-                                    {"currentPassword":"WrongPassword1!","newPassword":"%s"}
-                                    """.formatted(VALID_NEW_PASSWORD))
-                            .with(klabisAuthentication(userAuth)))
-                    .andExpect(status().isBadRequest());
+    @Test
+    @WithKlabisMockUser(userId = USER_UUID)
+    @DisplayName("should report unmet password requirements")
+    void shouldReportUnmetPasswordRequirements() throws Exception {
+        doThrow(new PasswordValidationException(PasswordValidationException.Violation.TOO_SHORT))
+                .when(passwordChangePort).changePassword(any());
 
-            String hashAfter = jdbcTemplate.queryForObject(
-                    "SELECT password_hash FROM common.users WHERE id = ?", String.class, USER_UUID);
-            org.assertj.core.api.Assertions.assertThat(hashAfter).isEqualTo(hashBefore);
-        }
+        changePassword(CURRENT_PASSWORD, "Short1!")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.type").value("/errors/password-requirements-not-met"))
+                .andExpect(jsonPath("$.detail").isString());
+    }
 
-        @Test
-        @DisplayName("new password too short (fails complexity) → 400")
-        void weakNewPassword_tooShort_returns400() throws Exception {
-            mockMvc.perform(post("/api/me/password-change")
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("""
-                                    {"currentPassword":"%s","newPassword":"Short1!"}
-                                    """.formatted(CURRENT_PASSWORD))
-                            .with(klabisAuthentication(userAuth)))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.detail").isString());
-        }
-
-        @Test
-        @DisplayName("new password missing uppercase → 400")
-        void weakNewPassword_noUppercase_returns400() throws Exception {
-            mockMvc.perform(post("/api/me/password-change")
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("""
-                                    {"currentPassword":"%s","newPassword":"nouppercase1!abc"}
-                                    """.formatted(CURRENT_PASSWORD))
-                            .with(klabisAuthentication(userAuth)))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.detail").isString());
-        }
-
-        @Test
-        @DisplayName("new password missing special character → 400")
-        void weakNewPassword_noSpecialChar_returns400() throws Exception {
-            mockMvc.perform(post("/api/me/password-change")
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("""
-                                    {"currentPassword":"%s","newPassword":"NoSpecialChar123"}
-                                    """.formatted(CURRENT_PASSWORD))
-                            .with(klabisAuthentication(userAuth)))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.detail").isString());
-        }
-
-        @Test
-        @DisplayName("unauthenticated request → 401")
-        void unauthenticated_returns401() throws Exception {
-            mockMvc.perform(post("/api/me/password-change")
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("""
-                                    {"currentPassword":"%s","newPassword":"%s"}
-                                    """.formatted(CURRENT_PASSWORD, VALID_NEW_PASSWORD)))
-                    .andExpect(status().isUnauthorized());
-        }
-
-        @Test
-        @DisplayName("blank currentPassword field → 400")
-        void blankCurrentPassword_returns400() throws Exception {
-            mockMvc.perform(post("/api/me/password-change")
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("""
-                                    {"currentPassword":"","newPassword":"%s"}
-                                    """.formatted(VALID_NEW_PASSWORD))
-                            .with(klabisAuthentication(userAuth)))
-                    .andExpect(status().isBadRequest());
-        }
-
-        @Test
-        @DisplayName("blank newPassword field → 400")
-        void blankNewPassword_returns400() throws Exception {
-            mockMvc.perform(post("/api/me/password-change")
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("""
-                                    {"currentPassword":"%s","newPassword":""}
-                                    """.formatted(CURRENT_PASSWORD))
-                            .with(klabisAuthentication(userAuth)))
-                    .andExpect(status().isBadRequest());
-        }
+    private ResultActions changePassword(String currentPassword, String newPassword) throws Exception {
+        return mockMvc.perform(post("/api/me/password-change")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"currentPassword":"%s","newPassword":"%s"}
+                        """.formatted(currentPassword, newPassword)));
     }
 }

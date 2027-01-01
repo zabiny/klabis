@@ -1,6 +1,5 @@
 package com.klabis.oris.infrastructure.restapi;
 
-import com.dpolach.api.orisclient.OrisApiClient;
 import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.users.Authority;
 import com.klabis.oris.OrisWebMvcTest;
@@ -9,7 +8,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.endsWith;
@@ -18,15 +16,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @OrisWebMvcTest
-@ActiveProfiles({"oris", "test"})
+@ActiveProfiles({"test", "oris"})
 @DisplayName("Links contributed by oris to the API root")
 class OrisRootLinksApiTest {
 
     @Autowired
     private MockMvc mockMvc;
-
-    @MockitoBean
-    private OrisApiClient orisApiClient;
 
     @Test
     @WithKlabisMockUser(authorities = Authority.SYSTEM_ADMINISTRATOR)

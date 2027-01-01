@@ -30,12 +30,6 @@ vi.mock('../../hooks/useAuthorizedFetch', async () => {
     return {...actual, useAuthorizedQuery: vi.fn()};
 });
 
-vi.mock('../ErrorPage', () => ({
-    ErrorPage: ({error}: { error?: { status?: number } | null }) => (
-        <div data-testid="error-page" data-status={error?.status}/>
-    ),
-}));
-
 const ROLL_CALL_URL = '/api/events/42/roll-call';
 
 const buildItem = (memberId: string, overrides?: Record<string, unknown>) => ({
@@ -187,6 +181,6 @@ describe('RollCallPage', () => {
         setupQueries([], {});
         renderPage();
 
-        expect(screen.getByTestId('error-page')).toHaveAttribute('data-status', '403');
+        expect(screen.getByRole('heading', {name: 'Přístup odepřen'})).toBeInTheDocument();
     });
 });

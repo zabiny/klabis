@@ -1,5 +1,11 @@
 package com.klabis.common.tagging.infrastructure.restapi;
 
+import org.junit.jupiter.api.Named;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import java.util.stream.Stream;
 import com.klabis.common.CommonWebMvcTest;
 import com.klabis.common.TargetGrant;
 import com.klabis.common.WithKlabisMockUser;
@@ -78,12 +84,6 @@ class TagControllerTest {
                     .andExpect(status().isForbidden());
         }
 
-        @Test
-        @DisplayName("is unauthorized without authentication")
-        void shouldRejectUnauthenticated() throws Exception {
-            mockMvc.perform(get("/api/tags").accept(MediaTypes.HAL_FORMS_JSON))
-                    .andExpect(status().isUnauthorized());
-        }
     }
 
     @Nested
@@ -156,13 +156,6 @@ class TagControllerTest {
                     .andExpect(status().isBadRequest());
         }
 
-        @Test
-        @DisplayName("is unauthorized without authentication")
-        void shouldRejectUnauthenticated() throws Exception {
-            mockMvc.perform(get("/api/tags/options").param("objectType", "EVENT")
-                            .accept(MediaTypes.HAL_FORMS_JSON))
-                    .andExpect(status().isUnauthorized());
-        }
     }
 
     @Nested
@@ -199,12 +192,20 @@ class TagControllerTest {
                     .andExpect(jsonPath("$.length()").value(0));
         }
 
-        @Test
-        @DisplayName("is unauthorized without authentication")
-        void shouldRejectUnauthenticated() throws Exception {
-            mockMvc.perform(get("/api/tags/assigned/EVENT/{id}", UUID.randomUUID())
-                            .accept(MediaTypes.HAL_FORMS_JSON))
-                    .andExpect(status().isUnauthorized());
-        }
+    }
+
+    static Stream<Arguments> endpoints() {
+        return Stream.of(
+                Arguments.of(Named.of("list", get("/api/tags"))),
+                Arguments.of(Named.of("options", get("/api/tags/options").param("objectType", "EVENT"))),
+                Arguments.of(Named.of("assigned", get("/api/tags/assigned/EVENT/{id}", UUID.randomUUID()))));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("endpoints")
+    @DisplayName("is unauthorized without authentication")
+    void shouldRejectUnauthenticated(MockHttpServletRequestBuilder request) throws Exception {
+        mockMvc.perform(request.accept(MediaTypes.HAL_FORMS_JSON))
+                .andExpect(status().isUnauthorized());
     }
 }

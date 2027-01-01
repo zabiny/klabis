@@ -1,5 +1,12 @@
 package com.klabis.membershipfees.infrastructure.restapi;
 
+import com.klabis.common.security.JwtParams;
+import com.klabis.common.security.KlabisAuthenticationFactory;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import java.util.stream.Stream;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import com.klabis.common.TargetGrant;
 import com.klabis.common.SelfGrants;
 import com.klabis.common.WithKlabisMockUser;
@@ -8,20 +15,15 @@ import com.klabis.membershipfees.MembershipFeesWebMvcTest;
 import com.klabis.common.users.Authority;
 import com.klabis.common.domain.Money;
 import com.klabis.members.MemberId;
-import com.klabis.members.MemberTestDataBuilder;
 import com.klabis.members.application.ManagementPort;
-import com.klabis.members.application.MemberViewAccess;
-import com.klabis.common.users.UserId;
 import com.klabis.membershipfees.FeeSelectionCampaignId;
 import com.klabis.membershipfees.MembershipFeeGroupId;
 import com.klabis.membershipfees.domain.FeeSelectionCampaign;
-import com.klabis.membershipfees.MembershipFeeTypeId;
 import com.klabis.membershipfees.application.FeeSelectionCampaignManagementPort;
 import com.klabis.membershipfees.application.FeeSelectionCampaignNotFoundException;
 import com.klabis.membershipfees.application.FeeYearStates;
 import com.klabis.membershipfees.application.MemberFeeHistoryPort;
 import com.klabis.membershipfees.domain.AssignmentSource;
-import com.klabis.membershipfees.domain.MembershipFeeGroup;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -219,18 +221,6 @@ class MemberFeeSummaryControllerTest {
                     .andExpect(jsonPath("$._templates.chooseFeeType").doesNotExist());
         }
 
-        @Test
-        @DisplayName("should return 403 when member accesses another member's summary")
-        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID)
-        void shouldReturn403WhenAccessingOtherMember() throws Exception {
-            when(memberFeeHistoryPort.getFeeSummary(any())).thenReturn(summaryOf(
-                    new MemberFeeHistoryPort.CurrentLevelInfo(null, null, null, false, Optional.empty())));
-
-            mockMvc.perform(
-                            get("/api/members/{memberId}/fee-summary", MEMBER_UUID)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isForbidden());
-        }
 
         @Test
         @DisplayName("should return another member's summary for FINANCE:MANAGE holder")
@@ -392,15 +382,6 @@ class MemberFeeSummaryControllerTest {
                     .andExpect(jsonPath("$._links.feeSummary").doesNotExist());
         }
 
-        @Test
-        @DisplayName("should return 403 when member accesses another member's history")
-        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID)
-        void shouldReturn403WhenAccessingOtherMember() throws Exception {
-            mockMvc.perform(
-                            get("/api/members/{memberId}/fee-history", MEMBER_UUID)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isForbidden());
-        }
 
         @Test
         @DisplayName("should offer feeSummary link to a guardian holding MEMBERS:EDIT_PROFILE over the member")
@@ -442,34 +423,33 @@ class MemberFeeSummaryControllerTest {
                     .andExpect(status().isForbidden());
         }
 
-        @Test
-        @DisplayName("should return 403 to a MEMBERS:READ holder viewing another member")
-        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID, authorities = {Authority.MEMBERS_READ})
-        void shouldReturn403ToMembersReadHolder() throws Exception {
-            mockMvc.perform(
-                            get("/api/members/{memberId}/fee-history", MEMBER_UUID)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isForbidden());
-        }
+    }
 
-        @Test
-        @DisplayName("should return 403 to a MEMBERS:MANAGE holder viewing another member's summary")
-        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID, authorities = {Authority.MEMBERS_READ, Authority.MEMBERS_MANAGE})
-        void shouldReturn403ToMembersManageHolderForSummary() throws Exception {
-            mockMvc.perform(
-                            get("/api/members/{memberId}/fee-summary", MEMBER_UUID)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isForbidden());
-        }
+    static Stream<Arguments> requestsWithoutChoiceRight() {
+        Authority[] none = {};
+        Authority[] reader = {Authority.MEMBERS_READ};
+        Authority[] memberManager = {Authority.MEMBERS_READ, Authority.MEMBERS_MANAGE};
+        return Stream.of(
+                Arguments.of("fee-summary", none),
+                Arguments.of("fee-history", none),
+                Arguments.of("fee-history", reader),
+                Arguments.of("fee-summary", memberManager),
+                Arguments.of("fee-history", memberManager));
+    }
 
-        @Test
-        @DisplayName("should return 403 to a MEMBERS:MANAGE holder viewing another member's history")
-        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID, authorities = {Authority.MEMBERS_READ, Authority.MEMBERS_MANAGE})
-        void shouldReturn403ToMembersManageHolderForHistory() throws Exception {
-            mockMvc.perform(
-                            get("/api/members/{memberId}/fee-history", MEMBER_UUID)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isForbidden());
-        }
+    @ParameterizedTest(name = "{0} with authorities {1}")
+    @MethodSource("requestsWithoutChoiceRight")
+    @DisplayName("should return 403 for another member's fee data")
+    void shouldReturn403WithoutChoiceRight(String resource, Authority[] authorities) throws Exception {
+        UUID caller = UUID.fromString(OTHER_MEMBER_ID);
+
+        mockMvc.perform(
+                        get("/api/members/{memberId}/" + resource, MEMBER_UUID)
+                                .with(authentication(KlabisAuthenticationFactory.createAuthenticationToken(
+                                        JwtParams.jwtTokenParams("ZBM8001", caller)
+                                                .withMemberId(caller)
+                                                .withAuthorities(authorities))))
+                                .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                .andExpect(status().isForbidden());
     }
 }

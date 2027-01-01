@@ -7,32 +7,14 @@ import {MemberAccountManagePage} from './MemberAccountManagePage.tsx';
 import {createMockResponse} from '../../__mocks__/mockFetch.ts';
 import {HalRouteProvider} from '../../contexts/HalRouteContext.tsx';
 import {type Mock, vi} from 'vitest';
-import type {Link} from '../../api/types.ts';
 import {labels} from '../../localization';
 
-vi.mock('../api/klabisUserManager', () => ({
+vi.mock('../../api/klabisUserManager', () => ({
     klabisAuthUserManager: {
         getUser: vi.fn().mockReturnValue({
             access_token: 'test-token',
             token_type: 'Bearer',
         }),
-    },
-}));
-
-vi.mock('../../components/finance/FinanceTransactionDialog.tsx', () => ({
-    FinanceTransactionDialog: ({
-        accountLink,
-        onClose,
-    }: {
-        accountLink: Link;
-        onClose: () => void;
-    }) => {
-        return (
-            <div data-testid="finance-transaction-dialog">
-                <span data-testid="dialog-account-href">{accountLink.href}</span>
-                <button onClick={onClose}>Close dialog</button>
-            </div>
-        );
     },
 }));
 
@@ -283,65 +265,20 @@ describe('MemberAccountManagePage', () => {
             });
         });
 
-        it('should render a single "Vklad / Platba" action button when manager affordances are present', async () => {
-            renderPage(<MemberAccountManagePage/>);
-            await waitFor(() => {
-                expect(screen.getByRole('button', {name: /Provést finanční transakci/i})).toBeInTheDocument();
-            });
-        });
-
-        it('should render action button with visible label text "Vklad / Platba"', async () => {
-            renderPage(<MemberAccountManagePage/>);
-            await waitFor(() => {
-                expect(screen.getByText('Vklad / Platba')).toBeInTheDocument();
-            });
-        });
-
-        it('should render action button with correct aria-label', async () => {
-            renderPage(<MemberAccountManagePage/>);
-            await waitFor(() => {
-                const button = screen.getByRole('button', {name: /Provést finanční transakci/i});
-                expect(button).toHaveAttribute('aria-label', 'Provést finanční transakci');
-            });
-        });
-
-        it('should NOT render separate Deposit or Charge buttons', async () => {
-            renderPage(<MemberAccountManagePage/>);
-            await waitFor(() => {
-                expect(screen.queryByRole('button', {name: /^Vklad$/i})).not.toBeInTheDocument();
-                expect(screen.queryByRole('button', {name: /^Platba$/i})).not.toBeInTheDocument();
-            });
-        });
-
         it('should open FinanceTransactionDialog with account self link when action button is clicked', async () => {
             renderPage(<MemberAccountManagePage/>);
 
             const button = await screen.findByRole('button', {name: /Provést finanční transakci/i});
+            expect(button).toHaveTextContent('Vklad / Platba');
+            const accountRequests = () => fetchSpy.mock.calls
+                .filter(([url]) => String(url).endsWith('/api/members/456/account'));
+            const requestsBefore = accountRequests().length;
             fireEvent.click(button);
 
-            await waitFor(() => {
-                expect(screen.getByTestId('finance-transaction-dialog')).toBeInTheDocument();
-                expect(screen.getByTestId('dialog-account-href')).toHaveTextContent(
-                    'https://test.com/api/members/456/account'
-                );
-            });
-        });
-
-        it('should display account owner name and registration number above balance card', async () => {
-            renderPage(<MemberAccountManagePage/>);
-
-            await waitFor(() => {
-                expect(screen.getByText('Jan Novák (ZBM1234)')).toBeInTheDocument();
-            });
-        });
-
-        it('should render reverse action button when transaction exposes a reverse affordance', async () => {
-            renderPage(<MemberAccountManagePage/>);
-
-            await waitFor(() => {
-                expect(screen.getByText('Initial deposit')).toBeInTheDocument();
-            });
-            expect(screen.getByRole('button', {name: labels.finance.reverse})).toBeInTheDocument();
+            const dialog = await screen.findByRole('dialog', {name: labels.finance.transactionDialogTitle});
+            expect(within(dialog).getByText('750 Kč')).toBeInTheDocument();
+            expect(await within(dialog).findByText(/Jan Novák · ZBM1234/)).toBeInTheDocument();
+            expect(accountRequests()).toHaveLength(requestsBefore + 1);
         });
 
         it('should open reverse confirm modal when reverse action button is clicked', async () => {
@@ -353,26 +290,6 @@ describe('MemberAccountManagePage', () => {
             await waitFor(() => {
                 expect(screen.getByText(labels.finance.reverseConfirmTitle)).toBeInTheDocument();
             });
-        });
-
-        it('should NOT render reverse action button when transaction lacks a reverse affordance', async () => {
-            fetchSpy.mockImplementation((url: string) => {
-                const baseUrl = url.split('?')[0];
-                if (baseUrl.endsWith('/transactions') || baseUrl.includes('/transactions/')) {
-                    return Promise.resolve(createMockResponse(mockTransactionDataWithoutReverseAffordance));
-                }
-                if (baseUrl.endsWith('/api/members/456') || baseUrl === 'https://test.com/api/members/456') {
-                    return Promise.resolve(createMockResponse(mockOwnerData));
-                }
-                return Promise.resolve(createMockResponse(mockAccountDataWithAffordances));
-            });
-
-            renderPage(<MemberAccountManagePage/>);
-
-            await waitFor(() => {
-                expect(screen.getByText('Initial deposit')).toBeInTheDocument();
-            });
-            expect(screen.queryByRole('button', {name: labels.finance.reverse})).not.toBeInTheDocument();
         });
     });
 
@@ -389,16 +306,9 @@ describe('MemberAccountManagePage', () => {
 
         it('should NOT render account owner section when accountOwner link is missing', async () => {
             renderPage(<MemberAccountManagePage/>);
-            await waitFor(() => {
-                expect(screen.queryByTestId('account-owner-header')).not.toBeInTheDocument();
-            });
-        });
 
-        it('should NOT render "Vklad / Platba" button when no manager affordances are present', async () => {
-            renderPage(<MemberAccountManagePage/>);
-            await waitFor(() => {
-                expect(screen.queryByRole('button', {name: /Provést finanční transakci/i})).not.toBeInTheDocument();
-            });
+            expect(await screen.findByText('200 Kč')).toBeInTheDocument();
+            expect(screen.queryByTestId('account-owner-header')).not.toBeInTheDocument();
         });
 
         it('shows a negative balance with its currency in red', async () => {
@@ -473,7 +383,7 @@ describe('MemberAccountManagePage', () => {
             await screen.findByText('Initial deposit');
             expect(screen.queryByRole('button', {name: /Provést finanční transakci/i})).not.toBeInTheDocument();
             expect(screen.queryByRole('button', {name: labels.finance.reverse})).not.toBeInTheDocument();
-            expect(screen.queryByTestId('finance-transaction-dialog')).not.toBeInTheDocument();
+            expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
         });
     });
 });

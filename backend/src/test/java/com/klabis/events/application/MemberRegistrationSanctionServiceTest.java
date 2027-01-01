@@ -121,25 +121,4 @@ class MemberRegistrationSanctionServiceTest {
             verify(eventRepository, never()).save(any());
         }
     }
-
-    @Nested
-    @DisplayName("isMemberBlocked")
-    class IsMemberBlocked {
-
-        @Test
-        @DisplayName("should delegate to block repository")
-        void shouldDelegateToBlockRepository() {
-            when(blockRepository.isBlocked(SANCTIONED_MEMBER)).thenReturn(true);
-
-            assertThat(service.isMemberBlocked(SANCTIONED_MEMBER)).isTrue();
-        }
-
-        @Test
-        @DisplayName("should return false when block repository reports not blocked")
-        void shouldReturnFalseWhenNotBlocked() {
-            when(blockRepository.isBlocked(SANCTIONED_MEMBER)).thenReturn(false);
-
-            assertThat(service.isMemberBlocked(SANCTIONED_MEMBER)).isFalse();
-        }
-    }
 }

@@ -27,29 +27,4 @@ class DelegatedAuthoritiesTest {
 
         assertThat(wireValues).isEqualTo(domainValues);
     }
-
-    @Test
-    @DisplayName("administrator authorities are never delegatable")
-    void administratorAuthoritiesAreNotDelegatable() {
-        assertThat(FreeGroup.delegatableAuthorities())
-                .doesNotContain(Authority.MEMBERS_MANAGE, Authority.MEMBERS_PERMISSIONS, Authority.MEMBERS_READ, Authority.GROUPS_OWNER,
-                        Authority.MEMBERS_SELECT_MEMBERSHIP_FEE_TYPE)
-                .containsExactlyInAnyOrder(Authority.MEMBERS_EDIT_PROFILE, Authority.EVENTS_REGISTER_MEMBER,
-                        Authority.GROUPS_INVITATIONS);
-    }
-
-    @Test
-    @DisplayName("an absent request property delegates nothing")
-    void absentMeansNothingDelegated() {
-        assertThat(DelegatedAuthorities.toDomain(null)).isEmpty();
-    }
-
-    @Test
-    @DisplayName("maps between the API and the domain representation")
-    void roundTrips() {
-        Set<Authority> domain = DelegatedAuthorities.toDomain(Set.of(DelegatedAuthority.MEMBERS_EDIT_PROFILE));
-
-        assertThat(domain).containsExactly(Authority.MEMBERS_EDIT_PROFILE);
-        assertThat(DelegatedAuthorities.toWire(domain)).containsExactly(DelegatedAuthority.MEMBERS_EDIT_PROFILE);
-    }
 }

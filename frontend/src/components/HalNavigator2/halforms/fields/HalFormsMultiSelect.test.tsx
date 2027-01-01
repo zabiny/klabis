@@ -1,26 +1,17 @@
-import {render, screen} from '@testing-library/react';
+import {render, screen, waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {vi} from 'vitest';
+import {createTestQueryClient, stubFetch} from '../../../../__mocks__/halDialogTest.tsx';
 import {Form, Formik} from 'formik';
-import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
+import {QueryClientProvider} from '@tanstack/react-query';
 import {HalFormsMultiSelect} from './HalFormsMultiSelect.tsx';
 import type {HalFormsInputProps} from '../types.ts';
 
-const defaultMockOptions = {
-    options: [
-        {value: '1', label: 'Orientační běh'},
-        {value: '2', label: 'Lyžařský OB'},
-        {value: '3', label: 'MTBO'},
-    ],
-    isLoading: false,
-    error: null,
-};
-
-const mockOptions = vi.fn(() => defaultMockOptions);
-
-vi.mock('../../../../hooks/useHalFormOptions', () => ({
-    useHalFormOptions: () => mockOptions(),
-}));
+const DISCIPLINE_OPTIONS = [
+    {value: '1', prompt: 'Orientační běh'},
+    {value: '2', prompt: 'Lyžařský OB'},
+    {value: '3', prompt: 'MTBO'},
+];
 
 const disciplinesProp: HalFormsInputProps['prop'] = {
     name: 'disciplineIds',
@@ -30,8 +21,8 @@ const disciplinesProp: HalFormsInputProps['prop'] = {
     options: {link: {href: '/api/disciplines/options'}},
 };
 
-const renderWithFormik = (initialValues: Record<string, unknown>) => {
-    const queryClient = new QueryClient({defaultOptions: {queries: {retry: false, gcTime: 0}}});
+const renderWithFormik = async (initialValues: Record<string, unknown>) => {
+    const queryClient = createTestQueryClient();
     let submitted: unknown;
 
     const utils = render(
@@ -47,23 +38,29 @@ const renderWithFormik = (initialValues: Record<string, unknown>) => {
         </QueryClientProvider>
     );
 
+    await waitFor(() => expect(screen.getByRole('combobox')).toBeEnabled());
+
     return {...utils, getSubmitted: () => submitted};
 };
 
 describe('HalFormsMultiSelect keyboard interaction', () => {
     beforeEach(() => {
-        mockOptions.mockReturnValue(defaultMockOptions);
+        stubFetch(() => DISCIPLINE_OPTIONS);
     });
 
-    it('names the combobox by the field label in field render mode', () => {
-        renderWithFormik({disciplineIds: []});
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('names the combobox by the field label in field render mode', async () => {
+        await renderWithFormik({disciplineIds: []});
 
         expect(screen.getByRole('combobox', {name: 'ORIS disciplíny'})).toBeInTheDocument();
     });
 
     it('exposes combobox/listbox ARIA wiring when open', async () => {
         const user = userEvent.setup();
-        renderWithFormik({disciplineIds: []});
+        await renderWithFormik({disciplineIds: []});
 
         const combobox = screen.getByRole('combobox');
         expect(combobox).toHaveAttribute('aria-expanded', 'false');
@@ -77,7 +74,7 @@ describe('HalFormsMultiSelect keyboard interaction', () => {
 
     it('moves the active option with ArrowDown/ArrowUp and wraps at the ends', async () => {
         const user = userEvent.setup();
-        renderWithFormik({disciplineIds: []});
+        await renderWithFormik({disciplineIds: []});
 
         const combobox = screen.getByRole('combobox');
         await user.click(combobox);
@@ -96,7 +93,7 @@ describe('HalFormsMultiSelect keyboard interaction', () => {
 
     it('selects the active option on Enter and submits it as an array', async () => {
         const user = userEvent.setup();
-        const {getSubmitted} = renderWithFormik({disciplineIds: []});
+        const {getSubmitted} = await renderWithFormik({disciplineIds: []});
 
         const combobox = screen.getByRole('combobox');
         await user.click(combobox);
@@ -112,7 +109,7 @@ describe('HalFormsMultiSelect keyboard interaction', () => {
 
     it('closes the dropdown on Escape without changing the selection', async () => {
         const user = userEvent.setup();
-        renderWithFormik({disciplineIds: []});
+        await renderWithFormik({disciplineIds: []});
 
         const combobox = screen.getByRole('combobox');
         await user.click(combobox);
@@ -125,7 +122,7 @@ describe('HalFormsMultiSelect keyboard interaction', () => {
 
     it('removes the last chip with Backspace when the search input is empty', async () => {
         const user = userEvent.setup();
-        const {getSubmitted} = renderWithFormik({disciplineIds: ['1', '2']});
+        const {getSubmitted} = await renderWithFormik({disciplineIds: ['1', '2']});
 
         const chips = screen.getByTestId('multiselect-chips-disciplineIds');
         expect(chips).toHaveTextContent('Orientační běh');
@@ -144,7 +141,7 @@ describe('HalFormsMultiSelect keyboard interaction', () => {
 
     it('does not remove a chip on Backspace while the search input has text', async () => {
         const user = userEvent.setup();
-        renderWithFormik({disciplineIds: ['1']});
+        await renderWithFormik({disciplineIds: ['1']});
 
         const combobox = screen.getByRole('combobox');
         await user.type(combobox, 'x');

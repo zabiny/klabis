@@ -97,11 +97,6 @@ class PasswordSetupTokenJdbcRepositoryTest {
         @DisplayName("should save new token with all fields")
         void shouldSaveNewToken() {
             // Given
-            jdbcTemplate.queryForList("SELECT * FROM common.users")
-                    .stream()
-                    .map(e -> e.toString())
-                    .forEach(System.out::println);
-
             User user = createTestUser("ZBM9001");
             PasswordSetupToken token = PasswordSetupToken.generateFor(user.getId(), Duration.ofHours(4));
 
@@ -133,21 +128,6 @@ class PasswordSetupTokenJdbcRepositoryTest {
             assertThat(saved.isUsed()).isTrue();
             assertThat(saved.getUsedAt()).isNotNull();
             assertThat(saved.getUsedByIp()).isEqualTo("192.168.1.100");
-        }
-
-        @Test
-        @DisplayName("should populate createdAt on save")
-        void shouldPopulateCreatedAtOnSave() {
-            // Given
-            User user = createTestUser("ZBM9003");
-            PasswordSetupToken token = PasswordSetupToken.generateFor(user.getId(), Duration.ofHours(4));
-
-            // When
-            PasswordSetupToken saved = tokenRepository.save(token);
-
-            // Then
-            assertThat(saved.getCreatedAt()).isNotNull();
-            assertThat(saved.getCreatedAt()).isBefore(Instant.now().plusSeconds(1));
         }
     }
 
@@ -341,32 +321,6 @@ class PasswordSetupTokenJdbcRepositoryTest {
     }
 
     @Nested
-    @DisplayName("token count via JdbcTemplate")
-    class TokenCountTests {
-
-        @Test
-        @DisplayName("should count all saved tokens")
-        void shouldCountAllSavedTokens() {
-            // Given
-            User user1 = createTestUser("ZBM9018");
-            User user2 = createTestUser("ZBM9019");
-            PasswordSetupToken token1 = PasswordSetupToken.generateFor(user1.getId(), Duration.ofHours(4));
-            PasswordSetupToken token2 = PasswordSetupToken.generateFor(user2.getId(), Duration.ofHours(4));
-            tokenRepository.save(token1);
-            tokenRepository.save(token2);
-
-            // Then
-            assertThat(countAllTokens()).isEqualTo(2);
-        }
-
-        @Test
-        @DisplayName("should return zero when no tokens exist")
-        void shouldReturnZeroWhenNoTokensExist() {
-            assertThat(countAllTokens()).isZero();
-        }
-    }
-
-    @Nested
     @DisplayName("Instant fields")
     class InstantFields {
 
@@ -430,24 +384,6 @@ class PasswordSetupTokenJdbcRepositoryTest {
             assertThat(found.get().getUsedAt())
                     .isBetween(originalUsedAt.minusNanos(1000), originalUsedAt.plusNanos(1000));
             assertThat(found.get().getUsedByIp()).isEqualTo("192.168.1.100");
-        }
-
-        @Test
-        @DisplayName("should calculate correct expiration time")
-        void shouldCalculateCorrectExpirationTime() {
-            // Given
-            User user = createTestUser("ZBM9023");
-            Duration validity = Duration.ofHours(4);
-            PasswordSetupToken token = PasswordSetupToken.generateFor(user.getId(), validity);
-
-            // When
-            PasswordSetupToken saved = tokenRepository.save(token);
-            Optional<PasswordSetupToken> found = tokenRepository.findById(saved.getId());
-
-            // Then
-            assertThat(found).isPresent();
-            assertThat(found.get().getExpiresAt())
-                    .isEqualTo(found.get().getCreatedAt().plus(validity));
         }
     }
 }

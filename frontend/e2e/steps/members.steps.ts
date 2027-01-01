@@ -1,6 +1,5 @@
 import {expect, type Locator, type Page} from '@playwright/test';
 import {createBdd, type DataTable} from 'playwright-bdd';
-import {waitForApp} from '../support/app';
 import {scenarioPrefix} from '../support/parameters';
 import {test} from '../support/fixtures';
 import {type Linked} from '../support/halApi';
@@ -60,22 +59,10 @@ Given('member {name} is registered', async ({apiAs}, lastName: string) => {
     await registerMember(apiAs('admin'), lastName);
 });
 
-Given('the profile of member {name} has the SI card number {string}', async ({apiAs}, lastName: string, chipNumber: string) => {
-    const admin = apiAs('admin');
-    const member = await admin.get(await findMemberPath(admin, lastName)) as Linked;
-    await admin.patch(admin.templateTarget(member, 'updateMember'), {chipNumber});
-});
-
 Given('the phone number of {persona} is {string}', async ({apiAs}, persona: Persona, phone: string) => {
     const member = apiAs(personas[persona]);
     const profile = await member.get((await member.root())._links!.profile.href) as Linked;
     await member.patch(member.templateTarget(profile, 'updateMember'), {phone});
-});
-
-Given('the phone number of member {name} is {string}', async ({apiAs}, lastName: string, phone: string) => {
-    const admin = apiAs('admin');
-    const member = await admin.get(await findMemberPath(admin, lastName)) as Linked;
-    await admin.patch(admin.templateTarget(member, 'updateMember'), {phone});
 });
 
 const addGuardianRow = async (page: Page) => {
@@ -155,24 +142,12 @@ When('{persona} registers a minor member with last name {name} and a new legal g
     await expect(heading(page, `${body.firstName} ${lastName}`)).toBeVisible();
 });
 
-When('{persona} opens the detail of member {name}', async ({page, actAs}, persona: Persona, lastName: string) => {
-    await openDetailAs(page, actAs, persona, lastName);
-});
-
 When('{persona} changes the phone number in the profile to {string}', async ({page, actAs}, persona: Persona, phone: string) => {
     await actAs(persona);
     await openOwnProfile(page);
     await click(page, 'Upravit profil');
     await fill(page, 'Telefon', phone);
     await submit(page, 'Uložit změny');
-});
-
-When('{persona} cancels changing the phone number of member {name} to {string} from the member list', async ({page, actAs}, persona: Persona, lastName: string, phone: string) => {
-    await actAs(persona);
-    await searchMembers(page, lastName);
-    await action(memberRow(page, lastName), 'Upravit').click();
-    await fill(page, 'Telefon', phone);
-    await click(page, 'Zrušit');
 });
 
 When('{persona} suspends member {name}', async ({page, actAs}, persona: Persona, lastName: string) => {
@@ -190,20 +165,6 @@ Then('the member list contains member {name}', async ({page}, lastName: string) 
 
 Then('{persona}\'s profile shows the phone number {string}', async ({page, currentRole}, persona: Persona, phone: string) => {
     expectActing(currentRole, persona);
-    await expect(page.getByText(phone, {exact: true}).first()).toBeVisible();
-});
-
-Then('{persona} is back on the member list', async ({page, currentRole}, persona: Persona) => {
-    expectActing(currentRole, persona);
-    await expect(page.getByRole('textbox', {name: 'Hledat člena'})).toBeVisible();
-});
-
-Then('the detail of member {name} shows the phone number {string}', async ({page}, lastName: string, phone: string) => {
-    await openMemberDetail(page, lastName, 'Vše');
-    // The detail opens from the client cache first, so only a reload shows what is really saved.
-    await page.reload();
-    await waitForApp(page);
-    await expect(heading(page, 'ADRESA')).toBeVisible();
     await expect(page.getByText(phone, {exact: true}).first()).toBeVisible();
 });
 

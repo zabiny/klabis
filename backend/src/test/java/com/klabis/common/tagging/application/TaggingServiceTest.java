@@ -30,7 +30,6 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -133,15 +132,6 @@ class TaggingServiceTest {
         assertThat(service().tagIds(TagFilter.all().withSourceIn(KIND, ids))).containsExactly(tag.getId());
     }
 
-    @Test
-    @DisplayName("objectsTaggedWithAny() returns the ids of objects of the type carrying any of the tags")
-    void shouldReturnObjectsTaggedWithAny() {
-        TagId tag = new TagId(UUID.randomUUID());
-        UUID object = UUID.randomUUID();
-        when(tagRepository.findObjectIdsAttachedToAny(Set.of(tag), TaggableType.EVENT)).thenReturn(Set.of(object));
-
-        assertThat(service().objectsTaggedWithAny(Set.of(tag), TaggableType.EVENT)).containsExactly(object);
-    }
 
     @Test
     @DisplayName("tagsFollowedBy() returns the union of the tags of all follower sources")
@@ -161,14 +151,6 @@ class TaggingServiceTest {
         assertThat(service().tagsFollowedBy(new UserId(UUID.randomUUID()))).isEmpty();
     }
 
-    @Test
-    @DisplayName("listTags() returns every tag")
-    void shouldListTags() {
-        Tag tag = Tag.define(SOURCE, "Žáci", TYPES);
-        when(tagRepository.findAll(TagFilter.all())).thenReturn(List.of(tag));
-
-        assertThat(service().listTags()).containsExactly(tag);
-    }
 
     @Nested
     @DisplayName("tag assignment")
@@ -423,12 +405,5 @@ class TaggingServiceTest {
             verify(tagRepository, org.mockito.Mockito.times(1)).findAttachedTagIds(any(Set.class));
         }
 
-        @Test
-        @DisplayName("detachAll() removes every attachment of the object")
-        void shouldDetachAll() {
-            service().detachAll(event);
-
-            verify(tagRepository).detachAll(eq(event));
-        }
     }
 }

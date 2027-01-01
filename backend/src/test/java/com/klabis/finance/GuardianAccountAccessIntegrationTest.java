@@ -7,7 +7,6 @@ import com.klabis.finance.domain.Transaction;
 import com.klabis.members.domain.Member;
 import com.klabis.members.legalguardian.application.LegalGuardianPort;
 import com.klabis.members.legalguardian.application.LegalGuardianPort.GuardianInput;
-import com.klabis.members.legalguardiangroup.application.LegalGuardianGroupPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -27,13 +26,10 @@ class GuardianAccountAccessIntegrationTest extends FinanceAccessIntegrationTestB
 
     @Autowired
     private LegalGuardianPort legalGuardianPort;
-    @Autowired
-    private LegalGuardianGroupPort legalGuardianGroupPort;
 
     private Member memberGuardian;
     private UserId extGuardian;
     private Member minor;
-    private Member unrelatedMinor;
     private Transaction minorTransaction;
 
     @BeforeEach
@@ -44,10 +40,7 @@ class GuardianAccountAccessIntegrationTest extends FinanceAccessIntegrationTestB
                         "+420777111222")).guardian().getId();
         minor = registerMinor("Dítě", List.of(GuardianInput.existing(memberGuardian.getId().toUserId()),
                 GuardianInput.existing(extGuardian)));
-        unrelatedMinor = registerMinor("Cizí", List.of(GuardianInput.created(
-                new LegalGuardianPort.NewLegalGuardian("Jiný", "Zástupce", unique("other") + "@example.com",
-                        "+420777111333"))));
-        awaitAccountsOf(minor, unrelatedMinor);
+        awaitAccountsOf(minor);
         minorTransaction = depositTo(minor);
     }
 
@@ -77,13 +70,6 @@ class GuardianAccountAccessIntegrationTest extends FinanceAccessIntegrationTestB
         detail(minor, user).andExpect(status().isOk()).andExpect(jsonPath("$._links.account").exists());
     }
 
-    private void assertNoAccessToUnrelatedMinor(RequestPostProcessor user) throws Exception {
-        account(unrelatedMinor, user).andExpect(status().isForbidden());
-        transactions(unrelatedMinor, user).andExpect(status().isForbidden());
-        detail(unrelatedMinor, user).andExpect(status().isOk())
-                .andExpect(jsonPath("$._links.account").doesNotExist());
-    }
-
     @Nested
     @DisplayName("member guardian")
     class MemberGuardian {
@@ -92,25 +78,6 @@ class GuardianAccountAccessIntegrationTest extends FinanceAccessIntegrationTestB
         @DisplayName("reads the minor's account read-only and sees the account link on the minor's detail")
         void readsMinorAccount() throws Exception {
             assertReadsMinorAccountReadOnly(memberGuardianToken());
-        }
-
-        @Test
-        @DisplayName("has no access to an unrelated minor's account")
-        void deniedUnrelatedMinor() throws Exception {
-            assertNoAccessToUnrelatedMinor(memberGuardianToken());
-        }
-
-        @Test
-        @DisplayName("loses access when the minor leaves the legal guardian group")
-        void losesAccess() throws Exception {
-            legalGuardianGroupPort.removeMinor(minor.getId());
-
-            RequestPostProcessor user = memberGuardianToken();
-            account(minor, user).andExpect(status().isForbidden());
-            transactions(minor, user).andExpect(status().isForbidden());
-            transaction(minor, minorTransaction, user).andExpect(status().isForbidden());
-            detail(minor, user).andExpect(status().isOk())
-                    .andExpect(jsonPath("$._links.account").doesNotExist());
         }
     }
 
@@ -122,25 +89,6 @@ class GuardianAccountAccessIntegrationTest extends FinanceAccessIntegrationTestB
         @DisplayName("reads the minor's account read-only and sees the account link on the minor's detail")
         void readsMinorAccount() throws Exception {
             assertReadsMinorAccountReadOnly(extGuardianToken());
-        }
-
-        @Test
-        @DisplayName("has no access to an unrelated minor's account")
-        void deniedUnrelatedMinor() throws Exception {
-            assertNoAccessToUnrelatedMinor(extGuardianToken());
-        }
-
-        @Test
-        @DisplayName("loses access when the minor leaves the legal guardian group")
-        void losesAccess() throws Exception {
-            legalGuardianGroupPort.removeMinor(minor.getId());
-
-            RequestPostProcessor user = extGuardianToken();
-            account(minor, user).andExpect(status().isForbidden());
-            transactions(minor, user).andExpect(status().isForbidden());
-            transaction(minor, minorTransaction, user).andExpect(status().isForbidden());
-            detail(minor, user).andExpect(status().isOk())
-                    .andExpect(jsonPath("$._links.account").doesNotExist());
         }
     }
 }

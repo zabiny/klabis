@@ -2,6 +2,9 @@ package com.klabis.notifications.infrastructure.jdbc;
 
 import com.klabis.CleanupTestData;
 import com.klabis.common.users.UserId;
+import com.klabis.members.MemberId;
+import com.klabis.notifications.application.NegativeBalanceTypeTestConfiguration;
+import com.klabis.notifications.domain.NegativeBalanceNotification;
 import com.klabis.notifications.TestNotificationConfiguration;
 import com.klabis.notifications.domain.Notification;
 import com.klabis.notifications.domain.NotificationFilter;
@@ -24,6 +27,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Set;
@@ -39,7 +43,8 @@ import static org.assertj.core.api.Assertions.within;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
 @CleanupTestData
-@Import({NotificationTypes.class, NotificationTypeRegistry.class, TestNotificationConfiguration.class})
+@Import({NotificationTypes.class, NotificationTypeRegistry.class, TestNotificationConfiguration.class,
+        NegativeBalanceTypeTestConfiguration.class})
 @Sql(executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD, statements = {
         "INSERT INTO common.users (id, user_name, password_hash, account_status, created_at, modified_at, version) VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'ZBM0001', 'hash', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)",
         "INSERT INTO common.users (id, user_name, password_hash, account_status, created_at, modified_at, version) VALUES ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'ZBM0002', 'hash', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)"
@@ -74,6 +79,24 @@ class NotificationRepositoryTest {
         assertThat(loaded.getType()).isEqualTo(TestNotification.TYPE);
         assertThat(loaded.getOccurredAt()).isCloseTo(NOW, within(1, ChronoUnit.MILLIS));
         assertThat(loaded.isRead()).isFalse();
+    }
+
+    @Test
+    @DisplayName("round-trips a negative-balance notification including a decimal balance")
+    void roundTripNegativeBalance() {
+        MemberId owner = MemberId.fromUserId(USER_A);
+        NegativeBalanceNotification notification =
+                new NegativeBalanceNotification(USER_A, NOW, owner, new BigDecimal("-50.5"));
+        repository.save(notification);
+
+        Notification loaded = repository.findOne(NotificationFilter.all().withId(notification.getId())).orElseThrow();
+
+        assertThat(loaded).isInstanceOfSatisfying(NegativeBalanceNotification.class, restored -> {
+            assertThat(restored.getAccountId()).isEqualTo(owner);
+            assertThat(restored.getNewBalance()).isEqualByComparingTo("-50.5");
+            assertThat(restored.getRecipient()).isEqualTo(USER_A);
+            assertThat(restored.addressee()).isEqualTo(USER_A);
+        });
     }
 
     @Test
@@ -114,6 +137,22 @@ class NotificationRepositoryTest {
 
         assertThat(page.getContent()).extracting(Notification::getId).containsExactly(newer.getId(), older.getId());
         assertThat(page.getTotalElements()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("pages newest first and counts the whole set")
+    void pages() {
+        Notification oldest = repository.save(TestNotification.forSelf(USER_A, NOW.minusSeconds(200)));
+        Notification newest = repository.save(TestNotification.forSelf(USER_A, NOW));
+        Notification middle = repository.save(TestNotification.forSelf(USER_A, NOW.minusSeconds(100)));
+
+        var first = repository.findAll(NotificationFilter.all().withRecipient(USER_A), PageRequest.of(0, 2));
+        var second = repository.findAll(NotificationFilter.all().withRecipient(USER_A), PageRequest.of(1, 2));
+
+        assertThat(first.getContent()).extracting(Notification::getId).containsExactly(newest.getId(), middle.getId());
+        assertThat(first.getTotalElements()).isEqualTo(3);
+        assertThat(second.getContent()).extracting(Notification::getId).containsExactly(oldest.getId());
+        assertThat(second.getTotalElements()).isEqualTo(3);
     }
 
     @Test

@@ -30,15 +30,4 @@ class TransportListCsvRendererTest {
 
         assertThat(csv.lines().toList()).contains("Jan;Novák;'+1+1;Autobus;Ne");
     }
-
-    @Test
-    void shouldNameTheCarByItsDriverAndLeaveNotSeatedMembersWithoutVehicle() {
-        var rows = List.of(
-                new TransportListRowDto("Petr", "Novák", null, false, TransportListGroup.CAR, "Petr Novák"),
-                new TransportListRowDto("Karel", "Zeman", null, false, TransportListGroup.NOT_SEATED, null));
-
-        String csv = new String(renderer.renderToBytes(rows), StandardCharsets.UTF_8);
-
-        assertThat(csv.lines().toList()).contains("Petr;Novák;;Auto: Petr Novák;Ne", "Karel;Zeman;;;Ne");
-    }
 }

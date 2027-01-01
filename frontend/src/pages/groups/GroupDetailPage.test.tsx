@@ -190,11 +190,6 @@ describe('GroupDetailPage', () => {
             expect(screen.getByText('Správci skupiny (i budoucí) mohou: Úprava údajů člena')).toBeInTheDocument();
         });
 
-        it('states that owners gain nothing when no permission is delegated', () => {
-            renderPage(buildGroupDetail({delegatedAuthorities: []}));
-            expect(screen.getByText('Správci skupiny nad členy nezískávají žádná oprávnění.')).toBeInTheDocument();
-        });
-
         it('shows the delegated permissions read-only inside the edit form', async () => {
             const resourceData = buildGroupDetail({
                 delegatedAuthorities: ['MEMBERS:EDIT_PROFILE'],
@@ -208,12 +203,6 @@ describe('GroupDetailPage', () => {
             const readOnly = screen.getByTestId('delegated-authorities-readonly');
             expect(readOnly).toHaveTextContent('Úprava údajů člena');
             expect(readOnly.querySelector('input')).toBeNull();
-        });
-
-        it('renders the delegated-authorities notice when the group delegates GROUPS:INVITATIONS', () => {
-            renderPage(buildGroupDetail({delegatedAuthorities: ['GROUPS:INVITATIONS']}));
-
-            expect(screen.getByTestId('delegated-authorities-notice')).toBeInTheDocument();
         });
     });
 

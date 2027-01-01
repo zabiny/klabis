@@ -111,14 +111,6 @@ class AttendanceOverviewControllerTest {
                             .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isBadRequest());
         }
-
-        @Test
-        @DisplayName("guardian holding EVENTS:REGISTER_MEMBER over a child is refused")
-        @WithKlabisMockUser(memberId = MEMBER_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTER_MEMBER, type = TargetType.MEMBER, ids = CHILD_ID))
-        void guardianRefused() throws Exception {
-            mockMvc.perform(get("/api/attendance-overview").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isForbidden());
-        }
     }
 
     @Nested

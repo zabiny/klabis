@@ -1,5 +1,9 @@
 package com.klabis.calendar.domain;
 
+import java.util.stream.Stream;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.ParameterizedTest;
 import static com.klabis.calendar.EventDataFixture.eventData;
 
 import com.klabis.calendar.CalendarItemId;
@@ -199,6 +203,22 @@ class EventCalendarItemTest {
         }
 
         @Test
+        @DisplayName("should fail when EVENT_DATE item receives null eventDate during sync")
+        void shouldFailWhenEventDateIsNullDuringSync() {
+            EventId eventId = EventId.of(UUID.randomUUID());
+            EventCalendarItem item = EventCalendarItem.createForEventDate(
+                    new EventCalendarItem.CreateCalendarItemForEvent(
+                            "Old", null, null, null,
+                            LocalDate.of(2026, 5, 10), eventId));
+
+            EventData event = eventData("Name", null, "Location", "OOB", null, null);
+
+            assertThatThrownBy(() -> item.synchronizeFromEvent(event))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("Start date");
+        }
+
+        @Test
         @DisplayName("should fail when EVENT_REGISTRATION_DATE item receives null registrationDeadline during sync")
         void shouldFailWhenRegistrationDeadlineIsNullDuringSync() {
             EventId eventId = EventId.of(UUID.randomUUID());
@@ -229,7 +249,37 @@ class EventCalendarItemTest {
                             LocalDate.of(2026, 6, 15), eventId));
 
             assertThatThrownBy(item::assertCanBeDeleted)
-                    .isInstanceOf(CalendarItemReadOnlyException.class);
+                    .isInstanceOf(CalendarItemReadOnlyException.class)
+                    .hasMessageContaining("Cannot manually modify event-linked calendar item");
+        }
+    }
+
+    @Nested
+    @DisplayName("description joined from location, organizer and website URL")
+    class DescriptionTests {
+
+        @ParameterizedTest(name = "[{index}] {0} | {1} | {2} -> {3}")
+        @MethodSource("cases")
+        @DisplayName("skips missing and blank parts")
+        void shouldJoinDescription(String location, String organizer, String websiteUrl, String expectedDescription) {
+            String description = new EventCalendarItem.CreateCalendarItemForEvent(
+                    "Event Name", location, organizer, websiteUrl,
+                    LocalDate.of(2026, 6, 15), EventId.of(UUID.randomUUID())
+            ).description();
+
+            assertThat(description).isEqualTo(expectedDescription);
+        }
+
+        static Stream<Arguments> cases() {
+            return Stream.of(
+                    Arguments.of(null, "PBM", null, "PBM"),
+                    Arguments.of("Senomaty", "PBM", null, "Senomaty - PBM"),
+                    Arguments.of("Senomaty", "PBM", "https://example", "Senomaty - PBM\nhttps://example"),
+                    Arguments.of(null, null, "https://example", "https://example"),
+                    Arguments.of(null, null, null, null),
+                    Arguments.of("", "   ", null, null),
+                    Arguments.of("   ", "OOB", null, "OOB")
+            );
         }
     }
 

@@ -6,7 +6,7 @@
 # - "Member without any assignment sees an empty history", "Returning from the fee page"
 # Not automated here, covered lower (spec scenario -> covering test):
 # - "History keeps the published price after the catalog price changes"
-#   -> MemberFeeHistoryServiceTest (#shouldReturnYearlyFeeFromSnapshot, #shouldKeepPastPriceWhenLaterGroupOfSameTypeChanged),
+#   -> MemberFeeHistoryServiceTest#shouldKeepPastPriceWhenLaterGroupOfSameTypeChanged,
 #      MemberFeeHistoryPage.test "shows the published yearly fee in the Cena column"
 # - "Legal guardian sees the fee type history of their minor"
 #   -> MemberFeeSelfAccessIntegrationTest#guardianReadsAndChoosesForMinor,
@@ -14,7 +14,7 @@
 #      MemberFeeHistoryLinkContributorTest#addsFeeHistoryForGuardianOfTheMember
 # - "Member cannot open another member's fee page"
 #   -> MemberFeeHistoryLinkContributorTest#omitsFeeHistoryOnOtherMember,
-#      MemberFeeSummaryControllerTest#shouldReturn403WhenAccessingOtherMember,
+#      MemberFeeSummaryControllerTest#shouldReturn403WithoutChoiceRight,
 #      MemberDetailPage.test "Členské příspěvky without the link"
 # - "Legal guardian cannot open the fee page of a member who is not their minor"
 #   -> MemberFeeHistoryLinkContributorTest#omitsFeeHistoryForGuardianOfDifferentMember,

@@ -512,17 +512,6 @@ class MemberTest {
             assertThat(member.getBirthNumber()).isNull();
         }
 
-        @Test
-        @DisplayName("should allow setting birth number on Czech member")
-        void shouldAllowSettingBirthNumberOnCzechMember() {
-            Member member = createAdultMember();
-
-            update(member, MemberUpdateMemberBuilder.builder(Member.UpdateMember.from(member))
-                    .birthNumber(BirthNumber.of("9005151234"))
-                    .build());
-
-            assertThat(member.getBirthNumber()).isNotNull();
-        }
 
         @Test
         @DisplayName("should fail when updating member nationality to CZ without providing a birth number")

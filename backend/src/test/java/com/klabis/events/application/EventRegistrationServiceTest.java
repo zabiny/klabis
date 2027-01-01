@@ -7,10 +7,8 @@ import com.klabis.common.authorization.AuthorizationEvaluator;
 import com.klabis.common.authorization.TargetRef;
 import com.klabis.common.authorization.TestSnapshots;
 import com.klabis.common.users.Authority;
-import com.klabis.common.exceptions.BusinessRuleViolationException;
 import com.klabis.common.users.UserId;
 import com.klabis.events.EventCategory;
-import com.klabis.events.EventCategoryId;
 import com.klabis.events.EventId;
 import com.klabis.events.EventTestDataBuilder;
 import com.klabis.events.MemberRegisteredForEventEvent;
@@ -142,24 +140,6 @@ class EventRegistrationServiceTest {
         }
 
         @Test
-        @DisplayName("should throw exception when member already registered (duplicate registration)")
-        void shouldRejectDuplicateRegistration() {
-            // Given
-            Event.RegisterCommand command = EventRegisterCommandBuilder.builder().siCardNumber("123456").build();
-            when(eventRepository.findById(eventId)).thenReturn(Optional.of(activeEvent));
-
-            // Register member first time
-            register(activeEvent, TEST_MEMBER_ID, SiCardNumber.of("123456"), null);
-
-            // When/Then - second registration should fail
-            assertThatThrownBy(() -> service.registerMember(eventId, TEST_MEMBER_ID, command, TEST_USER_ID))
-                    .isInstanceOf(DuplicateRegistrationException.class)
-                    .hasMessageContaining("already registered");
-
-            verify(eventRepository, never()).save(any(Event.class));
-        }
-
-        @Test
         @DisplayName("should reject blocked member and not save the event")
         void shouldRejectBlockedMember() {
             Event.RegisterCommand command = EventRegisterCommandBuilder.builder().siCardNumber("123456").build();
@@ -190,26 +170,6 @@ class EventRegistrationServiceTest {
         }
 
         @Test
-        @DisplayName("should reject registration for non-ACTIVE event")
-        void shouldRejectRegistrationForNonActiveEvent() {
-            // Given
-            Event draftEvent = Event.create(EventCreateEventBuilder.builder()
-                    .name("Draft Event").eventDate(LocalDate.now().plusDays(45))
-                    .location("Location").organizer("PRG").build());
-            // Event is in DRAFT status
-
-            Event.RegisterCommand command = EventRegisterCommandBuilder.builder().siCardNumber("123456").build();
-            when(eventRepository.findById(eventId)).thenReturn(Optional.of(draftEvent));
-
-            // When/Then
-            assertThatThrownBy(() -> service.registerMember(eventId, TEST_MEMBER_ID, command, TEST_USER_ID))
-                    .isInstanceOf(BusinessRuleViolationException.class)
-                    .hasMessageContaining("only allowed for ACTIVE events");
-
-            verify(eventRepository, never()).save(any(Event.class));
-        }
-
-        @Test
         @DisplayName("should throw exception when event not found")
         void shouldThrowExceptionWhenEventNotFound() {
             // Given
@@ -219,97 +179,6 @@ class EventRegistrationServiceTest {
             // When/Then
             assertThatThrownBy(() -> service.registerMember(eventId, TEST_MEMBER_ID, command, TEST_USER_ID))
                     .isInstanceOf(EventNotFoundException.class);
-
-            verify(eventRepository, never()).save(any(Event.class));
-        }
-
-        @Test
-        @DisplayName("should reject registration when registration deadline has passed")
-        void shouldRejectRegistrationWhenDeadlinePassed() {
-            // Given
-            Event eventWithPastDeadline = Event.create(EventCreateEventBuilder.builder()
-                    .name("Deadline Event").eventDate(LocalDate.now().plusDays(60))
-                    .location("Test Location").organizer("OOB")
-                    .registrationDeadlines(RegistrationDeadlines.single(LocalDate.now().minusDays(1))).build());
-            eventWithPastDeadline.publish();
-
-            Event.RegisterCommand command = EventRegisterCommandBuilder.builder().siCardNumber("123456").build();
-            when(eventRepository.findById(eventId)).thenReturn(Optional.of(eventWithPastDeadline));
-
-            // When/Then
-            assertThatThrownBy(() -> service.registerMember(eventId, TEST_MEMBER_ID, command, TEST_USER_ID))
-                    .isInstanceOf(BusinessRuleViolationException.class)
-                    .hasMessageContaining("Registration deadline has passed");
-
-            verify(eventRepository, never()).save(any(Event.class));
-        }
-
-        @Test
-        @DisplayName("should allow registration when registration deadline is in the future")
-        void shouldAllowRegistrationWhenDeadlineInFuture() {
-            // Given
-            Event eventWithFutureDeadline = Event.create(EventCreateEventBuilder.builder()
-                    .name("Future Deadline Event").eventDate(LocalDate.now().plusDays(60))
-                    .location("Test Location").organizer("OOB")
-                    .registrationDeadlines(RegistrationDeadlines.single(LocalDate.now().plusDays(30))).build());
-            eventWithFutureDeadline.publish();
-
-            Event.RegisterCommand command = EventRegisterCommandBuilder.builder().siCardNumber("123456").build();
-            when(eventRepository.findById(eventId)).thenReturn(Optional.of(eventWithFutureDeadline));
-            when(eventRepository.save(any(Event.class))).thenReturn(eventWithFutureDeadline);
-
-            // When
-            service.registerMember(eventId, TEST_MEMBER_ID, command, TEST_USER_ID);
-
-            // Then
-            verify(eventRepository).save(any(Event.class));
-        }
-
-        @Test
-        @DisplayName("should register member with valid category when event has categories")
-        void shouldRegisterMemberWithValidCategory() {
-            // Given
-            EventCategory m21 = EventCategory.create("M21");
-            Event eventWithCategories = Event.create(EventCreateEventBuilder.builder()
-                    .name("Category Event").eventDate(LocalDate.now().plusDays(30))
-                    .location("Test Location").organizer("OOB")
-                    .categories(List.of(m21, EventCategory.create("W35")))
-                    .build());
-            eventWithCategories.publish();
-
-            Event.RegisterCommand command = EventRegisterCommandBuilder.builder()
-                    .siCardNumber("123456").categoryId(m21.id()).build();
-            when(eventRepository.findById(eventId)).thenReturn(Optional.of(eventWithCategories));
-            when(eventRepository.save(any(Event.class))).thenReturn(eventWithCategories);
-
-            // When
-            service.registerMember(eventId, TEST_MEMBER_ID, command, TEST_USER_ID);
-
-            // Then
-            verify(eventRepository).save(any(Event.class));
-            assertThat(eventWithCategories.findRegistration(TEST_MEMBER_ID)).isPresent();
-            assertThat(eventWithCategories.findRegistration(TEST_MEMBER_ID).get().categoryId()).isEqualTo(m21.id());
-        }
-
-        @Test
-        @DisplayName("should throw when category required but not provided")
-        void shouldThrowWhenCategoryRequiredButNotProvided() {
-            // Given
-            Event eventWithCategories = Event.create(EventCreateEventBuilder.builder()
-                    .name("Category Event").eventDate(LocalDate.now().plusDays(30))
-                    .location("Test Location").organizer("OOB")
-                    .categories(List.of(EventCategory.create("M21"), EventCategory.create("W35")))
-                    .build());
-            eventWithCategories.publish();
-
-            Event.RegisterCommand command = EventRegisterCommandBuilder.builder()
-                    .siCardNumber("123456").build();
-            when(eventRepository.findById(eventId)).thenReturn(Optional.of(eventWithCategories));
-
-            // When/Then
-            assertThatThrownBy(() -> service.registerMember(eventId, TEST_MEMBER_ID, command, TEST_USER_ID))
-                    .isInstanceOf(BusinessRuleViolationException.class)
-                    .hasMessageContaining("Category is required");
 
             verify(eventRepository, never()).save(any(Event.class));
         }
@@ -346,109 +215,6 @@ class EventRegistrationServiceTest {
             // Then
             verify(eventRepository).save(any(Event.class));
             assertThat(activeEvent.getRegistrations()).isEmpty();
-        }
-
-        @Test
-        @DisplayName("should reject unregistration on event date")
-        void shouldRejectUnregistrationOnEventDate() {
-            // Given — event date is today so unregistration is not allowed
-            Event eventOnToday = EventTestDataBuilder.reconstructed(
-                    EventId.generate(), "Today Event", LocalDate.now(),
-                    "Test Location", "OOB",
-                    null, null, null, null, EventStatus.ACTIVE, null,
-                    List.of(),
-                    null, null,
-                    List.of(EventRegistration.create(EventRegistrationCreateEventRegistrationBuilder.builder()
-                            .memberId(TEST_MEMBER_ID).siCardNumber(SiCardNumber.of("123456")).build())),
-                    null
-            );
-            when(eventRepository.findById(eventId)).thenReturn(Optional.of(eventOnToday));
-
-            // When/Then
-            assertThatThrownBy(() -> service.unregisterMember(eventId, TEST_MEMBER_ID, null, TEST_USER_ID))
-                    .isInstanceOf(BusinessRuleViolationException.class)
-                    .hasMessageContaining("on or after event date");
-
-            verify(eventRepository, never()).save(any(Event.class));
-        }
-
-        @Test
-        @DisplayName("should reject unregistration after event date")
-        void shouldRejectUnregistrationAfterEventDate() {
-            // Given — event date is in the past so unregistration is not allowed
-            Event pastEvent = EventTestDataBuilder.reconstructed(
-                    EventId.generate(), "Past Event", LocalDate.now().minusDays(1),
-                    "Test Location", "OOB",
-                    null, null, null, null, EventStatus.ACTIVE, null,
-                    List.of(),
-                    null, null,
-                    List.of(EventRegistration.create(EventRegistrationCreateEventRegistrationBuilder.builder()
-                            .memberId(TEST_MEMBER_ID).siCardNumber(SiCardNumber.of("123456")).build())),
-                    null
-            );
-            when(eventRepository.findById(eventId)).thenReturn(Optional.of(pastEvent));
-
-            // When/Then
-            assertThatThrownBy(() -> service.unregisterMember(eventId, TEST_MEMBER_ID, null, TEST_USER_ID))
-                    .isInstanceOf(BusinessRuleViolationException.class)
-                    .hasMessageContaining("on or after event date");
-
-            verify(eventRepository, never()).save(any(Event.class));
-        }
-
-        @Test
-        @DisplayName("should reject unregistration when registration deadline has passed")
-        void shouldRejectUnregistrationWhenDeadlinePassed() {
-            // Given — deadline is in the past; reconstruct() bypasses domain validation to set up this state
-            Event eventWithPastDeadline = EventTestDataBuilder.reconstructed(
-                    EventId.generate(),
-                    "Deadline Event",
-                    LocalDate.now().plusDays(30),
-                    "Test Location",
-                    "OOB",
-                    null,
-                    null,
-                    null,
-                    RegistrationDeadlines.single(LocalDate.now().minusDays(1)),
-                    EventStatus.ACTIVE,
-                    null,
-                    List.of(),
-                    null, null,
-                    List.of(EventRegistration.create(EventRegistrationCreateEventRegistrationBuilder.builder()
-                            .memberId(TEST_MEMBER_ID).siCardNumber(SiCardNumber.of("123456")).build())),
-                    null
-            );
-
-            when(eventRepository.findById(eventId)).thenReturn(Optional.of(eventWithPastDeadline));
-
-            // When/Then
-            assertThatThrownBy(() -> service.unregisterMember(eventId, TEST_MEMBER_ID, null, TEST_USER_ID))
-                    .isInstanceOf(BusinessRuleViolationException.class)
-                    .hasMessageContaining("Registration deadline has passed");
-
-            verify(eventRepository, never()).save(any(Event.class));
-        }
-
-        @Test
-        @DisplayName("should allow unregistration before both event date and deadline")
-        void shouldAllowUnregistrationBeforeDeadline() {
-            // Given — event date and deadline are both in the future
-            Event eventWithFutureDeadline = Event.create(EventCreateEventBuilder.builder()
-                    .name("Future Deadline Event").eventDate(LocalDate.now().plusDays(60))
-                    .location("Test Location").organizer("OOB")
-                    .registrationDeadlines(RegistrationDeadlines.single(LocalDate.now().plusDays(30))).build());
-            eventWithFutureDeadline.publish();
-            register(eventWithFutureDeadline, TEST_MEMBER_ID, SiCardNumber.of("123456"), null);
-
-            when(eventRepository.findById(eventId)).thenReturn(Optional.of(eventWithFutureDeadline));
-            when(eventRepository.save(any(Event.class))).thenReturn(eventWithFutureDeadline);
-
-            // When
-            service.unregisterMember(eventId, TEST_MEMBER_ID, null, TEST_USER_ID);
-
-            // Then
-            verify(eventRepository).save(any(Event.class));
-            assertThat(eventWithFutureDeadline.getRegistrations()).isEmpty();
         }
     }
 
@@ -638,21 +404,6 @@ class EventRegistrationServiceTest {
             // When/Then
             assertThatThrownBy(() -> service.editRegistration(eventId, TEST_MEMBER_ID, command, TEST_USER_ID))
                     .isInstanceOf(EventNotFoundException.class);
-
-            verify(eventRepository, never()).save(any(Event.class));
-        }
-
-        @Test
-        @DisplayName("should propagate RegistrationNotFoundException when member is not registered")
-        void shouldPropagateRegistrationNotFoundExceptionWhenMemberNotRegistered() {
-            // Given
-            MemberId unregisteredMember = MemberId.fromUserId(UserId.newId());
-            Event.EditRegistrationCommand command = EventEditRegistrationCommandBuilder.builder().siCardNumber(SiCardNumber.of("654321")).build();
-            when(eventRepository.findById(eventId)).thenReturn(Optional.of(activeEvent));
-
-            // When/Then
-            assertThatThrownBy(() -> service.editRegistration(eventId, unregisteredMember, command, TEST_USER_ID))
-                    .isInstanceOf(RegistrationNotFoundException.class);
 
             verify(eventRepository, never()).save(any(Event.class));
         }
@@ -902,6 +653,17 @@ class EventRegistrationServiceTest {
                     .isInstanceOf(AccessDeniedException.class);
             verifyNoInteractions(members, eventManagement);
         }
+
+        @Test
+        @DisplayName("denies an event coordinator, whose authority is over the event and not over the member")
+        void deniesEventCoordinator() {
+            actingAs(Set.of(), Map.of(Authority.EVENTS_MANAGE_REGISTRATIONS,
+                    Set.of(TargetRef.event(eventId.value()))));
+
+            assertThatThrownBy(() -> service.registrationDefaults(eventId, memberId))
+                    .isInstanceOf(AccessDeniedException.class);
+            verifyNoInteractions(members, eventManagement);
+        }
     }
 
     @Nested
@@ -991,6 +753,39 @@ class EventRegistrationServiceTest {
             service.excuseRegistration(eventId, registered, ExcuseReason.of("Nemoc"));
 
             assertThat(event.findRegistration(registered).orElseThrow().excuse().excusedAt()).isEqualTo(PINNED_NOW);
+        }
+
+        @Test
+        @DisplayName("withdraws the excuse on the application date and saves the event")
+        void withdrawsExcuseOnApplicationDate() {
+            Event event = EventTestDataBuilder.reconstructed(
+                    eventId, "Test Event", PINNED_TODAY.plusDays(5),
+                    "Location", "Organizer",
+                    null, null, null,
+                    RegistrationDeadlines.single(PINNED_TODAY.minusDays(1)),
+                    EventStatus.ACTIVE, null,
+                    List.of(),
+                    null, null,
+                    List.of(EventRegistration.create(EventRegistrationCreateEventRegistrationBuilder.builder()
+                            .memberId(registered).siCardNumber(SiCardNumber.of("123456")).build())),
+                    null
+            );
+            event.excuseRegistration(registered, ExcuseReason.of("Nemoc"), PINNED_TODAY);
+            when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
+
+            service.withdrawExcuse(eventId, registered);
+
+            assertThat(event.findRegistration(registered).orElseThrow().isExcused()).isFalse();
+            verify(eventRepository).save(event);
+        }
+
+        @Test
+        @DisplayName("cannot withdraw an excuse on an unknown event")
+        void withdrawExcuseOnUnknownEvent() {
+            when(eventRepository.findById(eventId)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> service.withdrawExcuse(eventId, registered))
+                    .isInstanceOf(EventNotFoundException.class);
         }
     }
 

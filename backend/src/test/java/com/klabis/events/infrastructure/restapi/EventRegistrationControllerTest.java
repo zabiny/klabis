@@ -108,44 +108,15 @@ class EventRegistrationControllerTest {
     @Autowired
     private MemberRegistrationSanctionPort memberRegistrationSanctionPortMock;
 
+    static java.util.stream.Stream<Arguments> editedTransportChoices() {
+        return java.util.stream.Stream.of(
+                Arguments.of("WANTS_TRANSPORT", new com.klabis.events.domain.TransportChoice.WantsTransport()),
+                Arguments.of("NONE", new com.klabis.events.domain.TransportChoice.NoTransport()));
+    }
+
     @Nested
     @DisplayName("POST /api/events/{id}/registrations/{memberId}")
     class RegisterForEventTests {
-
-        @Test
-        @DisplayName("should return 201 Created with Location header and no body")
-        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
-        void shouldRegisterMemberForEvent() throws Exception {
-            UUID eventId = UUID.randomUUID();
-            Event.RegisterCommand command = EventRegisterCommandBuilder.builder().siCardNumber("123456").build();
-
-            mockMvc.perform(
-                            post("/api/events/{eventId}/registrations/{memberId}", eventId, MEMBER_1_ID)
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content(objectMapper.writeValueAsString(command))
-                    )
-                    .andExpect(status().isCreated());
-        }
-
-        @Test
-        @DisplayName("2.3 Location header after registration points to /{memberId} not /me")
-        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
-        void shouldReturnLocationHeaderWithMemberIdNotMe() throws Exception {
-            UUID eventId = UUID.randomUUID();
-            Event.RegisterCommand command = EventRegisterCommandBuilder.builder().siCardNumber("123456").build();
-
-            mockMvc.perform(
-                            post("/api/events/{eventId}/registrations/{memberId}", eventId, MEMBER_1_ID)
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content(objectMapper.writeValueAsString(command))
-                    )
-                    .andExpect(status().isCreated())
-                    .andExpect(header().string("Location", containsString(MEMBER_1_ID)))
-                    .andExpect(header().string("Location", not(containsString("/me"))));
-        }
-
         @Test
         @DisplayName("member registers themself and Location points to their registration")
         @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
@@ -306,6 +277,29 @@ class EventRegistrationControllerTest {
         }
 
         @Test
+        @DisplayName("passes the chosen category from the request into the command")
+        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
+        void passesCategoryIntoCommand() throws Exception {
+            UUID eventId = UUID.randomUUID();
+            EventCategoryId categoryId = EventCategoryId.generate();
+            String body = """
+                    {"siCardNumber":"123456","categoryId":"%s"}
+                    """.formatted(categoryId.value());
+
+            mockMvc.perform(
+                            post("/api/events/{eventId}/registrations/{memberId}", eventId, MEMBER_1_ID)
+                                    .contentType("application/json")
+                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                                    .content(body)
+                    )
+                    .andExpect(status().isCreated());
+
+            ArgumentCaptor<Event.RegisterCommand> captor = ArgumentCaptor.forClass(Event.RegisterCommand.class);
+            verify(registrationServiceMock).registerMember(eq(new EventId(eventId)), any(MemberId.class), captor.capture(), any());
+            assertThat(captor.getValue().categoryId()).isEqualTo(categoryId);
+        }
+
+        @Test
         @DisplayName("defaults both shared-service choices to false when the request omits them")
         @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
         void defaultsSharedServiceChoicesToFalse() throws Exception {
@@ -405,7 +399,7 @@ class EventRegistrationControllerTest {
 
         @Test
         @DisplayName("should return 403 when member unregisters another member without EVENTS:REGISTER_MEMBER")
-        @WithKlabisMockUser(memberId = "22222222-2222-2222-2222-222222222222")
+        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = OTHER_MEMBER_ID)
         void shouldReturn403WhenMemberUnregistersAnotherMember() throws Exception {
             UUID eventId = UUID.randomUUID();
 
@@ -500,7 +494,10 @@ class EventRegistrationControllerTest {
                     .andExpect(jsonPath("$._embedded.registrationDtoList").isArray())
                     .andExpect(jsonPath("$._embedded.registrationDtoList.length()").value(registrations.size()))
                     .andExpect(jsonPath("$._embedded.registrationDtoList[0].firstName").value("John"))
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].lastName").value("Doe"))
                     .andExpect(jsonPath("$._embedded.registrationDtoList[0].siCardNumber").doesNotExist())
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[1].firstName").value("Jane"))
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[1].lastName").value("Smith"))
                     .andExpect(jsonPath("$._embedded.registrationDtoList[1].siCardNumber").doesNotExist());
         }
 
@@ -755,74 +752,11 @@ class EventRegistrationControllerTest {
     }
 
     @Nested
-    @DisplayName("Registration Deadline Enforcement")
-    class RegistrationDeadlineEnforcementTests {
-
-        @Test
-        @DisplayName("POST /registrations returns 400 when service throws BusinessRuleViolationException for expired deadline")
-        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
-        void shouldReturn400WhenRegistrationDeadlinePassed() throws Exception {
-            UUID eventId = UUID.randomUUID();
-            Event.RegisterCommand command = EventRegisterCommandBuilder.builder().siCardNumber("123456").build();
-
-            doThrow(new com.klabis.common.exceptions.BusinessRuleViolationException("Registration deadline has passed") {})
-                    .when(registrationServiceMock)
-                    .registerMember(any(), any(), any(), any());
-
-            mockMvc.perform(
-                            post("/api/events/{eventId}/registrations/{memberId}", eventId, MEMBER_1_ID)
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content(objectMapper.writeValueAsString(command))
-                    )
-                    .andExpect(status().isBadRequest());
-        }
-
-        @Test
-        @DisplayName("DELETE /registrations/{memberId} returns 400 when service throws BusinessRuleViolationException for expired deadline")
-        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
-        void shouldReturn400WhenUnregistrationDeadlinePassed() throws Exception {
-            UUID eventId = UUID.randomUUID();
-
-            doThrow(new com.klabis.common.exceptions.BusinessRuleViolationException("Registration deadline has passed") {})
-                    .when(registrationServiceMock)
-                    .unregisterMember(any(), any(), any(), any());
-
-            mockMvc.perform(
-                            delete("/api/events/{eventId}/registrations/{memberId}", eventId, MEMBER_1_ID)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isBadRequest());
-        }
-    }
-
-    @Nested
     @DisplayName("PUT /api/events/{eventId}/registrations/{memberId}")
     class EditRegistrationTests {
-
-        @Test
-        @DisplayName("4.1 acting user == memberId updates registration and returns 204")
-        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
-        void shouldEditRegistrationAndReturn204WhenActingUserIsOwner() throws Exception {
-            UUID eventId = UUID.randomUUID();
-            String body = """
-                    {"siCardNumber":"123456","categoryId":null}
-                    """;
-
-            mockMvc.perform(
-                            put("/api/events/{eventId}/registrations/{memberId}", eventId, MEMBER_1_ID)
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content(body)
-                    )
-                    .andExpect(status().isNoContent());
-
-            verify(registrationServiceMock).editRegistration(eq(new EventId(eventId)), eq(new MemberId(UUID.fromString(MEMBER_1_ID))), any(Event.EditRegistrationCommand.class), any());
-        }
-
         @Test
         @DisplayName("4.2 PUT by different member returns 403")
-        @WithKlabisMockUser(memberId = "22222222-2222-2222-2222-222222222222")
+        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = OTHER_MEMBER_ID)
         void shouldReturn403WhenActingUserIsNotOwner() throws Exception {
             UUID eventId = UUID.randomUUID();
             String body = """
@@ -840,7 +774,7 @@ class EventRegistrationControllerTest {
 
         @Test
         @DisplayName("4.3 PUT with invalid SI card number returns 400 with field feedback")
-        @WithKlabisMockUser(memberId = MEMBER_1_ID)
+        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
         void shouldReturn400WithFieldFeedbackForInvalidSiCardNumber() throws Exception {
             UUID eventId = UUID.randomUUID();
             String body = """
@@ -853,30 +787,8 @@ class EventRegistrationControllerTest {
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content(body)
                     )
-                    .andExpect(status().isBadRequest());
-        }
-
-        @Test
-        @DisplayName("4.4 PUT with category not in event category list returns 400")
-        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
-        void shouldReturn400WhenCategoryIsNotInEventList() throws Exception {
-            UUID eventId = UUID.randomUUID();
-            String unknownCategoryId = UUID.randomUUID().toString();
-            String body = """
-                    {"siCardNumber":"123456","categoryId":"%s"}
-                    """.formatted(unknownCategoryId);
-
-            doThrow(new com.klabis.common.exceptions.BusinessRuleViolationException("Category '" + unknownCategoryId + "' is not available for this event") {})
-                    .when(registrationServiceMock)
-                    .editRegistration(any(), any(), any(), any());
-
-            mockMvc.perform(
-                            put("/api/events/{eventId}/registrations/{memberId}", eventId, MEMBER_1_ID)
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content(body)
-                    )
-                    .andExpect(status().isBadRequest());
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors.siCardNumber").exists());
         }
 
         @Test
@@ -903,31 +815,14 @@ class EventRegistrationControllerTest {
         }
 
         @Test
-        @DisplayName("3.2 user without EVENTS:REGISTER_MEMBER (and not the owner) receives 403 on PUT")
-        @WithKlabisMockUser(memberId = "22222222-2222-2222-2222-222222222222")
-        void shouldReturn403ForNonOwnerWithoutEventsRegistrations() throws Exception {
-            UUID eventId = UUID.randomUUID();
-            String body = """
-                    {"siCardNumber":"999888","categoryId":null}
-                    """;
-
-            mockMvc.perform(
-                            put("/api/events/{eventId}/registrations/{memberId}", eventId, MEMBER_1_ID)
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content(body)
-                    )
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
         @DisplayName("3.3 member without special authority can PUT own registration (owner flow preserved)")
         @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
         void shouldAllowOwnerToEditOwnRegistrationWithoutSpecialAuthority() throws Exception {
             UUID eventId = UUID.randomUUID();
+            EventCategoryId categoryId = EventCategoryId.generate();
             String body = """
-                    {"siCardNumber":"111222","categoryId":null}
-                    """;
+                    {"siCardNumber":"111222","categoryId":"%s"}
+                    """.formatted(categoryId.value());
 
             mockMvc.perform(
                             put("/api/events/{eventId}/registrations/{memberId}", eventId, MEMBER_1_ID)
@@ -937,20 +832,26 @@ class EventRegistrationControllerTest {
                     )
                     .andExpect(status().isNoContent());
 
+            ArgumentCaptor<Event.EditRegistrationCommand> captor =
+                    ArgumentCaptor.forClass(Event.EditRegistrationCommand.class);
             verify(registrationServiceMock).editRegistration(
                     eq(new EventId(eventId)),
                     eq(new MemberId(UUID.fromString(MEMBER_1_ID))),
-                    any(Event.EditRegistrationCommand.class), any());
+                    captor.capture(), any());
+            assertThat(captor.getValue().siCardNumber()).isEqualTo(SiCardNumber.of("111222"));
+            assertThat(captor.getValue().categoryId()).isEqualTo(categoryId);
         }
 
-        @Test
+        @ParameterizedTest(name = "transportChoice {0}")
+        @MethodSource("com.klabis.events.infrastructure.restapi.EventRegistrationControllerTest#editedTransportChoices")
         @DisplayName("passes transportChoice / accommodationChoice from the request into the command")
         @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
-        void passesSharedServiceChoicesIntoEditCommand() throws Exception {
+        void passesSharedServiceChoicesIntoEditCommand(String transportChoice,
+                                                       com.klabis.events.domain.TransportChoice expected) throws Exception {
             UUID eventId = UUID.randomUUID();
             String body = """
-                    {"siCardNumber":"123456","categoryId":null,"transportChoice":"WANTS_TRANSPORT","accommodationChoice":"NONE"}
-                    """;
+                    {"siCardNumber":"123456","categoryId":null,"transportChoice":"%s","accommodationChoice":"NONE"}
+                    """.formatted(transportChoice);
 
             mockMvc.perform(
                             put("/api/events/{eventId}/registrations/{memberId}", eventId, MEMBER_1_ID)
@@ -964,8 +865,7 @@ class EventRegistrationControllerTest {
                     ArgumentCaptor.forClass(Event.EditRegistrationCommand.class);
             verify(registrationServiceMock).editRegistration(eq(new EventId(eventId)),
                     eq(new MemberId(UUID.fromString(MEMBER_1_ID))), captor.capture(), any());
-            assertThat(captor.getValue().transport())
-                    .isEqualTo(new com.klabis.events.domain.TransportChoice.WantsTransport());
+            assertThat(captor.getValue().transport()).isEqualTo(expected);
             assertThat(captor.getValue().wantsSharedAccommodation()).isFalse();
         }
 
@@ -1615,27 +1515,6 @@ class EventRegistrationControllerTest {
         }
 
         @Test
-        @DisplayName("new=false on non-existing registration still returns 404 (regression)")
-        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
-        void shouldReturn404WhenNewFalseAndNoRegistration() throws Exception {
-            UUID eventId = UUID.randomUUID();
-
-            Event eventWithoutRegistration = EventTestDataBuilder.anEvent()
-                    .withDate(LocalDate.now().plusDays(30))
-                    .build();
-            eventWithoutRegistration.publish();
-
-            when(eventManagementServiceMock.getEvent(new EventId(eventId), false)).thenReturn(eventWithoutRegistration);
-
-            mockMvc.perform(
-                            get("/api/events/{eventId}/registrations/{memberId}", eventId, MEMBER_1_ID)
-                                    .param("newRegistration", "false")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isNotFound());
-        }
-
-        @Test
         @DisplayName("new=true for member without siCardNumber in profile returns 200 with empty siCardNumber value (no error)")
         @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
         void shouldReturn200WithNullSiCardWhenMemberHasNoSiCard() throws Exception {
@@ -1657,6 +1536,7 @@ class EventRegistrationControllerTest {
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                     )
                     .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._templates.registerForEvent.method").value("POST"))
                     .andExpect(jsonPath("$.siCardNumber").doesNotExist());
         }
 
@@ -2309,24 +2189,6 @@ class EventRegistrationControllerTest {
         }
 
         @Test
-        @DisplayName("a member gets their own registration defaults with the register template")
-        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
-        void shouldGetOwnDefaultsWithRegisterTemplate() throws Exception {
-            UUID eventId = UUID.randomUUID();
-            MemberId memberId = new MemberId(UUID.fromString(MEMBER_1_ID));
-            Event event = EventTestDataBuilder.anEvent().withDate(LocalDate.now().plusDays(30)).build();
-            event.publish();
-            when(eventManagementServiceMock.getEvent(new EventId(eventId), false)).thenReturn(event);
-            stubMember(memberId, "777888");
-
-            mockMvc.perform(get("/api/events/{eventId}/registrations/{memberId}", eventId, MEMBER_1_ID)
-                            .param("newRegistration", "true")
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._templates.registerForEvent.method").value("POST"));
-        }
-
-        @Test
         @DisplayName("a member's own row in the registrations list hides registrationTime and missingInOris")
         @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
         void shouldHideEventWideFieldsOnOwnRowOfList() throws Exception {
@@ -2372,23 +2234,6 @@ class EventRegistrationControllerTest {
                             .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.siCardNumber").value("777888"));
-        }
-
-        @Test
-        @DisplayName("event coordinator is offered edit and unregister on the registration detail")
-        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID))
-        void shouldOfferEditAndUnregisterToCoordinatorOnDetail() throws Exception {
-            UUID eventId = UUID.fromString(COORDINATED_EVENT_ID);
-            MemberId memberId = new MemberId(UUID.fromString(MEMBER_1_ID));
-            when(eventManagementServiceMock.getEvent(new EventId(eventId), false))
-                    .thenReturn(activeEventWithRegistrationOf(eventId, memberId));
-            stubMember(memberId, null);
-
-            mockMvc.perform(get("/api/events/{eventId}/registrations/{memberId}", eventId, MEMBER_1_ID)
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._templates.editRegistration.method").value("PUT"))
-                    .andExpect(jsonPath("$._templates.unregisterFromEvent.method").value("DELETE"));
         }
 
         @Test
@@ -2901,6 +2746,8 @@ class EventRegistrationControllerTest {
                             .value(org.hamcrest.Matchers.contains(
                                     org.hamcrest.Matchers.contains("NONE", "WANTS_TRANSPORT", "OFFERS_CAR"))));
             detailOf(eventWithCar(), passenger)
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._templates.editRegistration.properties[?(@.name=='transportChoice')]").isNotEmpty())
                     .andExpect(jsonPath("$._templates.editRegistration.properties[?(@.name=='offeredCarSeats')]").isEmpty())
                     .andExpect(jsonPath("$._templates.editRegistration.properties[?(@.name=='accommodationChoice')]").isEmpty());
         }

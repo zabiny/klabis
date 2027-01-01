@@ -11,15 +11,21 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.time.Instant;
 import java.util.EnumSet;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import static com.klabis.common.ProblemDetailAssertions.noIdentifiersInParameters;
+import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
@@ -163,20 +169,6 @@ class SynchronizationControllerTest {
         }
 
         @Test
-        @DisplayName("returns the resolveSyncConflict affordance once acknowledged")
-        @WithKlabisMockUser(authorities = {Authority.SYNC_MANAGE})
-        void returnsResolveAffordanceWhenAcknowledged() throws Exception {
-            when(fieldReader.fields(any())).thenReturn(java.util.Map.of("name", "Local"));
-            when(synchronizationPort.findByTarget(TARGET)).thenReturn(Optional.of(acknowledgedConflictedRecord()));
-            when(synchronizationPort.failedAttemptsSinceLastSuccess(any())).thenReturn(0);
-
-            mockMvc.perform(get("/api/events/{id}/sync", "event-1").accept(MediaTypes.HAL_FORMS_JSON))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._templates.resolveSyncConflict").exists())
-                    .andExpect(jsonPath("$._templates.acknowledgeSyncConflict").doesNotExist());
-        }
-
-        @Test
         @DisplayName("resolveSyncConflict affordance offers only adapter-supported resolutions (values only)")
         @WithKlabisMockUser(authorities = {Authority.SYNC_MANAGE})
         void resolveAffordanceCarriesResolutionInlineOptions() throws Exception {
@@ -190,7 +182,8 @@ class SynchronizationControllerTest {
                     .andExpect(jsonPath("$._templates.resolveSyncConflict.properties[?(@.name=='resolution')].options.inline[1]").value("ACCEPT_DIVERGENCE"))
                     // A pull-only integration must never offer sending Klabis values onward.
                     .andExpect(jsonPath("$._templates.resolveSyncConflict.properties[?(@.name=='resolution')].options.inline[?(@=='OUTWARD')]").isEmpty())
-                    .andExpect(jsonPath("$._templates.resolveSyncConflict.properties[?(@.name=='resolution')].type").value("SyncResolution"));
+                    .andExpect(jsonPath("$._templates.resolveSyncConflict.properties[?(@.name=='resolution')].type").value("SyncResolution"))
+                    .andExpect(jsonPath("$._templates.acknowledgeSyncConflict").doesNotExist());
         }
 
         @Test
@@ -272,16 +265,6 @@ class SynchronizationControllerTest {
                     .andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.type").value("/errors/not-found"))
                     .andExpect(jsonPath("$.title").value("Resource Not Found"));
-        }
-
-        @Test
-        @DisplayName("is open to any authenticated caller, without SYNC:MANAGE")
-        @WithKlabisMockUser(authorities = {})
-        void isOpenToAnyAuthenticatedCaller() throws Exception {
-            when(synchronizationPort.findByTarget(TARGET)).thenReturn(Optional.of(inSyncRecord()));
-
-            mockMvc.perform(get("/api/events/{id}/sync", "event-1").accept(MediaTypes.HAL_FORMS_JSON))
-                    .andExpect(status().isOk());
         }
 
         @Test
@@ -464,33 +447,6 @@ class SynchronizationControllerTest {
                     .andExpect(noIdentifiersInParameters());
         }
 
-        @Test
-        @DisplayName("returns 404 when the entity is not enrolled")
-        @WithKlabisMockUser(authorities = {Authority.SYNC_MANAGE})
-        void returns404WhenNotEnrolled() throws Exception {
-            when(synchronizationPort.findByTarget(TARGET)).thenReturn(Optional.empty());
-
-            mockMvc.perform(post("/api/events/{id}/sync", "event-1").accept(MediaTypes.HAL_FORMS_JSON))
-                    .andExpect(status().isNotFound());
-        }
-
-        @Test
-        @DisplayName("requires SYNC:MANAGE")
-        @WithKlabisMockUser(authorities = {})
-        void requiresAuthority() throws Exception {
-            stubPortsForSuccessfulCall();
-
-            mockMvc.perform(post("/api/events/{id}/sync", "event-1").accept(MediaTypes.HAL_FORMS_JSON))
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
-        @DisplayName("returns 404 for an unknown entity type")
-        @WithKlabisMockUser(authorities = {Authority.SYNC_MANAGE})
-        void returns404ForUnknownEntityType() throws Exception {
-            mockMvc.perform(post("/api/nonsense/{id}/sync", "event-1").accept(MediaTypes.HAL_FORMS_JSON))
-                    .andExpect(status().isNotFound());
-        }
     }
 
     @Nested
@@ -525,33 +481,6 @@ class SynchronizationControllerTest {
                     .andExpect(jsonPath("$.type").value("/errors/sync-record-not-in-conflict"));
         }
 
-        @Test
-        @DisplayName("requires SYNC:MANAGE")
-        @WithKlabisMockUser(authorities = {})
-        void requiresAuthority() throws Exception {
-            stubPortsForSuccessfulCall();
-
-            mockMvc.perform(post("/api/events/{id}/sync/acknowledgement", "event-1").accept(MediaTypes.HAL_FORMS_JSON))
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
-        @DisplayName("returns 404 when the entity is not enrolled")
-        @WithKlabisMockUser(authorities = {Authority.SYNC_MANAGE})
-        void returns404WhenNotEnrolled() throws Exception {
-            when(synchronizationPort.findByTarget(TARGET)).thenReturn(Optional.empty());
-
-            mockMvc.perform(post("/api/events/{id}/sync/acknowledgement", "event-1").accept(MediaTypes.HAL_FORMS_JSON))
-                    .andExpect(status().isNotFound());
-        }
-
-        @Test
-        @DisplayName("returns 404 for an unknown entity type")
-        @WithKlabisMockUser(authorities = {Authority.SYNC_MANAGE})
-        void returns404ForUnknownEntityType() throws Exception {
-            mockMvc.perform(post("/api/nonsense/{id}/sync/acknowledgement", "event-1").accept(MediaTypes.HAL_FORMS_JSON))
-                    .andExpect(status().isNotFound());
-        }
     }
 
     @Nested
@@ -611,42 +540,6 @@ class SynchronizationControllerTest {
                     .andExpect(noIdentifiersInParameters());
         }
 
-        @Test
-        @DisplayName("requires SYNC:MANAGE")
-        @WithKlabisMockUser(authorities = {})
-        void requiresAuthority() throws Exception {
-            stubPortsForSuccessfulCall();
-
-            mockMvc.perform(post("/api/events/{id}/sync/resolution", "event-1")
-                            .contentType("application/json")
-                            .content("{\"resolution\":\"INWARD\"}")
-                            .accept(MediaTypes.HAL_FORMS_JSON))
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
-        @DisplayName("returns 404 when the entity is not enrolled")
-        @WithKlabisMockUser(authorities = {Authority.SYNC_MANAGE})
-        void returns404WhenNotEnrolled() throws Exception {
-            when(synchronizationPort.findByTarget(TARGET)).thenReturn(Optional.empty());
-
-            mockMvc.perform(post("/api/events/{id}/sync/resolution", "event-1")
-                            .contentType("application/json")
-                            .content("{\"resolution\":\"INWARD\"}")
-                            .accept(MediaTypes.HAL_FORMS_JSON))
-                    .andExpect(status().isNotFound());
-        }
-
-        @Test
-        @DisplayName("returns 404 for an unknown entity type")
-        @WithKlabisMockUser(authorities = {Authority.SYNC_MANAGE})
-        void returns404ForUnknownEntityType() throws Exception {
-            mockMvc.perform(post("/api/nonsense/{id}/sync/resolution", "event-1")
-                            .contentType("application/json")
-                            .content("{\"resolution\":\"INWARD\"}")
-                            .accept(MediaTypes.HAL_FORMS_JSON))
-                    .andExpect(status().isNotFound());
-        }
     }
 
     @Nested
@@ -681,31 +574,53 @@ class SynchronizationControllerTest {
                     .andExpect(jsonPath("$.type").value("/errors/sync-record-not-failed"));
         }
 
-        @Test
+    }
+
+    @Nested
+    @DisplayName("every state-changing operation")
+    class EveryStateChangingOperation {
+
+        static Stream<Arguments> operations() {
+            return Stream.of(
+                    argumentSet("synchronize now", "/api/{entityType}/{id}/sync", null),
+                    argumentSet("acknowledge", "/api/{entityType}/{id}/sync/acknowledgement", null),
+                    argumentSet("resolve", "/api/{entityType}/{id}/sync/resolution", "{\"resolution\":\"INWARD\"}"),
+                    argumentSet("reset", "/api/{entityType}/{id}/sync/reset", null));
+        }
+
+        private MockHttpServletRequestBuilder request(String path, String body, String entityType) {
+            MockHttpServletRequestBuilder request = post(path, entityType, "event-1").accept(MediaTypes.HAL_FORMS_JSON);
+            return body == null ? request : request.contentType("application/json").content(body);
+        }
+
+        @ParameterizedTest
+        @MethodSource("operations")
         @DisplayName("requires SYNC:MANAGE")
         @WithKlabisMockUser(authorities = {})
-        void requiresAuthority() throws Exception {
+        void requiresAuthority(String path, String body) throws Exception {
             stubPortsForSuccessfulCall();
 
-            mockMvc.perform(post("/api/events/{id}/sync/reset", "event-1").accept(MediaTypes.HAL_FORMS_JSON))
+            mockMvc.perform(request(path, body, "events"))
                     .andExpect(status().isForbidden());
         }
 
-        @Test
+        @ParameterizedTest
+        @MethodSource("operations")
         @DisplayName("returns 404 when the entity is not enrolled")
         @WithKlabisMockUser(authorities = {Authority.SYNC_MANAGE})
-        void returns404WhenNotEnrolled() throws Exception {
+        void returns404WhenNotEnrolled(String path, String body) throws Exception {
             when(synchronizationPort.findByTarget(TARGET)).thenReturn(Optional.empty());
 
-            mockMvc.perform(post("/api/events/{id}/sync/reset", "event-1").accept(MediaTypes.HAL_FORMS_JSON))
+            mockMvc.perform(request(path, body, "events"))
                     .andExpect(status().isNotFound());
         }
 
-        @Test
+        @ParameterizedTest
+        @MethodSource("operations")
         @DisplayName("returns 404 for an unknown entity type")
         @WithKlabisMockUser(authorities = {Authority.SYNC_MANAGE})
-        void returns404ForUnknownEntityType() throws Exception {
-            mockMvc.perform(post("/api/nonsense/{id}/sync/reset", "event-1").accept(MediaTypes.HAL_FORMS_JSON))
+        void returns404ForUnknownEntityType(String path, String body) throws Exception {
+            mockMvc.perform(request(path, body, "nonsense"))
                     .andExpect(status().isNotFound());
         }
     }

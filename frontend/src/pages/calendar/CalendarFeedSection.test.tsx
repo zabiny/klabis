@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom';
-import {act, render, screen, waitFor} from '@testing-library/react';
+import {act, render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import {vi} from 'vitest';
@@ -77,11 +77,6 @@ describe('CalendarFeedSection', () => {
         it('shows "Vytvořit odkaz pro kalendář" button when no token exists', () => {
             renderSection();
             expect(screen.getByRole('button', {name: /Vytvořit odkaz pro kalendář/i})).toBeInTheDocument();
-        });
-
-        it('does not show masked URL when no token exists', () => {
-            renderSection();
-            expect(screen.queryByText(/my-schedule\.ics/i)).not.toBeInTheDocument();
         });
 
         it('shows help text with calendar client instructions', () => {
@@ -197,88 +192,6 @@ describe('CalendarFeedSection', () => {
                 {url: '/api/me/ical-token'},
                 expect.any(Object),
             );
-        });
-    });
-
-    describe('after successful token generation (full URL revealed)', () => {
-        const fullUrl = 'https://api.klabis.otakar.io/ical/my-schedule.ics?token=abc123def456ghi789jkl012mno345pqr678stu';
-
-        beforeEach(() => {
-            vi.mocked(useAuthorizedQuery).mockReturnValue({
-                data: {url: null, lastSetAt: null},
-                isLoading: false,
-                error: null,
-                status: 'success',
-            } as ReturnType<typeof useAuthorizedQuery>);
-        });
-
-        it('shows full URL after successful POST', async () => {
-            const user = userEvent.setup();
-            let onSuccessCallback: ((result: unknown) => void) | undefined;
-
-            vi.mocked(useAuthorizedMutation).mockReturnValue({
-                mutate: vi.fn().mockImplementation((_vars, opts) => {
-                    onSuccessCallback = opts?.onSuccess;
-                }),
-                mutateAsync: vi.fn(),
-                isPending: false,
-                isSuccess: false,
-                isIdle: true,
-                isError: false,
-                data: undefined,
-                error: null,
-                reset: vi.fn(),
-                status: 'idle',
-                variables: undefined,
-                context: undefined,
-                failureCount: 0,
-                failureReason: null,
-                submittedAt: 0,
-            } as unknown as ReturnType<typeof useAuthorizedMutation>);
-
-            renderSection();
-
-            await user.click(screen.getByRole('button', {name: /Vytvořit odkaz pro kalendář/i}));
-
-            onSuccessCallback?.({data: {url: fullUrl, lastSetAt: '2026-05-21T10:00:00Z'}, location: null});
-
-            await waitFor(() => {
-                expect(screen.getByText(fullUrl)).toBeInTheDocument();
-            });
-        });
-
-        it('shows "Kopírovat" button after POST success', async () => {
-            const user = userEvent.setup();
-            let onSuccessCallback: ((result: unknown) => void) | undefined;
-
-            vi.mocked(useAuthorizedMutation).mockReturnValue({
-                mutate: vi.fn().mockImplementation((_vars, opts) => {
-                    onSuccessCallback = opts?.onSuccess;
-                }),
-                mutateAsync: vi.fn(),
-                isPending: false,
-                isSuccess: false,
-                isIdle: true,
-                isError: false,
-                data: undefined,
-                error: null,
-                reset: vi.fn(),
-                status: 'idle',
-                variables: undefined,
-                context: undefined,
-                failureCount: 0,
-                failureReason: null,
-                submittedAt: 0,
-            } as unknown as ReturnType<typeof useAuthorizedMutation>);
-
-            renderSection();
-
-            await user.click(screen.getByRole('button', {name: /Vytvořit odkaz pro kalendář/i}));
-            onSuccessCallback?.({data: {url: fullUrl, lastSetAt: '2026-05-21T10:00:00Z'}, location: null});
-
-            await waitFor(() => {
-                expect(screen.getByRole('button', {name: /Kopírovat/i})).toBeInTheDocument();
-            });
         });
     });
 

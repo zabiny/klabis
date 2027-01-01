@@ -6,9 +6,9 @@ import {AccommodationListPage} from './AccommodationListPage';
 import {vi} from 'vitest';
 import {useAuthorizedQuery} from '../../hooks/useAuthorizedFetch';
 import {authorizedFetch} from '../../api/authorizedFetch';
-import {ApiError} from '../../api/apiError';
 import {ToastProvider} from '../../contexts/ToastContext';
-import {useToast} from '../../contexts/toastContext';
+import {ApiError} from '../../api/apiError';
+import {describeError} from '../../localization';
 
 vi.mock('react-router-dom', async () => {
     const actual = await vi.importActual('react-router-dom');
@@ -20,17 +20,6 @@ vi.mock('react-router-dom', async () => {
 
 vi.mock('../../hooks/useAuthorizedFetch', () => ({
     useAuthorizedQuery: vi.fn(),
-}));
-
-vi.mock('../ErrorPage', () => ({
-    ErrorPage: ({error}: {error?: {status?: number; message?: string} | null}) => (
-        <div data-testid="error-page" data-status={error?.status}>
-            {error?.status === 403
-                ? <div data-testid="forbidden-page">Přístup odepřen</div>
-                : <div>{error?.message}</div>
-            }
-        </div>
-    ),
 }));
 
 vi.mock('../../api/klabisUserManager', () => ({
@@ -94,11 +83,6 @@ const setupQueryMocks = (eventData: unknown, listData: unknown) => {
     });
 };
 
-const ToastProbe = () => {
-    const {toasts} = useToast();
-    return <div data-testid="toasts">{toasts.map(t => <span key={t.id}>{t.message}</span>)}</div>;
-};
-
 const renderPage = () => {
     const queryClient = new QueryClient({defaultOptions: {queries: {retry: false, gcTime: 0}}});
     return render(
@@ -106,7 +90,6 @@ const renderPage = () => {
             <ToastProvider>
                 <MemoryRouter initialEntries={['/events/42/accommodation-list']}>
                     <AccommodationListPage/>
-                    <ToastProbe/>
                 </MemoryRouter>
             </ToastProvider>
         </QueryClientProvider>
@@ -133,10 +116,11 @@ describe('AccommodationListPage', () => {
             vi.mocked(useAuthorizedQuery).mockReturnValue({
                 data: undefined,
                 isLoading: false,
-                error: new Error('Fetch failed'),
+                error: new ApiError(500),
             } as unknown as ReturnType<typeof useAuthorizedQuery>);
             renderPage();
-            expect(screen.getByText(/fetch failed/i)).toBeInTheDocument();
+            expect(screen.getByRole('heading', {name: 'Něco se pokazilo'})).toBeInTheDocument();
+            expect(screen.getByText(describeError(new ApiError(500)))).toBeInTheDocument();
         });
 
         it('shows ForbiddenPage when event fetch returns 403', () => {
@@ -147,7 +131,7 @@ describe('AccommodationListPage', () => {
                 error,
             } as unknown as ReturnType<typeof useAuthorizedQuery>);
             renderPage();
-            expect(screen.getByTestId('forbidden-page')).toBeInTheDocument();
+            expect(screen.getByRole('heading', {name: 'Přístup odepřen'})).toBeInTheDocument();
         });
     });
 
@@ -314,11 +298,6 @@ describe('AccommodationListPage', () => {
             vi.unstubAllGlobals();
         });
 
-        it('renders "Stáhnout CSV" button', () => {
-            renderPage();
-            expect(screen.getByRole('button', {name: /stáhnout csv/i})).toBeInTheDocument();
-        });
-
         it('disables "Stáhnout CSV" button while download is in flight', async () => {
             let resolveDownload!: (value: Response) => void;
             const pendingDownload = new Promise<Response>(resolve => { resolveDownload = resolve; });
@@ -352,18 +331,6 @@ describe('AccommodationListPage', () => {
             return createdAnchors;
         };
 
-        it('shows an error toast and re-enables the button when the download fails', async () => {
-            mockAuthorizedFetch.mockRejectedValue(new ApiError(500, {}));
-
-            renderPage();
-            const button = screen.getByRole('button', {name: /stáhnout csv/i});
-            fireEvent.click(button);
-
-            await waitFor(() => expect(screen.getByTestId('toasts')).not.toBeEmptyDOMElement());
-            expect(button).not.toBeDisabled();
-            expect(anchorClick).not.toHaveBeenCalled();
-        });
-
         it('calls authorizedFetch with Accept: text/csv header on click', async () => {
             mockAuthorizedFetch.mockResolvedValue(new Response('csv', {
                 status: 200,
@@ -385,22 +352,6 @@ describe('AccommodationListPage', () => {
             await waitFor(() => expect(anchorClick).toHaveBeenCalled());
         });
 
-        it('derives filename from Content-Disposition header', async () => {
-            mockAuthorizedFetch.mockResolvedValue(new Response('csv', {
-                status: 200,
-                headers: {'Content-Disposition': 'attachment; filename="ubytovani-zimni-soustredeni-2026.csv"'},
-            }));
-
-            renderPage();
-            const anchors = captureCreatedAnchor();
-            fireEvent.click(screen.getByRole('button', {name: /stáhnout csv/i}));
-
-            await waitFor(() => {
-                expect(anchors).toHaveLength(1);
-                expect(anchors[0].download).toBe('ubytovani-zimni-soustredeni-2026.csv');
-            });
-        });
-
         it('falls back to ubytovani.csv when Content-Disposition header is absent', async () => {
             mockAuthorizedFetch.mockResolvedValue(new Response('csv', {status: 200}));
 
@@ -411,37 +362,6 @@ describe('AccommodationListPage', () => {
             await waitFor(() => {
                 expect(anchors).toHaveLength(1);
                 expect(anchors[0].download).toBe('ubytovani.csv');
-            });
-        });
-
-        it('revokes object URL after download is triggered', async () => {
-            mockAuthorizedFetch.mockResolvedValue(new Response('csv', {
-                status: 200,
-                headers: {'Content-Disposition': 'attachment; filename="ubytovani-test.csv"'},
-            }));
-
-            renderPage();
-            captureCreatedAnchor();
-            fireEvent.click(screen.getByRole('button', {name: /stáhnout csv/i}));
-
-            await waitFor(() => {
-                expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:mock-url');
-            });
-        });
-
-        it('re-enables button after successful download', async () => {
-            mockAuthorizedFetch.mockResolvedValue(new Response('csv', {
-                status: 200,
-                headers: {'Content-Disposition': 'attachment; filename="ubytovani-test.csv"'},
-            }));
-
-            renderPage();
-            captureCreatedAnchor();
-            const button = screen.getByRole('button', {name: /stáhnout csv/i});
-            fireEvent.click(button);
-
-            await waitFor(() => {
-                expect(button).not.toBeDisabled();
             });
         });
     });

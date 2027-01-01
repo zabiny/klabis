@@ -275,34 +275,6 @@ describe('HalFormsForm onSubmit value sanitization', () => {
             expect.objectContaining({bankAccountNumber: null})
         );
     });
-
-    it('submits null instead of empty string for object-type field', async () => {
-        const onSubmit = vi.fn().mockResolvedValue(undefined);
-        const prop = createProperty({name: 'guardian', type: 'GuardianDTO'});
-        const template = createTemplate([prop]);
-
-        render(<HalFormsForm data={{}} template={template} onSubmit={onSubmit} />);
-
-        await userEvent.click(screen.getByRole('button', {name: /odeslat/i}));
-
-        expect(onSubmit).toHaveBeenCalledWith(
-            expect.objectContaining({guardian: null})
-        );
-    });
-
-    it('preserves non-empty string values on submit', async () => {
-        const onSubmit = vi.fn().mockResolvedValue(undefined);
-        const prop = createProperty({name: 'firstName', type: 'text'});
-        const template = createTemplate([prop]);
-
-        render(<HalFormsForm data={{firstName: 'Jan'}} template={template} onSubmit={onSubmit} />);
-
-        await userEvent.click(screen.getByRole('button', {name: /odeslat/i}));
-
-        expect(onSubmit).toHaveBeenCalledWith(
-            expect.objectContaining({firstName: 'Jan'})
-        );
-    });
 });
 
 describe('HalFormsForm — conditional boolean checkboxes (event-shared-transport-accommodation 6.2/6.3)', () => {
@@ -489,21 +461,18 @@ describe('HalFormsForm server errors', () => {
     });
 
     it('applies a nested key under its first-segment template property without showing a duplicate', async () => {
-        const addressTemplate = createTemplate([createProperty({name: 'address', prompt: 'Adresa'})]);
-        const {rerender} = render(
-            <HalFormsForm data={{address: ''}} template={addressTemplate} onSubmit={vi.fn()}/>
+        const addressTemplate = createTemplate([createProperty({name: 'address', prompt: 'Adresa', type: 'AddressRequest'})]);
+        const form = (serverError?: ApiError) => (
+            <QueryClientProvider client={new QueryClient()}>
+                <HalFormsForm data={{address: {}}} template={addressTemplate} onSubmit={vi.fn()}
+                              fieldsFactory={klabisFieldsFactory} serverError={serverError}/>
+            </QueryClientProvider>
         );
+        const {rerender} = render(form());
 
-        rerender(
-            <HalFormsForm
-                data={{address: ''}}
-                template={addressTemplate}
-                onSubmit={vi.fn()}
-                serverError={new ApiError(400, {fieldErrors: {'address.street': 'nesmí být prázdné'}})}
-            />
-        );
+        rerender(form(new ApiError(400, {fieldErrors: {'address.street': 'nesmí být prázdné'}})));
 
-        expect(screen.queryAllByText("nesmí být prázdné").length).toBeLessThanOrEqual(1);
+        expect(await screen.findAllByText('nesmí být prázdné')).toHaveLength(1);
     });
 });
 

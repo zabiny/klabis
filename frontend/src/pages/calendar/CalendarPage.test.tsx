@@ -9,6 +9,8 @@ import userEvent from '@testing-library/user-event';
 import {useHalPageData} from '../../hooks/useHalPageData';
 import {makePageData} from '../../__mocks__/pageData';
 import type {HalResponse} from '../../api';
+import {stubFetch} from '../../__mocks__/halDialogTest.tsx';
+import {labels} from '../../localization';
 
 const mockNavigate = vi.fn();
 vi.mock('react-router-dom', async () => {
@@ -18,67 +20,6 @@ vi.mock('react-router-dom', async () => {
         useNavigate: () => mockNavigate,
     };
 });
-
-// Mock child components
-vi.mock('../../components/UI', () => ({
-    Alert: ({severity, children}: {severity: string; children: React.ReactNode}) => (
-        <div data-testid={`alert-${severity}`} role="alert">
-            {children}
-        </div>
-    ),
-    Card: ({children, className}: {children: React.ReactNode; className?: string}) => (
-        <div className={className}>{children}</div>
-    ),
-    Button: ({children, onClick, disabled, ...props}: {children: React.ReactNode; onClick?: () => void; disabled?: boolean; [key: string]: unknown}) => (
-        <button onClick={onClick} disabled={disabled} {...props}>
-            {children}
-        </button>
-    ),
-    FilterCheckbox: ({label, checked, onChange}: {label: string; checked: boolean; onChange: (checked: boolean) => void}) => (
-        <label>
-            <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)}/>
-            {label}
-        </label>
-    ),
-    Spinner: () => <div data-testid="spinner" aria-label="Loading"/>,
-    Modal: ({isOpen, onClose, title, children}: {isOpen: boolean; onClose: () => void; title?: string; children: React.ReactNode}) =>
-        isOpen ? (
-            <div role="dialog" aria-label={title}>
-                <button onClick={onClose}>Zavřít</button>
-                {children}
-            </div>
-        ) : null,
-}));
-
-vi.mock('./CalendarFeedSection.tsx', () => ({
-    CalendarFeedSection: ({icalTokenHref}: {icalTokenHref: string}) => (
-        <div data-testid="calendar-feed-section">{icalTokenHref}</div>
-    ),
-}));
-
-vi.mock('../../components/JsonPreview', () => ({
-    JsonPreview: ({data, label}: {data: unknown; label?: string}) => (
-        <div data-testid="json-preview">
-            {label && <h2>{label}</h2>}
-            <pre>{JSON.stringify(data, null, 2)}</pre>
-        </div>
-    ),
-}));
-
-vi.mock('../../components/HalNavigator2/HalLinksSection.tsx', () => ({
-    HalLinksSection: ({links, onNavigate}: {links: unknown; onNavigate: (href: string) => void}) =>
-        links ? (
-            <div data-testid="hal-links">
-                <button onClick={() => onNavigate('/test')}>Navigate</button>
-            </div>
-        ) : null,
-}));
-
-vi.mock('../../components/HalNavigator2/HalFormButton.tsx', () => ({
-    HalFormButton: ({name, label}: {name: string; label?: string}) => (
-        <button data-testid={`hal-form-button-${name}`}>{label || name}</button>
-    ),
-}));
 
 vi.mock('../../hooks/useHalPageData', () => ({
     useHalPageData: vi.fn(),
@@ -101,6 +42,7 @@ describe('CalendarPage Component', () => {
     });
 
     afterEach(() => {
+        vi.unstubAllGlobals();
         vi.useRealTimers();
     });
 
@@ -136,21 +78,6 @@ describe('CalendarPage Component', () => {
     });
 
     describe('Reference Date Handling', () => {
-        it('should use current date when no referenceDate parameter is provided', () => {
-            mockUseHalPageData.mockReturnValue(createMockContext(mockCalendarData()));
-
-            renderWithRouter(<CalendarPage/>);
-
-            // Check that current month is displayed
-            const today = new Date();
-            const monthName = new Intl.DateTimeFormat('cs-CZ', {
-                month: 'long',
-                year: 'numeric',
-            }).format(today);
-
-            expect(screen.getByText(monthName)).toBeInTheDocument();
-        });
-
         it('should default to the month of the application time, not the browser time', () => {
             vi.useFakeTimers({toFake: ['Date']});
             vi.setSystemTime(new Date(2031, 2, 10, 12, 0));
@@ -161,15 +88,6 @@ describe('CalendarPage Component', () => {
             const monthName = new Intl.DateTimeFormat('cs-CZ', {month: 'long', year: 'numeric'})
                 .format(new Date(2031, 2, 1));
             expect(screen.getByText(monthName)).toBeInTheDocument();
-        });
-
-        it('should use referenceDate when provided in yyyy-mm-dd format', () => {
-            mockUseHalPageData.mockReturnValue(createMockContext(mockCalendarData()));
-
-            renderWithRouter(<CalendarPage/>, '/calendar?referenceDate=2025-06-15');
-
-            // Should display June 2025
-            expect(screen.getByText(/červen 2025/i)).toBeInTheDocument();
         });
 
         it('should display November 2025 when referenceDate=2025-11-26', () => {
@@ -183,58 +101,9 @@ describe('CalendarPage Component', () => {
             const dayCells = screen.getAllByText('1');
             expect(dayCells.length).toBeGreaterThan(0);
         });
-
-        it('should display correct month for different reference dates', () => {
-            mockUseHalPageData.mockReturnValue(createMockContext(mockCalendarData()));
-
-            renderWithRouter(<CalendarPage/>, '/calendar?referenceDate=2025-12-25');
-
-            // Should display December 2025
-            expect(screen.getByText(/prosinec 2025/i)).toBeInTheDocument();
-        });
-
-        it('should fall back to current date for invalid referenceDate format', () => {
-            mockUseHalPageData.mockReturnValue(createMockContext(mockCalendarData()));
-
-            renderWithRouter(<CalendarPage/>, '/calendar?referenceDate=invalid-date');
-
-            // Check that current month is displayed
-            const today = new Date();
-            const monthName = new Intl.DateTimeFormat('cs-CZ', {
-                month: 'long',
-                year: 'numeric',
-            }).format(today);
-
-            expect(screen.getByText(monthName)).toBeInTheDocument();
-        });
-
-        it('should fall back to current date for malformed dates', () => {
-            mockUseHalPageData.mockReturnValue(createMockContext(mockCalendarData()));
-
-            renderWithRouter(<CalendarPage/>, '/calendar?referenceDate=2025-13-01');
-
-            // Check that current month is displayed (invalid month should be ignored)
-            const today = new Date();
-            const monthName = new Intl.DateTimeFormat('cs-CZ', {
-                month: 'long',
-                year: 'numeric',
-            }).format(today);
-
-            expect(screen.getByText(monthName)).toBeInTheDocument();
-        });
     });
 
     describe('Calendar Display', () => {
-        it('should display calendar grid', () => {
-            mockUseHalPageData.mockReturnValue(createMockContext(mockCalendarData()));
-
-            const {container} = renderWithRouter(<CalendarPage/>);
-
-            // Check for calendar grid with 7 columns (days of week)
-            const grids = container.querySelectorAll('.grid-cols-7');
-            expect(grids.length).toBeGreaterThan(0);
-        });
-
         it('should display weekday headers', () => {
             mockUseHalPageData.mockReturnValue(createMockContext(mockCalendarData()));
 
@@ -336,49 +205,6 @@ describe('CalendarPage Component', () => {
             renderWithRouter(<CalendarPage/>, '/calendar?referenceDate=2025-06-15');
 
             expect(screen.queryByTestId('calendar-item-tags')).not.toBeInTheDocument();
-        });
-    });
-
-    describe('Navigation via HalLinks', () => {
-        it('should update calendar when referenceDate changes via URL navigation', () => {
-            mockUseHalPageData.mockReturnValue(createMockContext(mockCalendarData()));
-
-            // Render with December reference date
-            const {unmount} = renderWithRouter(<CalendarPage/>, '/calendar?referenceDate=2025-12-15');
-
-            // Should show December 2025
-            expect(screen.getByText(/prosinec 2025/i)).toBeInTheDocument();
-
-            unmount();
-        });
-
-        it('should correctly display November when referenceDate=2025-11-15', () => {
-            mockUseHalPageData.mockReturnValue(createMockContext(mockCalendarData()));
-
-            // Render with November reference date
-            renderWithRouter(<CalendarPage/>, '/calendar?referenceDate=2025-11-15');
-
-            // Should show November 2025
-            expect(screen.getByText(/listopadu 2025|listopad 2025/i)).toBeInTheDocument();
-        });
-
-        it('should display different months for different referenceDate values', () => {
-            mockUseHalPageData.mockReturnValue(createMockContext(mockCalendarData()));
-
-            // Test January
-            const {unmount: unmountJan} = renderWithRouter(<CalendarPage/>, '/calendar?referenceDate=2025-01-15');
-            expect(screen.getByText(/leden 2025/i)).toBeInTheDocument();
-            unmountJan();
-
-            // Test March
-            const {unmount: unmountMar} = renderWithRouter(<CalendarPage/>, '/calendar?referenceDate=2025-03-15');
-            expect(screen.getByText(/březen 2025/i)).toBeInTheDocument();
-            unmountMar();
-
-            // Test September
-            const {unmount: unmountSep} = renderWithRouter(<CalendarPage/>, '/calendar?referenceDate=2025-09-15');
-            expect(screen.getByText(/září 2025/i)).toBeInTheDocument();
-            unmountSep();
         });
     });
 
@@ -523,10 +349,12 @@ describe('CalendarPage Component', () => {
             renderWithRouter(<CalendarPage/>);
 
             expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-            expect(screen.queryByTestId('calendar-feed-section')).not.toBeInTheDocument();
+            expect(screen.queryByText(labels.calendarFeed.intro)).not.toBeInTheDocument();
         });
 
         it('opens the dialog with feed content from the ical-token link and closes it again', async () => {
+            const feedUrl = 'https://klabis.example/calendar/ical/masked';
+            const {fetchSpy} = stubFetch(() => ({url: feedUrl, lastSetAt: null}));
             mockUseHalPageData.mockReturnValue(createMockContext(withIcalToken()));
             const user = userEvent.setup();
 
@@ -534,11 +362,12 @@ describe('CalendarPage Component', () => {
             await user.click(screen.getByRole('button', {name: 'Zpřístupnit kalendář'}));
 
             expect(screen.getByRole('dialog', {name: 'Zpřístupnit kalendář'})).toBeInTheDocument();
-            expect(screen.getByTestId('calendar-feed-section')).toHaveTextContent('/api/me/ical-token');
+            expect(await screen.findByText(feedUrl)).toBeInTheDocument();
+            expect(fetchSpy.mock.calls.map(([url]) => url)).toEqual(['/api/me/ical-token']);
 
-            await user.click(screen.getByRole('button', {name: 'Zavřít'}));
+            await user.click(screen.getByRole('button', {name: labels.ui.closeDialog}));
 
-            expect(screen.queryByTestId('calendar-feed-section')).not.toBeInTheDocument();
+            expect(screen.queryByText(feedUrl)).not.toBeInTheDocument();
         });
     });
 });

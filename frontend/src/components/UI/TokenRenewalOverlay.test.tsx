@@ -27,17 +27,6 @@ describe('TokenRenewalOverlay', () => {
             expect(screen.getByText('Obnovuji přihlášení...')).toBeInTheDocument();
         });
 
-        it('should block user interaction via pointer-events overlay', () => {
-            render(<TokenRenewalOverlay/>);
-
-            act(() => {
-                showRenewalOverlay();
-            });
-
-            const overlay = screen.getByRole('status');
-            expect(overlay).toBeInTheDocument();
-        });
-
         it('should have accessible label during renewal', () => {
             render(<TokenRenewalOverlay/>);
 
@@ -99,20 +88,6 @@ describe('TokenRenewalOverlay', () => {
             });
 
             expect(screen.queryByText('Obnovuji přihlášení...')).not.toBeInTheDocument();
-        });
-    });
-
-    describe('cleanup', () => {
-        it('should remove event listeners on unmount', () => {
-            const {unmount} = render(<TokenRenewalOverlay/>);
-            unmount();
-
-            act(() => {
-                showRenewalOverlay();
-            });
-
-            // After unmount, component no longer responds — no assertion needed for DOM,
-            // but the act() must not throw
         });
     });
 });

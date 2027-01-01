@@ -10,14 +10,17 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Optional;
 import java.util.Set;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -60,9 +63,14 @@ class EventTypeManagementServiceTest {
             when(eventTypeRepository.existsByNameIgnoreCase("New Type")).thenReturn(false);
             when(eventTypeRepository.findMaxSortOrder()).thenReturn(0);
             when(eventTypeRepository.findByDisciplineId(any(DisciplineId.class))).thenReturn(Optional.empty());
-            when(eventTypeRepository.save(any())).thenReturn(EventType.create(command, 1));
+            when(eventTypeRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
             service.createEventType(command);
+
+            EventType saved = savedEventType();
+            assertThat(saved.getName()).isEqualTo("New Type");
+            assertThat(saved.getSortOrder()).isEqualTo(1);
+            assertThat(saved.getDisciplineIds()).containsExactlyInAnyOrderElementsOf(command.disciplineIds());
         }
     }
 
@@ -98,9 +106,12 @@ class EventTypeManagementServiceTest {
 
             when(eventTypeRepository.findById(id)).thenReturn(Optional.of(eventType));
             when(eventTypeRepository.findByDisciplineId(disciplineId)).thenReturn(Optional.of(eventType));
-            when(eventTypeRepository.save(any())).thenReturn(eventType);
 
             service.updateEventType(id, command);
+
+            EventType saved = savedEventType();
+            assertThat(saved.getName()).isEqualTo("Type Updated");
+            assertThat(saved.getDisciplineIds()).containsExactly(disciplineId);
         }
 
         @Test
@@ -114,9 +125,18 @@ class EventTypeManagementServiceTest {
 
             when(eventTypeRepository.findById(id)).thenReturn(Optional.of(eventType));
             when(eventTypeRepository.findByDisciplineId(disciplineId)).thenReturn(Optional.empty());
-            when(eventTypeRepository.save(any())).thenReturn(eventType);
 
             service.updateEventType(id, command);
+
+            EventType saved = savedEventType();
+            assertThat(saved.getName()).isEqualTo("Type");
+            assertThat(saved.getDisciplineIds()).containsExactly(disciplineId);
         }
+    }
+
+    private EventType savedEventType() {
+        ArgumentCaptor<EventType> captor = ArgumentCaptor.forClass(EventType.class);
+        verify(eventTypeRepository).save(captor.capture());
+        return captor.getValue();
     }
 }

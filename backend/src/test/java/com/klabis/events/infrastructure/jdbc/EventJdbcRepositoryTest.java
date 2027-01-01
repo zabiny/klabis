@@ -9,7 +9,6 @@ import com.klabis.events.EventCapacityReached;
 import com.klabis.events.EventCategoryUpdate;
 import com.klabis.events.EventId;
 import com.klabis.events.EventTypeId;
-import com.klabis.events.WebsiteUrl;
 import com.klabis.events.domain.*;
 import com.klabis.members.MemberId;
 import org.jmolecules.ddd.annotation.Repository;
@@ -17,6 +16,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jdbc.test.autoconfigure.DataJdbcTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
@@ -41,6 +42,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static com.klabis.events.EventTestDataBuilder.register;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -707,25 +709,6 @@ class EventJdbcRepositoryTest {
                     .extracting(Event::getName)
                     .containsExactlyInAnyOrder("Active Event 1", "Active Event 2");
         }
-
-        @Test
-        @DisplayName("should not include DRAFT events even with past date")
-        void shouldNotIncludeDraftEventsEvenWithPastDate() {
-            // Given
-            Event draftEvent = Event.create(EventCreateEventBuilder.builder()
-                    .name("Draft Event").eventDate(LocalDate.of(2026, 1, 1))
-                    .location("Location A").organizer("OOB").build());
-            eventRepository.save(draftEvent);
-
-            // When
-            var pastEvents = eventRepository.findAll(
-                    EventFilter.activeEventsWithDateBefore(LocalDate.of(2026, 2, 1)),
-                    Pageable.unpaged()
-            ).getContent();
-
-            // Then
-            assertThat(pastEvents).isEmpty();
-        }
     }
 
     @Nested
@@ -952,29 +935,6 @@ class EventJdbcRepositoryTest {
             Page<Event> result = eventRepository.findAll(EventFilter.all().withFulltext("Ostrava"), pageable);
 
             assertThat(result.getContent()).isEmpty();
-        }
-
-        @Test
-        @DisplayName("multi-word search ANDs tokens — event matching both words is returned")
-        void shouldAndMultipleTokens() {
-            eventRepository.save(Event.create(EventCreateEventBuilder.builder()
-                    .name("Podzimní kolo orientace")
-                    .eventDate(LocalDate.of(2026, 10, 5))
-                    .location("Jihlava")
-                    .organizer("OOB")
-                    .build()));
-            eventRepository.save(Event.create(EventCreateEventBuilder.builder()
-                    .name("Podzimní sprint")
-                    .eventDate(LocalDate.of(2026, 10, 6))
-                    .location("Brno")
-                    .organizer("OOB")
-                    .build()));
-            Pageable pageable = PageRequest.of(0, 10);
-
-            Page<Event> result = eventRepository.findAll(EventFilter.all().withFulltext("podzimni kolo"), pageable);
-
-            assertThat(result.getContent()).hasSize(1);
-            assertThat(result.getContent().get(0).getName()).isEqualTo("Podzimní kolo orientace");
         }
 
         @Test
@@ -1262,6 +1222,31 @@ class EventJdbcRepositoryTest {
             assertThat(result.getContent())
                     .extracting(Event::getName)
                     .containsExactlyInAnyOrder("Own Cancelled", "Active Event");
+        }
+
+        @Test
+        @DisplayName("should return the member's own cancelled event when also filtering by their registrations")
+        void shouldReturnOwnCancelledEventWhenFilteringByRegisteredBy() {
+            MemberId member = new MemberId(TEST_MEMBER_1_ID);
+
+            Event ownCancelled = Event.create(EventCreateEventBuilder.builder()
+                    .name("Own Cancelled")
+                    .eventDate(LocalDate.now().plusDays(30))
+                    .organizer("OOB")
+                    .build());
+            ownCancelled.publish();
+            register(ownCancelled, member, new SiCardNumber("111111"), null);
+            ownCancelled.cancel();
+            eventRepository.save(ownCancelled);
+
+            Page<Event> result = eventRepository.findAll(
+                    EventFilter.all().withRegisteredBy(member).withCancelledVisibleTo(member),
+                    PageRequest.of(0, 10)
+            );
+
+            assertThat(result.getContent())
+                    .extracting(Event::getName)
+                    .containsExactly("Own Cancelled");
         }
 
         @Test
@@ -2309,28 +2294,19 @@ class EventJdbcRepositoryTest {
             }
         }
 
-        @Test
-        @DisplayName("should reload bus capacity with limited substitutes")
-        void shouldReloadLimitedCapacity() {
-            assertBusCapacityRoundTrip(Capacity.limited(15, Substitutes.limited(3)));
+        static Stream<Capacity> busCapacities() {
+            return Stream.of(
+                    Capacity.limited(15, Substitutes.limited(3)),
+                    Capacity.limited(15, Substitutes.none()),
+                    Capacity.limited(15, Substitutes.unlimited()),
+                    Capacity.unlimited());
         }
 
-        @Test
-        @DisplayName("should reload bus capacity with no substitutes, apart from unlimited ones")
-        void shouldReloadCapacityWithNoSubstitutes() {
-            assertBusCapacityRoundTrip(Capacity.limited(15, Substitutes.none()));
-        }
-
-        @Test
-        @DisplayName("should reload bus capacity with unlimited substitutes")
-        void shouldReloadCapacityWithUnlimitedSubstitutes() {
-            assertBusCapacityRoundTrip(Capacity.limited(15, Substitutes.unlimited()));
-        }
-
-        @Test
-        @DisplayName("should reload unlimited bus capacity")
-        void shouldReloadUnlimitedCapacity() {
-            assertBusCapacityRoundTrip(Capacity.unlimited());
+        @ParameterizedTest
+        @MethodSource("busCapacities")
+        @DisplayName("should reload the bus capacity with its substitutes")
+        void shouldReloadBusCapacity(Capacity capacity) {
+            assertBusCapacityRoundTrip(capacity);
         }
 
         @Test

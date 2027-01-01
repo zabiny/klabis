@@ -1,21 +1,12 @@
 import '@testing-library/jest-dom';
-import {render, screen} from '@testing-library/react';
+import {render, screen, waitFor} from '@testing-library/react';
 import {Form, Formik} from 'formik';
 import {halFormsFieldsFactory} from './HalFormsFieldFactory.tsx';
 import type {HalFormsProperty} from '../../../api';
 import type {HalFormsInputProps} from './types.ts';
 import {vi} from 'vitest';
-
-vi.mock('../../../hooks/useHalFormOptions', () => ({
-    useHalFormOptions: vi.fn(() => ({
-        options: [
-            {value: 'A', label: 'A'},
-            {value: 'B', label: 'B'},
-        ],
-        isLoading: false,
-        error: null,
-    })),
-}));
+import {stubFetch} from '../../../__mocks__/halDialogTest.tsx';
+import {QueryWrapper} from '../../../__mocks__/queryWrapper.tsx';
 
 const makeProps = (prop: HalFormsProperty): HalFormsInputProps => ({
     prop,
@@ -29,11 +20,20 @@ const renderInFormik = (element: React.ReactElement | null, initialValue: string
     return render(
         <Formik initialValues={{[name]: initialValue}} onSubmit={vi.fn()}>
             <Form>{element}</Form>
-        </Formik>
+        </Formik>,
+        {wrapper: QueryWrapper}
     );
 };
 
 describe('halFormsFieldsFactory', () => {
+    beforeEach(() => {
+        stubFetch(() => ['A', 'B']);
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
     describe('select field dispatch', () => {
         it('renders select when type is "select"', () => {
             const prop: HalFormsProperty = {
@@ -87,17 +87,6 @@ describe('halFormsFieldsFactory', () => {
             };
             const element = halFormsFieldsFactory('text', makeProps(prop));
             expect(element).toBeNull();
-        });
-
-        it('renders select when options.inline has items', () => {
-            const prop: HalFormsProperty = {
-                name: 'category',
-                type: 'text',
-                options: {inline: ['A', 'B']},
-            };
-            const element = halFormsFieldsFactory('text', makeProps(prop));
-            renderInFormik(element);
-            expect(screen.getByRole('combobox')).toBeInTheDocument();
         });
     });
 
@@ -246,9 +235,11 @@ describe('halFormsFieldsFactory', () => {
                             <button type="button" onClick={submitForm}>Submit</button>
                         </Form>
                     )}
-                </Formik>
+                </Formik>,
+                {wrapper: QueryWrapper}
             );
 
+            await waitFor(() => expect(screen.getByRole('combobox')).toBeEnabled());
             await user.click(screen.getByRole('combobox'));
             await user.click(screen.getByRole('option', {name: 'A'}));
             await user.click(screen.getByText('Submit'));
@@ -312,47 +303,6 @@ describe('halFormsFieldsFactory', () => {
             };
             const customFactory = vi.fn(() => null);
             const element = halFormsFieldsFactory('text', makeProps(prop), customFactory);
-            render(
-                <Formik initialValues={{tags: ['x']}} onSubmit={vi.fn()}>
-                    <Form>{element}</Form>
-                </Formik>
-            );
-            expect(screen.getByRole('textbox')).toBeInTheDocument();
-        });
-    });
-
-    // design.md D7: the three ways a `multi` property can resolve, driven purely by whether a
-    // custom widget exists for the field type and whether options are present — never by field
-    // name or type string matching.
-    describe('base factory: the three multi branches', () => {
-        it('branch 1 - custom widget exists for the type -> HalFormsCollectionField renders it per row', () => {
-            const prop: HalFormsProperty = {name: 'items', type: 'Custom', multi: true};
-            const customFactory = vi.fn(() => <div data-testid="custom-row" />);
-            const element = halFormsFieldsFactory('Custom', makeProps(prop), customFactory);
-            render(
-                <Formik initialValues={{items: ['x']}} onSubmit={vi.fn()}>
-                    <Form>{element}</Form>
-                </Formik>
-            );
-            expect(screen.getAllByTestId('custom-row')).toHaveLength(1);
-            expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
-        });
-
-        it('branch 2 - no custom widget, options present -> generic multi-select', () => {
-            const prop: HalFormsProperty = {
-                name: 'items',
-                type: 'text',
-                multi: true,
-                options: {inline: ['A', 'B']},
-            };
-            const element = halFormsFieldsFactory('text', makeProps(prop), () => null);
-            renderInFormik(element, '');
-            expect(screen.getByRole('combobox')).toBeInTheDocument();
-        });
-
-        it('branch 3 - no custom widget, no options -> HalFormsCollectionField of the basic type', () => {
-            const prop: HalFormsProperty = {name: 'tags', type: 'text', multi: true};
-            const element = halFormsFieldsFactory('text', makeProps(prop), () => null);
             render(
                 <Formik initialValues={{tags: ['x']}} onSubmit={vi.fn()}>
                     <Form>{element}</Form>

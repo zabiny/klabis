@@ -304,6 +304,28 @@ class EventTransportServiceTest {
         }
 
         @Test
+        @DisplayName("the overview offers no seat in a full car")
+        void overviewOffersNoSeatInFullCar() {
+            MemberId waiting = new MemberId(UUID.randomUUID());
+            Event event = EventTestDataBuilder.anEvent()
+                    .withDate(java.time.LocalDate.now().plusDays(30))
+                    .withTransportMode(TransportMode.CARPOOL)
+                    .addRegistrations(List.of(aRegistrationRequestingTransport(passenger, T0),
+                            aRegistrationRequestingTransport(waiting, T0.plusSeconds(60))))
+                    .buildPublished();
+            Car car = event.offerCar(viewer, new CarSeats(1), null);
+            event.seatPassenger(car.id(), passenger);
+            when(eventManagement.getEvent(event.getId(), false)).thenReturn(event);
+            org.mockito.Mockito.lenient().when(members.findByIds(org.mockito.ArgumentMatchers.anyCollection()))
+                    .thenReturn(java.util.Map.of(waiting, com.klabis.members.MemberDtoBuilder.builder()
+                            .memberId(waiting.uuid()).firstName("Petr").lastName("Svoboda").build()));
+
+            TransportOverview overview = service.getTransportOverview(event.getId(), viewer);
+
+            assertThat(overview.seatOptions()).isEmpty();
+        }
+
+        @Test
         @DisplayName("a stranger gets neither options nor unseat")
         void overviewForStranger() {
             Event event = eventWithCar(UserId.newId());

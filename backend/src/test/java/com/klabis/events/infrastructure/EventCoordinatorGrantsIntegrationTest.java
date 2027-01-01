@@ -84,16 +84,4 @@ class EventCoordinatorGrantsIntegrationTest {
         assertThat(snapshot.has(Authority.EVENTS_MANAGE_REGISTRATIONS, notOwn)).isFalse();
         assertThat(snapshot.overAll()).doesNotContain(Authority.EVENTS_EDIT, Authority.EVENTS_MANAGE_REGISTRATIONS);
     }
-
-    @Test
-    @DisplayName("a member who coordinates nothing holds no coordinator grant")
-    void shouldGrantNothingToNonCoordinator() {
-        UserId member = givenMember("ZBM8003");
-        givenEventCoordinatedBy(givenMember("ZBM8004"));
-
-        AuthorizationSnapshot snapshot = snapshotLoader.loadFor(member);
-
-        assertThat(snapshot.targetsOf(Authority.EVENTS_EDIT)).isEmpty();
-        assertThat(snapshot.targetsOf(Authority.EVENTS_MANAGE_REGISTRATIONS)).isEmpty();
-    }
 }

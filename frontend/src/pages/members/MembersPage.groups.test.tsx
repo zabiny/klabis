@@ -1,9 +1,8 @@
 import '@testing-library/jest-dom';
-import React from 'react';
 import {fireEvent, render, screen, waitFor, within} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {useHalPageData} from '../../hooks/useHalPageData';
 import {useAuthorizedQuery} from '../../hooks/useAuthorizedFetch';
 import {ToastProvider} from '../../contexts/ToastContext.tsx';
@@ -21,17 +20,9 @@ import {
 import {MembersPage} from './MembersPage';
 import type {HalResponse} from '../../api';
 import {labels} from '../../localization';
+import {stubFetch} from '../../__mocks__/halDialogTest.tsx';
 
 vi.mock('../../hooks/useHalPageData', () => ({useHalPageData: vi.fn()}));
-
-vi.mock('../../hooks/useHalFormData', () => ({
-    useHalFormData: (_t: unknown, resourceData: Record<string, unknown>) => ({
-        formData: resourceData ?? {},
-        isLoadingTargetData: false,
-        targetFetchError: null,
-        refetchTargetData: vi.fn(),
-    }),
-}));
 
 vi.mock('../../api/klabisUserManager', () => ({
     klabisAuthUserManager: {getUser: vi.fn().mockReturnValue({access_token: 'test-token', token_type: 'Bearer'})},
@@ -40,19 +31,6 @@ vi.mock('../../api/klabisUserManager', () => ({
 vi.mock('../../hooks/useAuthorizedFetch', () => ({
     useAuthorizedQuery: vi.fn(),
     useAuthorizedMutation: vi.fn(),
-}));
-
-vi.mock('../../components/members/PermissionsDialog', () => ({
-    PermissionsDialog: () => null,
-}));
-
-vi.mock('../../hooks/usePermissionsEditor', () => ({
-    usePermissionsEditor: vi.fn().mockReturnValue({permissions: undefined, isLoading: false, onSave: vi.fn(), isSaving: false, error: null}),
-}));
-
-vi.mock('../../components/UI/Modal.tsx', () => ({
-    Modal: ({isOpen, children, title}: {isOpen: boolean; children: React.ReactNode; title?: string}) =>
-        isOpen ? <div role="dialog" aria-label={title}>{children}</div> : null,
 }));
 
 const SUSPEND_URL = '/api/members/member-1/suspend';
@@ -94,9 +72,10 @@ const setup = (suspendResponses: SuspendOutcome[]) => {
     return {calls};
 };
 
-const submitSuspension = () => {
+const submitSuspension = async () => {
     fireEvent.click(screen.getByRole('button', {name: labels.templates.suspendMember}));
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', {name: /uložit|odeslat|potvrdit|ukončit členství/i}));
+    // the form appears once the prefill probe of its target has answered
+    fireEvent.click(await within(screen.getByRole('dialog')).findByRole('button', {name: /uložit|odeslat|potvrdit|ukončit členství/i}));
 };
 
 const warningDialog = (title = labels.suspensionWarning.title) => screen.getByRole('dialog', {name: title});
@@ -104,11 +83,17 @@ const warningDialog = (title = labels.suspensionWarning.title) => screen.getByRo
 describe('MembersPage - suspension warning dialog with groups', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        // the OPTIONS probe of a form target goes to fetch; it answers without an Allow header
+        stubFetch();
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
     });
 
     it('409 closes the suspension form, lists the blocking group and, once resolved, resubmits the stored request', async () => {
         const {calls} = setup([{error: blocked409({affectedGroups: [blockingTrainingGroup]})}, {}]);
-        submitSuspension();
+        await submitSuspension();
 
         await screen.findByRole('dialog', {name: labels.suspensionWarning.title});
         expect(screen.getAllByRole('dialog')).toHaveLength(1);
@@ -116,7 +101,7 @@ describe('MembersPage - suspension warning dialog with groups', () => {
 
         fireEvent.click(within(warningDialog()).getByRole('button', {name: labels.suspensionWarning.designateSuccessor}));
         const trainerForm = screen.getAllByRole('dialog').find(d => d !== warningDialog())!;
-        fireEvent.click(within(trainerForm).getByRole('button', {name: /uložit|odeslat|potvrdit|ukončit členství/i}));
+        fireEvent.click(await within(trainerForm).findByRole('button', {name: /uložit|odeslat|potvrdit|ukončit členství/i}));
 
         await waitFor(() => expect(within(warningDialog()).getByText(new RegExp(labels.suspensionWarning.resolved))).toBeInTheDocument());
         fireEvent.click(within(warningDialog()).getByRole('button', {name: labels.suspensionWarning.finishSuspension}));

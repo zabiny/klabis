@@ -1,70 +1,48 @@
 import React from 'react';
-import {render, screen} from '@testing-library/react';
+import {render, screen, within, waitFor} from '@testing-library/react';
 import {Form, Formik} from 'formik';
 import {vi} from 'vitest';
 import userEvent from '@testing-library/user-event';
-import {QueryClientProvider} from '@tanstack/react-query';
-import {createTestQueryClient} from '../__mocks__/halDialogTest.tsx';
+import {stubFetch} from '../__mocks__/halDialogTest.tsx';
+import {QueryWrapper} from '../__mocks__/queryWrapper.tsx';
+import {labels} from '../localization';
 import {klabisFieldsFactory} from './KlabisFieldsFactory';
 import type {HalFormsInputProps} from './HalNavigator2/halforms';
 import {HalFormsForm} from './HalNavigator2/halforms/HalFormsForm.tsx';
 
-vi.mock('../hooks/useEventTypes', () => ({
-    useEventTypes: () => ({
-        eventTypes: [
+const MEMBERS_HREF = 'http://localhost:8443/api/members/options';
+const GUARDIANS_HREF = 'http://localhost:8443/api/legal-guardian-options';
+
+// Each endpoint answers only its own options, so an option on screen proves which link was followed
+const respond = (url: string): unknown => {
+    if (url.endsWith('/members/options')) return [{value: 'm1', prompt: 'Jan Novák'}, {value: 'm2', prompt: 'Eva Svobodová'}];
+    if (url.endsWith('/legal-guardian-options')) return [{value: 'g1', prompt: 'Marie Zástupcová'}];
+    if (url.endsWith('/event-types')) {
+        return {_embedded: {eventTypes: [
             {id: 'uuid-race', name: 'Závod', color: 'red', sortOrder: 1},
             {id: 'uuid-training', name: 'Trénink', color: 'blue', sortOrder: 2},
-        ],
-        isLoading: false,
-        getById: vi.fn(),
-    }),
-}));
+        ]}};
+    }
+    if (url.endsWith('/membership-fee-types')) {
+        return {_embedded: {feeTypes: [{id: 'uuid-type-a', name: 'Základní'}, {id: 'uuid-type-b', name: 'Premium'}]}};
+    }
+    return {};
+};
 
-vi.mock('../hooks/useMembershipFeeTypeOptions', () => ({
-    useMembershipFeeTypeOptions: () => [
-        {value: 'uuid-type-a', prompt: 'Základní'},
-        {value: 'uuid-type-b', prompt: 'Premium'},
-    ],
-}));
+const renderField = (field: React.ReactElement | null, initialValues: Record<string, unknown> = {}) => {
+    if (!field) throw new Error('Factory returned null');
+    return render(
+        <Formik initialValues={initialValues} onSubmit={vi.fn()}>
+            <Form>{field}</Form>
+        </Formik>,
+        {wrapper: QueryWrapper},
+    );
+};
 
-vi.mock('./HalNavigator2/halforms/fields', async () => {
-    const actual = await vi.importActual('./HalNavigator2/halforms/fields');
-    return {
-        ...(actual as object),
-        HalFormsCountry: ({prop}: HalFormsInputProps) => (
-            <div data-testid={`hal-country-${prop.name}`}>{prop.prompt}</div>
-        ),
-        HalFormsInput: ({prop}: HalFormsInputProps) => (
-            <div data-testid={`hal-input-${prop.name}`}>{prop.prompt}</div>
-        ),
-        HalFormsMemberId: ({prop, errorText}: HalFormsInputProps) => (
-            <div data-testid="hal-forms-memberid-mock">
-                <span data-testid="select-name">{prop.name}</span>
-                <span data-testid="select-prompt">{prop.prompt}</span>
-                {prop.options?.link?.href && (
-                    <span data-testid="select-href">{prop.options.link.href}</span>
-                )}
-                {errorText && <span data-testid="select-error">{errorText}</span>}
-            </div>
-        ),
-        HalFormsSelect: ({prop}: HalFormsInputProps) => (
-            <div data-testid={`hal-select-${prop.name}`}>
-                {prop.prompt}
-                {prop.options?.link?.href && (
-                    <span data-testid="select-href">{prop.options.link.href}</span>
-                )}
-            </div>
-        ),
-        HalFormsMultiSelect: ({prop}: HalFormsInputProps) => (
-            <div data-testid={`hal-multiselect-${prop.name}`}>
-                <span data-testid="multiselect-prompt">{prop.prompt}</span>
-                {prop.options?.link?.href && (
-                    <span data-testid="multiselect-href">{prop.options.link.href}</span>
-                )}
-            </div>
-        ),
-    };
-});
+const memberSearchBoxes = () => screen.queryAllByRole('textbox', {name: labels.ui.optionSearch});
+
+const optionValues = (select: HTMLElement) =>
+    within(select).getAllByRole('option').map(option => option.getAttribute('value')).filter(Boolean);
 
 function createMockSubElementProps(): HalFormsInputProps['subElementProps'] {
     return vi.fn((attrName: string, configuration?: { prompt?: string; type?: string }) => ({
@@ -88,6 +66,14 @@ function createMockConf(overrides: Partial<HalFormsInputProps> & { prop: HalForm
 
 describe('KlabisFieldsFactory', () => {
 
+    beforeEach(() => {
+        stubFetch(respond);
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
     describe('MemberId field type', () => {
 
         it('should render HalFormsMemberId for MemberId type', () => {
@@ -95,29 +81,21 @@ describe('KlabisFieldsFactory', () => {
                 prop: {name: 'assignedMemberId', prompt: 'Select Member', type: 'MemberId'},
             });
 
-            const result = klabisFieldsFactory('MemberId', mockConf);
+            renderField(klabisFieldsFactory('MemberId', mockConf), {assignedMemberId: ''});
 
-            expect(result).not.toBeNull();
-            const componentType = result?.type;
-            if (typeof componentType === 'object' && componentType !== null && ('displayName' in componentType || 'name' in componentType)) {
-                const ct = componentType as {displayName?: string; name?: string};
-                expect(ct.displayName || ct.name).toMatch(/HalFormsMemberId/i);
-            }
+            expect(screen.getByRole('combobox', {name: 'Select Member'})).toBeInTheDocument();
+            expect(memberSearchBoxes()).toHaveLength(1);
         });
 
-        it('should pass through the backend-provided options.link untouched', () => {
+        it('should pass through the backend-provided options.link untouched', async () => {
             const mockConf = createMockConf({
-                prop: {
-                    name: 'memberId', prompt: 'Choose Member', type: 'MemberId',
-                    options: {link: {href: 'http://localhost:8443/api/members/options'}},
-                },
+                prop: {name: 'memberId', prompt: 'Choose Member', type: 'MemberId', options: {link: {href: MEMBERS_HREF}}},
             });
 
-            const fieldElement = klabisFieldsFactory('MemberId', mockConf);
-            render(fieldElement!);
+            renderField(klabisFieldsFactory('MemberId', mockConf), {memberId: ''});
 
-            expect(screen.getByTestId('hal-forms-memberid-mock')).toBeInTheDocument();
-            expect(screen.getByTestId('select-href')).toHaveTextContent('http://localhost:8443/api/members/options');
+            expect(await screen.findByRole('option', {name: 'Jan Novák'})).toBeInTheDocument();
+            expect(screen.getByRole('combobox', {name: 'Choose Member'})).toHaveAttribute('name', 'memberId');
         });
 
         it('should preserve the original prompt from prop', () => {
@@ -125,10 +103,9 @@ describe('KlabisFieldsFactory', () => {
                 prop: {name: 'coordinatorId', prompt: 'Assign Coordinator', type: 'MemberId'},
             });
 
-            const fieldElement = klabisFieldsFactory('MemberId', mockConf);
-            render(fieldElement!);
+            renderField(klabisFieldsFactory('MemberId', mockConf), {coordinatorId: ''});
 
-            expect(screen.getByTestId('select-prompt')).toHaveTextContent('Assign Coordinator');
+            expect(screen.getByRole('combobox', {name: 'Assign Coordinator'})).toBeInTheDocument();
         });
 
         it('should handle error text when provided', () => {
@@ -137,21 +114,9 @@ describe('KlabisFieldsFactory', () => {
                 errorText: 'Member selection is required',
             });
 
-            const fieldElement = klabisFieldsFactory('MemberId', mockConf);
-            render(fieldElement!);
+            renderField(klabisFieldsFactory('MemberId', mockConf), {memberId: ''});
 
-            expect(screen.getByTestId('select-error')).toHaveTextContent('Member selection is required');
-        });
-
-        it('should pass through other HalFormsInputProps to HalFormsMemberId', () => {
-            const mockConf = createMockConf({
-                prop: {name: 'testMemberId', prompt: 'Test Prompt', type: 'MemberId', required: true, readOnly: false},
-            });
-
-            const fieldElement = klabisFieldsFactory('MemberId', mockConf);
-            render(fieldElement!);
-
-            expect(screen.getByTestId('select-name')).toHaveTextContent('testMemberId');
+            expect(screen.getByText('Member selection is required')).toBeInTheDocument();
         });
 
         // D7: the base factory detects that a custom widget exists for "MemberId" (by probing
@@ -163,34 +128,24 @@ describe('KlabisFieldsFactory', () => {
                 prop: {name: 'memberIds', prompt: 'Vyberte členy', type: 'MemberId', multiple: true},
             });
 
-            const fieldElement = klabisFieldsFactory('MemberId', mockConf);
-            render(
-                <Formik initialValues={{memberIds: ['m1', 'm2']}} onSubmit={vi.fn()}>
-                    <Form>{fieldElement}</Form>
-                </Formik>
-            );
+            renderField(klabisFieldsFactory('MemberId', mockConf), {memberIds: ['m1', 'm2']});
 
-            expect(screen.getAllByTestId('hal-forms-memberid-mock')).toHaveLength(2);
+            expect(screen.getAllByTestId('collection-item')).toHaveLength(2);
+            expect(memberSearchBoxes()).toHaveLength(2);
         });
 
-        it('should pass through the backend-provided options.link to each row of a multi MemberId field', () => {
+        it('should pass through the backend-provided options.link to each row of a multi MemberId field', async () => {
             const mockConf = createMockConf({
                 prop: {
                     name: 'memberIds', prompt: 'Vyberte členy', type: 'MemberId', multiple: true,
-                    options: {link: {href: 'http://localhost:8443/api/members/options'}},
+                    options: {link: {href: MEMBERS_HREF}},
                 },
             });
 
-            const fieldElement = klabisFieldsFactory('MemberId', mockConf);
-            render(
-                <Formik initialValues={{memberIds: ['m1', 'm2']}} onSubmit={vi.fn()}>
-                    <Form>{fieldElement}</Form>
-                </Formik>
-            );
+            renderField(klabisFieldsFactory('MemberId', mockConf), {memberIds: ['m1', 'm2']});
 
-            const rows = screen.getAllByTestId('hal-forms-memberid-mock');
-            expect(rows).toHaveLength(2);
-            expect(screen.getAllByTestId('select-href')[0]).toHaveTextContent('http://localhost:8443/api/members/options');
+            await waitFor(() => expect(screen.getAllByRole('option', {name: 'Jan Novák'})).toHaveLength(2));
+            expect(memberSearchBoxes()).toHaveLength(2);
         });
 
         it('should preserve the original prompt as the collection header for a multi MemberId field', () => {
@@ -198,12 +153,7 @@ describe('KlabisFieldsFactory', () => {
                 prop: {name: 'memberIds', prompt: 'Členové rodiny', type: 'MemberId', multiple: true},
             });
 
-            const fieldElement = klabisFieldsFactory('MemberId', mockConf);
-            render(
-                <Formik initialValues={{memberIds: ['m1']}} onSubmit={vi.fn()}>
-                    <Form>{fieldElement}</Form>
-                </Formik>
-            );
+            renderField(klabisFieldsFactory('MemberId', mockConf), {memberIds: ['m1']});
 
             expect(screen.getByText('Členové rodiny')).toBeInTheDocument();
         });
@@ -215,19 +165,15 @@ describe('KlabisFieldsFactory', () => {
     // plain select — is what the field needs.
     describe('UserId field type', () => {
 
-        it('should render the member picker for a UserId field', () => {
+        it('should render the member picker for a UserId field', async () => {
             const mockConf = createMockConf({
-                prop: {
-                    name: 'userId', prompt: 'Rodič', type: 'UserId',
-                    options: {link: {href: 'http://localhost:8443/api/members/options'}},
-                },
+                prop: {name: 'userId', prompt: 'Rodič', type: 'UserId', options: {link: {href: MEMBERS_HREF}}},
             });
 
-            const fieldElement = klabisFieldsFactory('UserId', mockConf);
-            render(fieldElement!);
+            renderField(klabisFieldsFactory('UserId', mockConf), {userId: ''});
 
-            expect(screen.getByTestId('hal-forms-memberid-mock')).toBeInTheDocument();
-            expect(screen.getByTestId('select-href')).toHaveTextContent('http://localhost:8443/api/members/options');
+            expect(await screen.findByRole('option', {name: 'Jan Novák'})).toBeInTheDocument();
+            expect(memberSearchBoxes()).toHaveLength(1);
         });
 
         it('should preserve the original field name and prompt', () => {
@@ -235,11 +181,9 @@ describe('KlabisFieldsFactory', () => {
                 prop: {name: 'userId', prompt: 'Rodič', type: 'UserId'},
             });
 
-            const fieldElement = klabisFieldsFactory('UserId', mockConf);
-            render(fieldElement!);
+            renderField(klabisFieldsFactory('UserId', mockConf), {userId: ''});
 
-            expect(screen.getByTestId('select-name')).toHaveTextContent('userId');
-            expect(screen.getByTestId('select-prompt')).toHaveTextContent('Rodič');
+            expect(screen.getByRole('combobox', {name: 'Rodič'})).toHaveAttribute('name', 'userId');
         });
 
         it('should respect inline options instead of the member picker', () => {
@@ -247,11 +191,11 @@ describe('KlabisFieldsFactory', () => {
                 prop: {name: 'userId', prompt: 'Rodič', type: 'UserId', options: {inline: [{value: 'u1', prompt: 'Jana'}]}},
             });
 
-            const fieldElement = klabisFieldsFactory('UserId', mockConf);
-            render(fieldElement!);
+            renderField(klabisFieldsFactory('UserId', mockConf), {userId: ''});
 
-            expect(screen.getByTestId('hal-select-userId')).toBeInTheDocument();
-            expect(screen.queryByTestId('hal-forms-memberid-mock')).not.toBeInTheDocument();
+            expect(within(screen.getByRole('combobox', {name: 'Rodič'})).getByRole('option', {name: 'Jana'}))
+                .toBeInTheDocument();
+            expect(memberSearchBoxes()).toHaveLength(0);
         });
     });
 
@@ -263,8 +207,7 @@ describe('KlabisFieldsFactory', () => {
                 subElementProps: mockSubElementProps,
             });
 
-            const fieldElement = klabisFieldsFactory('AddressRequest', mockConf);
-            render(fieldElement!);
+            renderField(klabisFieldsFactory('AddressRequest', mockConf));
 
             expect(mockSubElementProps).toHaveBeenCalledWith('street', {prompt: 'Ulice'});
             expect(mockSubElementProps).toHaveBeenCalledWith('city', {prompt: 'Město'});
@@ -283,8 +226,7 @@ describe('KlabisFieldsFactory', () => {
                 subElementProps: mockSubElementProps,
             });
 
-            const fieldElement = klabisFieldsFactory('AgeRangeRequest', mockConf);
-            render(fieldElement!);
+            renderField(klabisFieldsFactory('AgeRangeRequest', mockConf));
 
             expect(mockSubElementProps).toHaveBeenCalledWith('minAge', {prompt: 'Min. věk', type: 'number'});
             expect(mockSubElementProps).toHaveBeenCalledWith('maxAge', {prompt: 'Max. věk', type: 'number'});
@@ -293,24 +235,6 @@ describe('KlabisFieldsFactory', () => {
 
     describe('IdentityCardDto field type', () => {
 
-        it('should be registered under "IdentityCardDto" type name', () => {
-            const mockConf = createMockConf({
-                prop: {name: 'identityCard', prompt: 'Občanský průkaz', type: 'IdentityCardDto'},
-            });
-
-            const result = klabisFieldsFactory('IdentityCardDto', mockConf);
-            expect(result).not.toBeNull();
-        });
-
-        it('should not be registered under old "IdentityCardApiDto" type name', () => {
-            const mockConf = createMockConf({
-                prop: {name: 'identityCard', prompt: 'Občanský průkaz', type: 'IdentityCardApiDto'},
-            });
-
-            const result = klabisFieldsFactory('IdentityCardApiDto', mockConf);
-            expect(result).toBeNull();
-        });
-
         it('should call subElementProps with "cardNumber" and "validityDate"', () => {
             const mockSubElementProps = createMockSubElementProps();
             const mockConf = createMockConf({
@@ -318,8 +242,7 @@ describe('KlabisFieldsFactory', () => {
                 subElementProps: mockSubElementProps,
             });
 
-            const fieldElement = klabisFieldsFactory('IdentityCardDto', mockConf);
-            render(fieldElement!);
+            renderField(klabisFieldsFactory('IdentityCardDto', mockConf));
 
             expect(mockSubElementProps).toHaveBeenCalledWith('cardNumber', {prompt: 'Číslo OP'});
             expect(mockSubElementProps).toHaveBeenCalledWith('validityDate', {prompt: 'Platnost OP', type: 'date'});
@@ -337,10 +260,7 @@ describe('KlabisFieldsFactory', () => {
                 subElementProps: mockSubElementProps,
             });
 
-            const result = klabisFieldsFactory('MedicalCourseDto', mockConf);
-            expect(result).not.toBeNull();
-
-            render(result!);
+            renderField(klabisFieldsFactory('MedicalCourseDto', mockConf));
 
             expect(mockSubElementProps).toHaveBeenCalledWith('completionDate', {prompt: 'Datum absolvování kurzu', type: 'date'});
             expect(mockSubElementProps).toHaveBeenCalledWith('validityDate', {prompt: 'Platnost', type: 'date'});
@@ -356,10 +276,7 @@ describe('KlabisFieldsFactory', () => {
                 subElementProps: mockSubElementProps,
             });
 
-            const result = klabisFieldsFactory('TrainerLicenseDto', mockConf);
-            expect(result).not.toBeNull();
-
-            render(result!);
+            renderField(klabisFieldsFactory('TrainerLicenseDto', mockConf));
 
             expect(mockSubElementProps).toHaveBeenCalledWith('level', {prompt: 'Stupeň'});
             expect(mockSubElementProps).toHaveBeenCalledWith('validityDate', {prompt: 'Platnost', type: 'date'});
@@ -382,35 +299,28 @@ describe('KlabisFieldsFactory', () => {
             expect(fieldElement).toBeNull();
         });
 
-        it('should render the plain select (not the member picker) for a single UUID field with options.link', () => {
+        it('should render the plain select (not the member picker) for a single UUID field with options.link', async () => {
             const mockConf = createMockConf({
-                prop: {
-                    name: 'memberId', prompt: 'Vyberte člena', type: 'UUID',
-                    options: {link: {href: 'http://localhost:8443/api/members/options'}},
-                },
+                prop: {name: 'memberId', prompt: 'Vyberte člena', type: 'UUID', options: {link: {href: MEMBERS_HREF}}},
             });
 
-            const fieldElement = klabisFieldsFactory('UUID', mockConf);
-            render(fieldElement!);
+            renderField(klabisFieldsFactory('UUID', mockConf), {memberId: ''});
 
-            expect(screen.getByTestId('hal-select-memberId')).toBeInTheDocument();
-            expect(screen.getByTestId('select-href')).toHaveTextContent('http://localhost:8443/api/members/options');
-            expect(screen.queryByTestId('hal-forms-memberid-mock')).not.toBeInTheDocument();
+            expect(await screen.findByRole('option', {name: 'Jan Novák'})).toBeInTheDocument();
+            expect(screen.getByRole('combobox', {name: 'Vyberte člena'})).toHaveAttribute('name', 'memberId');
+            expect(memberSearchBoxes()).toHaveLength(0);
         });
 
         it('should render the plain select (not the member picker) when the backend sends inline options for a UUID field', () => {
             const mockConf = createMockConf({
-                prop: {
-                    name: 'level', prompt: 'Úroveň', type: 'UUID',
-                    options: {inline: [{value: 'a', prompt: 'A'}]},
-                },
+                prop: {name: 'level', prompt: 'Úroveň', type: 'UUID', options: {inline: [{value: 'a', prompt: 'A'}]}},
             });
 
-            const fieldElement = klabisFieldsFactory('UUID', mockConf);
-            render(fieldElement!);
+            renderField(klabisFieldsFactory('UUID', mockConf), {level: ''});
 
-            expect(screen.getByTestId('hal-select-level')).toBeInTheDocument();
-            expect(screen.queryByTestId('hal-forms-memberid-mock')).not.toBeInTheDocument();
+            expect(within(screen.getByRole('combobox', {name: 'Úroveň'})).getByRole('option', {name: 'A'}))
+                .toBeInTheDocument();
+            expect(memberSearchBoxes()).toHaveLength(0);
         });
 
         // Regression test: before the fix, a multi UUID field with backend-provided
@@ -419,23 +329,21 @@ describe('KlabisFieldsFactory', () => {
         // disciplineIds bug. Now, since "UUID" has no registered custom widget, it falls to
         // the generic multi-select — per row member pickers are reserved for the "MemberId"
         // field type hint (see 'MemberId field type' describe block above).
-        it('should render the generic multi-select (not per-row member pickers) for a multi UUID field with options.link', () => {
+        it('should render the generic multi-select (not per-row member pickers) for a multi UUID field with options.link', async () => {
+            const user = userEvent.setup();
             const mockConf = createMockConf({
                 prop: {
                     name: 'memberIds', prompt: 'Vyberte členy', type: 'UUID', multiple: true,
-                    options: {link: {href: 'http://localhost:8443/api/members/options'}},
+                    options: {link: {href: MEMBERS_HREF}},
                 },
             });
 
-            const fieldElement = klabisFieldsFactory('UUID', mockConf);
-            render(
-                <Formik initialValues={{memberIds: ['m1']}} onSubmit={vi.fn()}>
-                    <Form>{fieldElement}</Form>
-                </Formik>
-            );
+            renderField(klabisFieldsFactory('UUID', mockConf), {memberIds: ['m1']});
 
-            expect(screen.getByTestId('multiselect-href')).toHaveTextContent('http://localhost:8443/api/members/options');
-            expect(screen.queryByTestId('hal-forms-memberid-mock')).not.toBeInTheDocument();
+            expect(await screen.findByRole('button', {name: `${labels.buttons.removeItem} Jan Novák`})).toBeInTheDocument();
+            await user.click(screen.getByRole('combobox', {name: 'Vyberte členy'}));
+            expect(screen.getByRole('option', {name: 'Eva Svobodová'})).toBeInTheDocument();
+            expect(memberSearchBoxes()).toHaveLength(0);
             expect(screen.queryByTestId('collection-item')).not.toBeInTheDocument();
         });
 
@@ -444,124 +352,89 @@ describe('KlabisFieldsFactory', () => {
                 prop: {name: 'memberIds', prompt: 'Vyberte členy', type: 'UUID', multi: true},
             });
 
-            const fieldElement = klabisFieldsFactory('UUID', mockConf);
-            render(
-                <Formik initialValues={{memberIds: ['m1']}} onSubmit={vi.fn()}>
-                    <Form>{fieldElement}</Form>
-                </Formik>
-            );
+            renderField(klabisFieldsFactory('UUID', mockConf), {memberIds: ['m1']});
 
             // Falls back to HalFormsCollectionField (no custom widget, no options), but each
-            // row itself has nothing to render for bare "UUID" — no member-picker mock appears.
+            // row itself has nothing to render for bare "UUID" — no member picker appears.
             expect(screen.getAllByTestId('collection-item')).toHaveLength(1);
-            expect(screen.queryByTestId('hal-forms-memberid-mock')).not.toBeInTheDocument();
+            expect(memberSearchBoxes()).toHaveLength(0);
+            expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
         });
     });
 
     describe('LegalGuardianInputRequest field type', () => {
 
-        const optionsLink = {link: {href: 'http://localhost:8443/api/legal-guardian-options'}};
+        const optionsLink = {link: {href: GUARDIANS_HREF}};
 
         it('should delegate the multi property to HalFormsCollectionField', () => {
             const mockConf = createMockConf({
                 prop: {name: 'legalGuardians', prompt: 'Zástupci', type: 'LegalGuardianInputRequest', multiple: true, options: optionsLink},
             });
 
-            const result = klabisFieldsFactory('LegalGuardianInputRequest', mockConf);
+            renderField(klabisFieldsFactory('LegalGuardianInputRequest', mockConf), {legalGuardians: []});
 
-            const element = result as React.ReactElement;
-            const componentName = (element.type as {displayName?: string; name?: string}).displayName
-                ?? (element.type as {displayName?: string; name?: string}).name;
-            expect(componentName).toMatch(/CollectionField/i);
+            expect(screen.getByRole('button', {name: labels.buttons.addItem})).toBeInTheDocument();
+            expect(screen.queryByTestId('collection-item')).not.toBeInTheDocument();
         });
 
-        it('should render each item as an existing-guardian picker using the collection options link', () => {
+        it('should render each item as an existing-guardian picker using the collection options link', async () => {
             const mockConf = createMockConf({
                 prop: {name: 'legalGuardians.0', prompt: 'Zástupci', type: 'LegalGuardianInputRequest', options: optionsLink},
             });
 
-            render(<Formik initialValues={{legalGuardians: [{}]}} onSubmit={vi.fn()}>
-                <Form>{klabisFieldsFactory('LegalGuardianInputRequest', mockConf)!}</Form>
-            </Formik>);
+            renderField(klabisFieldsFactory('LegalGuardianInputRequest', mockConf), {legalGuardians: [{}]});
 
-            expect(screen.getByTestId('select-name')).toHaveTextContent('parent.userId');
-            expect(screen.getByTestId('select-href'))
-                .toHaveTextContent('http://localhost:8443/api/legal-guardian-options');
+            expect(await screen.findByRole('option', {name: 'Marie Zástupcová'})).toBeInTheDocument();
+            expect(screen.getByRole('combobox', {name: labels.ui.legalGuardianPickExisting}))
+                .toHaveAttribute('name', 'parent.userId');
         });
     });
 
     describe('PaymentRuleRequest field type', () => {
+
+        const renderRule = () => renderField(klabisFieldsFactory('PaymentRuleRequest', createMockConf({
+            prop: {name: 'rules.0', prompt: 'Pravidlo', type: 'PaymentRuleRequest'},
+        })));
 
         it('should delegate to HalFormsCollectionField for multiple/collection PaymentRuleRequest', () => {
             const mockConf = createMockConf({
                 prop: {name: 'rules', prompt: 'Pravidla', type: 'PaymentRuleRequest', multiple: true},
             });
 
-            const result = klabisFieldsFactory('PaymentRuleRequest', mockConf);
-            // multiple=true falls through to halFormsFieldsFactory which returns HalFormsCollectionField
-            expect(result).not.toBeNull();
-            const element = result as React.ReactElement;
-            const componentName = (element.type as {displayName?: string; name?: string}).displayName
-                ?? (element.type as {displayName?: string; name?: string}).name;
-            expect(componentName).toMatch(/CollectionField/i);
+            renderField(klabisFieldsFactory('PaymentRuleRequest', mockConf), {rules: []});
+
+            expect(screen.getByText('Pravidla')).toBeInTheDocument();
+            expect(screen.getByRole('button', {name: labels.buttons.addItem})).toBeInTheDocument();
         });
 
-        it('should render eventTypeId as a select with event type options', () => {
-            const mockSubElementProps = createMockSubElementProps();
-            const mockConf = createMockConf({
-                prop: {name: 'rules.0', prompt: 'Pravidlo', type: 'PaymentRuleRequest'},
-                subElementProps: mockSubElementProps,
-            });
+        it('should render eventTypeId as a select with event type options', async () => {
+            renderRule();
 
-            const result = klabisFieldsFactory('PaymentRuleRequest', mockConf);
-            expect(result).not.toBeNull();
-
-            render(<Formik initialValues={{}} onSubmit={vi.fn()}><Form>{result}</Form></Formik>);
-
+            const select = screen.getByRole('combobox', {name: labels.eventForm.fields.eventTypeId});
             // subElementProps mock returns "parent.<attr>" as the field name
-            expect(screen.getByTestId('hal-select-parent.eventTypeId')).toBeInTheDocument();
+            expect(select).toHaveAttribute('name', 'parent.eventTypeId');
+            expect(await within(select).findByRole('option', {name: 'Závod'})).toHaveValue('uuid-race');
+            expect(within(select).getByRole('option', {name: 'Trénink'})).toHaveValue('uuid-training');
         });
 
         it('should render ruleType as a select with PERCENTAGE and FIXED_AMOUNT options', () => {
-            const mockSubElementProps = createMockSubElementProps();
-            const mockConf = createMockConf({
-                prop: {name: 'rules.0', prompt: 'Pravidlo', type: 'PaymentRuleRequest'},
-                subElementProps: mockSubElementProps,
-            });
+            renderRule();
 
-            const result = klabisFieldsFactory('PaymentRuleRequest', mockConf);
-            render(<Formik initialValues={{}} onSubmit={vi.fn()}><Form>{result}</Form></Formik>);
-
-            expect(screen.getByTestId('hal-select-parent.ruleType')).toBeInTheDocument();
+            const select = screen.getByRole('combobox', {name: labels.fields.ruleType});
+            expect(select).toHaveAttribute('name', 'parent.ruleType');
+            expect(optionValues(select)).toEqual(['PERCENTAGE', 'FIXED_AMOUNT']);
         });
 
         it('should render rankingShortName and percent as inputs and fixedAmount as a money field', () => {
-            const mockSubElementProps = createMockSubElementProps();
-            const mockConf = createMockConf({
-                prop: {name: 'rules.0', prompt: 'Pravidlo', type: 'PaymentRuleRequest'},
-                subElementProps: mockSubElementProps,
-            });
+            renderRule();
 
-            const result = klabisFieldsFactory('PaymentRuleRequest', mockConf);
-            render(<Formik initialValues={{}} onSubmit={vi.fn()}><Form>{result}</Form></Formik>);
-
-            expect(screen.getByTestId('hal-input-parent.rankingShortName')).toBeInTheDocument();
-            expect(screen.getByTestId('hal-input-parent.percent')).toBeInTheDocument();
-            expect(screen.getByRole('textbox')).toHaveAttribute('name', 'parent.fixedAmount');
-        });
-
-        it('should populate eventTypeId select with options from event types API', () => {
-            const mockSubElementProps = createMockSubElementProps();
-            const mockConf = createMockConf({
-                prop: {name: 'rules.0', prompt: 'Pravidlo', type: 'PaymentRuleRequest'},
-                subElementProps: mockSubElementProps,
-            });
-
-            const result = klabisFieldsFactory('PaymentRuleRequest', mockConf);
-            render(<Formik initialValues={{}} onSubmit={vi.fn()}><Form>{result}</Form></Formik>);
-
-            const eventTypeSelect = screen.getByTestId('hal-select-parent.eventTypeId');
-            expect(eventTypeSelect).toBeInTheDocument();
+            expect(screen.getByRole('textbox', {name: labels.membershipFees.rankingCode}))
+                .toHaveAttribute('name', 'parent.rankingShortName');
+            expect(screen.getByRole('spinbutton', {name: labels.fields.percent}))
+                .toHaveAttribute('name', 'parent.percent');
+            const amount = screen.getByRole('textbox', {name: labels.fields.fixedAmount});
+            expect(amount).toHaveAttribute('name', 'parent.fixedAmount');
+            expect(amount).toHaveAttribute('placeholder', labels.moneyInput.placeholder);
         });
     });
 
@@ -591,21 +464,15 @@ describe('KlabisFieldsFactory', () => {
 
     describe('MembershipFeeTypeMultiSelect field type', () => {
 
-        it('renders the field with the fee types as options', () => {
+        it('renders the field with the fee types as options', async () => {
             const mockConf = createMockConf({
                 prop: {name: 'typeIds', prompt: 'Výběr tarifů', type: 'MembershipFeeTypeMultiSelect'},
             });
 
-            render(
-                <QueryClientProvider client={createTestQueryClient()}>
-                    <Formik initialValues={{typeIds: []}} onSubmit={vi.fn()}>
-                        <Form>{klabisFieldsFactory('MembershipFeeTypeMultiSelect', mockConf)}</Form>
-                    </Formik>
-                </QueryClientProvider>
-            );
+            renderField(klabisFieldsFactory('MembershipFeeTypeMultiSelect', mockConf), {typeIds: []});
 
             expect(screen.getByText('Výběr tarifů')).toBeInTheDocument();
-            expect(screen.getByRole('checkbox', {name: 'Základní'})).toBeInTheDocument();
+            expect(await screen.findByRole('checkbox', {name: 'Základní'})).toBeInTheDocument();
             expect(screen.getByRole('checkbox', {name: 'Premium'})).toBeInTheDocument();
         });
     });

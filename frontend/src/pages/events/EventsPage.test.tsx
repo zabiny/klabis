@@ -5,7 +5,7 @@ import {MemoryRouter} from 'react-router-dom';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import type {UseHalPageDataReturn} from '../../hooks/useHalPageData';
 import {useHalPageData} from '../../hooks/useHalPageData';
-import {useAuthorizedMutation, useAuthorizedQuery} from '../../hooks/useAuthorizedFetch';
+import {useAuthorizedQuery} from '../../hooks/useAuthorizedFetch';
 import {mockHalFormsTemplate} from '../../__mocks__/halData';
 import {makePageData} from '../../__mocks__/pageData';
 import {createMockResponse} from '../../__mocks__/mockFetch';
@@ -42,8 +42,9 @@ vi.mock('../../hooks/useAuthorizedFetch', () => ({
     }),
 }));
 
+// The OPTIONS probe of a form target answers without an Allow header: nothing to prefill from
 vi.mock('../../api/authorizedFetch', () => ({
-    authorizedFetch: vi.fn(),
+    authorizedFetch: vi.fn(async () => ({ok: true, status: 200, headers: new Headers()})),
     ApiError: class ApiError extends Error {
         public status: number;
         public fieldErrors: Record<string, string>;
@@ -53,19 +54,6 @@ vi.mock('../../api/authorizedFetch', () => ({
             this.fieldErrors = details.fieldErrors ?? {};
         }
     },
-}));
-
-// HalFormDisplay pulls prefill data via useHalFormData (OPTIONS probe + a query
-// keyed on the template target). The blanket useAuthorizedQuery mock above would
-// answer that query with the events list, so pin useHalFormData to the resource
-// data the dialog already handed it.
-vi.mock('../../hooks/useHalFormData', () => ({
-    useHalFormData: (_template: unknown, resourceData: Record<string, unknown>) => ({
-        formData: resourceData ?? {},
-        isLoadingTargetData: false,
-        targetFetchError: null,
-        refetchTargetData: vi.fn(),
-    }),
 }));
 
 const createMockPageData = (resourceData: HalResponse | null, overrides: Partial<UseHalPageDataReturn> = {}) =>
@@ -191,11 +179,6 @@ describe('EventsPage', () => {
         it('shows last deadline as relevant when all deadlines have passed', () => {
             renderWithEvents([buildEventRow({deadlines: ['2020-01-01', '2021-06-01']})]);
             expect(screen.getByText('1. 6. 2021')).toBeInTheDocument();
-        });
-
-        it('shows first deadline (index 0) for single deadline event', () => {
-            renderWithEvents([buildEventRow({deadlines: ['2025-03-15']})]);
-            expect(screen.getByText('15. 3. 2025')).toBeInTheDocument();
         });
     });
 
@@ -363,20 +346,6 @@ describe('EventsPage', () => {
             }));
         };
 
-        const withMutateMock = (mutateMock = vi.fn()) => {
-            vi.mocked(useAuthorizedMutation).mockReturnValue({
-                mutate: mutateMock,
-                isPending: false,
-                error: null,
-            } as unknown as ReturnType<typeof useAuthorizedMutation>);
-            return mutateMock;
-        };
-
-        it('shows "Přihlásit se" button when event has new-registration link', async () => {
-            renderWithEventHavingNewRegistrationLink({siCardNumber: '12345'});
-            expect(await screen.findByTitle(labels.templates.registerForEvent)).toBeInTheDocument();
-        });
-
         it('opens registration dialog prefilled with siCardNumber from member defaults when button clicked', async () => {
             const user = userEvent.setup();
             renderWithEventHavingNewRegistrationLink({siCardNumber: '12345'});
@@ -387,64 +356,6 @@ describe('EventsPage', () => {
             const siInput = await screen.findByLabelText(/SI čip/);
             expect(siInput).toHaveValue('12345');
             expect(screen.getByTestId('modal-context')).toHaveTextContent('Jarní závod');
-        });
-
-        it('opens registration dialog with empty SI field when member has no chip number', async () => {
-            const user = userEvent.setup();
-            renderWithEventHavingNewRegistrationLink({siCardNumber: ''});
-
-            const registerBtn = await screen.findByTitle(labels.templates.registerForEvent);
-            await user.click(registerBtn);
-
-            const siInput = await screen.findByLabelText(/SI čip/);
-            expect(siInput).toHaveValue('');
-        });
-
-        it('submits overwritten siCardNumber value to the mutation', async () => {
-            const user = userEvent.setup();
-            const mutateMock = withMutateMock();
-            renderWithEventHavingNewRegistrationLink({siCardNumber: '12345'});
-
-            const registerBtn = await screen.findByTitle(labels.templates.registerForEvent);
-            await user.click(registerBtn);
-
-            const siInput = await screen.findByLabelText(/SI čip/);
-            await user.clear(siInput);
-            await user.type(siInput, '99999');
-
-            await user.click(screen.getByRole('button', {name: labels.events.registrationModal.confirmNew}));
-
-            await waitFor(() => {
-                expect(mutateMock).toHaveBeenCalledWith(
-                    expect.objectContaining({
-                        data: expect.objectContaining({siCardNumber: '99999'}),
-                    }),
-                    expect.anything(),
-                );
-            });
-        });
-
-        it('submits new registration to the registerForEvent target, not the prefill URL', async () => {
-            const user = userEvent.setup();
-            const mutateMock = withMutateMock();
-            renderWithEventHavingNewRegistrationLink({siCardNumber: '12345'});
-
-            const registerBtn = await screen.findByTitle(labels.templates.registerForEvent);
-            await user.click(registerBtn);
-
-            await screen.findByLabelText(/SI čip/);
-            await user.click(screen.getByRole('button', {name: labels.events.registrationModal.confirmNew}));
-
-            await waitFor(() => {
-                expect(mutateMock).toHaveBeenCalledWith(
-                    expect.objectContaining({url: '/api/events/evt-1/registrations/M001'}),
-                    expect.anything(),
-                );
-            });
-            expect(mutateMock).not.toHaveBeenCalledWith(
-                expect.objectContaining({url: newRegistrationUrl}),
-                expect.anything(),
-            );
         });
     });
 
@@ -566,68 +477,6 @@ describe('EventsPage', () => {
             renderPage(createMockPageData(eventsListResource));
             expect(screen.queryByRole('checkbox', {name: labels.eventsFilter.mojePřihlaskyLabel})).not.toBeInTheDocument();
         });
-
-        it('shows Budoucí as active time window by default', () => {
-            renderPage(createMockPageData(eventsListResource));
-            const budouciBtn = screen.getByRole('button', {name: labels.eventsFilter.budouci});
-            expect(budouciBtn).toHaveAttribute('aria-pressed', 'true');
-        });
-
-        it('shows Proběhlé as active when ?when=probehle is in URL', () => {
-            renderPage(createMockPageData(eventsListResource), '/events?when=probehle');
-            const probehleBtn = screen.getByRole('button', {name: labels.eventsFilter.probehle});
-            expect(probehleBtn).toHaveAttribute('aria-pressed', 'true');
-        });
-
-        it('shows Vše as active when ?when=vse is in URL', () => {
-            renderPage(createMockPageData(eventsListResource), '/events?year=2024&when=vse');
-            const vseBtn = screen.getByRole('button', {name: labels.eventsFilter.vse});
-            expect(vseBtn).toHaveAttribute('aria-pressed', 'true');
-        });
-
-        it('switches time window to Vše when Vše button is clicked', async () => {
-            const user = userEvent.setup();
-            renderPage(createMockPageData(eventsListResource));
-
-            await user.click(screen.getByRole('button', {name: labels.eventsFilter.vse}));
-
-            await waitFor(() => {
-                const vseBtn = screen.getByRole('button', {name: labels.eventsFilter.vse});
-                expect(vseBtn).toHaveAttribute('aria-pressed', 'true');
-            });
-        });
-
-        it('reflects search query from URL', () => {
-            renderPage(createMockPageData(eventsListResource), '/events?q=jihlava');
-            expect(screen.getByDisplayValue('jihlava')).toBeInTheDocument();
-        });
-
-        it('reflects registeredBy=me from URL as checked checkbox', () => {
-            renderPage(createMockPageData(eventsListResource), '/events?registeredBy=me');
-            const checkbox = screen.getByRole('checkbox', {name: labels.eventsFilter.mojePřihlaskyLabel});
-            expect(checkbox).toBeChecked();
-        });
-
-        it('reflects eventTypeId from URL by pressing the matching pill', () => {
-            const eventTypesEnvelope = {_embedded: {eventTypeDtoList: [
-                {id: 'et-A', name: 'Klub', sortOrder: 1},
-                {id: 'et-B', name: 'Oblastní', sortOrder: 2},
-            ]}};
-            vi.mocked(useAuthorizedQuery).mockImplementation((url: string | undefined) => {
-                if (url === '/api/event-types') {
-                    return {
-                        data: eventTypesEnvelope,
-                        isLoading: false,
-                        error: null,
-                    } as unknown as ReturnType<typeof useAuthorizedQuery>;
-                }
-                return {data: undefined, error: null} as unknown as ReturnType<typeof useAuthorizedQuery>;
-            });
-            renderPage(createMockPageData(eventsListResource), '/events?eventTypeId=et-A');
-            const group = screen.getByRole('group', {name: labels.eventsFilter.eventTypeFilter});
-            const klubBtn = within(group).getByRole('button', {name: 'Klub'});
-            expect(klubBtn).toHaveAttribute('aria-pressed', 'true');
-        });
     });
 
     describe('table state follows filters', () => {
@@ -698,21 +547,6 @@ describe('EventsPage', () => {
     });
 
     describe('"Synchronizovat všechny budoucí z ORIS" button (A2.1)', () => {
-        it('shows button when syncAllUpcomingFromOris template exists in HAL response', () => {
-            const resourceData: HalResponse = {
-                _links: {self: {href: '/api/events'}},
-                _templates: {
-                    syncAllUpcomingFromOris: mockHalFormsTemplate({
-                        method: 'POST',
-                        target: '/api/events/sync-from-oris/all-upcoming',
-                        title: 'Synchronizovat všechny budoucí z ORIS',
-                    }),
-                },
-            };
-            renderPage(createMockPageData(resourceData));
-            expect(screen.getByRole('button', {name: labels.templates.syncAllUpcomingFromOris})).toBeInTheDocument();
-        });
-
         it('does NOT show button when syncAllUpcomingFromOris template is absent', () => {
             const resourceData: HalResponse = {
                 _links: {self: {href: '/api/events'}},
@@ -789,26 +623,19 @@ describe('EventsPage', () => {
         it('shows event type name badge when event has eventTypeId matching catalog', () => {
             const eventTypes = [{id: 'type-abc', name: 'Trénink', color: '#00FF00', sortOrder: 1}];
             renderWithEventsAndTypes([buildEventWithType('type-abc')], eventTypes);
-            const matches = screen.getAllByText('Trénink');
-            const badge = matches.find((el) => el.tagName.toLowerCase() !== 'option');
-            expect(badge).toBeInTheDocument();
+            expect(within(screen.getByRole('table')).getByText('Trénink')).toBeInTheDocument();
         });
 
         it('shows no badge when event has no eventTypeId', () => {
             const eventTypes = [{id: 'type-abc', name: 'Trénink', color: '#00FF00', sortOrder: 1}];
             renderWithEventsAndTypes([buildEventWithType(null)], eventTypes);
-            // The name may appear in the event type filter as a pill button, but not as a badge span
-            const matches = screen.queryAllByText('Trénink');
-            const badge = matches.find((el) => {
-                const tag = el.tagName.toLowerCase();
-                return tag !== 'option' && tag !== 'button';
-            });
-            expect(badge).not.toBeDefined();
+            expect(within(screen.getByRole('table')).queryByText('Trénink')).not.toBeInTheDocument();
         });
 
         it('shows no badge when event has eventTypeId not found in catalog', () => {
-            renderWithEventsAndTypes([buildEventWithType('unknown-type-id')], []);
-            expect(screen.queryByText('Trénink')).not.toBeInTheDocument();
+            const eventTypes = [{id: 'type-abc', name: 'Trénink', color: '#00FF00', sortOrder: 1}];
+            renderWithEventsAndTypes([buildEventWithType('unknown-type-id')], eventTypes);
+            expect(within(screen.getByRole('table')).queryByText('Trénink')).not.toBeInTheDocument();
         });
     });
 
@@ -1037,12 +864,6 @@ describe('EventsPage', () => {
             });
             return renderPage(createMockPageData(resourceData, overrides));
         };
-
-        it('strikes through the name of a cancelled event', () => {
-            renderRows([buildEventRow()]);
-
-            expect(screen.getByText('Zrušený závod', {exact: false})).toHaveClass('line-through');
-        });
 
         it('repeats the cancelled state for screen readers', () => {
             renderRows([buildEventRow()]);

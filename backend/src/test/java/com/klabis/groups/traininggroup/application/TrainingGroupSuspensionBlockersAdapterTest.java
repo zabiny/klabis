@@ -13,7 +13,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.net.URI;
 import java.util.List;
 import java.util.UUID;
 
@@ -52,6 +51,7 @@ class TrainingGroupSuspensionBlockersAdapterTest {
     @DisplayName("does not report group when member is not its last trainer")
     void ignoresGroupWhenMemberIsNotLast() {
         TrainingGroup group = TrainingGroup.create(new TrainingGroup.CreateTrainingGroup("Žáci", OTHER, new AgeRange(10, 12)));
+        group.addTrainer(MEMBER);
         when(repository.findAll(any(TrainingGroupFilter.class))).thenReturn(List.of(group));
 
         assertThat(adapter.findGroupsBlockingSuspension(MEMBER)).isEmpty();

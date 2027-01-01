@@ -1,6 +1,8 @@
 package com.klabis.authorizationserver;
 
 import com.klabis.common.security.KlabisOAuth2ClaimNames;
+import com.klabis.common.users.UserService;
+import com.klabis.common.users.application.PermissionService;
 import com.klabis.common.users.domain.User;
 import com.klabis.common.users.domain.UserPermissions;
 import com.klabis.members.MemberDto;
@@ -8,7 +10,7 @@ import com.klabis.members.LegalGuardianDto;
 import com.klabis.members.LegalGuardians;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
-import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -44,15 +46,20 @@ class KlabisAuthorizationServerCustomizerTest {
     private LegalGuardians legalGuardians;
 
     @Mock
+    private UserService userService;
+
+    @Mock
+    private PermissionService permissionService;
+
     private KlabisUserDetailsService klabisUserDetailsService;
 
     private final User testUser = createTestUser();
 
     private KlabisAuthorizationServerCustomizer customizer;
 
-    @AfterEach
-    void tearDown() {
-        customizer = null;
+    @BeforeEach
+    void setUp() {
+        klabisUserDetailsService = new KlabisUserDetailsService(userService, permissionService);
     }
 
     @Nested
@@ -72,50 +79,12 @@ class KlabisAuthorizationServerCustomizerTest {
         }
 
         @Test
-        @DisplayName("should add user_id claim when user details exist for authorization_code grant")
-        void shouldAddUserIdClaimWhenUserDetailsExist() {
-            User mockUser = testUser;
-            UUID userId = mockUser.getId().uuid();
-            UserPermissions mockPermissions = UserPermissions.empty(mockUser.getId());
-            KlabisUserDetailsService.KlabisUserDetails userDetails =
-                    new KlabisUserDetailsService.KlabisUserDetails(mockUser, mockPermissions);
-
-            when(klabisUserDetailsService.loadKlabisUserDetails(TEST_USERNAME)).thenReturn(Optional.of(userDetails));
-            customizer = new KlabisAuthorizationServerCustomizer(members, legalGuardians, klabisUserDetailsService);
-            JwtClaimsSet.Builder claimsBuilder = JwtClaimsSet.builder();
-
-            customizer.customizeAccessTokenClaims(TEST_USERNAME, claimsBuilder, AuthorizationGrantType.AUTHORIZATION_CODE);
-
-            JwtClaimsSet claims = claimsBuilder.build();
-            assertThat(claims.getClaims()).containsEntry(KlabisOAuth2ClaimNames.CLAIM_USER_ID, userId.toString());
-        }
-
-        @Test
-        @DisplayName("should add member_id claim when member exists for authorization_code grant")
-        void shouldAddMemberIdClaimWhenMemberExists() {
-            MemberDto memberDto = new MemberDto(TEST_MEMBER_ID, "Jan", "Novák", "jan@example.com", null, TEST_MODIFIED_AT, null);
-            stubUserDetails();
-            when(members.findById(testMemberId())).thenReturn(Optional.of(memberDto));
-            customizer = new KlabisAuthorizationServerCustomizer(members, legalGuardians, klabisUserDetailsService);
-            JwtClaimsSet.Builder claimsBuilder = JwtClaimsSet.builder();
-
-            customizer.customizeAccessTokenClaims(TEST_USERNAME, claimsBuilder, AuthorizationGrantType.AUTHORIZATION_CODE);
-
-            JwtClaimsSet claims = claimsBuilder.build();
-            assertThat(claims.getClaims()).containsEntry(KlabisOAuth2ClaimNames.CLAIM_MEMBER_ID, TEST_MEMBER_ID.toString());
-        }
-
-        @Test
         @DisplayName("should add all claims for user with member profile")
         void shouldAddAllClaimsForUserWithMemberProfile() {
             User mockUser = testUser;
             UUID userId = mockUser.getId().uuid();
-            UserPermissions mockPermissions = UserPermissions.empty(mockUser.getId());
-            KlabisUserDetailsService.KlabisUserDetails userDetails =
-                    new KlabisUserDetailsService.KlabisUserDetails(mockUser, mockPermissions);
             MemberDto memberDto = new MemberDto(TEST_MEMBER_ID, "Jan", "Novák", "jan@example.com", null, TEST_MODIFIED_AT, null);
 
-            when(klabisUserDetailsService.loadKlabisUserDetails(TEST_USERNAME)).thenReturn(Optional.of(userDetails));
             stubUserDetails();
             when(members.findById(testMemberId())).thenReturn(Optional.of(memberDto));
             customizer = new KlabisAuthorizationServerCustomizer(members, legalGuardians, klabisUserDetailsService);
@@ -144,13 +113,13 @@ class KlabisAuthorizationServerCustomizerTest {
                     .doesNotContainKey(KlabisOAuth2ClaimNames.CLAIM_USER_ID)
                     .doesNotContainKey(KlabisOAuth2ClaimNames.CLAIM_MEMBER_ID);
 
-            verifyNoInteractions(klabisUserDetailsService, members, legalGuardians);
+            verifyNoInteractions(userService, permissionService, members, legalGuardians);
         }
 
         @Test
         @DisplayName("should handle missing user details gracefully")
         void shouldHandleMissingUserDetailsGracefully() {
-            when(klabisUserDetailsService.loadKlabisUserDetails(TEST_USERNAME)).thenReturn(Optional.empty());
+            when(userService.findUserByAnyUsername(TEST_USERNAME)).thenReturn(Optional.empty());
             customizer = new KlabisAuthorizationServerCustomizer(members, legalGuardians, klabisUserDetailsService);
             JwtClaimsSet.Builder claimsBuilder = JwtClaimsSet.builder();
 
@@ -188,12 +157,8 @@ class KlabisAuthorizationServerCustomizerTest {
         void shouldAddProfileClaimsWhenMemberExists() {
             User mockUser = testUser;
             UUID userId = mockUser.getId().uuid();
-            UserPermissions mockPermissions = UserPermissions.empty(mockUser.getId());
-            KlabisUserDetailsService.KlabisUserDetails userDetails =
-                    new KlabisUserDetailsService.KlabisUserDetails(mockUser, mockPermissions);
             MemberDto memberDto = new MemberDto(TEST_MEMBER_ID, "Jan", "Novák", "jan@example.com", null, TEST_MODIFIED_AT, null);
 
-            when(klabisUserDetailsService.loadKlabisUserDetails(TEST_USERNAME)).thenReturn(Optional.of(userDetails));
             stubUserDetails();
             when(members.findById(testMemberId())).thenReturn(Optional.of(memberDto));
             customizer = new KlabisAuthorizationServerCustomizer(members, legalGuardians, klabisUserDetailsService);
@@ -216,11 +181,7 @@ class KlabisAuthorizationServerCustomizerTest {
         void shouldAddOnlyUserNameAndUserIdForUserWithoutMember() {
             User mockUser = testUser;
             UUID userId = mockUser.getId().uuid();
-            UserPermissions mockPermissions = UserPermissions.empty(mockUser.getId());
-            KlabisUserDetailsService.KlabisUserDetails userDetails =
-                    new KlabisUserDetailsService.KlabisUserDetails(mockUser, mockPermissions);
 
-            when(klabisUserDetailsService.loadKlabisUserDetails(TEST_USERNAME)).thenReturn(Optional.of(userDetails));
             stubUserDetails();
             when(members.findById(testMemberId())).thenReturn(Optional.empty());
             customizer = new KlabisAuthorizationServerCustomizer(members, legalGuardians, klabisUserDetailsService);
@@ -251,7 +212,7 @@ class KlabisAuthorizationServerCustomizerTest {
                     .doesNotContainKey(KlabisOAuth2ClaimNames.CLAIM_USER_NAME)
                     .doesNotContainKey(KlabisOAuth2ClaimNames.CLAIM_USER_ID);
 
-            verifyNoInteractions(klabisUserDetailsService, members, legalGuardians);
+            verifyNoInteractions(userService, permissionService, members, legalGuardians);
         }
     }
 
@@ -275,7 +236,9 @@ class KlabisAuthorizationServerCustomizerTest {
                     .containsEntry(KlabisOAuth2ClaimNames.USER_INFO_IS_MEMBER, true)
                     .containsEntry("given_name", "Jan")
                     .containsEntry("family_name", "Novák")
-                    .containsEntry("updated_at", TEST_MODIFIED_AT.toString());
+                    .containsEntry("updated_at", TEST_MODIFIED_AT.toString())
+                    .doesNotContainKey("email")
+                    .doesNotContainKey("email_verified");
         }
 
         @Test
@@ -315,27 +278,6 @@ class KlabisAuthorizationServerCustomizerTest {
         }
 
         @Test
-        @DisplayName("should add all claims with both profile and email scopes")
-        void shouldAddAllClaimsWithBothScopes() {
-            MemberDto memberDto = new MemberDto(TEST_MEMBER_ID, "Jan", "Novák", "jan@example.com", null, TEST_MODIFIED_AT, null);
-            stubUserDetails();
-            when(members.findById(testMemberId())).thenReturn(Optional.of(memberDto));
-            customizer = new KlabisAuthorizationServerCustomizer(members, legalGuardians, klabisUserDetailsService);
-
-            OidcUserInfo.Builder builder = OidcUserInfo.builder();
-            customizer.customizeOidcUserInfo(TEST_USERNAME, Set.of("profile", "email"), builder);
-            OidcUserInfo userInfo = builder.build();
-
-            assertThat(userInfo.getClaims())
-                    .containsEntry(KlabisOAuth2ClaimNames.USER_INFO_IS_MEMBER, true)
-                    .containsEntry("given_name", "Jan")
-                    .containsEntry("family_name", "Novák")
-                    .containsEntry("updated_at", TEST_MODIFIED_AT.toString())
-                    .containsEntry("email", "jan@example.com")
-                    .containsEntry("email_verified", false);
-        }
-
-        @Test
         @DisplayName("should add only is_member=false for user without member")
         void shouldAddOnlyIsMemberFalseForUserWithoutMember() {
             stubUserDetails();
@@ -371,24 +313,6 @@ class KlabisAuthorizationServerCustomizerTest {
                     .doesNotContainKey("family_name")
                     .doesNotContainKey("updated_at");
         }
-
-        @Test
-        @DisplayName("should not add email claims without email scope")
-        void shouldNotAddEmailClaimsWithoutEmailScope() {
-            MemberDto memberDto = new MemberDto(TEST_MEMBER_ID, "Jan", "Novák", "jan@example.com", null, TEST_MODIFIED_AT, null);
-            stubUserDetails();
-            when(members.findById(testMemberId())).thenReturn(Optional.of(memberDto));
-            customizer = new KlabisAuthorizationServerCustomizer(members, legalGuardians, klabisUserDetailsService);
-
-            OidcUserInfo.Builder builder = OidcUserInfo.builder();
-            customizer.customizeOidcUserInfo(TEST_USERNAME, Set.of("profile"), builder);
-            OidcUserInfo userInfo = builder.build();
-
-            assertThat(userInfo.getClaims())
-                    .containsEntry(KlabisOAuth2ClaimNames.USER_INFO_IS_MEMBER, true)
-                    .doesNotContainKey("email")
-                    .doesNotContainKey("email_verified");
-        }
     }
 
     @Nested
@@ -399,8 +323,7 @@ class KlabisAuthorizationServerCustomizerTest {
 
         private void stubGuardian() {
             User guardianUser = User.createdUser(GUARDIAN_LOGIN, "encodedPassword");
-            when(klabisUserDetailsService.loadKlabisUserDetails(GUARDIAN_LOGIN)).thenReturn(Optional.of(
-                    new KlabisUserDetailsService.KlabisUserDetails(guardianUser, UserPermissions.empty(guardianUser.getId()))));
+            stubUser(GUARDIAN_LOGIN, guardianUser);
             lenient().when(legalGuardians.findById(guardianUser.getId())).thenReturn(Optional.of(
                     new LegalGuardianDto(guardianUser.getId().uuid(), "Petr", "Rodič", "petr@example.com", TEST_MODIFIED_AT)));
         }
@@ -451,8 +374,7 @@ class KlabisAuthorizationServerCustomizerTest {
         @DisplayName("should report is_member=true for guardian promoted to member while keeping EXT login")
         void shouldReportMemberForPromotedGuardian() {
             User promoted = User.createdUser(GUARDIAN_LOGIN, "encodedPassword");
-            when(klabisUserDetailsService.loadKlabisUserDetails(GUARDIAN_LOGIN)).thenReturn(Optional.of(
-                    new KlabisUserDetailsService.KlabisUserDetails(promoted, UserPermissions.empty(promoted.getId()))));
+            stubUser(GUARDIAN_LOGIN, promoted);
             when(members.findById(MemberId.fromUserId(promoted.getId())))
                     .thenReturn(Optional.of(new MemberDto(promoted.getId().uuid(), "Petr", "Rodič", "petr@example.com", null, TEST_MODIFIED_AT, null)));
             customizer = new KlabisAuthorizationServerCustomizer(members, legalGuardians, klabisUserDetailsService);
@@ -469,8 +391,13 @@ class KlabisAuthorizationServerCustomizerTest {
     }
 
     private void stubUserDetails() {
-        lenient().when(klabisUserDetailsService.loadKlabisUserDetails(TEST_USERNAME)).thenReturn(Optional.of(
-                new KlabisUserDetailsService.KlabisUserDetails(testUser, UserPermissions.empty(testUser.getId()))));
+        stubUser(TEST_USERNAME, testUser);
+    }
+
+    private void stubUser(String username, User user) {
+        lenient().when(userService.findUserByAnyUsername(username)).thenReturn(Optional.of(user));
+        lenient().when(permissionService.getUserPermissions(user.getId()))
+                .thenReturn(UserPermissions.empty(user.getId()));
     }
 
     private MemberId testMemberId() {

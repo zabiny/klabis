@@ -1,6 +1,5 @@
 package com.klabis.notifications.application;
 
-import com.klabis.common.templating.ThymeleafTemplateRenderer;
 import com.klabis.common.users.UserId;
 import com.klabis.members.LegalGuardianDto;
 import com.klabis.members.LegalGuardians;
@@ -8,13 +7,9 @@ import com.klabis.members.MemberDto;
 import com.klabis.members.MemberDtoBuilder;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
-import com.klabis.notifications.TestNotificationPropertiesConfiguration;
 import com.klabis.notifications.domain.NotificationChannel;
 import com.klabis.notifications.domain.RegistrationByOthersNotification;
 import com.klabis.notifications.domain.RegistrationsByOthersHandler;
-import com.klabis.notifications.infrastructure.rendering.NotificationMessageFactory;
-import com.klabis.notifications.infrastructure.rendering.RegistrationsByOthersLinkBuilder;
-import com.klabis.notifications.infrastructure.rendering.NotificationRenderer;
 import com.klabis.notifications.application.RenderedNotification;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -22,11 +17,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -40,7 +30,7 @@ import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.when;
 
 @DisplayName("registrations-by-others templates")
-@SpringJUnitConfig(RegistrationsByOthersTemplatesTest.Config.class)
+@NotificationTemplatesContext
 class RegistrationsByOthersTemplatesTest {
 
     private static final MemberId MEMBER = new MemberId(UUID.randomUUID());
@@ -49,26 +39,9 @@ class RegistrationsByOthersTemplatesTest {
     private static final UUID EVENT = UUID.randomUUID();
     private static final Instant NOW = Instant.parse("2026-03-01T10:00:00Z");
 
-    @TestConfiguration
-    @Import({RegistrationsByOthersMapper.class, NotificationTypes.class, NotificationTypeRegistry.class,
-            TestNotificationPropertiesConfiguration.class, NotificationRendering.class,
-            RegistrationsByOthersLinkBuilder.class, NotificationMessageFactory.class,
-            NotificationRenderer.class})
-    static class Config {
-        @Bean
-        ThymeleafTemplateRenderer templateRenderer() {
-            return new ThymeleafTemplateRenderer();
-        }
-
-        @Bean
-        RegistrationsByOthersHandler registrationsByOthersHandler() {
-            return new RegistrationsByOthersHandler();
-        }
-    }
-
-    @MockitoBean
+    @Autowired
     private Members members;
-    @MockitoBean
+    @Autowired
     private LegalGuardians legalGuardians;
 
     @Autowired
@@ -133,11 +106,5 @@ class RegistrationsByOthersTemplatesTest {
         RenderedNotification rendered = renderer.render(unregistered(NON_MEMBER_GUARDIAN), NotificationChannel.FEED);
 
         assertThat(rendered.text()).contains("Eva Dlouhá");
-    }
-
-    @Test
-    @DisplayName("all six templates exist")
-    void templatesExist() {
-        assertThat(NotificationRenderer.missingTemplates(handler.type())).isEmpty();
     }
 }

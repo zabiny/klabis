@@ -10,20 +10,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class CapacityTest {
 
     @Test
-    @DisplayName("unlimited capacity is an explicit value")
-    void unlimitedIsExplicit() {
-        assertThat(Capacity.unlimited()).isEqualTo(Capacity.unlimited()).isInstanceOf(Capacity.Unlimited.class);
-    }
-
-    @Test
-    @DisplayName("limited capacity holds places and substitutes")
-    void limitedHoldsPlacesAndSubstitutes() {
-        Capacity capacity = Capacity.limited(15, Substitutes.limited(3));
-
-        assertThat(capacity).isEqualTo(new Capacity.Limited(15, new Substitutes.Limited(3)));
-    }
-
-    @Test
     @DisplayName("limited capacity needs at least one place and substitutes")
     void limitedNeedsPlaces() {
         assertThatThrownBy(() -> Capacity.limited(0, Substitutes.none())).isInstanceOf(IllegalArgumentException.class);

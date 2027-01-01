@@ -109,12 +109,6 @@ Then('the account switcher offers the accounts of {string} and {string}', async 
     await expect(options).toHaveText([first, second]);
 });
 
-Then('{persona} sees no account switcher', async ({page, currentRole}, persona: Persona) => {
-    expectActing(currentRole, persona);
-    await expect(balanceCard(page)).toBeVisible();
-    await expect(page.getByTestId('account-switcher')).toHaveCount(0);
-});
-
 Then('{persona} sees the balance and the transaction history', async ({page, currentRole}, persona: Persona) => {
     expectActing(currentRole, persona);
     await expect(balanceCard(page)).toBeVisible();

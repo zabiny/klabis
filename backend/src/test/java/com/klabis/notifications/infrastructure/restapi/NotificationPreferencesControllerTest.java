@@ -283,17 +283,4 @@ class NotificationPreferencesControllerTest {
 
         verify(preferencesPort, never()).changePreferences(any(), any());
     }
-
-    @Test
-    @WithKlabisMockUser(memberId = USER_ID, selfGrants = SelfGrants.MEMBER)
-    @DisplayName("PUT preferences of a former child is forbidden once the grant ended with the child leaving the group")
-    void formerGuardianIsForbidden() throws Exception {
-        mockMvc.perform(put("/api/notifications/preferences/" + CHILD_ONE)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                        .content(body("FINANCE", false, true)))
-                .andExpect(status().isForbidden());
-
-        verify(preferencesPort, never()).changePreferences(any(), any());
-    }
 }

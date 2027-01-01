@@ -23,6 +23,7 @@ import java.time.Duration;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -309,7 +310,8 @@ class PasswordSetupControllerTest {
             mockMvc.perform(get("/api/auth/password-setup/validate")
                             .param("token", ""))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.parameterErrors[0]").value("musí odpovídat \"^(?!\\s*$).+\""));
+                    .andExpect(jsonPath("$.parameterErrors.length()").value(1))
+                    .andExpect(jsonPath("$.detail").value(containsString(".token:")));
         }
 
         @Test

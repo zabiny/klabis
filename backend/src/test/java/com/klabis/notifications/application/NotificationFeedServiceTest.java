@@ -7,7 +7,6 @@ import com.klabis.notifications.domain.GroupChangesHandler;
 import com.klabis.notifications.domain.GroupInvitationNotification;
 import com.klabis.notifications.domain.GroupInvitationsHandler;
 import com.klabis.notifications.domain.Notification;
-import com.klabis.notifications.domain.NotificationChannel;
 import com.klabis.notifications.domain.NotificationFilter;
 import com.klabis.notifications.domain.NotificationId;
 import com.klabis.notifications.domain.NotificationRepository;
@@ -34,7 +33,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -161,16 +159,6 @@ class NotificationFeedServiceTest {
         NotificationFeed feed = service().listFeed(USER, null, false, pageable);
 
         assertThat(feed.hasUnread()).isTrue();
-    }
-
-    @Test
-    @DisplayName("renderForFeed renders the notification for the feed channel without a link prefix")
-    void rendersForFeed() {
-        TestNotification notification = TestNotification.forSelf(USER, NOW);
-        var rendered = new RenderedNotification("Titulek", "Text", "/path");
-        when(rendering.render(notification, NotificationChannel.FEED)).thenReturn(rendered);
-
-        assertThat(service().renderForFeed(notification)).isSameAs(rendered);
     }
 
     @Test

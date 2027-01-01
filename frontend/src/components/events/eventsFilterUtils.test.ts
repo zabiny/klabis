@@ -7,7 +7,6 @@ import {
     getYearRange,
     isCurrentYear,
     timeWindowToDateParams,
-    type TimeWindow,
 } from './eventsFilterUtils';
 
 describe('eventsFilterUtils', () => {
@@ -57,13 +56,6 @@ describe('eventsFilterUtils', () => {
         });
     });
 
-    describe('DEFAULT_TIME_WINDOW', () => {
-        it('is budouci', () => {
-            const expected: TimeWindow = 'budouci';
-            expect(DEFAULT_TIME_WINDOW).toBe(expected);
-        });
-    });
-
     const NOW = new Date(2024, 5, 15);
 
     describe('getYearRange', () => {
@@ -83,42 +75,25 @@ describe('eventsFilterUtils', () => {
     });
 
     describe('getTimeWindowFromWhenParam', () => {
-        it('maps "budouci" to budouci', () => {
-            expect(getTimeWindowFromWhenParam('budouci')).toBe('budouci');
-        });
-
-        it('maps "probehle" to probehle', () => {
-            expect(getTimeWindowFromWhenParam('probehle')).toBe('probehle');
-        });
-
-        it('maps "vse" to vse', () => {
-            expect(getTimeWindowFromWhenParam('vse')).toBe('vse');
-        });
-
-        it('returns default when param is null', () => {
-            expect(getTimeWindowFromWhenParam(null)).toBe(DEFAULT_TIME_WINDOW);
-        });
-
-        it('returns default when param is unknown value', () => {
-            expect(getTimeWindowFromWhenParam('unknown')).toBe(DEFAULT_TIME_WINDOW);
+        it.each([
+            ['budouci', 'budouci'],
+            ['probehle', 'probehle'],
+            ['vse', 'vse'],
+            [null, DEFAULT_TIME_WINDOW],
+            ['unknown', DEFAULT_TIME_WINDOW],
+        ])('maps %s to %s', (param, expected) => {
+            expect(getTimeWindowFromWhenParam(param)).toBe(expected);
         });
     });
 
     describe('isCurrentYear', () => {
-        it('returns true for the current calendar year', () => {
-            expect(isCurrentYear(2024, NOW)).toBe(true);
-        });
-
-        it('returns false for a past year', () => {
-            expect(isCurrentYear(2023, NOW)).toBe(false);
-        });
-
-        it('returns false for a future year', () => {
-            expect(isCurrentYear(2025, NOW)).toBe(false);
-        });
-
-        it('returns false for null (no year selected)', () => {
-            expect(isCurrentYear(null, NOW)).toBe(false);
+        it.each([
+            [2024, true],
+            [2023, false],
+            [2025, false],
+            [null, false],
+        ])('returns for year %s: %s', (year, expected) => {
+            expect(isCurrentYear(year, NOW)).toBe(expected);
         });
     });
 

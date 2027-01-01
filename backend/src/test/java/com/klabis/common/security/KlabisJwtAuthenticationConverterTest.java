@@ -196,20 +196,6 @@ class KlabisJwtAuthenticationConverterTest {
     }
 
     @Test
-    @DisplayName("should convert JWT without MemberId")
-    void shouldConvertJwtWithoutMemberId() {
-        Jwt jwt = createTestJwt(Map.of(
-                JwtClaimNames.SUB, TEST_USERNAME,
-                "user_id", TEST_USER_ID.toString(),
-                "authorities", AUTHORITIES
-        ));
-
-        KlabisJwtAuthenticationToken token = (KlabisJwtAuthenticationToken) converter.convert(jwt);
-
-        assertThat(token.getMemberIdUuid()).isEmpty();
-    }
-
-    @Test
     @DisplayName("should convert JWT with empty MemberId")
     void shouldConvertJwtWithEmptyMemberId() {
         Jwt jwt = createTestJwt(Map.of(

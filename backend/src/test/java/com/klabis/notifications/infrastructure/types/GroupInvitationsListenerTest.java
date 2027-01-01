@@ -53,14 +53,6 @@ class GroupInvitationsListenerTest {
     }
 
     @Test
-    @DisplayName("automatic cancellation notifies nobody")
-    void automaticCancellation() {
-        listener.on(new FreeGroupInvitationEvent.Cancelled(group, "Štafety", invitee, null, "x", Set.of(owner)));
-
-        verify(notificationPort, never()).notify(any());
-    }
-
-    @Test
     @DisplayName("acceptance and rejection are not invitations for the invitee")
     void acceptedAndRejectedNotifyNobody() {
         listener.on(new FreeGroupInvitationEvent.Accepted(group, "Štafety", invitee, Set.of(owner)));

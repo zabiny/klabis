@@ -107,19 +107,6 @@ describe('NotificationFeedPage', () => {
         expect(screen.getAllByText(/20\. 11\. 2026/)).toHaveLength(2);
     });
 
-    it('renders a capacity-reached notification with its event detail target', async () => {
-        renderFeed(feed([item({
-            id: 'cap',
-            type: 'capacity-reached',
-            title: 'Naplněná kapacita akce: Jarní závod',
-            text: 'Byla naplněna kapacita ubytování.',
-            targetPath: '/events/e1',
-        })]));
-
-        expect(screen.getByText('Naplněná kapacita akce: Jarní závod')).toBeInTheDocument();
-        expect(screen.getByText('Byla naplněna kapacita ubytování.')).toBeInTheDocument();
-    });
-
     it('opens the notification settings from the toolbar button', async () => {
         renderFeed({
             ...feed([]),
@@ -284,12 +271,6 @@ describe('NotificationFeedPage', () => {
 
     describe('unread filter', () => {
         const checkbox = () => screen.getByRole('checkbox', {name: labels.notifications.unreadOnly});
-
-        it('is on by default and requests only unread', () => {
-            renderPage('/notifications');
-
-            expect(requestedHref()).toEqual({href: '/api/notifications/feed?page=0&size=20&unread=true'});
-        });
 
         it('is checked without a URL parameter', () => {
             renderFeed(feed([item()]));

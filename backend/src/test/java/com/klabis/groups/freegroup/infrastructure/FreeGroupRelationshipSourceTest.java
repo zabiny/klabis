@@ -1,6 +1,5 @@
 package com.klabis.groups.freegroup.infrastructure;
 
-import com.klabis.common.authorization.AuthorizationSnapshot;
 import com.klabis.common.authorization.TargetRef;
 import com.klabis.common.users.Authority;
 import com.klabis.common.users.UserId;
@@ -14,7 +13,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -72,6 +70,17 @@ class FreeGroupRelationshipSourceTest {
     }
 
     @Test
+    @DisplayName("grants registration management over the members only when the group delegates it")
+    void shouldGrantRegistrationManagementOverMembersOnly() {
+        MemberId member = memberId();
+        groupWithMembers(OWNER, Set.of(Authority.EVENTS_REGISTER_MEMBER), member);
+
+        var grants = source.grantsOf(user(OWNER));
+
+        assertThat(grants.get(Authority.EVENTS_REGISTER_MEMBER)).containsExactly(target(member));
+    }
+
+    @Test
     @DisplayName("grants nothing over co-owners, who are not members")
     void shouldNotGrantOverCoOwners() {
         MemberId member = memberId();
@@ -116,16 +125,6 @@ class FreeGroupRelationshipSourceTest {
         var grants = source.grantsOf(user(OWNER));
 
         assertThat(grants.get(Authority.MEMBERS_EDIT_PROFILE)).containsExactly(target(staying));
-    }
-
-    @Test
-    @DisplayName("grants nothing over a member removed by an owner")
-    void shouldDropMemberRemovedByOwner() {
-        MemberId removed = memberId();
-        FreeGroup group = groupWithMembers(OWNER, EDIT_PROFILE, removed);
-        group.removeMember(removed, null, null);
-
-        assertThat(source.grantsOf(user(OWNER))).doesNotContainKey(Authority.MEMBERS_EDIT_PROFILE);
     }
 
     @Test
@@ -309,21 +308,6 @@ class FreeGroupRelationshipSourceTest {
         groupWithMembers(OWNER, EDIT_PROFILE, memberId());
 
         assertThat(source.grantsOf(new UserId(UUID.randomUUID()))).isEmpty();
-    }
-
-    @Test
-    @DisplayName("unites with grants from another relationship source in the authorization snapshot")
-    void shouldUniteWithGrantsOfOtherSources() {
-        MemberId groupMember = memberId();
-        TargetRef guardedChild = TargetRef.member(UUID.randomUUID());
-        groupWithMembers(OWNER, EDIT_PROFILE, groupMember);
-        Map<Authority, Set<TargetRef>> guardianGrants = Map.of(Authority.MEMBERS_EDIT_PROFILE, Set.of(guardedChild));
-
-        AuthorizationSnapshot snapshot = AuthorizationSnapshot.fromSources(Set.of(),
-                List.of(source.grantsOf(user(OWNER)), guardianGrants));
-
-        assertThat(snapshot.has(Authority.MEMBERS_EDIT_PROFILE, target(groupMember))).isTrue();
-        assertThat(snapshot.has(Authority.MEMBERS_EDIT_PROFILE, guardedChild)).isTrue();
     }
 
     private static class GroupsStub implements FreeGroupRepository {

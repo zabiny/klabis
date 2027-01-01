@@ -143,37 +143,4 @@ class ModuleStructureVerificationTest {
                         .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
                         .importPackages("com.klabis.common"));
     }
-
-    /**
-     * Prints detected module structure for debugging purposes.
-     *
-     * <p>This test outputs the detected module structure to help developers understand
-     * how Spring Modulith has organized the application into modules.
-     *
-     * <p>Output includes:
-     * <ul>
-     *   <li>Detected module names</li>
-     *   <li>Module dependencies</li>
-     *   <li>Package structure</li>
-     *   <li>Public module API (types exposed to other modules)</li>
-     * </ul>
-     *
-     * <p>This test always passes and is purely informational.
-     */
-    @Test
-    @DisplayName("prints detected module structure for debugging")
-    void printsModuleStructure() {
-        // Given: ApplicationModules instance
-        ApplicationModules modules = ApplicationModules.of(KlabisApplication.class);
-
-        // When: Print module structure to console
-        System.out.println("=".repeat(80));
-        System.out.println("SPRING MODULITH MODULE STRUCTURE");
-        System.out.println("=".repeat(80));
-        modules.forEach(System.out::println);
-        System.out.println("=".repeat(80));
-
-        // Then: Output should show expected modules (members, users, common, config)
-        // This test always passes - it's purely informational
-    }
 }

@@ -339,6 +339,46 @@ class CalendarJdbcRepositoryTest {
             assertThat(result).extracting(CalendarItem::getName)
                     .containsExactly("C Event", "A Event", "B Event");
         }
+
+        @Test
+        @DisplayName("should sort by the requested property instead of the default one")
+        void shouldSortByRequestedProperty() {
+            for (String[] nameAndDay : new String[][]{{"A Event", "20"}, {"C Event", "10"}, {"B Event", "15"}}) {
+                LocalDate day = LocalDate.of(2026, 6, Integer.parseInt(nameAndDay[1]));
+                calendarRepository.save(ManualCalendarItem.create(CalendarItemCreateCalendarItemBuilder.builder()
+                        .name(nameAndDay[0])
+                        .startDate(day)
+                        .endDate(day)
+                        .build()));
+            }
+
+            List<CalendarItem> result = calendarRepository.findByFilter(
+                    CalendarFilter.dateRange(LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 30)),
+                    Sort.by("name"));
+
+            assertThat(result).extracting(CalendarItem::getName)
+                    .containsExactly("A Event", "B Event", "C Event");
+        }
+
+        @Test
+        @DisplayName("should sort by start date and name when sort is unsorted")
+        void shouldSortByStartDateAndNameWhenUnsorted() {
+            for (String[] nameAndDay : new String[][]{{"B Event", "15"}, {"A Event", "15"}, {"C Event", "10"}}) {
+                LocalDate day = LocalDate.of(2026, 6, Integer.parseInt(nameAndDay[1]));
+                calendarRepository.save(ManualCalendarItem.create(CalendarItemCreateCalendarItemBuilder.builder()
+                        .name(nameAndDay[0])
+                        .startDate(day)
+                        .endDate(day)
+                        .build()));
+            }
+
+            List<CalendarItem> result = calendarRepository.findByFilter(
+                    CalendarFilter.dateRange(LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 30)),
+                    Sort.unsorted());
+
+            assertThat(result).extracting(CalendarItem::getName)
+                    .containsExactly("C Event", "A Event", "B Event");
+        }
     }
 
     @Nested
@@ -362,6 +402,11 @@ class CalendarJdbcRepositoryTest {
                     .endDate(LocalDate.of(2026, 6, 20))
                     .build());
             calendarRepository.save(manualItem);
+
+            calendarRepository.save(EventCalendarItem.reconstruct(
+                    CalendarItemId.generate(), "Unrelated Event Date",
+                    null, LocalDate.of(2026, 6, 16), LocalDate.of(2026, 6, 16),
+                    new EventId(TEST_EVENT_2_ID), CalendarItemKind.EVENT_DATE, null));
 
             CalendarFilter filter = CalendarFilterBuilder.builder()
                     .startDate(LocalDate.of(2026, 6, 1))

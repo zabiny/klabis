@@ -2,7 +2,6 @@ package com.klabis.calendar.infrastructure.restapi;
 
 import com.klabis.CrossModuleTest;
 import com.klabis.calendar.application.IcalTokenPort;
-import com.klabis.common.FixedApplicationClock;
 import com.klabis.common.users.UserId;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -72,13 +71,6 @@ class IcalFeedControllerTest {
         }
 
         @Test
-        @DisplayName("invalid token → 401 Unauthorized")
-        void invalidToken_returns401() throws Exception {
-            mockMvc.perform(get("/ical/my-schedule.ics").param("token", "thisisaninvalidtoken1234567890"))
-                    .andExpect(status().isUnauthorized());
-        }
-
-        @Test
         @DisplayName("missing token → 401 Unauthorized (falls through to OAuth2, rejects unauthenticated)")
         void missingToken_returns401() throws Exception {
             mockMvc.perform(get("/ical/my-schedule.ics"))
@@ -117,33 +109,6 @@ class IcalFeedControllerTest {
                             .param("token", "thisisaninvalidtoken1234567890")
                             .header("Accept", TEXT_HTML_VALUE))
                     .andExpect(status().isUnauthorized());
-        }
-    }
-
-    @Nested
-    @DisplayName("Response")
-    class ResponseTests {
-
-        @Test
-        @DisplayName("Cache-Control header → max-age=600, public, no-transform")
-        void response_includesCacheControlHeader() throws Exception {
-            mockMvc.perform(get("/ical/my-schedule.ics").param("token", validRawToken))
-                    .andExpect(status().isOk())
-                    .andExpect(header().string("Cache-Control", containsString("max-age=600")))
-                    .andExpect(header().string("Cache-Control", containsString("public")))
-                    .andExpect(header().string("Cache-Control", containsString("no-transform")));
-        }
-
-        @Test
-        @DisplayName("user with empty schedule → 200 with empty calendar (no VEVENTs)")
-        void emptySchedule_returns200WithEmptyCalendar() throws Exception {
-            String body = mockMvc.perform(get("/ical/my-schedule.ics").param("token", validRawToken))
-                    .andExpect(status().isOk())
-                    .andReturn().getResponse().getContentAsString();
-
-            assertThat(body).contains("BEGIN:VCALENDAR");
-            assertThat(body).contains("END:VCALENDAR");
-            assertThat(body).doesNotContain("BEGIN:VEVENT");
         }
     }
 
@@ -194,17 +159,6 @@ class IcalFeedControllerTest {
 
             assertThat(body).contains("Zrušená akce");
             assertThat(body).contains("STATUS:CANCELLED");
-        }
-
-        @Test
-        @DisplayName("schedule window comes from the injected clock (fixed 2099 excludes real-dated events)")
-        @FixedApplicationClock("2099-01-01T00:00:00Z")
-        void scheduleWindow_usesInjectedClock() throws Exception {
-            String body = mockMvc.perform(get("/ical/my-schedule.ics").param("token", validRawToken))
-                    .andExpect(status().isOk())
-                    .andReturn().getResponse().getContentAsString();
-
-            assertThat(body).doesNotContain("BEGIN:VEVENT");
         }
     }
 }

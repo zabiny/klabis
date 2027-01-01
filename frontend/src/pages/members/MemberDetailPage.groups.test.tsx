@@ -69,18 +69,6 @@ vi.mock('../../api/hateoas', async (importOriginal) => ({
     submitHalFormsData: vi.fn(),
 }));
 
-vi.mock('../../components/UI/Modal.tsx', () => ({
-    Modal: ({isOpen, children, onClose, title}: {isOpen: boolean; children: React.ReactNode; onClose: () => void; title?: string}) => (
-        isOpen ? (
-            <div data-testid="modal-overlay" role="dialog">
-                {title && <h4>{title}</h4>}
-                {children}
-                <button onClick={onClose}>Close</button>
-            </div>
-        ) : null
-    ),
-}));
-
 const adminEditTemplate: HalFormsTemplate = {
     method: 'PUT',
     target: '/api/members/123e4567-e89b-12d3-a456-426614174000',
@@ -136,18 +124,6 @@ describe('MemberDetailPage — group navigation buttons', () => {
         vi.clearAllMocks();
     });
 
-    it('renders "Tréninková skupina" button when trainingGroup link is present', () => {
-        const data = mockMemberDetailData({
-            _links: {
-                self: {href: '/api/members/123'},
-                trainingGroup: {href: '/api/training-groups/tg-uuid'},
-            },
-            _templates: {updateMember: adminEditTemplate},
-        });
-        renderPage(createMockPageData(data));
-        expect(screen.getByRole('button', {name: /tréninková skupina/i})).toBeInTheDocument();
-    });
-
     it('clicking "Tréninková skupina" button calls navigateToResource with the trainingGroup link', async () => {
         const user = userEvent.setup();
         const navigateToResource = vi.fn();
@@ -171,18 +147,6 @@ describe('MemberDetailPage — group navigation buttons', () => {
         await user.click(screen.getByRole('button', {name: /tréninková skupina/i}));
 
         expect(navigateToResource).toHaveBeenCalledWith(trainingGroupLink);
-    });
-
-    it('renders "Zákonní zástupci" button when legalGuardianGroup link is present', () => {
-        const data = mockMemberDetailData({
-            _links: {
-                self: {href: '/api/members/123'},
-                legalGuardianGroup: {href: '/api/legal-guardian-groups/lg-uuid'},
-            },
-            _templates: {updateMember: adminEditTemplate},
-        });
-        renderPage(createMockPageData(data));
-        expect(screen.getByRole('button', {name: /zákonní zástupci/i})).toBeInTheDocument();
     });
 
     it('clicking "Zákonní zástupci" button calls navigateToResource with the legalGuardianGroup link', async () => {

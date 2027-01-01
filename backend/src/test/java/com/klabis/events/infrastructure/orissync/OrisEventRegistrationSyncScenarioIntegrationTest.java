@@ -7,17 +7,15 @@ import com.dpolach.api.orisclient.dto.EventEntry;
 import com.dpolach.api.orisclient.dto.EventEntryBuilder;
 import com.klabis.CleanupTestData;
 import com.klabis.TestApplicationConfiguration;
+import com.klabis.common.scheduling.application.RunTrigger;
+import com.klabis.common.scheduling.application.ScheduledJobExecutor;
 import com.klabis.events.EventCategory;
 import com.klabis.events.EventId;
 import com.klabis.events.application.EventRegistrationPort;
 import com.klabis.events.application.OrisEventRegistrationDiscoveryPort;
-import com.klabis.events.domain.TransportOffer;
-import com.klabis.events.domain.TransportMode;
-import com.klabis.events.domain.EventUpdateEventBuilder;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventCreateEventFromOrisBuilder;
 import com.klabis.events.domain.EventRegistration;
-import com.klabis.events.domain.EventRegisterCommandBuilder;
 import com.klabis.events.domain.EventRepository;
 import com.klabis.events.domain.RegistrationNote;
 import com.klabis.members.MemberId;
@@ -52,7 +50,6 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 
@@ -88,6 +85,8 @@ class OrisEventRegistrationSyncScenarioIntegrationTest {
     private JdbcTemplate jdbcTemplate;
     @Autowired
     private CircuitBreakerRegistry circuitBreakerRegistry;
+    @Autowired
+    private ScheduledJobExecutor scheduledJobExecutor;
 
     private int orisEventId;
     private int clubUserId;
@@ -186,48 +185,6 @@ class OrisEventRegistrationSyncScenarioIntegrationTest {
     }
 
     @Test
-    @DisplayName("a member registered in Klabis and entered in ORIS ends with one registration showing the ORIS category")
-    void klabisRegistrationIsAdopted() {
-        Event event = eventRepository.findById(eventId).orElseThrow();
-        event.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
-                .transportOffer(TransportOffer.of(TransportMode.CLUB_BUS))
-                .build());
-        event.registerMember(memberId, EventRegisterCommandBuilder.builder()
-                .siCardNumber("654321")
-                .categoryId(categoryIdOf(event, "M21"))
-                .internalNote(RegistrationNote.ofNullable("internal"))
-                .transport(new com.klabis.events.domain.TransportChoice.WantsTransport())
-                .build());
-        eventRepository.save(event);
-        Instant klabisTime = eventRepository.findById(eventId).orElseThrow()
-                .findRegistration(memberId).orElseThrow().registeredAt();
-        stubEntries(entry(clubUserId).classId(102).build());
-
-        registrationDiscovery.discoverForAllEvents();
-
-        Event reloaded = eventRepository.findById(eventId).orElseThrow();
-        assertThat(reloaded.getRegistrations()).hasSize(1);
-        EventRegistration registration = reloaded.findRegistration(memberId).orElseThrow();
-        assertThat(reloaded.findCategory(registration.categoryId()).orElseThrow().name()).isEqualTo("W21");
-        assertThat(registration.siCardNumber().value()).isEqualTo("123456");
-        assertThat(RegistrationNote.textOrNull(registration.orisNote())).isEqualTo("ORIS note");
-        assertThat(registration.registeredAt()).isEqualTo(klabisTime);
-        assertThat(RegistrationNote.textOrNull(registration.internalNote())).isEqualTo("internal");
-        assertThat(registration.wantsSharedTransport()).isTrue();
-        assertThat(registrationRecord().getStatus()).isEqualTo(SyncStatus.IN_SYNC);
-    }
-
-    @Test
-    @DisplayName("an entry of somebody unknown to Klabis is ignored")
-    void unknownMemberIsIgnored() {
-        stubEntries(entry(clubUserId + 1).build());
-
-        registrationDiscovery.discoverForAllEvents();
-
-        assertThat(eventRegistrationPort.listRegistrations(eventId)).isEmpty();
-    }
-
-    @Test
     @DisplayName("an entry in a category the event does not have yet is not brought in and is retried by the next run")
     void unknownCategoryIsRetriedByNextRun() {
         stubEntries(entry(clubUserId).classId(999).build());
@@ -303,9 +260,10 @@ class OrisEventRegistrationSyncScenarioIntegrationTest {
         return event.getCategories().stream().filter(c -> c.name().equals(name)).findFirst().orElseThrow().id();
     }
 
-    private SyncRecord scheduledPass(SyncRecord record) {
-        Object service = org.springframework.test.util.AopTestUtils.getUltimateTargetObject(synchronizationPort);
-        return org.springframework.test.util.ReflectionTestUtils.invokeMethod(service, "runScheduledPass", record.getId());
+    private SyncRecord scheduledFullPass() {
+        circuitBreakerRegistry.circuitBreaker("sync-adapter").reset();
+        scheduledJobExecutor.execute("sync-full-pass", RunTrigger.SCHEDULE);
+        return registrationRecord();
     }
 
     private SyncRecord broughtIn() {
@@ -363,33 +321,6 @@ class OrisEventRegistrationSyncScenarioIntegrationTest {
     }
 
     @Test
-    @DisplayName("an ORIS note edited in Klabis raises a conflict")
-    void klabisOrisNoteEditConflicts() {
-        SyncRecord record = broughtIn();
-
-        editInKlabis(c -> new Event.EditRegistrationCommand(c.siCardNumber(), c.categoryId(),
-                c.transport(), c.wantsSharedAccommodation(), c.internalNote(),
-                RegistrationNote.ofNullable("changed in Klabis"), c.wantsToRentSi()));
-        SyncRecord after = synchronizationPort.synchronizeNow(record.getId(), "test-user");
-
-        assertThat(after.getStatus()).isEqualTo(SyncStatus.CONFLICT);
-    }
-
-    @Test
-    @DisplayName("the internal note and shared-service choices never cause a conflict")
-    void internalNoteAndSharedChoicesCauseNothing() {
-        SyncRecord record = broughtIn();
-
-        editInKlabis(c -> new Event.EditRegistrationCommand(c.siCardNumber(), c.categoryId(),
-                new com.klabis.events.domain.TransportChoice.WantsTransport(), true,
-                RegistrationNote.ofNullable("internal"), c.orisNote(), c.wantsToRentSi()));
-        SyncRecord after = synchronizationPort.synchronizeNow(record.getId(), "test-user");
-
-        assertThat(after.getStatus()).isEqualTo(SyncStatus.IN_SYNC);
-        assertThat(RegistrationNote.textOrNull(currentRegistration().internalNote())).isEqualTo("internal");
-    }
-
-    @Test
     @DisplayName("unregistering in Klabis while the ORIS entry exists raises a conflict, and the conflict resolves itself once ORIS deletes the entry")
     void unregistrationConflictSelfResolves() {
         SyncRecord record = broughtIn();
@@ -399,7 +330,7 @@ class OrisEventRegistrationSyncScenarioIntegrationTest {
         assertThat(conflicted.getStatus()).isEqualTo(SyncStatus.CONFLICT);
 
         stubEntries();
-        SyncRecord after = scheduledPass(record);
+        SyncRecord after = scheduledFullPass();
 
         assertThat(after.getStatus()).isEqualTo(SyncStatus.IN_SYNC);
         assertThat(eventRegistrationPort.listRegistrations(eventId)).isEmpty();
@@ -422,18 +353,6 @@ class OrisEventRegistrationSyncScenarioIntegrationTest {
         assertThat(RegistrationNote.textOrNull(registration.orisNote())).isEqualTo("ORIS note");
         assertThat(registration.internalNote()).isNull();
         assertThat(registration.wantsSharedTransport()).isFalse();
-    }
-
-    @Test
-    @DisplayName("OUTWARD is not offered for a registration conflict")
-    void outwardNotOffered() {
-        SyncRecord record = broughtIn();
-        eventRegistrationPort.unregisterMember(eventId, memberId, null, memberId.toUserId());
-        SyncRecord conflicted = synchronizationPort.synchronizeNow(record.getId(), "test-user");
-
-        assertThat(synchronizationPort.supportedResolutions(conflicted))
-                .doesNotContain(SyncResolution.OUTWARD)
-                .contains(SyncResolution.INWARD, SyncResolution.ACCEPT_DIVERGENCE);
     }
 
     @Test

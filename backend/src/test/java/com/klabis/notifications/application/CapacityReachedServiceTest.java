@@ -11,6 +11,8 @@ import com.klabis.notifications.domain.CapacityReachedNotification;
 import com.klabis.notifications.domain.CapacityReachedNotification.Limit;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 
 import java.time.Instant;
@@ -38,32 +40,20 @@ class CapacityReachedServiceTest {
         return new EventCapacityReached(UUID.randomUUID(), eventId, kind, coordinators, Instant.now());
     }
 
-    @Test
+    @ParameterizedTest
+    @EnumSource(Kind.class)
     @DisplayName("notifies every coordinator with the event name and the limit")
-    void notifiesCoordinators() {
+    void notifiesCoordinators(Kind kind) {
         when(eventDataProvider.getEventData(eventId))
                 .thenReturn(EventDataBuilder.builder().id(eventId).name("Oblastní žebříček").build());
 
-        service.onCapacityReached(reached(Kind.TRANSPORT, Set.of(coordinator)));
+        service.onCapacityReached(reached(kind, Set.of(coordinator)));
 
         ArgumentCaptor<CapacityReachedNotification> captor = ArgumentCaptor.forClass(CapacityReachedNotification.class);
         verify(notificationPort).notify(captor.capture());
         assertThat(captor.getValue().getEventName()).isEqualTo("Oblastní žebříček");
-        assertThat(captor.getValue().getLimit()).isEqualTo(Limit.TRANSPORT);
+        assertThat(captor.getValue().getLimit()).isEqualTo(Limit.valueOf(kind.name()));
         assertThat(captor.getValue().getRecipient()).isEqualTo(coordinator.toUserId());
-    }
-
-    @Test
-    @DisplayName("maps the accommodation kind")
-    void accommodation() {
-        when(eventDataProvider.getEventData(eventId))
-                .thenReturn(EventDataBuilder.builder().id(eventId).name("Žebříček").build());
-
-        service.onCapacityReached(reached(Kind.ACCOMMODATION, Set.of(coordinator)));
-
-        ArgumentCaptor<CapacityReachedNotification> captor = ArgumentCaptor.forClass(CapacityReachedNotification.class);
-        verify(notificationPort).notify(captor.capture());
-        assertThat(captor.getValue().getLimit()).isEqualTo(Limit.ACCOMMODATION);
     }
 
     @Test

@@ -52,7 +52,15 @@ const template: HalFormsTemplate = {
     ],
 };
 
-const input = (name: string) => document.querySelector(`input[name="${name}"]`) as HTMLInputElement;
+const textbox = (label: string) => screen.getByRole('textbox', {name: label});
+const dateOfBirth = () => screen.getByLabelText('Datum narození');
+
+/** The new guardian repeats the labels of the member's own fields and is rendered after them. */
+const guardianTextbox = (label: string) => {
+    const fields = screen.getAllByRole('textbox', {name: new RegExp(`^${label}`)});
+    expect(fields).toHaveLength(2);
+    return fields[1];
+};
 
 const renderForm = (onSubmit = vi.fn().mockResolvedValue(undefined), serverError?: ApiError | null, initialTakeOverId?: string) => {
     render(
@@ -81,7 +89,7 @@ const renderForm = (onSubmit = vi.fn().mockResolvedValue(undefined), serverError
 };
 
 const setBirthDate = async (value: string) => {
-    await userEvent.type(input('dateOfBirth'), value);
+    await userEvent.type(dateOfBirth(), value);
 };
 
 describe('member registration form sections', () => {
@@ -99,8 +107,8 @@ describe('member registration form sections', () => {
 
     it('registers a minor with a new guardian and optional own contacts', async () => {
         const onSubmit = renderForm();
-        await userEvent.type(input('firstName'), 'Karel');
-        await userEvent.type(input('lastName'), 'Malý');
+        await userEvent.type(textbox('Jméno'), 'Karel');
+        await userEvent.type(textbox('Příjmení'), 'Malý');
         await setBirthDate('2015-05-05');
 
         expect(screen.getByText('ZÁKONNÍ ZÁSTUPCI')).toBeInTheDocument();
@@ -108,10 +116,10 @@ describe('member registration form sections', () => {
 
         await userEvent.click(screen.getByRole('button', {name: 'Přidat'}));
         await userEvent.click(screen.getByRole('button', {name: 'Založit nového zástupce'}));
-        await userEvent.type(input('legalGuardians.0.firstName'), 'Eva');
-        await userEvent.type(input('legalGuardians.0.lastName'), 'Malá');
-        await userEvent.type(input('legalGuardians.0.email'), 'eva@example.com');
-        await userEvent.type(input('legalGuardians.0.phone'), '+420777111222');
+        await userEvent.type(guardianTextbox('Jméno'), 'Eva');
+        await userEvent.type(guardianTextbox('Příjmení'), 'Malá');
+        await userEvent.type(guardianTextbox('E-mail'), 'eva@example.com');
+        await userEvent.type(guardianTextbox('Telefon'), '+420777111222');
         await userEvent.click(screen.getByRole('button', {name: 'Odeslat'}));
 
         await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
@@ -128,9 +136,9 @@ describe('member registration form sections', () => {
         };
         const onSubmit = renderForm(undefined, undefined, 'user-1');
 
-        await waitFor(() => expect(input('firstName')).toHaveValue('Jana'));
+        await waitFor(() => expect(textbox('Jméno')).toHaveValue('Jana'));
         expect(requestedUrls).toContain('/legal-guardians/user-1');
-        expect(input('email')).toHaveValue('jana@example.com');
+        expect(textbox('E-mail')).toHaveValue('jana@example.com');
 
         await setBirthDate('1985-01-01');
         await userEvent.click(screen.getByRole('button', {name: 'Odeslat'}));
@@ -153,11 +161,11 @@ describe('member registration form sections', () => {
 
         await userEvent.selectOptions(screen.getByRole('combobox'), 'user-1');
 
-        await waitFor(() => expect(input('firstName')).toHaveValue('Jana'));
+        await waitFor(() => expect(textbox('Jméno')).toHaveValue('Jana'));
         expect(requestedUrls).toContain('/legal-guardians/user-1');
-        expect(input('lastName')).toHaveValue('Nováková');
-        expect(input('email')).toHaveValue('jana@example.com');
-        expect(input('phone')).toHaveValue('+420601000000');
+        expect(textbox('Příjmení')).toHaveValue('Nováková');
+        expect(textbox('E-mail')).toHaveValue('jana@example.com');
+        expect(textbox('Telefon')).toHaveValue('+420601000000');
 
         await userEvent.click(screen.getByRole('button', {name: 'Odeslat'}));
         await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
@@ -171,9 +179,9 @@ describe('member registration form sections', () => {
         const onSubmit = renderForm();
         await setBirthDate('1985-01-01');
         await userEvent.selectOptions(screen.getByRole('combobox'), 'user-1');
-        await waitFor(() => expect(input('firstName')).toHaveValue('Jana'));
+        await waitFor(() => expect(textbox('Jméno')).toHaveValue('Jana'));
 
-        await userEvent.clear(input('dateOfBirth'));
+        await userEvent.clear(dateOfBirth());
         await setBirthDate('2015-05-05');
         await screen.findByText('ZÁKONNÍ ZÁSTUPCI');
         expect(screen.getByRole('combobox')).toHaveValue('user-1');

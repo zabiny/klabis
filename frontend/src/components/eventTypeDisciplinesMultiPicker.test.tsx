@@ -83,6 +83,13 @@ describe('disciplineIds multi picker on EventType create/edit (regression)', () 
             expect(screen.getByRole('combobox')).not.toBeDisabled();
         });
         expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+        // the absolute href from the backend is reduced to the proxied /api path
+        expect(globalThis.fetch).toHaveBeenCalledWith(
+            '/api/disciplines/options',
+            expect.objectContaining({
+                headers: expect.objectContaining({Authorization: expect.stringContaining('Bearer')}),
+            }),
+        );
     });
 
     it('submits an array of discipline ids on create (starting empty)', async () => {

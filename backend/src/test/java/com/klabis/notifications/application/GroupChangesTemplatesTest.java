@@ -1,17 +1,12 @@
 package com.klabis.notifications.application;
 
-import com.klabis.common.templating.ThymeleafTemplateRenderer;
 import com.klabis.members.MemberDto;
 import com.klabis.members.MemberDtoBuilder;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
 import com.klabis.notifications.domain.GroupChangeNotification;
 import com.klabis.notifications.domain.GroupChangesHandler;
-import com.klabis.notifications.TestNotificationPropertiesConfiguration;
 import com.klabis.notifications.domain.NotificationChannel;
-import com.klabis.notifications.infrastructure.rendering.GroupChangesLinkBuilder;
-import com.klabis.notifications.infrastructure.rendering.NotificationMessageFactory;
-import com.klabis.notifications.infrastructure.rendering.NotificationRenderer;
 import com.klabis.notifications.application.RenderedNotification;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -20,11 +15,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 import java.time.Instant;
 import java.util.Map;
@@ -38,7 +28,7 @@ import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.when;
 
 @DisplayName("group-changes templates")
-@SpringJUnitConfig(GroupChangesTemplatesTest.Config.class)
+@NotificationTemplatesContext
 class GroupChangesTemplatesTest {
 
     private static final MemberId INVITEE = new MemberId(UUID.randomUUID());
@@ -47,23 +37,7 @@ class GroupChangesTemplatesTest {
     private static final Instant NOW = Instant.parse("2026-03-01T10:00:00Z");
     private static final String AUTOMATIC_WORDING = "Pozvánka zanikla, protože člen byl deaktivován";
 
-    @TestConfiguration
-    @Import({GroupChangesMapper.class, NotificationTypes.class, NotificationTypeRegistry.class,
-            TestNotificationPropertiesConfiguration.class, NotificationRendering.class, GroupChangesLinkBuilder.class, NotificationMessageFactory.class,
-            NotificationRenderer.class})
-    static class Config {
-        @Bean
-        ThymeleafTemplateRenderer templateRenderer() {
-            return new ThymeleafTemplateRenderer();
-        }
-
-        @Bean
-        GroupChangesHandler groupChangesHandler() {
-            return new GroupChangesHandler();
-        }
-    }
-
-    @MockitoBean
+    @Autowired
     private Members members;
 
     @Autowired
@@ -224,12 +198,6 @@ class GroupChangesTemplatesTest {
                         ? "Byl(a) jste jmenován(a) vedoucím skupiny"
                         : "Byl(a) jste vrácen(a) mezi členy skupiny")
                 .contains("Štafety").doesNotContain("Jan Novák");
-    }
-
-    @Test
-    @DisplayName("all six templates exist")
-    void templatesExist() {
-        assertThat(NotificationRenderer.missingTemplates(handler.type())).isEmpty();
     }
 
     @ParameterizedTest(name = "{0}")

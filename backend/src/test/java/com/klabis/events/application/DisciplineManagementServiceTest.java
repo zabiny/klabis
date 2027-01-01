@@ -22,9 +22,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 import java.util.Optional;
@@ -33,7 +30,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
@@ -103,6 +99,22 @@ class DisciplineManagementServiceTest {
 
             assertThatThrownBy(() -> service.get(id))
                     .isInstanceOf(DisciplineNotFoundException.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("listActiveOptions()")
+    class ListActiveOptionsTests {
+
+        @Test
+        @DisplayName("should not offer archived disciplines")
+        void shouldExcludeArchivedDisciplines() {
+            Discipline active = Discipline.create(new Discipline.CreateDiscipline("OB", "Orientační běh"));
+            Discipline archived = Discipline.create(new Discipline.CreateDiscipline("MTBO", "MTBO"));
+            archived.archive();
+            when(disciplineRepository.findAllSorted()).thenReturn(List.of(active, archived));
+
+            assertThat(service.listActiveOptions()).containsExactly(active);
         }
     }
 
@@ -251,27 +263,6 @@ class DisciplineManagementServiceTest {
             assertThat(discipline.isArchived()).isFalse();
             verify(disciplineRepository).save(discipline);
             verify(synchronizationPort).pullAndEnroll(SyncEntityType.DISCIPLINE, externalReference, "test-user");
-        }
-    }
-
-    @Nested
-    @DisplayName("list()")
-    class ListTests {
-
-        @Test
-        @DisplayName("list returns the requested page")
-        void shouldReturnRequestedPage() {
-            Discipline first = Discipline.create(new Discipline.CreateDiscipline("MTBO", "Orientační běh na kole"));
-            Discipline second = Discipline.create(new Discipline.CreateDiscipline("OB", "Orientační běh"));
-            Pageable pageable = PageRequest.of(0, 2);
-            var page = new PageImpl<>(List.of(first, second), pageable, 5);
-            when(disciplineRepository.findAll(pageable)).thenReturn(page);
-
-            var result = service.list(pageable);
-
-            assertThat(result.getContent()).containsExactly(first, second);
-            assertThat(result.getTotalElements()).isEqualTo(5);
-            verify(disciplineRepository, times(1)).findAll(pageable);
         }
     }
 }

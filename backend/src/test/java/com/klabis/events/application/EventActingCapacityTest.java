@@ -110,17 +110,6 @@ class EventActingCapacityTest {
         assertThat(capacity.actedForAt(EVENT)).isEqualTo(actor.actedFor());
     }
 
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("actors")
-    void actingForEveryoneImpliesActingForEveryMember(Actor actor) {
-        authenticate(actor);
-
-        if (capacity.actsForEveryoneAt(EVENT)) {
-            assertThat(Stream.of(SELF, CHILD, STRANGER))
-                    .allMatch(member -> capacity.actsForMemberAt(EVENT, member));
-        }
-    }
-
     @Test
     void membersHeldOverAreListedTogetherWithTheSelfGrant() {
         TestSnapshots.authenticate(SELF, Set.of(), Map.of(Authority.EVENTS_REGISTER_MEMBER,

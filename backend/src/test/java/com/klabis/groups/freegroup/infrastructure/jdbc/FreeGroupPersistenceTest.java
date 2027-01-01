@@ -78,6 +78,7 @@ class FreeGroupPersistenceTest {
             assertThat(retrieved.hasMember(CREATOR)).isFalse();
             assertThat(retrieved.isOwner(CREATOR)).isTrue();
             assertThat(retrieved.getAuditMetadata()).isNotNull();
+            assertThat(retrieved.getCreatedAt()).isNotNull();
         }
 
         @Test
@@ -86,18 +87,6 @@ class FreeGroupPersistenceTest {
             Optional<FreeGroup> found = freeGroupRepository.findById(new FreeGroupId(UUID.randomUUID()));
 
             assertThat(found).isEmpty();
-        }
-
-        @Test
-        @DisplayName("should persist audit metadata after save")
-        void shouldPersistAuditMetadataAfterSave() {
-            FreeGroup group = FreeGroup.create(
-                    new FreeGroup.CreateFreeGroup("Audit Test", CREATOR, Set.of()));
-
-            FreeGroup saved = freeGroupRepository.save(group);
-
-            assertThat(saved.getAuditMetadata()).isNotNull();
-            assertThat(saved.getCreatedAt()).isNotNull();
         }
     }
 
@@ -434,6 +423,8 @@ class FreeGroupPersistenceTest {
         @Test
         @DisplayName("should return empty list when member is not in any group")
         void shouldReturnEmptyWhenMemberNotInAnyGroup() {
+            saveGroupOfAnotherMemberWithPendingInvitation(MEMBER_A);
+
             List<FreeGroup> result = freeGroupRepository.findAll(
                     FreeGroupFilter.all().withOwnerOrMemberIs(INVITED_MEMBER));
 
@@ -478,6 +469,8 @@ class FreeGroupPersistenceTest {
         @Test
         @DisplayName("should return empty list when no pending invitations for member")
         void shouldReturnEmptyWhenNoPendingInvitations() {
+            saveGroupOfAnotherMemberWithPendingInvitation(INVITED_MEMBER);
+
             List<FreeGroup> result = freeGroupRepository.findAll(
                     FreeGroupFilter.all().withPendingInvitationFor(MEMBER_A));
 
@@ -492,6 +485,8 @@ class FreeGroupPersistenceTest {
         @Test
         @DisplayName("should return empty when no groups match filter")
         void shouldReturnEmptyWhenNoMatch() {
+            saveGroupOfAnotherMemberWithPendingInvitation(MEMBER_A);
+
             Optional<FreeGroup> result = freeGroupRepository.findOne(
                     FreeGroupFilter.all().withOwnerOrMemberIs(INVITED_MEMBER));
 
@@ -523,5 +518,11 @@ class FreeGroupPersistenceTest {
                     FreeGroupFilter.all().withOwnerOrMemberIs(CREATOR)))
                     .isInstanceOf(IllegalStateException.class);
         }
+    }
+
+    private void saveGroupOfAnotherMemberWithPendingInvitation(MemberId invitee) {
+        FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Someone else's", CREATOR, Set.of()));
+        group.invite(CREATOR, Set.of(invitee));
+        freeGroupRepository.save(group);
     }
 }

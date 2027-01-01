@@ -104,7 +104,7 @@ class TrainingGroupRelationshipSourceTest {
 
         assertThat(grants.get(Authority.EVENTS_REGISTER_MEMBER)).containsExactlyInAnyOrder(
                 TargetRef.member(trainee.uuid()), TargetRef.member(coTrainee.uuid()));
-        assertThat(grants).doesNotContainKey(Authority.EVENTS_MANAGE_REGISTRATIONS);
+        assertThat(grants).doesNotContainKeys(Authority.EVENTS_MANAGE_REGISTRATIONS, Authority.MEMBERS_EDIT_PROFILE);
     }
 
     @Test

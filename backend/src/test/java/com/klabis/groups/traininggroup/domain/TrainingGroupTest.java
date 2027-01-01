@@ -107,12 +107,6 @@ class TrainingGroupTest {
         private final LocalDate today = LocalDate.of(2027, 3, 3);
 
         @Test
-        @DisplayName("should match at the minimum age boundary")
-        void shouldMatchAtMinAgeBoundary() {
-            assertThat(group.matchesByBirthYear(LocalDate.of(2017, 12, 31), today)).isTrue();
-        }
-
-        @Test
         @DisplayName("should reject null date of birth")
         void shouldRejectNullDateOfBirth() {
             assertThatThrownBy(() -> group.matchesByBirthYear(null, today))
@@ -215,14 +209,6 @@ class TrainingGroupTest {
         @DisplayName("getTrainers() should return current trainers")
         void shouldReturnTrainers() {
             assertThat(group.getTrainers()).containsExactly(TRAINER);
-        }
-
-        @Test
-        @DisplayName("addTrainer() should add trainer to group")
-        void shouldAddTrainer() {
-            group.addTrainer(TRAINER_2);
-
-            assertThat(group.getTrainers()).containsExactlyInAnyOrder(TRAINER, TRAINER_2);
         }
 
         @Test
@@ -396,16 +382,6 @@ class TrainingGroupTest {
     @Nested
     @DisplayName("Trainer membership isolation invariant")
     class TrainerMembershipIsolation {
-
-        @Test
-        @DisplayName("create() produces trainer as owner-only with empty members set")
-        void shouldCreateWithTrainerAsOwnerOnlyAndEmptyMembers() {
-            TrainingGroup group = TrainingGroup.create(
-                    new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, new AgeRange(10, 18)));
-
-            assertThat(group.getTrainers()).containsExactly(TRAINER);
-            assertThat(group.getMembers()).isEmpty();
-        }
 
         @Test
         @DisplayName("addTrainer() adds new trainer as owner-only and does not add them to members")

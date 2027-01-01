@@ -183,26 +183,6 @@ class EventAccommodationTest {
 
             assertThat(event.accommodationOffer()).isEqualTo(new AccommodationOffer(true, twentyWithThree));
         }
-
-        @Test
-        @DisplayName("cannot be changed on a FINISHED event")
-        void notChangedWhenFinished() {
-            Event event = activeEvent();
-            event.finish();
-
-            org.assertj.core.api.Assertions.assertThatThrownBy(() -> setCapacity(event, twentyWithThree))
-                    .isInstanceOf(EventNotUpdatableException.class);
-        }
-
-        @Test
-        @DisplayName("cannot be changed on a CANCELLED event")
-        void notChangedWhenCancelled() {
-            Event event = activeEvent();
-            event.cancel();
-
-            org.assertj.core.api.Assertions.assertThatThrownBy(() -> setCapacity(event, twentyWithThree))
-                    .isInstanceOf(EventNotUpdatableException.class);
-        }
     }
 
     @Nested

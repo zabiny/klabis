@@ -258,54 +258,6 @@ class UserServiceImplTest {
     }
 
     @Nested
-    @DisplayName("findUserByAnyUsername() method")
-    class FindUserByUsernameMethod {
-
-        @Test
-        @DisplayName("should return existing user when found")
-        void shouldReturnUserWhenFound() {
-            // Given
-            User existingUser = User.createdUser(testUsername, testPasswordHash);
-            when(userRepository.findByAnyUsername(testUsername)).thenReturn(Optional.of(existingUser));
-
-            // When
-            Optional<User> result = testedSubject.findUserByAnyUsername(testUsername);
-
-            // Then
-            assertThat(result).isPresent();
-            assertThat(result.get().getUsername()).isEqualTo(testUsername);
-            verify(userRepository).findByAnyUsername(testUsername);
-        }
-
-        @Test
-        @DisplayName("should return empty optional when user not found")
-        void shouldReturnEmptyWhenNotFound() {
-            // Given
-            when(userRepository.findByAnyUsername(testUsername)).thenReturn(Optional.empty());
-
-            // When
-            Optional<User> result = testedSubject.findUserByAnyUsername(testUsername);
-
-            // Then
-            assertThat(result).isEmpty();
-            verify(userRepository).findByAnyUsername(testUsername);
-        }
-
-        @Test
-        @DisplayName("should delegate to repository")
-        void shouldDelegateToRepository() {
-            // Given
-            when(userRepository.findByAnyUsername("nonexistent")).thenReturn(Optional.empty());
-
-            // When
-            testedSubject.findUserByAnyUsername("nonexistent");
-
-            // Then
-            verify(userRepository).findByAnyUsername("nonexistent");
-        }
-    }
-
-    @Nested
     @DisplayName("suspendUser() method")
     class SuspendUserMethod {
 

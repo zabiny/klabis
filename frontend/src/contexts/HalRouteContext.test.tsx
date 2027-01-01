@@ -59,19 +59,6 @@ describe('useHalRoute Hook', () => {
     };
 
     describe('Hook Usage', () => {
-        it('should return context value when used within HalRouteProvider', async () => {
-            const mockData = mockHalResponse();
-            mockFetchResponse(mockData);
-
-            const {result} = renderHook(() => useHalRoute(), {
-                wrapper: createWrapper(),
-            });
-
-            await waitFor(() => {
-                expect(result.current.resourceData).toBeDefined();
-            });
-        });
-
         it('should throw error when used outside HalRouteProvider', () => {
             // Suppress console.error for this test
             const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {
@@ -107,13 +94,6 @@ describe('useHalRoute Hook', () => {
             expect(fetchSpy).not.toHaveBeenCalled();
         });
 
-        it('should not fetch while authentication is still loading', async () => {
-            renderWithAuth(false, true);
-
-            await new Promise(resolve => setTimeout(resolve, 50));
-            expect(fetchSpy).not.toHaveBeenCalled();
-        });
-
         it('should fetch once user is authenticated', async () => {
             mockFetchResponse(mockHalResponse());
             renderWithAuth(true, false);
@@ -123,18 +103,6 @@ describe('useHalRoute Hook', () => {
     });
 
     describe('Loading State', () => {
-        it('should have isLoading true initially', () => {
-            fetchSpy.mockImplementationOnce(() =>
-                createDelayedMockResponse(mockHalResponse(), 100),
-            );
-
-            const {result} = renderHook(() => useHalRoute(), {
-                wrapper: createWrapper(),
-            });
-
-            expect(result.current.isLoading).toBe(true);
-        });
-
         it('should have isLoading false after data is loaded', async () => {
             const mockData = mockHalResponse();
             mockFetchResponse(mockData);
@@ -146,6 +114,7 @@ describe('useHalRoute Hook', () => {
             await waitFor(() => {
                 expect(result.current.isLoading).toBe(false);
             });
+            expect(result.current.queryState).toBe('success');
         });
     });
 
@@ -246,6 +215,7 @@ describe('useHalRoute Hook', () => {
             await waitFor(() => {
                 expect(result.current.resourceData).toEqual(mockData);
             });
+            expect(result.current.error).toBeNull();
         });
 
         it('should be null initially', () => {
@@ -268,8 +238,9 @@ describe('useHalRoute Hook', () => {
             });
 
             await waitFor(() => {
-                expect(result.current.resourceData).toBeNull();
+                expect(result.current.queryState).toBe('error');
             });
+            expect(result.current.resourceData).toBeNull();
         });
     });
 
@@ -285,35 +256,7 @@ describe('useHalRoute Hook', () => {
             await waitFor(() => {
                 expect(result.current.error).toEqual(testError);
             });
-        });
-
-        it('should be null when no error', async () => {
-            const mockData = mockHalResponse();
-            mockFetchResponse(mockData);
-
-            const {result} = renderHook(() => useHalRoute(), {
-                wrapper: createWrapper(),
-            });
-
-            await waitFor(() => {
-                expect(result.current.error).toBeNull();
-            });
-        });
-
-        it('should handle non-Error objects gracefully', async () => {
-            // Test with a plain string instead of an Error instance
-            mockFetchError(new Error('String error'));
-
-            const {result} = renderHook(() => useHalRoute(), {
-                wrapper: createWrapper(),
-            });
-
-            await waitFor(() => {
-                // Non-Error objects should be converted to Error or handled appropriately
-                // The provider should treat it as an error state
-                expect(result.current.queryState).toBe('error');
-                expect(result.current.error).not.toBeNull();
-            });
+            expect(result.current.queryState).toBe('error');
         });
     });
 
@@ -340,6 +283,7 @@ describe('useHalRoute Hook', () => {
             });
 
             expect(result.current.queryState).toBe('pending');
+            expect(result.current.isLoading).toBe(true);
         });
 
         it('should be idle while authentication is not ready', async () => {
@@ -365,6 +309,7 @@ describe('useHalRoute Hook', () => {
             await waitFor(() => {
                 expect(result.current.queryState).toBe('idle');
             });
+            await new Promise(resolve => setTimeout(resolve, 50));
             expect(fetchSpy).not.toHaveBeenCalled();
         });
 
@@ -384,47 +329,9 @@ describe('useHalRoute Hook', () => {
             });
             expect(fetchSpy).not.toHaveBeenCalled();
         });
-
-        it('should have success state after loading', async () => {
-            const mockData = mockHalResponse();
-            mockFetchResponse(mockData);
-
-            const {result} = renderHook(() => useHalRoute(), {
-                wrapper: createWrapper(),
-            });
-
-            await waitFor(() => {
-                expect(result.current.queryState).toBe('success');
-            });
-        });
-
-        it('should have error state when fetch fails', async () => {
-            mockFetchError(new Error('Failed'));
-
-            const {result} = renderHook(() => useHalRoute(), {
-                wrapper: createWrapper(),
-            });
-
-            await waitFor(() => {
-                expect(result.current.queryState).toBe('error');
-            });
-        });
     });
 
     describe('Refetch Function', () => {
-        it('should provide refetch function', async () => {
-            const mockData = mockHalResponse();
-            mockFetchResponse(mockData);
-
-            const {result} = renderHook(() => useHalRoute(), {
-                wrapper: createWrapper(),
-            });
-
-            await waitFor(() => {
-                expect(typeof result.current.refetch).toBe('function');
-            });
-        });
-
         it('should refetch data when called', async () => {
             const mockData1 = mockHalResponse({name: 'First'});
             const mockData2 = mockHalResponse({name: 'Second'});
@@ -458,7 +365,7 @@ describe('useHalRoute Hook', () => {
             });
 
             await waitFor(() => {
-                expect(result.current.resourceData).toBeDefined();
+                expect(result.current.resourceData).not.toBeNull();
             });
 
             // Update mock to throw error
@@ -473,21 +380,6 @@ describe('useHalRoute Hook', () => {
     });
 
     describe('Provider Behavior', () => {
-        // Note: Login route skip is implemented in HalRouteContext (line 64)
-        // shouldFetch = !targetUrl.pathname.startsWith('/login')
-        // Complete integration test would require complex router setup with actual navigation.
-        // Feature is validated through component-level integration tests.
-        it('should provide context when initialized', () => {
-            // This validates that the provider is properly set up and context is available
-            const {result} = renderHook(() => useHalRoute(), {
-                wrapper: createWrapper(),
-            });
-
-            // Verify that context is defined and accessible
-            expect(result.current).toBeDefined();
-            expect(result.current.pathname).toBeDefined();
-        });
-
         it('should cache data between hook instances with same route', async () => {
             const cachingQueryClient = new QueryClient({
                 defaultOptions: {
@@ -535,61 +427,7 @@ describe('useHalRoute Hook', () => {
         // Caching behavior is tested in "should cache data between hook instances with same route"
     });
 
-    describe('Context Value Structure', () => {
-        it('should have all required properties', async () => {
-            const mockData = mockHalResponse();
-            mockFetchResponse(mockData);
-
-            const {result} = renderHook(() => useHalRoute(), {
-                wrapper: createWrapper(),
-            });
-
-            await waitFor(() => {
-                expect(result.current).toHaveProperty('resourceData');
-                expect(result.current).toHaveProperty('isLoading');
-                expect(result.current).toHaveProperty('error');
-                expect(result.current).toHaveProperty('refetch');
-                expect(result.current).toHaveProperty('pathname');
-                expect(result.current).toHaveProperty('queryState');
-            });
-        });
-
-        it('should have correct property types', async () => {
-            const mockData = mockHalResponse();
-            mockFetchResponse(mockData);
-
-            const {result} = renderHook(() => useHalRoute(), {
-                wrapper: createWrapper(),
-            });
-
-            await waitFor(() => {
-                expect(typeof result.current.isLoading).toBe('boolean');
-                expect(typeof result.current.refetch).toBe('function');
-                expect(typeof result.current.pathname).toBe('string');
-                expect(['idle', 'pending', 'success', 'error']).toContain(result.current.queryState);
-            });
-        });
-    });
-
     describe('getResourceLink — templated link filtering', () => {
-        it('returns the non-templated entry when self is an array with templated first', async () => {
-            const mockData = mockHalResponse({
-                _links: {
-                    self: [
-                        {href: '/api/events{?q,registeredBy}', templated: true},
-                        {href: '/api/events?page=0'},
-                    ],
-                },
-            });
-            mockFetchResponse(mockData);
-
-            const {result} = renderHook(() => useHalRoute(), {wrapper: createWrapper()});
-
-            await waitFor(() => {
-                expect(result.current.getResourceLink()).toEqual({href: '/api/events?page=0'});
-            });
-        });
-
         it('returns the non-templated entry when self is an array with non-templated first', async () => {
             const mockData = mockHalResponse({
                 _links: {
@@ -606,39 +444,7 @@ describe('useHalRoute Hook', () => {
             await waitFor(() => {
                 expect(result.current.getResourceLink()).toEqual({href: '/api/events?page=0'});
             });
-        });
-
-        it('returns the single link object without regression (non-templated)', async () => {
-            const mockData = mockHalResponse({
-                _links: {
-                    self: {href: '/api/members/123'},
-                },
-            });
-            mockFetchResponse(mockData);
-
-            const {result} = renderHook(() => useHalRoute(), {wrapper: createWrapper()});
-
-            await waitFor(() => {
-                expect(result.current.getResourceLink()).toEqual({href: '/api/members/123'});
-            });
-        });
-
-        it('returns null when all entries in the array are templated', async () => {
-            const mockData = mockHalResponse({
-                _links: {
-                    self: [
-                        {href: '/api/events{?q}', templated: true},
-                        {href: '/api/events{?registeredBy}', templated: true},
-                    ],
-                },
-            });
-            mockFetchResponse(mockData);
-
-            const {result} = renderHook(() => useHalRoute(), {wrapper: createWrapper()});
-
-            await waitFor(() => {
-                expect(result.current.getResourceLink()).toBeNull();
-            });
+            expect(result.current.getResourceLink('missing')).toBeNull();
         });
     });
 });
@@ -706,33 +512,6 @@ describe('HalSubresourceProvider', () => {
             });
         });
 
-        it('should show error message when subresource link not found', async () => {
-            const parentResource = mockHalResponse({
-                balance: 1500,
-                _links: {
-                    self: {href: '/api/finances/123'},
-                },
-            });
-
-            mockFetchResponse(parentResource);
-
-            render(
-                <QueryClientProvider client={queryClient}>
-                    <BrowserRouter>
-                        <HalRouteProvider>
-                            <HalSubresourceProvider subresourceLinkName="nonexistent">
-                                <div>Child content</div>
-                            </HalSubresourceProvider>
-                        </HalRouteProvider>
-                    </BrowserRouter>
-                </QueryClientProvider>
-            );
-
-            await waitFor(() => {
-                expect(screen.getByText('Požadovaná položka nebyla nalezena.')).toBeInTheDocument();
-            });
-        });
-
         it('should handle array of links for subresource', async () => {
             const parentResource = mockHalResponse({
                 balance: 1500,
@@ -773,103 +552,35 @@ describe('HalSubresourceProvider', () => {
     });
 
     describe('Error Handling', () => {
-        it('should display "Subresource X wasn\'t found" when link missing', async () => {
-            const parentResource = mockHalResponse({
-                _links: {
-                    self: {href: '/api/items/1'},
-                },
-            });
+        const ParentState = () => {
+            const {queryState} = useHalRoute();
+            return <div data-testid="parentQueryState">{queryState}</div>;
+        };
 
+        it.each([
+            ['the parent has no such link', mockHalResponse({_links: {self: {href: '/api/items/1'}}}), 'missing'],
+            ['the parent has no _links', {balance: 1500}, 'owner'],
+            ['the link name is empty', mockHalResponse({_links: {self: {href: '/api/items/1'}, owner: {href: '/api/users/1'}}}), ''],
+            ['the parent resource is null', null, 'owner'],
+        ])('shows the not found message when %s', async (_, parentResource, linkName) => {
             mockFetchResponse(parentResource);
 
             render(
                 <QueryClientProvider client={queryClient}>
                     <BrowserRouter>
                         <HalRouteProvider>
-                            <HalSubresourceProvider subresourceLinkName="missing">
-                                <div>Should not render</div>
+                            <ParentState/>
+                            <HalSubresourceProvider subresourceLinkName={linkName}>
+                                <div>Child content</div>
                             </HalSubresourceProvider>
                         </HalRouteProvider>
                     </BrowserRouter>
                 </QueryClientProvider>
             );
 
-            await waitFor(() => {
-                expect(screen.getByText('Požadovaná položka nebyla nalezena.')).toBeInTheDocument();
-            });
-        });
-
-        it('should handle null parent resource gracefully', async () => {
-            // When parent resource is null, subresource provider should show error
-            mockFetchResponse(null);
-
-            render(
-                <QueryClientProvider client={queryClient}>
-                    <BrowserRouter>
-                        <HalRouteProvider>
-                            <HalSubresourceProvider subresourceLinkName="owner">
-                                <div>Content</div>
-                            </HalSubresourceProvider>
-                        </HalRouteProvider>
-                    </BrowserRouter>
-                </QueryClientProvider>
-            );
-
-            await waitFor(() => {
-                expect(screen.getByText('Požadovaná položka nebyla nalezena.')).toBeInTheDocument();
-            });
-        });
-
-        it('should handle undefined _links in parent resource', async () => {
-            const parentResource = {
-                balance: 1500,
-                // No _links property
-            };
-
-            mockFetchResponse(parentResource);
-
-            render(
-                <QueryClientProvider client={queryClient}>
-                    <BrowserRouter>
-                        <HalRouteProvider>
-                            <HalSubresourceProvider subresourceLinkName="owner">
-                                <div>Content</div>
-                            </HalSubresourceProvider>
-                        </HalRouteProvider>
-                    </BrowserRouter>
-                </QueryClientProvider>
-            );
-
-            await waitFor(() => {
-                expect(screen.getByText('Požadovaná položka nebyla nalezena.')).toBeInTheDocument();
-            });
-        });
-
-        it('should handle empty string subresourceLinkName', async () => {
-            const parentResource = mockHalResponse({
-                _links: {
-                    self: {href: '/api/items/1'},
-                    owner: {href: '/api/users/1'},
-                },
-            });
-
-            mockFetchResponse(parentResource);
-
-            render(
-                <QueryClientProvider client={queryClient}>
-                    <BrowserRouter>
-                        <HalRouteProvider>
-                            <HalSubresourceProvider subresourceLinkName="">
-                                <div>Content</div>
-                            </HalSubresourceProvider>
-                        </HalRouteProvider>
-                    </BrowserRouter>
-                </QueryClientProvider>
-            );
-
-            await waitFor(() => {
-                expect(screen.getByText('Požadovaná položka nebyla nalezena.')).toBeInTheDocument();
-            });
+            await waitFor(() => expect(screen.getByTestId('parentQueryState')).toHaveTextContent('success'));
+            expect(screen.getByText('Požadovaná položka nebyla nalezena.')).toBeInTheDocument();
+            expect(screen.queryByText('Child content')).not.toBeInTheDocument();
         });
     });
 
@@ -991,74 +702,6 @@ describe('HalSubresourceProvider', () => {
 
             await waitFor(() => {
                 expect(screen.getByTestId('error')).not.toHaveTextContent('no-error');
-            });
-        });
-    });
-
-    describe('Component Structure', () => {
-        it('should export HalSubresourceProvider as a component', () => {
-            expect(HalSubresourceProvider).toBeDefined();
-            expect(typeof HalSubresourceProvider).toBe('function');
-        });
-
-        it('should accept subresourceLinkName prop', async () => {
-            const parentResource = mockHalResponse({
-                _links: {
-                    self: {href: '/api/finances/123'},
-                    owner: {href: '/api/members/456'},
-                },
-            });
-
-            const subresourceData = mockHalResponse({firstName: 'Jan'});
-
-            mockFetchResponse(parentResource);
-            mockFetchResponse(subresourceData);
-
-            render(
-                <QueryClientProvider client={queryClient}>
-                    <BrowserRouter>
-                        <HalRouteProvider>
-                            <HalSubresourceProvider subresourceLinkName="owner">
-                                <div>Content</div>
-                            </HalSubresourceProvider>
-                        </HalRouteProvider>
-                    </BrowserRouter>
-                </QueryClientProvider>
-            );
-
-            // Should not throw error - wait for content to be rendered
-            await waitFor(() => {
-                expect(screen.getByText('Content')).toBeInTheDocument();
-            });
-        });
-
-        it('should accept children prop', async () => {
-            const parentResource = mockHalResponse({
-                _links: {
-                    self: {href: '/api/finances/123'},
-                    owner: {href: '/api/members/456'},
-                },
-            });
-
-            const subresourceData = mockHalResponse({firstName: 'Jan'});
-
-            mockFetchResponse(parentResource);
-            mockFetchResponse(subresourceData);
-
-            render(
-                <QueryClientProvider client={queryClient}>
-                    <BrowserRouter>
-                        <HalRouteProvider>
-                            <HalSubresourceProvider subresourceLinkName="owner">
-                                <div data-testid="child-content">Child</div>
-                            </HalSubresourceProvider>
-                        </HalRouteProvider>
-                    </BrowserRouter>
-                </QueryClientProvider>
-            );
-
-            await waitFor(() => {
-                expect(screen.getByTestId('child-content')).toBeInTheDocument();
             });
         });
     });

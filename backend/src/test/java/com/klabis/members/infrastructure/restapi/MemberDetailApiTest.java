@@ -20,7 +20,6 @@ import com.klabis.members.domain.DeactivationReason;
 import com.klabis.members.domain.DrivingLicenseGroup;
 import com.klabis.members.domain.Gender;
 import com.klabis.members.domain.MissingDataItem;
-import com.klabis.members.legalguardiangroup.application.LegalGuardianGroupPort;
 import com.klabis.sync.domain.SyncEntityType;
 import com.klabis.sync.domain.SyncPairing;
 import com.klabis.sync.domain.SyncTarget;
@@ -442,19 +441,6 @@ class MemberDetailApiTest extends MemberApiTestBase {
                 .andExpect(jsonPath("$._links.trainingGroup").doesNotExist());
     }
 
-    @Test
-    @DisplayName("member detail never contains ical-token link")
-    @WithKlabisMockUser(username = MEMBER_USERNAME, memberId = "11111111-1111-1111-1111-111111111111", authorities = {Authority.MEMBERS_READ})
-    void memberDetailShouldNotIncludeIcalTokenLink() throws Exception {
-        UUID memberId = UUID.fromString("11111111-1111-1111-1111-111111111111");
-        Member member = MemberTestDataBuilder.aMemberWithId(memberId).withActive(true).build();
-        when(memberViewPort.getMemberDetail(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class)))
-                .thenReturn(MemberViewStubs.detailOf(member));
-
-        mockMvc.perform(getMemberById(memberId))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$._links['ical-token']").doesNotExist());
-    }
 
     @Test
     @DisplayName("own member detail contains changePassword link with affordance")

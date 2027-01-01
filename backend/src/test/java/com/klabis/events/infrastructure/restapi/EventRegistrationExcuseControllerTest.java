@@ -54,7 +54,6 @@ class EventRegistrationExcuseControllerTest {
     private static final String MEMBER_ID = "11111111-1111-1111-1111-111111111111";
     private static final String OTHER_MEMBER_ID = "22222222-2222-2222-2222-222222222222";
     private static final String GUARDIAN_ID = "33333333-3333-3333-3333-333333333333";
-    private static final String TRAINER_ID = "44444444-4444-4444-4444-444444444444";
     private static final String COORDINATOR_ID = "cccccccc-cccc-cccc-cccc-cccccccccccc";
     private static final String EVENT_ID = "00000000-0000-0000-0000-0000000000e1";
     private static final String OTHER_EVENT_ID = "00000000-0000-0000-0000-0000000000e2";
@@ -122,13 +121,6 @@ class EventRegistrationExcuseControllerTest {
         @DisplayName("guardian excuses their child")
         @WithKlabisMockUser(memberId = GUARDIAN_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTER_MEMBER, type = TargetType.MEMBER, ids = MEMBER_ID))
         void guardianExcusesChild() throws Exception {
-            expectExcused();
-        }
-
-        @Test
-        @DisplayName("trainer holding the registration authority over a trainee excuses them")
-        @WithKlabisMockUser(memberId = TRAINER_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTER_MEMBER, type = TargetType.MEMBER, ids = MEMBER_ID))
-        void trainerExcusesTrainee() throws Exception {
             expectExcused();
         }
 

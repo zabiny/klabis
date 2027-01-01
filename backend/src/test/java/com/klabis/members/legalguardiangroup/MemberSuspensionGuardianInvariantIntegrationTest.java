@@ -4,6 +4,7 @@ import com.klabis.CleanupTestData;
 import com.klabis.KlabisModuleTest;
 import com.klabis.TestApplicationConfiguration;
 import com.klabis.common.users.UserId;
+import com.klabis.members.MinorAgedOutEvent;
 import com.klabis.members.application.ManagementPort;
 import com.klabis.members.application.RegistrationPort;
 import com.klabis.members.domain.Address;
@@ -37,7 +38,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @EnableScenarios
 @Import(TestApplicationConfiguration.class)
 @CleanupTestData
-@DisplayName("Suspended guardian is removed from groups with another guardian (integration)")
+@DisplayName("Legal guardian groups react to member events (integration)")
 class MemberSuspensionGuardianInvariantIntegrationTest {
 
     @Autowired
@@ -90,5 +91,17 @@ class MemberSuspensionGuardianInvariantIntegrationTest {
         managementPort.resumeMember(suspended.getId(), new Member.ResumeMembership(new UserId(UUID.randomUUID())));
 
         assertThat(legalGuardianGroupPort.guardiansOf(child.getId())).containsExactly(staying.getId().toUserId());
+    }
+
+    @Test
+    @DisplayName("a member who aged out is removed from their legal guardian group")
+    void agedOutMinorLeavesLegalGuardianGroup(Scenario scenario) {
+        Member guardian = registerAdult("Kral" + unique());
+        Member child = registerMinor(List.of(GuardianInput.existing(guardian.getId().toUserId())));
+        assertThat(legalGuardianGroupPort.guardiansOf(child.getId())).containsExactly(guardian.getId().toUserId());
+
+        scenario.publish(new MinorAgedOutEvent(child.getId()))
+                .andWaitForStateChange(() -> legalGuardianGroupPort.guardiansOf(child.getId()), Set::isEmpty)
+                .andVerify(guardians -> assertThat(guardians).isEmpty());
     }
 }

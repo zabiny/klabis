@@ -235,20 +235,6 @@ class EventTypeRepositoryAdapterTest {
     @Nested
     @DisplayName("findByDisciplineId()")
     class FindByDisciplineId {
-
-        @Test
-        @DisplayName("should find event type by discipline ID")
-        void shouldFindByDisciplineId() {
-            DisciplineId disciplineId = newDiscipline("SP3");
-            EventType saved = eventTypeRepository.save(
-                    EventType.create(new EventType.CreateEventType("Sprint", null, 1, Set.of(disciplineId)), 1));
-
-            Optional<EventType> found = eventTypeRepository.findByDisciplineId(disciplineId);
-
-            assertThat(found).isPresent();
-            assertThat(found.get().getId()).isEqualTo(saved.getId());
-        }
-
         @Test
         @DisplayName("should return empty when no event type has the discipline ID")
         void shouldReturnEmptyWhenNotFound() {

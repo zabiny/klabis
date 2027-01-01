@@ -44,34 +44,18 @@ afterEach(() => {
 });
 
 describe('useRootNavigation — non-menu rels', () => {
-    it('never turns the club key link into a menu item', async () => {
-        mockFetchWithResponse(buildHalResponse(['events', 'orisClubKey']));
+    it.each([
+        ['notification', ['events', 'notificationFeed', 'unreadNotificationCount'], ['events']],
+        ['time travel', ['events', 'timeTravel'], ['events']],
+        ['admin', ['members', 'admin'], ['members']],
+    ])('never turns the %s links into menu items', async (_, rels, expected) => {
+        mockFetchWithResponse(buildHalResponse(rels));
 
         const {result} = renderHook(() => useRootNavigation(), {wrapper: createWrapper()});
 
         await waitFor(() => expect(result.current.data).toBeDefined());
 
-        expect(result.current.data!.map(i => i.rel)).toEqual(['events', 'syncOverview']);
-    });
-
-    it('never turns the notification links into menu items', async () => {
-        mockFetchWithResponse(buildHalResponse(['events', 'notificationFeed', 'unreadNotificationCount']));
-
-        const {result} = renderHook(() => useRootNavigation(), {wrapper: createWrapper()});
-
-        await waitFor(() => expect(result.current.data).toBeDefined());
-
-        expect(result.current.data!.map(i => i.rel)).toEqual(['events']);
-    });
-
-    it('never turns the time travel link into a menu item', async () => {
-        mockFetchWithResponse(buildHalResponse(['events', 'timeTravel']));
-
-        const {result} = renderHook(() => useRootNavigation(), {wrapper: createWrapper()});
-
-        await waitFor(() => expect(result.current.data).toBeDefined());
-
-        expect(result.current.data!.map(i => i.rel)).toEqual(['events']);
+        expect(result.current.data!.map(i => i.rel)).toEqual(expected);
     });
 });
 
@@ -83,6 +67,7 @@ describe('useRootNavigation — synchronisation entry', () => {
 
         await waitFor(() => expect(result.current.data).toBeDefined());
 
+        expect(result.current.data!.map(i => i.rel)).toEqual(['events', 'syncOverview']);
         expect(result.current.data!.find(i => i.rel === 'syncOverview'))
             .toMatchObject({section: 'admin', href: '/sync/attempts', label: 'Synchronizace'});
     });
@@ -195,17 +180,6 @@ describe('useRootNavigation — section assignment', () => {
         const items = result.current.data!;
         expect(items.every(i => i.section === 'admin')).toBe(true);
         expect(items.some(i => i.section === 'main')).toBe(false);
-    });
-
-    it('assigns main section to account rel', async () => {
-        mockFetchWithResponse(buildHalResponse(['events', 'account']));
-
-        const {result} = renderHook(() => useRootNavigation(), {wrapper: createWrapper()});
-
-        await waitFor(() => expect(result.current.data).toBeDefined());
-
-        const items = result.current.data!;
-        expect(items.find(i => i.rel === 'account')?.section).toBe('main');
     });
 
     it('does NOT include legalGuardianGroups navigation item when HAL link is absent', async () => {

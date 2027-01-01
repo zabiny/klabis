@@ -26,6 +26,7 @@ import com.klabis.notifications.domain.NotificationPreferencesRepository;
 import com.klabis.notifications.domain.NotificationRepository;
 import com.klabis.notifications.domain.TestNotification;
 import com.klabis.notifications.domain.TestNotificationHandler;
+import com.klabis.notifications.infrastructure.types.TestNotificationMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -49,6 +50,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -75,7 +77,7 @@ class NotificationDeliveryServiceTest {
     @Mock
     private NotificationPreferencesRepository preferencesRepository;
     @Mock
-    private NotificationRendering rendering;
+    private NotificationTemplateRendering templates;
     @Mock
     private Members members;
     @Mock
@@ -101,9 +103,17 @@ class NotificationDeliveryServiceTest {
     private NotificationDeliveryService serviceWith(List<com.klabis.notifications.domain.NotificationTypeHandler<?>> handlers) {
         return new NotificationDeliveryService(notificationRepository, preferencesRepository,
                 new NotificationTypes(handlers), members,
-                legalGuardians, rendering, emailComposer(), emailService,
+                legalGuardians, rendering(), emailComposer(), emailService,
                 new NotificationProperties("https://klabis.example.org/", Duration.ofDays(90)),
                 pushNotifications, devicesPort);
+    }
+
+    private NotificationRendering rendering() {
+        NotificationTypes types = new NotificationTypes(List.of(
+                new TestNotificationHandler(), new GroupInvitationsHandler(), new GroupChangesHandler()));
+        NotificationTypeRegistry registry = new NotificationTypeRegistry(types, List.of(
+                new TestNotificationMapper(), new GroupInvitationsMapper(members), new GroupChangesMapper(members)));
+        return new NotificationRendering(registry, members, templates);
     }
 
     private static EmailComposer emailComposer() {
@@ -119,10 +129,10 @@ class NotificationDeliveryServiceTest {
     }
 
     private void emailRendering(Notification delivered, RenderedNotification feed) {
-        when(rendering.renderTitle(delivered, NotificationChannel.EMAIL)).thenReturn("Predmet");
-        when(rendering.render(delivered, NotificationChannel.FEED)).thenReturn(feed);
-        when(rendering.renderText(delivered, NotificationChannel.EMAIL)).thenReturn(RENDERED_EMAIL);
-        when(rendering.emailTextTemplate(delivered.getType())).thenReturn(CONTENT_TEMPLATE);
+        when(templates.renderTitle(eq(delivered), eq(NotificationChannel.EMAIL), any())).thenReturn("Predmet");
+        when(templates.render(eq(delivered), eq(NotificationChannel.FEED), any())).thenReturn(feed);
+        when(templates.renderText(eq(delivered), eq(NotificationChannel.EMAIL), any())).thenReturn(RENDERED_EMAIL);
+        when(templates.emailTextTemplate(delivered.getType())).thenReturn(CONTENT_TEMPLATE);
     }
 
     private EmailMessage sentEmail() {
@@ -152,6 +162,36 @@ class NotificationDeliveryServiceTest {
         verifyNoInteractions(notificationRepository, emailService, pushNotifications);
     }
 
+    @ParameterizedTest
+    @EnumSource(value = NotificationChannel.class, names = "FEED", mode = EnumSource.Mode.EXCLUDE)
+    @DisplayName("skips a notification whose type has no registered handler")
+    void unknownType(NotificationChannel channel) {
+        serviceWith(List.of()).deliver(notification.getId(), channel);
+
+        verifyNoInteractions(emailService, pushNotifications, templates, devicesPort);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = NotificationChannel.class, names = "FEED", mode = EnumSource.Mode.EXCLUDE)
+    @DisplayName("skips a notification that no longer exists")
+    void missingNotification(NotificationChannel channel) {
+        when(notificationRepository.findOne(any(NotificationFilter.class))).thenReturn(Optional.empty());
+
+        service.deliver(notification.getId(), channel);
+
+        verifyNoInteractions(emailService, pushNotifications, templates, devicesPort);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = NotificationChannel.class, names = "FEED", mode = EnumSource.Mode.EXCLUDE)
+    @DisplayName("a failing notification lookup does not propagate")
+    void failingLookup(NotificationChannel channel) {
+        when(notificationRepository.findOne(any(NotificationFilter.class))).thenThrow(new IllegalStateException("db down"));
+
+        assertThatCode(() -> service.deliver(notification.getId(), channel))
+                .doesNotThrowAnyException();
+    }
+
     @Nested
     @DisplayName("category settings")
     class CategorySettings {
@@ -179,7 +219,7 @@ class NotificationDeliveryServiceTest {
             deliver(invitation, channel);
             deliver(change, channel);
 
-            verifyNoInteractions(emailService, pushNotifications, rendering);
+            verifyNoInteractions(emailService, pushNotifications, templates);
         }
 
         @Test
@@ -246,11 +286,11 @@ class NotificationDeliveryServiceTest {
         @DisplayName("sends the plain text only when the HTML content cannot be rendered")
         void plainTextWhenHtmlFails(CapturedOutput output) {
             memberWithEmail("jan@example.org");
-            when(rendering.renderTitle(notification, NotificationChannel.EMAIL)).thenReturn("Predmet");
-            when(rendering.render(notification, NotificationChannel.FEED)).thenReturn(RENDERED_FEED);
-            when(rendering.renderText(notification, NotificationChannel.EMAIL))
+            when(templates.renderTitle(eq(notification), eq(NotificationChannel.EMAIL), any())).thenReturn("Predmet");
+            when(templates.render(eq(notification), eq(NotificationChannel.FEED), any())).thenReturn(RENDERED_FEED);
+            when(templates.renderText(eq(notification), eq(NotificationChannel.EMAIL), any()))
                     .thenThrow(new IllegalStateException("Cannot render for jan@example.org"));
-            when(rendering.emailTextTemplate(notification.getType())).thenReturn(CONTENT_TEMPLATE);
+            when(templates.emailTextTemplate(notification.getType())).thenReturn(CONTENT_TEMPLATE);
 
             service.deliver(notification.getId(), NotificationChannel.EMAIL);
 
@@ -297,7 +337,7 @@ class NotificationDeliveryServiceTest {
 
             service.deliver(notification.getId(), NotificationChannel.EMAIL);
 
-            verifyNoInteractions(emailService, rendering);
+            verifyNoInteractions(emailService, templates);
         }
 
         @Test
@@ -321,28 +361,10 @@ class NotificationDeliveryServiceTest {
         }
 
         @Test
-        @DisplayName("skips a notification whose type has no registered handler")
-        void unknownType() {
-            serviceWith(List.of()).deliver(notification.getId(), NotificationChannel.EMAIL);
-
-            verifyNoInteractions(emailService, rendering);
-        }
-
-        @Test
-        @DisplayName("skips a notification that no longer exists")
-        void missingNotification() {
-            when(notificationRepository.findOne(any(NotificationFilter.class))).thenReturn(Optional.empty());
-
-            service.deliver(notification.getId(), NotificationChannel.EMAIL);
-
-            verifyNoInteractions(emailService, rendering);
-        }
-
-        @Test
         @DisplayName("a failing renderer does not propagate")
         void failingRenderer() {
             memberWithEmail("jan@example.org");
-            when(rendering.render(notification, NotificationChannel.FEED)).thenThrow(new IllegalStateException("boom"));
+            when(templates.render(eq(notification), eq(NotificationChannel.FEED), any())).thenThrow(new IllegalStateException("boom"));
 
             assertThatCode(() -> service.deliver(notification.getId(), NotificationChannel.EMAIL))
                     .doesNotThrowAnyException();
@@ -352,7 +374,7 @@ class NotificationDeliveryServiceTest {
         @DisplayName("logs a rendering failure with the type and without the exception message")
         void renderingFailureLogged(CapturedOutput output) {
             memberWithEmail("jan@example.org");
-            when(rendering.render(notification, NotificationChannel.FEED))
+            when(templates.render(eq(notification), eq(NotificationChannel.FEED), any()))
                     .thenThrow(new IllegalStateException("Cannot render for Jan Novák"));
 
             service.deliver(notification.getId(), NotificationChannel.EMAIL);
@@ -367,15 +389,6 @@ class NotificationDeliveryServiceTest {
             memberWithEmail("jan@example.org");
             emailRendering(notification);
             doThrow(new IllegalStateException("smtp down")).when(emailService).send(any());
-
-            assertThatCode(() -> service.deliver(notification.getId(), NotificationChannel.EMAIL))
-                    .doesNotThrowAnyException();
-        }
-
-        @Test
-        @DisplayName("a failing notification lookup does not propagate")
-        void failingLookup() {
-            when(notificationRepository.findOne(any(NotificationFilter.class))).thenThrow(new IllegalStateException("db down"));
 
             assertThatCode(() -> service.deliver(notification.getId(), NotificationChannel.EMAIL))
                     .doesNotThrowAnyException();
@@ -430,7 +443,7 @@ class NotificationDeliveryServiceTest {
 
                 service.deliver(copy.getId(), NotificationChannel.EMAIL);
 
-                verifyNoInteractions(emailService, rendering);
+                verifyNoInteractions(emailService, templates);
             }
 
             @Test
@@ -462,7 +475,7 @@ class NotificationDeliveryServiceTest {
         @DisplayName("sends the rendered push with the page path as target to every device of the recipient")
         void sendsToAllDevices() {
             devicesOf(USER, first, second);
-            when(rendering.render(notification, NotificationChannel.PUSH)).thenReturn(RENDERED_PUSH);
+            when(templates.render(eq(notification), eq(NotificationChannel.PUSH), any())).thenReturn(RENDERED_PUSH);
 
             service.deliver(notification.getId(), NotificationChannel.PUSH);
 
@@ -476,7 +489,7 @@ class NotificationDeliveryServiceTest {
         void forgetsGoneDevice() {
             devicesOf(USER, first, second);
             when(pushNotifications.send(first, message)).thenReturn(PushResult.GONE);
-            when(rendering.render(notification, NotificationChannel.PUSH)).thenReturn(RENDERED_PUSH);
+            when(templates.render(eq(notification), eq(NotificationChannel.PUSH), any())).thenReturn(RENDERED_PUSH);
 
             service.deliver(notification.getId(), NotificationChannel.PUSH);
 
@@ -490,7 +503,7 @@ class NotificationDeliveryServiceTest {
         void keepsDevice(PushResult result) {
             devicesOf(USER, first);
             when(pushNotifications.send(first, message)).thenReturn(result);
-            when(rendering.render(notification, NotificationChannel.PUSH)).thenReturn(RENDERED_PUSH);
+            when(templates.render(eq(notification), eq(NotificationChannel.PUSH), any())).thenReturn(RENDERED_PUSH);
 
             service.deliver(notification.getId(), NotificationChannel.PUSH);
 
@@ -504,7 +517,7 @@ class NotificationDeliveryServiceTest {
 
             service.deliver(notification.getId(), NotificationChannel.PUSH);
 
-            verifyNoInteractions(pushNotifications, rendering, devicesPort);
+            verifyNoInteractions(pushNotifications, templates, devicesPort);
         }
 
         @Test
@@ -514,14 +527,14 @@ class NotificationDeliveryServiceTest {
 
             service.deliver(notification.getId(), NotificationChannel.PUSH);
 
-            verifyNoInteractions(pushNotifications, rendering, devicesPort);
+            verifyNoInteractions(pushNotifications, templates, devicesPort);
         }
 
         @Test
         @DisplayName("adult addressee: push follows the type default when there are no stored settings")
         void defaultsApply() {
             devicesOf(USER, first);
-            when(rendering.render(notification, NotificationChannel.PUSH)).thenReturn(RENDERED_PUSH);
+            when(templates.render(eq(notification), eq(NotificationChannel.PUSH), any())).thenReturn(RENDERED_PUSH);
 
             service.deliver(notification.getId(), NotificationChannel.PUSH);
 
@@ -529,27 +542,9 @@ class NotificationDeliveryServiceTest {
         }
 
         @Test
-        @DisplayName("skips a notification whose type has no registered handler")
-        void unknownType() {
-            serviceWith(List.of()).deliver(notification.getId(), NotificationChannel.PUSH);
-
-            verifyNoInteractions(pushNotifications, rendering, devicesPort);
-        }
-
-        @Test
-        @DisplayName("skips a notification that no longer exists")
-        void missingNotification() {
-            when(notificationRepository.findOne(any(NotificationFilter.class))).thenReturn(Optional.empty());
-
-            service.deliver(notification.getId(), NotificationChannel.PUSH);
-
-            verifyNoInteractions(pushNotifications, devicesPort);
-        }
-
-        @Test
         @DisplayName("a failing renderer does not propagate")
         void failingRenderer() {
-            when(rendering.render(notification, NotificationChannel.PUSH)).thenThrow(new IllegalStateException("boom"));
+            when(templates.render(eq(notification), eq(NotificationChannel.PUSH), any())).thenThrow(new IllegalStateException("boom"));
 
             assertThatCode(() -> service.deliver(notification.getId(), NotificationChannel.PUSH))
                     .doesNotThrowAnyException();
@@ -560,7 +555,7 @@ class NotificationDeliveryServiceTest {
         void failingSender() {
             devicesOf(USER, first);
             when(pushNotifications.send(any(), any())).thenThrow(new IllegalStateException("boom"));
-            when(rendering.render(notification, NotificationChannel.PUSH)).thenReturn(RENDERED_PUSH);
+            when(templates.render(eq(notification), eq(NotificationChannel.PUSH), any())).thenReturn(RENDERED_PUSH);
 
             assertThatCode(() -> service.deliver(notification.getId(), NotificationChannel.PUSH))
                     .doesNotThrowAnyException();
@@ -570,16 +565,7 @@ class NotificationDeliveryServiceTest {
         @DisplayName("a failing device lookup does not propagate")
         void failingDeviceLookup() {
             when(devicesPort.listDevices(USER)).thenThrow(new IllegalStateException("db down"));
-            when(rendering.render(notification, NotificationChannel.PUSH)).thenReturn(RENDERED_PUSH);
-
-            assertThatCode(() -> service.deliver(notification.getId(), NotificationChannel.PUSH))
-                    .doesNotThrowAnyException();
-        }
-
-        @Test
-        @DisplayName("a failing notification lookup does not propagate")
-        void failingLookup() {
-            when(notificationRepository.findOne(any(NotificationFilter.class))).thenThrow(new IllegalStateException("db down"));
+            when(templates.render(eq(notification), eq(NotificationChannel.PUSH), any())).thenReturn(RENDERED_PUSH);
 
             assertThatCode(() -> service.deliver(notification.getId(), NotificationChannel.PUSH))
                     .doesNotThrowAnyException();
@@ -622,7 +608,7 @@ class NotificationDeliveryServiceTest {
                 devicesOf(guardian, guardianDevice);
                 when(legalGuardians.guardiansOf(MemberId.fromUserId(USER))).thenReturn(List.of(
                         new LegalGuardianContactDto(guardian, "Eva", "Svobodová", "eva@example.org")));
-                when(rendering.render(copy, NotificationChannel.PUSH)).thenReturn(RENDERED_PUSH);
+                when(templates.render(eq(copy), eq(NotificationChannel.PUSH), any())).thenReturn(RENDERED_PUSH);
 
                 service.deliver(copy.getId(), NotificationChannel.PUSH);
 
@@ -638,7 +624,7 @@ class NotificationDeliveryServiceTest {
 
                 service.deliver(copy.getId(), NotificationChannel.PUSH);
 
-                verifyNoInteractions(pushNotifications, rendering, devicesPort);
+                verifyNoInteractions(pushNotifications, templates, devicesPort);
             }
 
             @Test
@@ -648,7 +634,7 @@ class NotificationDeliveryServiceTest {
 
                 service.deliver(copy.getId(), NotificationChannel.PUSH);
 
-                verifyNoInteractions(pushNotifications, rendering, devicesPort);
+                verifyNoInteractions(pushNotifications, templates, devicesPort);
             }
         }
     }

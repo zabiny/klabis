@@ -8,6 +8,8 @@ import {useAuthorizedQuery} from '../../hooks/useAuthorizedFetch';
 import {makePageData} from '../../__mocks__/pageData';
 import type {HalResponse} from '../../api';
 import {SyncOverviewPage} from './SyncOverviewPage';
+import {getEnumLabel} from '../../localization';
+import {formatDateTimeSeconds} from '../../utils/dateUtils';
 
 vi.mock('../../hooks/useHalPageData', () => ({
     useHalPageData: vi.fn(),
@@ -18,10 +20,17 @@ vi.mock('../../hooks/useAuthorizedFetch', () => ({
     useAuthorizedMutation: vi.fn().mockReturnValue({mutate: vi.fn(), isPending: false, error: null}),
 }));
 
-vi.mock('../../components/sync/SyncStatusIndicator.tsx', () => ({
-    SyncStatusIndicator: ({syncLink}: {syncLink?: {href: string}}) =>
-        syncLink ? <span data-testid="sync-indicator" data-href={syncLink.href}/> : null,
-}));
+const MEMBER_SYNC_HREF = 'http://localhost/api/members/1/sync';
+
+// only the sync state behind MEMBER_SYNC_HREF is in sync since this time
+const MEMBER_SYNC_STATE = {
+    status: 'IN_SYNC',
+    lastSuccessfulSyncAt: '2026-09-30T08:00:00Z',
+    _links: {self: {href: MEMBER_SYNC_HREF}},
+};
+const MEMBER_SYNC_LABEL = `${getEnumLabel('syncStatus', 'IN_SYNC')} — ${formatDateTimeSeconds(MEMBER_SYNC_STATE.lastSuccessfulSyncAt)}`;
+
+const isMemberSyncUrl = (url: string) => url.endsWith('/api/members/1/sync');
 
 const attempt = (overrides?: Record<string, unknown>) => ({
     startedAt: '2026-10-01T10:15:30Z',
@@ -49,10 +58,10 @@ const renderPage = (items: unknown[], page = {size: 10, totalElements: items.len
         _embedded: {syncAttempts: items},
         page,
     };
-    vi.mocked(useAuthorizedQuery).mockImplementation(((url: string) => ({
-        data: url === '/api' ? {_links: SYNC_OVERVIEW_LINK} : resourceData,
-        error: null,
-    })) as unknown as typeof useAuthorizedQuery);
+    vi.mocked(useAuthorizedQuery).mockImplementation(((url: string) => {
+        if (isMemberSyncUrl(url)) return {data: MEMBER_SYNC_STATE, error: null};
+        return {data: url === '/api' ? {_links: SYNC_OVERVIEW_LINK} : resourceData, error: null};
+    }) as unknown as typeof useAuthorizedQuery);
     vi.mocked(useHalPageData).mockReturnValue(pageData(resourceData));
     const queryClient = new QueryClient({defaultOptions: {queries: {retry: false, gcTime: 0}}});
     return render(
@@ -71,7 +80,13 @@ const viewport = (mobile: boolean) => vi.mocked(window.matchMedia).mockImplement
     removeEventListener: vi.fn(),
 }) as unknown as MediaQueryList);
 
-const lastUrl = () => new URL(vi.mocked(useAuthorizedQuery).mock.calls.at(-1)![0] as string, 'http://localhost');
+// the list requests only: the rows' sync indicators query their own links
+const lastListUrl = () => vi.mocked(useAuthorizedQuery).mock.calls
+    .map(([url]) => String(url))
+    .filter(url => url.includes('/sync/attempts') || url.includes('/sync/records'))
+    .at(-1)!;
+
+const lastUrl = () => new URL(lastListUrl(), 'http://localhost');
 
 describe('SyncOverviewPage filters', () => {
     beforeEach(() => vi.clearAllMocks());
@@ -129,14 +144,6 @@ describe('SyncOverviewPage filters', () => {
         expect(lastUrl().searchParams.get('page')).toBe('0');
     });
 
-    it('ignores invalid dates from a hand-edited URL', () => {
-        renderPage([attempt()], pagedPage, '/sync/attempts?dateFrom=abc&dateTo=2026-13-45x');
-
-        const params = lastUrl().searchParams;
-        expect(params.has('from')).toBe(false);
-        expect(params.has('to')).toBe(false);
-    });
-
     it('clears a filter parameter when the selection is reset', () => {
         renderPage([attempt()], pagedPage);
         fireEvent.change(screen.getByLabelText('Výsledek'), {target: {value: 'FAILED'}});
@@ -173,9 +180,8 @@ describe('SyncOverviewPage', () => {
     it('passes the row syncState link to the sync status indicator', () => {
         renderPage([attempt(), attempt({entityLabel: 'Bez odkazu', _links: {}})]);
 
-        const indicators = screen.getAllByTestId('sync-indicator');
-        expect(indicators).toHaveLength(1);
-        expect(indicators[0]).toHaveAttribute('data-href', 'http://localhost/api/members/1/sync');
+        expect(screen.getAllByLabelText(MEMBER_SYNC_LABEL)).toHaveLength(1);
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 
     it('renders entity label as a link to the frontend route when entity link is present', () => {
@@ -202,7 +208,7 @@ describe('SyncOverviewPage', () => {
             expect(screen.getByText(/Selhalo/, {selector: 'div'})).toBeInTheDocument();
             expect(screen.getByText(/ORIS neodpovídá/)).toBeInTheDocument();
             expect(screen.getByText(/ZBM9000/)).toBeInTheDocument();
-            expect(screen.getByTestId('sync-indicator')).toHaveAttribute('data-href', 'http://localhost/api/members/1/sync');
+            expect(screen.getByLabelText(MEMBER_SYNC_LABEL)).toBeInTheDocument();
         } finally {
             viewport(false);
         }
@@ -213,8 +219,7 @@ describe('SyncOverviewPage', () => {
 
         fireEvent.click(screen.getByText('Další →'));
 
-        const lastUrl = vi.mocked(useAuthorizedQuery).mock.calls.at(-1)![0] as string;
-        expect(lastUrl).toContain('page=1');
+        expect(lastListUrl()).toContain('page=1');
     });
 
     it('shows empty message when there are no attempts', () => {
@@ -265,6 +270,7 @@ describe('SyncOverviewPage attention tab', () => {
         };
         vi.mocked(useAuthorizedQuery).mockImplementation(((url: string) => {
             if (url === '/api') return {data: {_links: SYNC_OVERVIEW_LINK}, error: null};
+            if (isMemberSyncUrl(url)) return {data: MEMBER_SYNC_STATE, error: null};
             const data = url.includes('/sync/records') ? recordsData : attempts;
             return {
                 data,
@@ -317,7 +323,7 @@ describe('SyncOverviewPage attention tab', () => {
         expect(within(row).getByText('Selhalo')).toBeInTheDocument();
         expect(within(row).getByText('Člen')).toBeInTheDocument();
         expect(within(row).getByText('3')).toBeInTheDocument();
-        expect(within(row).getByTestId('sync-indicator')).toHaveAttribute('data-href', 'http://localhost/api/members/1/sync');
+        expect(within(row).getByLabelText(MEMBER_SYNC_LABEL)).toBeInTheDocument();
     });
 
     it('shows the record with its sync status indicator on a phone', () => {
@@ -331,7 +337,7 @@ describe('SyncOverviewPage attention tab', () => {
             expect(screen.queryByRole('table')).not.toBeInTheDocument();
             expect(screen.getByRole('link', {name: 'Jan Novák (ZBM9500)'})).toHaveAttribute('href', '/members/abc');
             expect(screen.getByText('Selhaných pokusů: 3')).toBeInTheDocument();
-            expect(screen.getByTestId('sync-indicator')).toHaveAttribute('data-href', 'http://localhost/api/members/1/sync');
+            expect(screen.getByLabelText(MEMBER_SYNC_LABEL)).toBeInTheDocument();
         } finally {
             viewport(false);
         }

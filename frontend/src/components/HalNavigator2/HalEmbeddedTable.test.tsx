@@ -1,7 +1,11 @@
 import {HalEmbeddedTable} from './HalEmbeddedTable';
 import {useHalPageData} from '../../hooks/useHalPageData';
 import {render, screen} from '@testing-library/react';
-import type {KlabisTableWithQueryProps} from "../KlabisTable/KlabisTableWithQuery.tsx";
+import userEvent from '@testing-library/user-event';
+import {MemoryRouter} from 'react-router-dom';
+import {QueryClientProvider} from '@tanstack/react-query';
+import {TableCell} from '../KlabisTable';
+import {createTestQueryClient, stubFetch} from '../../__mocks__/halDialogTest.tsx';
 import {type Mock, vi} from 'vitest';
 
 // Mock the useHalPageData hook
@@ -9,34 +13,23 @@ vi.mock('../../hooks/useHalPageData', () => ({
     useHalPageData: vi.fn(),
 }));
 
-// Mock KlabisTableWithQuery component to simplify testing
-vi.mock('../KlabisTable', () => ({
-    KlabisTableWithQuery: ({
-                               link,
-                               onRowClick,
-                               defaultOrderBy,
-                               defaultOrderDirection,
-                               emptyMessage,
-                               children,
-                           }: KlabisTableWithQueryProps) => (
-        <div data-testid="klabis-table-with-query"
-             data-link={link.href}
-             data-order-by={defaultOrderBy}
-             data-order-direction={defaultOrderDirection}
-             data-empty-message={emptyMessage}
-             data-on-row-click={onRowClick ? 'true' : 'false'}
-        >
-            <div data-testid="table-children">{children}</div>
-        </div>
-    ),
-}));
+const ROWS = [{id: 1, name: 'Alice'}, {id: 2, name: 'Bob'}];
+
+const collection = (items: unknown[]) => ({
+    _embedded: {items},
+    page: {size: 10, totalElements: items.length, totalPages: items.length ? 1 : 0, number: 0},
+});
 
 describe('HalEmbeddedTable', () => {
     const mockGetResourceLink = vi.fn();
-    const mockTableCell = <div data-testid="table-cell">Test Cell</div>;
+    let rows: unknown[];
+    let fetchSpy: ReturnType<typeof stubFetch>['fetchSpy'];
 
     beforeEach(() => {
         vi.clearAllMocks();
+        localStorage.clear();
+        rows = ROWS;
+        fetchSpy = stubFetch(() => collection(rows)).fetchSpy;
         mockGetResourceLink.mockReturnValue({href: '/api/test/resource'});
         (useHalPageData as Mock).mockReturnValue({
             isLoading: false,
@@ -46,155 +39,107 @@ describe('HalEmbeddedTable', () => {
         });
     });
 
-    it('renders the table for the resource self link', () => {
-        render(
-            <HalEmbeddedTable>
-                {mockTableCell}
-            </HalEmbeddedTable>
-        );
-
-        const table = screen.getByTestId('klabis-table-with-query');
-        expect(table).toBeInTheDocument();
-        expect(table).toHaveAttribute('data-link', '/api/test/resource');
+    afterEach(() => {
+        vi.unstubAllGlobals();
     });
 
-    it('handles onRowClick callback', () => {
+    const renderTable = (props: Omit<React.ComponentProps<typeof HalEmbeddedTable>, 'children'> = {}) => render(
+        <QueryClientProvider client={createTestQueryClient()}>
+            <MemoryRouter>
+                <HalEmbeddedTable {...props}>
+                    <TableCell column="name">Name</TableCell>
+                </HalEmbeddedTable>
+            </MemoryRouter>
+        </QueryClientProvider>
+    );
+
+    // The URL the table asked for, once its rows are on screen
+    const requestedUrl = async () => {
+        await screen.findByText('Alice');
+        return new URL(fetchSpy.mock.calls[0][0], 'http://test');
+    };
+
+    const filterParams = (url: URL) => [...url.searchParams].filter(([name]) => name !== 'page' && name !== 'size');
+
+    it('renders the table for the resource self link', async () => {
+        renderTable();
+
+        expect((await requestedUrl()).pathname).toBe('/api/test/resource');
+        expect(screen.getByRole('table')).toBeInTheDocument();
+        expect(screen.getByText('Bob')).toBeInTheDocument();
+    });
+
+    it('handles onRowClick callback', async () => {
+        const user = userEvent.setup();
         const mockOnRowClick = vi.fn();
 
-        render(
-            <HalEmbeddedTable
-                onRowClick={mockOnRowClick}
-            >
-                {mockTableCell}
-            </HalEmbeddedTable>
-        );
+        renderTable({onRowClick: mockOnRowClick});
+        await user.click(await screen.findByText('Alice'));
 
-        const table = screen.getByTestId('klabis-table-with-query');
-        expect(table).toHaveAttribute('data-on-row-click', 'true');
+        expect(mockOnRowClick).toHaveBeenCalledWith(expect.objectContaining({id: 1, name: 'Alice'}));
     });
 
-    it('displays empty message when collection has no data', () => {
-        render(
-            <HalEmbeddedTable
-                emptyMessage="No items available"
-            >
-                {mockTableCell}
-            </HalEmbeddedTable>
-        );
+    it('displays empty message when collection has no data', async () => {
+        rows = [];
 
-        const table = screen.getByTestId('klabis-table-with-query');
-        expect(table).toHaveAttribute('data-empty-message', 'No items available');
+        renderTable({emptyMessage: 'No items available'});
+
+        expect(await screen.findByText('No items available')).toBeInTheDocument();
     });
 
-    it('displays custom empty message', () => {
-        render(
-            <HalEmbeddedTable
-                emptyMessage="Custom empty state"
-            >
-                {mockTableCell}
-            </HalEmbeddedTable>
-        );
+    it('handles sorting when defaultOrderBy is provided', async () => {
+        renderTable({defaultOrderBy: 'name', defaultOrderDirection: 'desc'});
 
-        const table = screen.getByTestId('klabis-table-with-query');
-        expect(table).toHaveAttribute('data-empty-message', 'Custom empty state');
-    });
-
-    it('handles sorting when defaultOrderBy is provided', () => {
-        render(
-            <HalEmbeddedTable
-                defaultOrderBy="name"
-                defaultOrderDirection="desc"
-            >
-                {mockTableCell}
-            </HalEmbeddedTable>
-        );
-
-        const table = screen.getByTestId('klabis-table-with-query');
-        expect(table).toHaveAttribute('data-order-by', 'name');
-        expect(table).toHaveAttribute('data-order-direction', 'desc');
+        expect((await requestedUrl()).searchParams.getAll('sort')).toEqual(['name,desc']);
     });
 
     it('should display error message when self link is missing', () => {
         mockGetResourceLink.mockReturnValue(null);
 
-        render(
-            <HalEmbeddedTable>
-                {mockTableCell}
-            </HalEmbeddedTable>
-        );
+        renderTable();
 
         const errorBox = screen.getByText('Data se nepodařilo načíst.');
         expect(errorBox).toBeInTheDocument();
         expect(screen.queryByText(/Self link not found/)).not.toBeInTheDocument();
     });
 
-    it('fetches with pagination parameters', () => {
-        render(
-            <HalEmbeddedTable>
-                {mockTableCell}
-            </HalEmbeddedTable>
-        );
-
-        // Verify that the link is passed to KlabisTableWithQuery
-        // KlabisTableWithQuery handles pagination internally
-        const table = screen.getByTestId('klabis-table-with-query');
-        expect(table).toHaveAttribute('data-link', '/api/test/resource');
-    });
-
-    it('appends extraParams to a relative self link without throwing (regression: Invalid URL)', () => {
+    it('appends extraParams to a relative self link without throwing (regression: Invalid URL)', async () => {
         mockGetResourceLink.mockReturnValue({href: '/api/events'});
 
-        render(
-            <HalEmbeddedTable
-                extraParams={{year: '2026', when: 'budouci'}}
-            >
-                {mockTableCell}
-            </HalEmbeddedTable>
-        );
+        renderTable({extraParams: {year: '2026', when: 'budouci'}});
 
-        const table = screen.getByTestId('klabis-table-with-query');
-        expect(table).toHaveAttribute('data-link', '/api/events?year=2026&when=budouci');
+        const url = await requestedUrl();
+        expect(url.pathname).toBe('/api/events');
+        expect(filterParams(url)).toEqual([['year', '2026'], ['when', 'budouci']]);
     });
 
-    it('supports multi-value extraParams on a relative self link', () => {
+    it('supports multi-value extraParams on a relative self link', async () => {
         mockGetResourceLink.mockReturnValue({href: '/api/events'});
 
-        render(
-            <HalEmbeddedTable
-                extraParams={{status: ['OPEN', 'CLOSED']}}
-            >
-                {mockTableCell}
-            </HalEmbeddedTable>
-        );
+        renderTable({extraParams: {status: ['OPEN', 'CLOSED']}});
 
-        const table = screen.getByTestId('klabis-table-with-query');
-        expect(table).toHaveAttribute('data-link', '/api/events?status=OPEN&status=CLOSED');
+        const url = await requestedUrl();
+        expect(url.pathname).toBe('/api/events');
+        expect(filterParams(url)).toEqual([['status', 'OPEN'], ['status', 'CLOSED']]);
     });
 
-    it('normalises an absolute self link to origin-relative when appending extraParams', () => {
+    it('normalises an absolute self link to origin-relative when appending extraParams', async () => {
         mockGetResourceLink.mockReturnValue({href: 'https://api.example.com/api/events'});
 
-        render(
-            <HalEmbeddedTable
-                extraParams={{year: '2026'}}
-            >
-                {mockTableCell}
-            </HalEmbeddedTable>
-        );
+        renderTable({extraParams: {year: '2026'}});
 
-        const table = screen.getByTestId('klabis-table-with-query');
-        expect(table).toHaveAttribute('data-link', '/api/events?year=2026');
+        await screen.findByText('Alice');
+        expect(fetchSpy.mock.calls[0][0]).toMatch(/^\/api\/events\?/);
+        expect(filterParams(await requestedUrl())).toEqual([['year', '2026']]);
     });
 
-    it('drops the self link query when the current extraParams are empty', () => {
+    it('drops the self link query when the current extraParams are empty', async () => {
         mockGetResourceLink.mockReturnValue({href: '/api/events?q=old'});
 
-        render(
-            <HalEmbeddedTable extraParams={{}}>
-                {mockTableCell}
-            </HalEmbeddedTable>
-        );
+        renderTable({extraParams: {}});
 
-        expect(screen.getByTestId('klabis-table-with-query')).toHaveAttribute('data-link', '/api/events');
+        const url = await requestedUrl();
+        expect(url.pathname).toBe('/api/events');
+        expect(filterParams(url)).toEqual([]);
     });
 });

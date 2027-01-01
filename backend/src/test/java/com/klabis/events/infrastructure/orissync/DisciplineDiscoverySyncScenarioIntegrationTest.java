@@ -127,11 +127,7 @@ class DisciplineDiscoverySyncScenarioIntegrationTest {
     }
 
     private static DisciplineListEntry orisEntry(String id, String name, String descriptionCZ) {
-        DisciplineListEntry entry = Mockito.mock(DisciplineListEntry.class);
-        Mockito.lenient().when(entry.id()).thenReturn(id);
-        Mockito.lenient().when(entry.name()).thenReturn(name);
-        Mockito.lenient().when(entry.descriptionCZ()).thenReturn(descriptionCZ);
-        return entry;
+        return new DisciplineListEntry(id, name, descriptionCZ, null, null, null);
     }
 
     private void stubOrisDisciplines(DisciplineListEntry... entries) {

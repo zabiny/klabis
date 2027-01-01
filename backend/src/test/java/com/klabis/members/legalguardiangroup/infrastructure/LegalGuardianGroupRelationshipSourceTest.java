@@ -82,6 +82,8 @@ class LegalGuardianGroupRelationshipSourceTest {
 
         assertThat(grants.get(Authority.MEMBERS_EDIT_PROFILE)).containsExactly(member(annasChild));
         assertThat(grants.get(Authority.MEMBERS_SELECT_MEMBERSHIP_FEE_TYPE)).containsExactly(member(annasChild));
+        assertThat(grants.get(Authority.FINANCE_VIEW)).containsExactly(member(annasChild));
+        assertThat(grants.get(Authority.EVENTS_REGISTER_MEMBER)).containsExactly(member(annasChild));
     }
 
     @Test
@@ -111,6 +113,7 @@ class LegalGuardianGroupRelationshipSourceTest {
         assertThat(grants.get(Authority.MEMBERS_EDIT_PROFILE)).containsExactly(member(staying));
         assertThat(grants.get(Authority.FINANCE_VIEW)).containsExactly(member(staying));
         assertThat(grants.get(Authority.EVENTS_REGISTER_MEMBER)).containsExactly(member(staying));
+        assertThat(grants.get(Authority.NOTIFICATIONS_MANAGE_SETTINGS)).containsExactly(member(staying));
     }
 
     @Test

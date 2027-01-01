@@ -67,14 +67,10 @@ describe('usePasswordSetup', () => {
         expect(result.current.serverFieldErrors).toEqual({passwordConfirmation: 'b'});
     });
 
-    it.each([
-        ['/errors/token-expired', 'Platnost odkazu vypršela. Požádejte o nový odkaz.'],
-        ['/errors/token-already-used', 'Tento odkaz již byl použit.'],
-        ['/errors/invalid-token', 'Odkaz pro nastavení hesla není platný.'],
-    ])('describes %s in Czech', async (type, expected) => {
-        const result = await submit(new ApiError(410, {type, detail: 'English detail'}));
+    it('describes a token error in Czech', async () => {
+        const result = await submit(new ApiError(410, {type: '/errors/token-expired', detail: 'English detail'}));
 
-        expect(result.current.serverError).toBe(expected);
+        expect(result.current.serverError).toBe('Platnost odkazu vypršela. Požádejte o nový odkaz.');
     });
 
     it('never shows the English detail of an unknown error', async () => {

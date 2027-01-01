@@ -72,21 +72,7 @@ describe('useDashboard', () => {
         );
     });
 
-    it('returns upcomingDeadlinesHref as undefined when upcomingRegistrations link is absent (no member profile)', async () => {
-        mockFetchWithResponse({
-            _links: {
-                self: {href: '/api/dashboard'},
-            },
-        });
-
-        const {result} = renderHook(() => useDashboard(), {wrapper: createWrapper()});
-
-        await waitFor(() => expect(result.current.data).toBeDefined());
-
-        expect(result.current.data?.upcomingDeadlinesHref).toBeUndefined();
-    });
-
-    it('returns upcomingRegistrationsHref as undefined when link is absent', async () => {
+    it('returns no hrefs when the upcomingRegistrations link is absent (no member profile)', async () => {
         mockFetchWithResponse({
             _links: {
                 self: {href: '/api/dashboard'},
@@ -98,6 +84,7 @@ describe('useDashboard', () => {
         await waitFor(() => expect(result.current.data).toBeDefined());
 
         expect(result.current.data?.upcomingRegistrationsHref).toBeUndefined();
+        expect(result.current.data?.upcomingDeadlinesHref).toBeUndefined();
     });
 
     it('returns loading state initially', () => {

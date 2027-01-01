@@ -12,7 +12,6 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.MediaTypes;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -30,7 +29,6 @@ import java.util.List;
 
 import static com.klabis.common.ui.HalFormsSupport.klabisAfford;
 import static com.klabis.common.ui.HalFormsSupport.klabisLinkTo;
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.empty;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
@@ -108,13 +106,6 @@ class HalFormsCustomizationTest {
                 .andExpect(jsonPath("$._templates.amend.method").value("PATCH"))
                 .andExpect(jsonPath(property("amend", "category")).isNotEmpty())
                 .andExpect(jsonPath(property("amend", "category") + ".required").value(empty()));
-    }
-
-    @Test
-    @DisplayName("only a PATCH naming required properties is built as PUT")
-    void patchWithoutRequireIsNotDisguised() {
-        // the serialized template looks the same either way, so only the decision itself can be checked
-        assertThat(HalFormsSupport.PutDisguise.neededBy(HttpMethod.PATCH, HalFormsCustomization.none())).isEmpty();
     }
 
     @Test

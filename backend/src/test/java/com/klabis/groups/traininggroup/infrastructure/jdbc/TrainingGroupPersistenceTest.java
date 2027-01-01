@@ -63,6 +63,7 @@ class TrainingGroupPersistenceTest {
             assertThat(retrieved.getTrainers()).containsExactly(TRAINER);
             assertThat(retrieved.getAgeRange()).isEqualTo(new AgeRange(10, 18));
             assertThat(retrieved.getAuditMetadata()).isNotNull();
+            assertThat(retrieved.getCreatedAt()).isNotNull();
         }
 
         @Test
@@ -86,31 +87,6 @@ class TrainingGroupPersistenceTest {
             Optional<TrainingGroup> found = trainingGroupRepository.findById(new TrainingGroupId(UUID.randomUUID()));
 
             assertThat(found).isEmpty();
-        }
-
-        @Test
-        @DisplayName("should persist audit metadata after save")
-        void shouldPersistAuditMetadataAfterSave() {
-            TrainingGroup group = TrainingGroup.create(
-                    new TrainingGroup.CreateTrainingGroup("Audit Test Group", TRAINER, new AgeRange(8, 14)));
-
-            TrainingGroup saved = trainingGroupRepository.save(group);
-
-            assertThat(saved.getAuditMetadata()).isNotNull();
-            assertThat(saved.getCreatedAt()).isNotNull();
-        }
-
-        @Test
-        @DisplayName("should preserve age range through round-trip")
-        void shouldPreserveAgeRangeThroughRoundTrip() {
-            AgeRange ageRange = new AgeRange(14, 21);
-            TrainingGroup group = TrainingGroup.create(
-                    new TrainingGroup.CreateTrainingGroup("Youth Group", TRAINER, ageRange));
-
-            TrainingGroup saved = trainingGroupRepository.save(group);
-            TrainingGroup retrieved = trainingGroupRepository.findById(saved.getId()).orElseThrow();
-
-            assertThat(retrieved.getAgeRange()).isEqualTo(ageRange);
         }
     }
 

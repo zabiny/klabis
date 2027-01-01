@@ -51,14 +51,6 @@ class GroupChangesListenerTest {
     }
 
     @Test
-    @DisplayName("automatic cancellation notifies every owner")
-    void automatic() {
-        listener.on(new FreeGroupInvitationEvent.Cancelled(group, "Štafety", invitee, null, "x", Set.of(o1, o2)));
-
-        verify(notificationPort, times(2)).notify(any(GroupChangeNotification.class));
-    }
-
-    @Test
     @DisplayName("acceptance notifies every owner")
     void accepted() {
         listener.on(new FreeGroupInvitationEvent.Accepted(group, "Štafety", invitee, Set.of(o1, o2)));

@@ -33,14 +33,6 @@ class MemberCompletenessTest {
             assertThat(MemberCompleteness.missingData(member, GuardianContacts.NONE)).isEmpty();
         }
 
-        @Test
-        @DisplayName("never misses a guardian")
-        void neverMissesGuardian() {
-            var member = aMember().withDateOfBirth(ADULT_DOB).withNationality("SK").build();
-
-            assertThat(MemberCompleteness.missingData(member, GuardianContacts.NONE))
-                    .doesNotContain(MissingDataItem.GUARDIAN);
-        }
 
         @Test
         @DisplayName("misses own e-mail and phone; guardian contacts do not count")

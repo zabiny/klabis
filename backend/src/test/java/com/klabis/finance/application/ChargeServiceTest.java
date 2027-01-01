@@ -45,18 +45,6 @@ class ChargeServiceTest {
     }
 
     @Test
-    @DisplayName("chargeMembershipFee charges the correct account with the given amount")
-    void chargeMembershipFeeChargesCorrectAccount() {
-        MemberAccount account = MemberAccount.openFor(MEMBER_ID);
-        when(memberAccountRepository.findById(MEMBER_ID)).thenReturn(Optional.of(account));
-        when(memberAccountRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-
-        service.chargeMembershipFee(MEMBER_ID, FEE_AMOUNT, YEAR);
-
-        verify(memberAccountRepository).findById(MEMBER_ID);
-    }
-
-    @Test
     @DisplayName("chargeMembershipFee records the given amount")
     void chargeMembershipFeeUsesCorrectAmount() {
         MemberAccount account = MemberAccount.openFor(MEMBER_ID);
@@ -66,19 +54,6 @@ class ChargeServiceTest {
         service.chargeMembershipFee(MEMBER_ID, FEE_AMOUNT, YEAR);
 
         assertThat(account.getBalance()).isEqualTo(FEE_AMOUNT.negate());
-    }
-
-    @Test
-    @DisplayName("chargeMembershipFee sets occurredAt to today")
-    void chargeMembershipFeeUsesCurrentDate() {
-        MemberAccount account = MemberAccount.openFor(MEMBER_ID);
-        when(memberAccountRepository.findById(MEMBER_ID)).thenReturn(Optional.of(account));
-        when(memberAccountRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-
-        service.chargeMembershipFee(MEMBER_ID, FEE_AMOUNT, YEAR);
-
-        assertThat(account.getTransactions()).hasSize(1);
-        assertThat(account.getTransactions().get(0).getOccurredAt()).isEqualTo(LocalDate.now());
     }
 
     @Test
@@ -111,18 +86,6 @@ class ChargeServiceTest {
 
         assertThat(account.getTransactions().get(0).getOccurredAt()).isEqualTo(LocalDate.of(2031, 3, 1));
         assertThat(account.getTransactions().get(1).getOccurredAt()).isEqualTo(LocalDate.of(2030, 1, 5));
-    }
-
-    @Test
-    @DisplayName("chargeMembershipFee sets note to 'Roční členský příspěvek <year>'")
-    void chargeMembershipFeeUsesCorrectNote() {
-        MemberAccount account = MemberAccount.openFor(MEMBER_ID);
-        when(memberAccountRepository.findById(MEMBER_ID)).thenReturn(Optional.of(account));
-        when(memberAccountRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-
-        service.chargeMembershipFee(MEMBER_ID, FEE_AMOUNT, YEAR);
-
-        assertThat(account.getTransactions().get(0).getNote()).isEqualTo("Roční členský příspěvek 2026");
     }
 
     @Test

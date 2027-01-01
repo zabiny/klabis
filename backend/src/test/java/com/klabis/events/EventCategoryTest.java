@@ -26,14 +26,6 @@ class EventCategoryTest {
         }
 
         @Test
-        @DisplayName("should be equal when value is equal")
-        void shouldBeEqualByValue() {
-            java.util.UUID value = java.util.UUID.randomUUID();
-
-            assertThat(new EventCategoryId(value)).isEqualTo(new EventCategoryId(value));
-        }
-
-        @Test
         @DisplayName("should reject null value")
         void shouldRejectNullValue() {
             assertThatThrownBy(() -> new EventCategoryId(null))

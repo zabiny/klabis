@@ -6,6 +6,8 @@ import com.klabis.events.DisciplineId;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.time.Instant;
 import java.util.List;
@@ -47,31 +49,16 @@ class DisciplineTest {
             assertThat(discipline.getAuditMetadata()).isNull();
         }
 
-        @Test
-        @DisplayName("should throw when code is blank")
-        void shouldThrowWhenCodeIsBlank() {
-            assertThatThrownBy(() -> Discipline.create(new Discipline.CreateDiscipline("  ", "Orientační běh")))
-                    .isInstanceOf(IllegalArgumentException.class);
-        }
-
-        @Test
-        @DisplayName("should throw when code is null")
-        void shouldThrowWhenCodeIsNull() {
-            assertThatThrownBy(() -> Discipline.create(new Discipline.CreateDiscipline(null, "Orientační běh")))
-                    .isInstanceOf(IllegalArgumentException.class);
-        }
-
-        @Test
-        @DisplayName("should throw when name is blank")
-        void shouldThrowWhenNameIsBlank() {
-            assertThatThrownBy(() -> Discipline.create(new Discipline.CreateDiscipline("OB", "  ")))
-                    .isInstanceOf(IllegalArgumentException.class);
-        }
-
-        @Test
-        @DisplayName("should throw when name is null")
-        void shouldThrowWhenNameIsNull() {
-            assertThatThrownBy(() -> Discipline.create(new Discipline.CreateDiscipline("OB", null)))
+        @ParameterizedTest(name = "code={0}, name={1}")
+        @CsvSource(nullValues = "null", value = {
+                "'  ', Orientační běh",
+                "null, Orientační běh",
+                "OB, '  '",
+                "OB, null"
+        })
+        @DisplayName("should throw when code or name is missing")
+        void shouldThrowWhenCodeOrNameIsMissing(String code, String name) {
+            assertThatThrownBy(() -> Discipline.create(new Discipline.CreateDiscipline(code, name)))
                     .isInstanceOf(IllegalArgumentException.class);
         }
     }

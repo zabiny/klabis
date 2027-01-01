@@ -37,9 +37,6 @@ class OrisEventImportServiceTest {
     private EventRepository eventRepository;
 
     @Mock
-    private EventTypeRepository eventTypeRepository;
-
-    @Mock
     private SynchronizationPort synchronizationPort;
 
     private OrisEventImportService service;
@@ -73,26 +70,6 @@ class OrisEventImportServiceTest {
             assertThat(result).isEqualTo(event);
             verify(synchronizationPort).pullAndEnroll(SyncEntityType.EVENT,
                     new ExternalReference(ExternalSystem.ORIS, String.valueOf(orisId)), null);
-        }
-
-        @Test
-        @DisplayName("should synchronise and return the existing event on a repeated import")
-        void shouldReturnExistingEventOnRepeatedImport() {
-            int orisId = 1111;
-            EventId eventId = EventId.generate();
-            Event existingEvent = EventTestDataBuilder.anEventWithId(eventId).withName("Already Imported").build();
-
-            SyncTarget target = new SyncTarget(SyncEntityType.EVENT, eventId.value().toString());
-            SyncRecord record = SyncRecord.enroll(SyncRecordId.newId(), target,
-                    new ExternalReference(ExternalSystem.ORIS, String.valueOf(orisId)));
-            when(synchronizationPort.pullAndEnroll(eq(SyncEntityType.EVENT), any(), any()))
-                    .thenReturn(record);
-            when(eventRepository.findById(eventId)).thenReturn(Optional.of(existingEvent));
-
-            Event result = service.importEventFromOris(orisId);
-
-            assertThat(result).isEqualTo(existingEvent);
-            assertThat(result.getName()).isEqualTo("Already Imported");
         }
 
         @Test

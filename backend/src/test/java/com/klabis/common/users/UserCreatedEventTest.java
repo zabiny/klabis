@@ -4,15 +4,22 @@ import com.klabis.common.FixedApplicationClock;
 import com.klabis.common.users.domain.AccountStatus;
 import com.klabis.common.users.domain.User;
 import com.klabis.common.users.domain.UserCreatedEvent;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.time.Instant;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 @DisplayName("UserCreatedEvent tests")
 class UserCreatedEventTest {
@@ -73,100 +80,37 @@ class UserCreatedEventTest {
     }
 
     @Nested
-    @DisplayName("Canonical constructor with explicit values")
+    @DisplayName("Canonical constructor validation")
     class CanonicalConstructor {
 
-        private static final UUID TEST_EVENT_ID = UUID.randomUUID();
-        private static final Instant TEST_TIMESTAMP = Instant.parse("2025-01-25T10:00:00Z");
-
-        @Test
-        @DisplayName("should create event with explicit values")
-        void shouldCreateEventWithExplicitValues() {
-            // When
-            UserCreatedEvent event = new UserCreatedEvent(
-                    TEST_EVENT_ID,
-                    TEST_USER_ID,
-                    TEST_USERNAME,
-                    TEST_STATUS,
-                    TEST_TIMESTAMP
+        static Stream<Arguments> missingValues() {
+            UUID eventId = UUID.randomUUID();
+            Instant now = Instant.now();
+            return Stream.of(
+                    missing("Event ID is required",
+                            () -> new UserCreatedEvent(null, TEST_USER_ID, TEST_USERNAME, TEST_STATUS, now)),
+                    missing("User ID is required",
+                            () -> new UserCreatedEvent(eventId, null, TEST_USERNAME, TEST_STATUS, now)),
+                    missing("Username is required",
+                            () -> new UserCreatedEvent(eventId, TEST_USER_ID, null, TEST_STATUS, now)),
+                    missing("Account status is required",
+                            () -> new UserCreatedEvent(eventId, TEST_USER_ID, TEST_USERNAME, null, now)),
+                    missing("Occurred at timestamp is required",
+                            () -> new UserCreatedEvent(eventId, TEST_USER_ID, TEST_USERNAME, TEST_STATUS, null))
             );
-
-            // Then
-            assertThat(event.eventId()).isEqualTo(TEST_EVENT_ID);
-            assertThat(event.userId()).isEqualTo(TEST_USER_ID);
-            assertThat(event.username()).isEqualTo(TEST_USERNAME);
-            assertThat(event.accountStatus()).isEqualTo(TEST_STATUS);
-            assertThat(event.occurredAt()).isEqualTo(TEST_TIMESTAMP);
         }
 
-        @Test
-        @DisplayName("should throw exception for null eventId")
-        void shouldThrowExceptionForNullEventId() {
-            assertThatThrownBy(() -> new UserCreatedEvent(
-                    null,
-                    TEST_USER_ID,
-                    TEST_USERNAME,
-                    TEST_STATUS,
-                    Instant.now()
-            ))
-                    .isInstanceOf(NullPointerException.class)
-                    .hasMessage("Event ID is required");
+        private static Arguments missing(String message, ThrowingCallable construction) {
+            return arguments(message, construction);
         }
 
-        @Test
-        @DisplayName("should throw exception for null userId")
-        void shouldThrowExceptionForNullUserId() {
-            assertThatThrownBy(() -> new UserCreatedEvent(
-                    UUID.randomUUID(),
-                    (UserId) null,
-                    TEST_USERNAME,
-                    TEST_STATUS,
-                    Instant.now()
-            ))
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("missingValues")
+        @DisplayName("should reject a missing value")
+        void shouldRejectMissingValue(String message, ThrowingCallable construction) {
+            assertThatThrownBy(construction)
                     .isInstanceOf(NullPointerException.class)
-                    .hasMessage("User ID is required");
-        }
-
-        @Test
-        @DisplayName("should throw exception for null username")
-        void shouldThrowExceptionForNullUsername() {
-            assertThatThrownBy(() -> new UserCreatedEvent(
-                    UUID.randomUUID(),
-                    TEST_USER_ID,
-                    null,
-                    TEST_STATUS,
-                    Instant.now()
-            ))
-                    .isInstanceOf(NullPointerException.class)
-                    .hasMessage("Username is required");
-        }
-
-        @Test
-        @DisplayName("should throw exception for null accountStatus")
-        void shouldThrowExceptionForNullAccountStatus() {
-            assertThatThrownBy(() -> new UserCreatedEvent(
-                    UUID.randomUUID(),
-                    TEST_USER_ID,
-                    TEST_USERNAME,
-                    null,
-                    Instant.now()
-            ))
-                    .isInstanceOf(NullPointerException.class)
-                    .hasMessage("Account status is required");
-        }
-
-        @Test
-        @DisplayName("should throw exception for null occurredAt")
-        void shouldThrowExceptionForNullOccurredAt() {
-            assertThatThrownBy(() -> new UserCreatedEvent(
-                    UUID.randomUUID(),
-                    TEST_USER_ID,
-                    TEST_USERNAME,
-                    TEST_STATUS,
-                    null
-            ))
-                    .isInstanceOf(NullPointerException.class)
-                    .hasMessage("Occurred at timestamp is required");
+                    .hasMessage(message);
         }
     }
 
@@ -208,26 +152,11 @@ class UserCreatedEventTest {
             assertThat(event.isPendingActivation()).isTrue();
         }
 
-        @Test
-        @DisplayName("should return false when account status is ACTIVE")
-        void shouldReturnFalseWhenActive() {
-            UserCreatedEvent event = UserCreatedEvent.create(
-                    TEST_USER_ID,
-                    TEST_USERNAME,
-                    AccountStatus.ACTIVE
-            );
-
-            assertThat(event.isPendingActivation()).isFalse();
-        }
-
-        @Test
-        @DisplayName("should return false when account status is SUSPENDED")
-        void shouldReturnFalseWhenSuspended() {
-            UserCreatedEvent event = UserCreatedEvent.create(
-                    TEST_USER_ID,
-                    TEST_USERNAME,
-                    AccountStatus.SUSPENDED
-            );
+        @ParameterizedTest
+        @EnumSource(value = AccountStatus.class, names = {"ACTIVE", "SUSPENDED"})
+        @DisplayName("should return false for other account statuses")
+        void shouldReturnFalseForOtherStatuses(AccountStatus status) {
+            UserCreatedEvent event = UserCreatedEvent.create(TEST_USER_ID, TEST_USERNAME, status);
 
             assertThat(event.isPendingActivation()).isFalse();
         }

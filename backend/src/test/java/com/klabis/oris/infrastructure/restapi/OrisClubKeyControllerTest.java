@@ -7,12 +7,19 @@ import com.klabis.oris.OrisWebMvcTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.util.stream.Stream;
+
+import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -32,6 +39,26 @@ class OrisClubKeyControllerTest {
 
     @Autowired
     private OrisClubKeyManagementPort orisClubKeyManagementPort;
+
+    static Stream<Arguments> operations() {
+        return Stream.of(
+                argumentSet("GET", get("/api/oris/club-key")),
+                argumentSet("PUT", put("/api/oris/club-key")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"clubKey\": \"secret-value\"}")),
+                argumentSet("DELETE", delete("/api/oris/club-key")));
+    }
+
+    @ParameterizedTest
+    @MethodSource("operations")
+    @WithKlabisMockUser(authorities = Authority.SYNC_MANAGE)
+    @DisplayName("user without SYSTEM:ADMINISTRATOR -> 403")
+    void withoutSystemAdministratorAuthority_returns403(MockHttpServletRequestBuilder request) throws Exception {
+        mockMvc.perform(request.accept(MediaTypes.HAL_FORMS_JSON))
+                .andExpect(status().isForbidden());
+
+        Mockito.verifyNoInteractions(orisClubKeyManagementPort);
+    }
 
     @Nested
     @DisplayName("GET /api/oris/club-key")
@@ -73,16 +100,6 @@ class OrisClubKeyControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.clubKey").doesNotExist())
                     .andExpect(jsonPath("$.value").doesNotExist());
-        }
-
-        @Test
-        @WithKlabisMockUser(authorities = Authority.SYNC_MANAGE)
-        @DisplayName("user without SYSTEM:ADMINISTRATOR -> 403")
-        void withoutSystemAdministratorAuthority_returns403() throws Exception {
-            when(orisClubKeyManagementPort.isSet()).thenReturn(false);
-
-            mockMvc.perform(get("/api/oris/club-key").accept(MediaTypes.HAL_FORMS_JSON))
-                    .andExpect(status().isForbidden());
         }
 
         @Test
@@ -132,18 +149,6 @@ class OrisClubKeyControllerTest {
             Mockito.verifyNoInteractions(orisClubKeyManagementPort);
         }
 
-        @Test
-        @WithKlabisMockUser(authorities = Authority.SYNC_MANAGE)
-        @DisplayName("user without SYSTEM:ADMINISTRATOR -> 403")
-        void withoutSystemAdministratorAuthority_returns403() throws Exception {
-            mockMvc.perform(put("/api/oris/club-key")
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .accept(MediaTypes.HAL_FORMS_JSON)
-                            .content("""
-                                    {"clubKey": "secret-value"}
-                                    """))
-                    .andExpect(status().isForbidden());
-        }
     }
 
     @Nested
@@ -160,24 +165,5 @@ class OrisClubKeyControllerTest {
             verify(orisClubKeyManagementPort).clear();
         }
 
-        @Test
-        @WithKlabisMockUser(authorities = Authority.SYSTEM_ADMINISTRATOR)
-        @DisplayName("no key held -> still succeeds without error")
-        void noKeyHeld_stillSucceeds() throws Exception {
-            mockMvc.perform(delete("/api/oris/club-key").accept(MediaTypes.HAL_FORMS_JSON))
-                    .andExpect(status().isNoContent());
-
-            verify(orisClubKeyManagementPort).clear();
-        }
-
-        @Test
-        @WithKlabisMockUser(authorities = Authority.SYNC_MANAGE)
-        @DisplayName("user without SYSTEM:ADMINISTRATOR -> 403")
-        void withoutSystemAdministratorAuthority_returns403() throws Exception {
-            mockMvc.perform(delete("/api/oris/club-key").accept(MediaTypes.HAL_FORMS_JSON))
-                    .andExpect(status().isForbidden());
-
-            Mockito.verifyNoInteractions(orisClubKeyManagementPort);
-        }
     }
 }

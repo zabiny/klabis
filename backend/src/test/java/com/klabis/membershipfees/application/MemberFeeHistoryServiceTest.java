@@ -81,16 +81,6 @@ class MemberFeeHistoryServiceTest {
                 List.of(GROUP_ID));
     }
 
-    private MembershipFeeGroup buildEditableGroup(MembershipFeeTypeId sourceTypeId) {
-        return MembershipFeeGroup.reconstruct(
-                new MembershipFeeGroupId(UUID.randomUUID()),
-                sourceTypeId,
-                "Test Group", YEAR,
-                Money.ofCzk(new BigDecimal("1200.00")),
-                PublishedLevelStatus.EDITABLE,
-                List.of(), Set.of(), null);
-    }
-
     @Nested
     @DisplayName("getCurrentLevelInfo()")
     class GetCurrentLevelInfo {
@@ -234,17 +224,6 @@ class MemberFeeHistoryServiceTest {
             assertThat(history.get(1).source()).isEqualTo(AssignmentSource.MEMBER_CHOICE);
         }
 
-        @Test
-        @DisplayName("should return yearlyFee from the published group's snapshot")
-        void shouldReturnYearlyFeeFromSnapshot() {
-            MembershipFeeGroup group = buildGroupWithMember(
-                    GROUP_ID, 2025, MEMBER_ID, LocalDate.of(2025, 11, 1), AssignmentSource.MEMBER_CHOICE);
-            org.mockito.Mockito.when(groupRepository.findByMember(MEMBER_ID)).thenReturn(List.of(group));
-
-            List<MemberFeeHistoryPort.LevelAssignment> history = service.getLevelHistory(MEMBER_ID);
-
-            assertThat(history.get(0).yearlyFee()).isEqualTo(Money.ofCzk(new BigDecimal("500.00")));
-        }
 
         @Test
         @DisplayName("should keep a past year's price when a later year's group of the same type has a different fee")

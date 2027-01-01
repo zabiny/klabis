@@ -148,6 +148,14 @@ class MembersImplTest {
         verifyNoInteractions(memberRepository, memberContactPort);
     }
 
+    @Test
+    @DisplayName("findAccommodationDataByIds without ids queries nothing")
+    void accommodationDataNoIds() {
+        assertThat(new MembersImpl(memberRepository, CLOCK, memberContactPort).findAccommodationDataByIds(List.of()))
+                .isEmpty();
+        verifyNoInteractions(memberRepository);
+    }
+
     @Nested
     @DisplayName("findActiveBetween")
     class FindActiveBetween {

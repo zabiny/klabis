@@ -1,5 +1,6 @@
 package com.klabis.common.timetravel.application;
 
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import com.klabis.common.ApplicationClock;
 import com.klabis.common.settings.SystemSettings;
 import com.klabis.common.timetravel.ApplicationTimeAdvanced;
@@ -265,5 +266,12 @@ class TimeTravelServiceTest {
                 .isInstanceOf(com.klabis.common.exceptions.ConflictException.class);
 
         verifyNoInteractions(databaseSnapshot);
+    }
+
+    @Test
+    void withoutProfileNoTimeTravelBeanExists() {
+        new ApplicationContextRunner()
+                .withUserConfiguration(TimeTravelService.class)
+                .run(context -> assertThat(context).doesNotHaveBean(TimeTravel.class));
     }
 }

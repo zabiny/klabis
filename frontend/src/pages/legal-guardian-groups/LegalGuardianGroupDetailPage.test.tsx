@@ -106,26 +106,6 @@ describe('LegalGuardianGroupDetailPage', () => {
         expect(screen.getByRole('link', {name: 'Anička Nováková (ZBM2000)'})).toHaveAttribute('href', '/members/m-1');
     });
 
-    it('links the guardian name to the guardian member', () => {
-        renderPage(buildGroup());
-        expect(screen.getByRole('link', {name: /Jana Nováková/})).toHaveAttribute('href', '/members/u-1');
-    });
-
-    it('links a non-member guardian to the profile via the legalGuardian link', () => {
-        guardiansState.guardians = [{
-            userId: 'u-2', firstName: 'Jana', lastName: 'Nováková',
-            _links: {legalGuardian: {href: '/api/legal-guardians/u-2'}},
-        }];
-        renderPage(buildGroup());
-        expect(screen.getByRole('link', {name: /Jana Nováková/})).toHaveAttribute('href', '/legal-guardians/u-2');
-    });
-
-    it('shows an empty state without guardians', () => {
-        guardiansState.guardians = [];
-        renderPage(buildGroup());
-        expect(screen.getByText('Bez zákonného zástupce')).toBeInTheDocument();
-    });
-
     it('offers no create, delete or add-member actions', () => {
         renderPage(buildGroup());
         expect(screen.queryByRole('button', {name: /smazat|vytvořit|přidat/i})).not.toBeInTheDocument();

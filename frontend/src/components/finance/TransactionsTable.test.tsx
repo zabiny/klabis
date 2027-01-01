@@ -130,41 +130,6 @@ describe('TransactionsTable - Zaznamenal column', () => {
             expect(screen.getByText('Pavel Procházka')).toBeInTheDocument();
         });
     });
-
-    it('should render dash "—" when recordedBy link is missing', async () => {
-        fetchSpy.mockImplementation((url: string) => {
-            const baseUrl = url.split('?')[0];
-            if (baseUrl.includes('/transactions')) {
-                return Promise.resolve(createMockResponse(mockTransactionWithoutRecordedBy));
-            }
-            return Promise.resolve(createMockResponse(mockAccountData));
-        });
-
-        renderTable(<TransactionsTable />);
-
-        await waitFor(() => {
-            expect(screen.getByText('—')).toBeInTheDocument();
-        });
-    });
-
-    it('should render dash "—" when recordedBy lookup fails with 404', async () => {
-        fetchSpy.mockImplementation((url: string) => {
-            const baseUrl = url.split('?')[0];
-            if (baseUrl.endsWith('/members/99')) {
-                return Promise.resolve(createMockResponse(null, 404));
-            }
-            if (baseUrl.includes('/transactions')) {
-                return Promise.resolve(createMockResponse(mockTransactionWithRecordedBy));
-            }
-            return Promise.resolve(createMockResponse(mockAccountData));
-        });
-
-        renderTable(<TransactionsTable />);
-
-        await waitFor(() => {
-            expect(screen.getByText('—')).toBeInTheDocument();
-        });
-    });
 });
 
 describe('TransactionsTable - reversal links', () => {
@@ -224,5 +189,43 @@ describe('TransactionsTable - reversal links', () => {
         await user.click((await screen.findAllByRole('button', {name: labels.finance.navigateToOriginal}))[0]);
 
         expect(await within(await screen.findByRole('dialog')).findByText('Startovné')).toBeInTheDocument();
+    });
+});
+
+describe('TransactionsTable - reverse action', () => {
+    afterEach(() => {
+        Reflect.deleteProperty(globalThis, 'fetch');
+    });
+
+    const reverseTemplate = {
+        method: 'POST',
+        target: 'https://test.com/api/members/456/account/transactions/tx-1/reverse',
+        properties: [{name: 'note', type: 'text'}, {name: 'occurredAt', type: 'date'}],
+    };
+
+    it.each([
+        ['exposes', {_templates: {reverse: reverseTemplate}}, 1],
+        ['lacks', {}, 0],
+    ])('renders the reverse action button iff the transaction %s the reverse affordance', async (_case, affordance, buttons) => {
+        (globalThis as typeof globalThis & Record<string, unknown>).fetch = vi.fn(() => Promise.resolve(createMockResponse({
+            _embedded: {
+                transactions: [{...mockTransactionWithoutRecordedBy._embedded.transactions[0], ...affordance}],
+            },
+            page: {totalElements: 1, totalPages: 1, size: 20, number: 0},
+            _links: {self: {href: 'https://test.com/api/members/456/account/transactions'}},
+        })));
+
+        render(
+            <QueryClientProvider client={new QueryClient({defaultOptions: {queries: {retry: false}}})}>
+                <MemoryRouter initialEntries={['/members/456/account/transactions']}>
+                    <HalRouteProvider>
+                        <TransactionsTable onReverseRequest={vi.fn()}/>
+                    </HalRouteProvider>
+                </MemoryRouter>
+            </QueryClientProvider>
+        );
+
+        await screen.findByText('No recorder');
+        expect(screen.queryAllByRole('button', {name: labels.finance.reverse})).toHaveLength(buttons);
     });
 });

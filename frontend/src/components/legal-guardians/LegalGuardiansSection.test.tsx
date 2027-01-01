@@ -7,7 +7,6 @@ import {vi} from 'vitest';
 import type {ReactElement} from 'react';
 import {useHalPageData} from '../../hooks/useHalPageData';
 import {mockHalFormsTemplate} from '../../__mocks__/halData';
-import {useLegalGuardians} from '../../hooks/useLegalGuardians.ts';
 import {ToastProvider} from '../../contexts/ToastContext.tsx';
 import {stubFetch, ToastProbe, createTestQueryClient} from '../../__mocks__/halDialogTest.tsx';
 import {LegalGuardiansSection} from './LegalGuardiansSection';
@@ -25,7 +24,8 @@ vi.mock('../../hooks/useRootNavigation', () => ({
 }));
 
 const loadedGuardians = [{userId: 'u-1', firstName: 'Jana', lastName: 'Nováková', _links: {member: {href: '/api/members/u-1'}}}];
-vi.mock('../../hooks/useLegalGuardians.ts', () => ({useLegalGuardians: vi.fn()}));
+
+let guardians: unknown[];
 
 const render = (ui: ReactElement) => rtlRender(
     <QueryClientProvider client={createTestQueryClient()}>
@@ -45,6 +45,8 @@ const pageResource = (template: Parameters<typeof mockHalFormsTemplate>[0]) => (
 
 const refetch = vi.fn();
 
+const guardianLink = () => screen.findByRole('link', {name: /Jana Nováková/});
+
 let writeCalls: ReturnType<typeof stubFetch>['writeCalls'];
 
 afterEach(() => {
@@ -53,16 +55,19 @@ afterEach(() => {
 
 beforeEach(() => {
     vi.clearAllMocks();
-    ({writeCalls} = stubFetch());
-    vi.mocked(useLegalGuardians).mockReturnValue({guardians: loadedGuardians, isLoading: false});
+    guardians = loadedGuardians;
+    ({writeCalls} = stubFetch(url => url === '/api/x/guardians'
+        ? {_embedded: {legalGuardianGroupGuardianResponseList: guardians}}
+        : {}));
     vi.mocked(useHalPageData).mockReturnValue({
         refetch,
     } as unknown as ReturnType<typeof useHalPageData>);
 });
 
 describe('LegalGuardiansSection', () => {
-    it('offers no edit action without the template', () => {
+    it('offers no edit action without the template', async () => {
         render(<LegalGuardiansSection guardiansLink={{href: '/api/x/guardians'}}/>);
+        await guardianLink();
         expect(screen.queryByRole('button', {name: 'Upravit zástupce'})).not.toBeInTheDocument();
     });
 
@@ -80,6 +85,7 @@ describe('LegalGuardiansSection', () => {
             onEditStarted={onEditStarted}
         />);
 
+        await guardianLink();
         await user.click(screen.getByRole('button', {name: 'Upravit zástupce'}));
 
         expect(onEditStarted).toHaveBeenCalled();
@@ -101,6 +107,7 @@ describe('LegalGuardiansSection', () => {
             editTemplateName="setMemberLegalGuardians"
         />);
 
+        await guardianLink();
         await user.click(screen.getByRole('button', {name: 'Upravit zástupce'}));
         await user.click(await screen.findByRole('button', {name: /odeslat/i}));
 
@@ -109,7 +116,8 @@ describe('LegalGuardiansSection', () => {
     });
 
     it('disables the edit action until the guardians are loaded', () => {
-        vi.mocked(useLegalGuardians).mockReturnValue({guardians: [], isLoading: true});
+        // the guardians request never answers
+        vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})));
         render(<LegalGuardiansSection
             guardiansLink={{href: '/api/x/guardians'}}
             resource={pageResource({method: 'PUT', target: '/api/x/legal-guardians'})}
@@ -118,8 +126,29 @@ describe('LegalGuardiansSection', () => {
         expect(screen.getByRole('button', {name: 'Upravit zástupce'})).toBeDisabled();
     });
 
-    it('links the guardian name to the guardian resource', () => {
+    it('links the guardian name to the guardian resource', async () => {
         render(<LegalGuardiansSection guardiansLink={{href: '/api/x/guardians'}}/>);
-        expect(screen.getByRole('link', {name: 'Jana Nováková'})).toHaveAttribute('href', '/members/u-1');
+        expect(await screen.findByRole('link', {name: 'Jana Nováková'})).toHaveAttribute('href', '/members/u-1');
+    });
+
+    it('links a non-member guardian to the profile via the legalGuardian link', async () => {
+        guardians = [{
+            userId: 'u-2', firstName: 'Jana', lastName: 'Nováková',
+            _links: {legalGuardian: {href: '/api/legal-guardians/u-2'}},
+        }];
+        render(<LegalGuardiansSection guardiansLink={{href: '/api/x/guardians'}}/>);
+        expect(await guardianLink()).toHaveAttribute('href', '/legal-guardians/u-2');
+    });
+
+    it('shows an empty state without guardians', async () => {
+        guardians = [];
+        render(<LegalGuardiansSection
+            guardiansLink={{href: '/api/x/guardians'}}
+            resource={pageResource({method: 'PUT', target: '/api/x/legal-guardians'})}
+            editTemplateName="setMemberLegalGuardians"
+        />);
+        // the enabled edit action says the guardians have arrived
+        await waitFor(() => expect(screen.getByRole('button', {name: 'Upravit zástupce'})).toBeEnabled());
+        expect(screen.getByText('Bez zákonného zástupce')).toBeInTheDocument();
     });
 });

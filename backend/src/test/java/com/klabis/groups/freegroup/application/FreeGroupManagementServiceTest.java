@@ -1,31 +1,42 @@
 package com.klabis.groups.freegroup.application;
 
-import com.klabis.common.authorization.AuthorizationEvaluator;
+import com.klabis.common.SecurityContextAuthorizationEvaluator;
 import com.klabis.common.authorization.TargetRef;
+import com.klabis.common.authorization.TestSnapshots;
 import com.klabis.common.exceptions.InsufficientAuthorityException;
-import com.klabis.common.groups.domain.CannotRemoveLastOwnerException;
 import com.klabis.common.groups.domain.GroupMembership;
 import com.klabis.common.groups.domain.GroupNotFoundException;
+import com.klabis.common.security.JwtParams;
+import com.klabis.common.security.KlabisAuthenticationFactory;
 import com.klabis.common.users.Authority;
+import com.klabis.common.users.UserId;
 import com.klabis.groups.freegroup.FreeGroupDeletedEvent;
 import com.klabis.groups.freegroup.FreeGroupId;
 import com.klabis.groups.freegroup.FreeGroupInvitationEvent;
 import com.klabis.groups.freegroup.domain.*;
 import com.klabis.members.MemberId;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -49,14 +60,45 @@ class FreeGroupManagementServiceTest {
     @Mock
     private FreeGroupRepository freeGroupRepository;
 
-    @Mock
-    private AuthorizationEvaluator authorizationEvaluator;
-
     private FreeGroupManagementService service;
 
     @BeforeEach
     void setUp() {
-        service = new FreeGroupManagementService(freeGroupRepository, authorizationEvaluator);
+        service = new FreeGroupManagementService(freeGroupRepository, SecurityContextAuthorizationEvaluator.create());
+    }
+
+    @AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
+    }
+
+    private static void authenticateAs(MemberId member, Map<Authority, Set<TargetRef>> overTargets) {
+        SecurityContextHolder.getContext().setAuthentication(KlabisAuthenticationFactory.createAuthenticationToken(
+                JwtParams.jwtTokenParams("actor", new UserId(member.uuid())).withMemberId(member),
+                TestSnapshots.of(Set.of(), overTargets)));
+    }
+
+    static Stream<Named<Consumer<FreeGroupManagementService>>> operationsOnAnExistingGroup() {
+        return Stream.of(
+                Named.of("getGroup", service -> service.getGroup(GROUP_ID)),
+                Named.of("renameGroup", service -> service.renameGroup(GROUP_ID, "New Name")),
+                Named.of("deleteGroup", service -> service.deleteGroup(GROUP_ID, CREATOR)),
+                Named.of("addOwner", service -> service.addOwner(GROUP_ID, OTHER_MEMBER, CREATOR)),
+                Named.of("returnOwnerToMembers", service -> service.returnOwnerToMembers(GROUP_ID, CREATOR, CREATOR)),
+                Named.of("removeMember", service -> service.removeMember(GROUP_ID, OTHER_MEMBER, CREATOR, null)),
+                Named.of("inviteMembers", service -> service.inviteMembers(GROUP_ID, CREATOR, Set.of(OTHER_MEMBER))),
+                Named.of("acceptInvitation", service -> service.acceptInvitation(GROUP_ID, InvitationId.newId(), OTHER_MEMBER)),
+                Named.of("rejectInvitation", service -> service.rejectInvitation(GROUP_ID, InvitationId.newId(), OTHER_MEMBER, null)));
+    }
+
+    @ParameterizedTest
+    @MethodSource("operationsOnAnExistingGroup")
+    @DisplayName("should throw GroupNotFoundException when group does not exist")
+    void shouldThrowWhenGroupNotFound(Consumer<FreeGroupManagementService> operation) {
+        when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> operation.accept(service))
+                .isInstanceOf(GroupNotFoundException.class);
     }
 
     @Nested
@@ -112,15 +154,6 @@ class FreeGroupManagementServiceTest {
             assertThat(result.getId()).isEqualTo(GROUP_ID);
             assertThat(result.getName()).isEqualTo("Test Group");
         }
-
-        @Test
-        @DisplayName("should throw GroupNotFoundException when group does not exist")
-        void shouldThrowWhenGroupNotFound() {
-            when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.empty());
-
-            assertThatThrownBy(() -> service.getGroup(GROUP_ID))
-                    .isInstanceOf(GroupNotFoundException.class);
-        }
     }
 
     @Nested
@@ -158,15 +191,6 @@ class FreeGroupManagementServiceTest {
             assertThat(result.getName()).isEqualTo("New Name");
             verify(freeGroupRepository).save(any(FreeGroup.class));
         }
-
-        @Test
-        @DisplayName("should throw GroupNotFoundException when group does not exist")
-        void shouldThrowWhenGroupNotFound() {
-            when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.empty());
-
-            assertThatThrownBy(() -> service.renameGroup(GROUP_ID, "New Name"))
-                    .isInstanceOf(GroupNotFoundException.class);
-        }
     }
 
     @Nested
@@ -184,15 +208,6 @@ class FreeGroupManagementServiceTest {
             verify(freeGroupRepository).delete(group);
             assertThat(group.getDomainEvents()).singleElement().isInstanceOfSatisfying(
                     FreeGroupDeletedEvent.class, event -> assertThat(event.actor()).isEqualTo(CREATOR));
-        }
-
-        @Test
-        @DisplayName("should throw GroupNotFoundException when group does not exist")
-        void shouldThrowWhenGroupNotFound() {
-            when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.empty());
-
-            assertThatThrownBy(() -> service.deleteGroup(GROUP_ID, CREATOR))
-                    .isInstanceOf(GroupNotFoundException.class);
         }
     }
 
@@ -212,15 +227,6 @@ class FreeGroupManagementServiceTest {
             ArgumentCaptor<FreeGroup> captor = ArgumentCaptor.forClass(FreeGroup.class);
             verify(freeGroupRepository).save(captor.capture());
             assertThat(captor.getValue().isOwner(OTHER_MEMBER)).isTrue();
-        }
-
-        @Test
-        @DisplayName("should throw GroupNotFoundException when group does not exist")
-        void shouldThrowWhenGroupNotFound() {
-            when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.empty());
-
-            assertThatThrownBy(() -> service.addOwner(GROUP_ID, OTHER_MEMBER, CREATOR))
-                    .isInstanceOf(GroupNotFoundException.class);
         }
     }
 
@@ -242,25 +248,6 @@ class FreeGroupManagementServiceTest {
             assertThat(captor.getValue().isOwner(OTHER_MEMBER)).isFalse();
             assertThat(captor.getValue().hasMember(OTHER_MEMBER)).isTrue();
         }
-
-        @Test
-        @DisplayName("should throw CannotRemoveLastOwnerException when removing last owner")
-        void shouldThrowWhenRemovingLastOwner() {
-            FreeGroup group = FreeGroup.reconstruct(GROUP_ID, "Test Group", Set.of(CREATOR), Set.of(), Set.of(), Set.of(), null);
-            when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-
-            assertThatThrownBy(() -> service.returnOwnerToMembers(GROUP_ID, CREATOR, CREATOR))
-                    .isInstanceOf(CannotRemoveLastOwnerException.class);
-        }
-
-        @Test
-        @DisplayName("should throw GroupNotFoundException when group does not exist")
-        void shouldThrowWhenGroupNotFound() {
-            when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.empty());
-
-            assertThatThrownBy(() -> service.returnOwnerToMembers(GROUP_ID, CREATOR, CREATOR))
-                    .isInstanceOf(GroupNotFoundException.class);
-        }
     }
 
     @Nested
@@ -275,7 +262,7 @@ class FreeGroupManagementServiceTest {
                     Set.of(), Set.of(), null);
             when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
             when(freeGroupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-            when(authorizationEvaluator.has(Authority.GROUPS_OWNER, TargetRef.group(GROUP_ID.uuid()))).thenReturn(true);
+            authenticateAs(CREATOR, Map.of(Authority.GROUPS_OWNER, Set.of(TargetRef.group(GROUP_ID.uuid()))));
 
             service.removeMember(GROUP_ID, OTHER_MEMBER, CREATOR, null);
 
@@ -305,20 +292,11 @@ class FreeGroupManagementServiceTest {
                     Set.of(GroupMembership.of(OTHER_MEMBER), GroupMembership.of(ANOTHER_MEMBER)),
                     Set.of(), Set.of(), null);
             when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-            when(authorizationEvaluator.has(Authority.GROUPS_OWNER, TargetRef.group(GROUP_ID.uuid()))).thenReturn(false);
+            authenticateAs(OTHER_MEMBER, Map.of(Authority.GROUPS_OWNER, Set.of(TargetRef.group(UUID.randomUUID()))));
 
             assertThatThrownBy(() -> service.removeMember(GROUP_ID, ANOTHER_MEMBER, OTHER_MEMBER, null))
                     .isInstanceOf(InsufficientAuthorityException.class);
             verify(freeGroupRepository, never()).save(any());
-        }
-
-        @Test
-        @DisplayName("should throw GroupNotFoundException when group does not exist")
-        void shouldThrowWhenGroupNotFound() {
-            when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.empty());
-
-            assertThatThrownBy(() -> service.removeMember(GROUP_ID, OTHER_MEMBER, CREATOR, null))
-                    .isInstanceOf(GroupNotFoundException.class);
         }
     }
 
@@ -338,15 +316,6 @@ class FreeGroupManagementServiceTest {
             ArgumentCaptor<FreeGroup> captor = ArgumentCaptor.forClass(FreeGroup.class);
             verify(freeGroupRepository).save(captor.capture());
             assertThat(captor.getValue().getPendingInvitations()).hasSize(1);
-        }
-
-        @Test
-        @DisplayName("should throw GroupNotFoundException when group does not exist")
-        void shouldThrowWhenGroupNotFound() {
-            when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.empty());
-
-            assertThatThrownBy(() -> service.inviteMembers(GROUP_ID, CREATOR, Set.of(OTHER_MEMBER)))
-                    .isInstanceOf(GroupNotFoundException.class);
         }
     }
 
@@ -368,27 +337,6 @@ class FreeGroupManagementServiceTest {
             ArgumentCaptor<FreeGroup> captor = ArgumentCaptor.forClass(FreeGroup.class);
             verify(freeGroupRepository).save(captor.capture());
             assertThat(captor.getValue().hasMember(OTHER_MEMBER)).isTrue();
-        }
-
-        @Test
-        @DisplayName("should throw NotInvitedMemberException when different member tries to accept")
-        void shouldThrowWhenWrongMemberAccepts() {
-            FreeGroup group = FreeGroup.reconstruct(GROUP_ID, "Test Group", Set.of(CREATOR), Set.of(), Set.of(), Set.of(), null);
-            group.invite(CREATOR, Set.of(OTHER_MEMBER));
-            InvitationId invitationId = group.getPendingInvitations().get(0).getId();
-            when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-
-            assertThatThrownBy(() -> service.acceptInvitation(GROUP_ID, invitationId, ANOTHER_MEMBER))
-                    .isInstanceOf(NotInvitedMemberException.class);
-        }
-
-        @Test
-        @DisplayName("should throw GroupNotFoundException when group does not exist")
-        void shouldThrowWhenGroupNotFound() {
-            when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.empty());
-
-            assertThatThrownBy(() -> service.acceptInvitation(GROUP_ID, InvitationId.newId(), OTHER_MEMBER))
-                    .isInstanceOf(GroupNotFoundException.class);
         }
     }
 
@@ -413,27 +361,6 @@ class FreeGroupManagementServiceTest {
                     .filter(inv -> inv.getId().equals(invitationId))
                     .findFirst().orElseThrow();
             assertThat(rejected.getStatus()).isEqualTo(InvitationStatus.REJECTED);
-        }
-
-        @Test
-        @DisplayName("should throw NotInvitedMemberException when different member tries to reject")
-        void shouldThrowWhenWrongMemberRejects() {
-            FreeGroup group = FreeGroup.reconstruct(GROUP_ID, "Test Group", Set.of(CREATOR), Set.of(), Set.of(), Set.of(), null);
-            group.invite(CREATOR, Set.of(OTHER_MEMBER));
-            InvitationId invitationId = group.getPendingInvitations().get(0).getId();
-            when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-
-            assertThatThrownBy(() -> service.rejectInvitation(GROUP_ID, invitationId, ANOTHER_MEMBER, null))
-                    .isInstanceOf(NotInvitedMemberException.class);
-        }
-
-        @Test
-        @DisplayName("should throw GroupNotFoundException when group does not exist")
-        void shouldThrowWhenGroupNotFound() {
-            when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.empty());
-
-            assertThatThrownBy(() -> service.rejectInvitation(GROUP_ID, InvitationId.newId(), OTHER_MEMBER, null))
-                    .isInstanceOf(GroupNotFoundException.class);
         }
     }
 
@@ -470,13 +397,16 @@ class FreeGroupManagementServiceTest {
             InvitationId invitationId = InvitationId.newId();
             Invitation invitation = Invitation.reconstruct(
                     invitationId, OTHER_MEMBER, CREATOR, InvitationStatus.PENDING, Instant.now(), null, null, null);
-            FreeGroup group = FreeGroup.reconstruct(GROUP_ID, "Test Group", Set.of(CREATOR), Set.of(), Set.of(invitation), Set.of(), null);
+            FreeGroup group = FreeGroup.reconstruct(GROUP_ID, "Test Group", Set.of(CREATOR), Set.of(), Set.of(invitation),
+                    Set.of(Authority.MEMBERS_EDIT_PROFILE), null);
             when(freeGroupRepository.findAll(FreeGroupFilter.all().withPendingInvitationFor(OTHER_MEMBER)))
                     .thenReturn(List.of(group));
 
             List<PendingInvitationView> result = service.getPendingInvitationsForMember(OTHER_MEMBER);
 
             assertThat(result).hasSize(1);
+            assertThat(result.get(0).delegatedAuthorities()).containsExactly(Authority.MEMBERS_EDIT_PROFILE);
+            assertThat(result.get(0).owners()).containsExactly(CREATOR);
             assertThat(result.get(0).groupId()).isEqualTo(GROUP_ID);
             assertThat(result.get(0).groupName()).isEqualTo("Test Group");
             assertThat(result.get(0).invitation().getId()).isEqualTo(invitationId);

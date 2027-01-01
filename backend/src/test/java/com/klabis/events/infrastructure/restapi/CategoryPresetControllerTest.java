@@ -8,14 +8,19 @@ import com.klabis.events.application.CategoryPresetManagementPort;
 import com.klabis.events.application.CategoryPresetNotFoundException;
 import com.klabis.events.domain.CategoryPreset;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
@@ -65,16 +70,6 @@ class CategoryPresetControllerTest {
         }
 
         @Test
-        @DisplayName("should return 200 with empty collection when no presets")
-        @WithKlabisMockUser(authorities = {Authority.EVENTS_READ, Authority.EVENTS_MANAGE})
-        void shouldReturnEmptyCollection() throws Exception {
-            when(categoryPresetManagementService.listAll()).thenReturn(List.of());
-
-            mockMvc.perform(get("/api/category-presets").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isOk());
-        }
-
-        @Test
         @DisplayName("should return 401 when unauthenticated")
         void shouldReturn401WhenUnauthenticated() throws Exception {
             mockMvc.perform(get("/api/category-presets").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
@@ -90,27 +85,11 @@ class CategoryPresetControllerTest {
             mockMvc.perform(get("/api/category-presets").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk());
         }
-
-        @Test
-        @DisplayName("should return 403 when missing EVENTS:READ authority")
-        @WithKlabisMockUser(authorities = {})
-        void shouldReturn403WhenMissingAuthority() throws Exception {
-            mockMvc.perform(get("/api/category-presets").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isForbidden());
-        }
     }
 
     @Nested
     @DisplayName("GET /api/category-presets/{id}")
     class GetPresetTests {
-
-        @Test
-        @DisplayName("should return 403 for member with only EVENTS:READ")
-        @WithKlabisMockUser(authorities = {Authority.EVENTS_READ})
-        void shouldReturn403ForEventsReadOnly() throws Exception {
-            mockMvc.perform(get("/api/category-presets/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isForbidden());
-        }
 
         @Test
         @DisplayName("should return 200 with preset details")
@@ -186,20 +165,6 @@ class CategoryPresetControllerTest {
                                     """))
                     .andExpect(status().isBadRequest());
         }
-
-        @Test
-        @DisplayName("should return 403 when missing authority")
-        @WithKlabisMockUser(authorities = {})
-        void shouldReturn403WhenMissingAuthority() throws Exception {
-            when(categoryPresetManagementService.createPreset(any())).thenReturn(CategoryPreset.create(new CategoryPreset.CreateCategoryPreset("Sprint Cup", List.of("M21"))));
-
-            mockMvc.perform(post("/api/category-presets")
-                            .contentType("application/json")
-                            .content("""
-                                    {"name": "Sprint Cup", "categories": []}
-                                    """))
-                    .andExpect(status().isForbidden());
-        }
     }
 
     @Nested
@@ -266,47 +231,6 @@ class CategoryPresetControllerTest {
             mockMvc.perform(delete("/api/category-presets/{id}", id))
                     .andExpect(status().isNotFound());
         }
-
-        @Test
-        @DisplayName("should return 403 when missing authority")
-        @WithKlabisMockUser(authorities = {})
-        void shouldReturn403WhenMissingAuthority() throws Exception {
-            mockMvc.perform(delete("/api/category-presets/{id}", UUID.randomUUID()))
-                    .andExpect(status().isForbidden());
-        }
-    }
-
-    @Nested
-    @DisplayName("preset mutations")
-    class MutationAuthorizationTests {
-
-        @Test
-        @DisplayName("create should return 403 for member with only EVENTS:READ")
-        @WithKlabisMockUser(authorities = {Authority.EVENTS_READ})
-        void createForbiddenForEventsRead() throws Exception {
-            mockMvc.perform(post("/api/category-presets")
-                            .contentType("application/json")
-                            .content("{\"name\": \"Sprint Cup\", \"categories\": [\"M21\"]}"))
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
-        @DisplayName("update should return 403 for member with only EVENTS:READ")
-        @WithKlabisMockUser(authorities = {Authority.EVENTS_READ})
-        void updateForbiddenForEventsRead() throws Exception {
-            mockMvc.perform(patch("/api/category-presets/{id}", UUID.randomUUID())
-                            .contentType("application/json")
-                            .content("{\"name\": \"Updated\", \"categories\": [\"W35\"]}"))
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
-        @DisplayName("delete should return 403 for member with only EVENTS:READ")
-        @WithKlabisMockUser(authorities = {Authority.EVENTS_READ})
-        void deleteForbiddenForEventsRead() throws Exception {
-            mockMvc.perform(delete("/api/category-presets/{id}", UUID.randomUUID()))
-                    .andExpect(status().isForbidden());
-        }
     }
 
     @Nested
@@ -329,6 +253,46 @@ class CategoryPresetControllerTest {
             mockMvc.perform(get("/api").accept(MediaTypes.HAL_JSON_VALUE))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._links.category-presets").doesNotExist());
+        }
+    }
+
+    @Nested
+    @DisplayName("refused access")
+    class AuthorizationTests {
+
+        private static Stream<Named<MockHttpServletRequestBuilder>> withoutAnyAuthority() {
+            return Stream.of(
+                    Named.of("list", get("/api/category-presets").accept(MediaTypes.HAL_FORMS_JSON_VALUE)),
+                    Named.of("create", post("/api/category-presets").contentType("application/json")
+                            .content("{\"name\": \"Sprint Cup\", \"categories\": []}")),
+                    Named.of("delete", delete("/api/category-presets/{id}", UUID.randomUUID())));
+        }
+
+        private static Stream<Named<MockHttpServletRequestBuilder>> withEventsReadOnly() {
+            UUID id = UUID.randomUUID();
+            return Stream.of(
+                    Named.of("get", get("/api/category-presets/{id}", id).accept(MediaTypes.HAL_FORMS_JSON_VALUE)),
+                    Named.of("create", post("/api/category-presets").contentType("application/json")
+                            .content("{\"name\": \"Sprint Cup\", \"categories\": [\"M21\"]}")),
+                    Named.of("update", patch("/api/category-presets/{id}", id).contentType("application/json")
+                            .content("{\"name\": \"Updated\", \"categories\": [\"W35\"]}")),
+                    Named.of("delete", delete("/api/category-presets/{id}", id)));
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("withoutAnyAuthority")
+        @DisplayName("should return 403 when user has no event authorities at all")
+        @WithKlabisMockUser(authorities = {})
+        void shouldReturn403WhenMissingAuthority(MockHttpServletRequestBuilder request) throws Exception {
+            mockMvc.perform(request).andExpect(status().isForbidden());
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("withEventsReadOnly")
+        @DisplayName("should return 403 for member with only EVENTS:READ")
+        @WithKlabisMockUser(authorities = {Authority.EVENTS_READ})
+        void shouldReturn403ForEventsReadOnly(MockHttpServletRequestBuilder request) throws Exception {
+            mockMvc.perform(request).andExpect(status().isForbidden());
         }
     }
 }

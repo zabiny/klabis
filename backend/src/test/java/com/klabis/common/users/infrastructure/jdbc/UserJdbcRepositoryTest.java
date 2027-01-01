@@ -4,6 +4,7 @@ import com.klabis.common.users.UserAssert;
 import com.klabis.common.users.UserId;
 import com.klabis.common.users.domain.AccountStatus;
 import com.klabis.common.users.domain.User;
+import com.klabis.common.users.domain.UserCreatedEvent;
 import com.klabis.common.users.domain.UserRepository;
 import org.jmolecules.ddd.annotation.Repository;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,9 +18,12 @@ import org.springframework.context.annotation.ComponentScan;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.context.annotation.FilterType;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.event.ApplicationEvents;
+import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.test.context.jdbc.Sql;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -31,8 +35,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * <p>
  * Tests cover:
  * - CRUD operations
- * - Roles collection persistence (@MappedCollection)
- * - Authorities JSON persistence (custom converter)
+ * - Round trip of the aggregate state and publishing of its domain events
  * - Optimistic locking (@Version)
  * - Auditing fields (@CreatedDate, @LastModifiedDate)
  * - Custom queries
@@ -46,6 +49,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @Sql(executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD, statements = "DELETE FROM common.users")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
+@RecordApplicationEvents
 class UserJdbcRepositoryTest {
 
     @Autowired
@@ -80,38 +84,6 @@ class UserJdbcRepositoryTest {
                     .hasPasswordHash("$2a$10$hashvalue")
                     .hasAccountStatus(AccountStatus.ACTIVE)
                     .isEnabled();
-        }
-
-        @Test
-        @DisplayName("should save user with multiple roles")
-        void shouldSaveUserWithMultipleRoles() {
-            // Given
-            User user = User.createdUser(
-                    "ZBM9002",
-                    "$2a$10$hashvalue"
-            );
-
-            // When
-            User saved = userRepository.save(user);
-
-            // Then
-            assertThat(saved.getId()).isNotNull();
-        }
-
-        @Test
-        @DisplayName("should save user with multiple authorities")
-        void shouldSaveUserWithMultipleAuthorities() {
-            // Given
-            User user = User.createdUser(
-                    "ZBM9003",
-                    "$2a$10$hashvalue"
-            );
-
-            // When
-            User saved = userRepository.save(user);
-
-            // Then
-            assertThat(saved.getId()).isNotNull();
         }
 
         @Test
@@ -166,39 +138,68 @@ class UserJdbcRepositoryTest {
             // Then
             assertThat(found).isEmpty();
         }
+    }
+
+    @Nested
+    @DisplayName("Round trip")
+    class RoundTrip {
 
         @Test
-        @DisplayName("should load roles collection correctly")
-        void shouldLoadRolesCollection() {
-            // Given
-            User user = User.createdUser(
-                    "ZBM9006",
-                    "$2a$10$hashvalue"
-            );
-            User saved = userRepository.save(user);
-
-            // When
-            Optional<User> found = userRepository.findById(saved.getId());
-
-            // Then
-            assertThat(found).isPresent();
+        @DisplayName("should read back an active user without altUsername")
+        void shouldReadBackActiveUser() {
+            assertReadBackEqualsSaved(User.createdUser("ZBM9201", "$2a$10$hashvalue"));
         }
 
         @Test
-        @DisplayName("should load authorities JSON correctly")
-        void shouldLoadAuthoritiesJson() {
-            // Given
-            User user = User.createdUser(
-                    "ZBM9007",
-                    "$2a$10$hashvalue"
-            );
-            User saved = userRepository.save(user);
+        @DisplayName("should read back a user pending activation")
+        void shouldReadBackPendingActivationUser() {
+            assertReadBackEqualsSaved(User.createdUser("ZBM9202"));
+        }
 
-            // When
-            Optional<User> found = userRepository.findById(saved.getId());
+        @Test
+        @DisplayName("should read back a user with altUsername")
+        void shouldReadBackUserWithAltUsername() {
+            assertReadBackEqualsSaved(User.createdUser("EXT0003", "$2a$10$hashvalue").replaceUsername("ZBM9203"));
+        }
 
-            // Then
-            assertThat(found).isPresent();
+        private void assertReadBackEqualsSaved(User original) {
+            User saved = userRepository.save(original);
+
+            User found = userRepository.findById(saved.getId()).orElseThrow();
+
+            assertThat(found)
+                    .usingRecursiveComparison()
+                    .ignoringFields("auditMetadata", "domainEvents")
+                    .isEqualTo(original);
+            assertThat(found.getCreatedAt()).isNotNull();
+            assertThat(found.getCreatedAt().truncatedTo(ChronoUnit.MILLIS))
+                    .isEqualTo(saved.getCreatedAt().truncatedTo(ChronoUnit.MILLIS));
+            assertThat(found.getVersion()).isEqualTo(saved.getVersion());
+        }
+    }
+
+    @Nested
+    @DisplayName("Domain events")
+    class DomainEvents {
+
+        @Autowired
+        private ApplicationEvents applicationEvents;
+
+        @Test
+        @DisplayName("should publish UserCreatedEvent once on save and clear it from the aggregate")
+        void shouldPublishUserCreatedEventOnSave() {
+            User user = User.createdUser("ZBM9204");
+
+            userRepository.save(user);
+
+            assertThat(applicationEvents.stream(UserCreatedEvent.class))
+                    .singleElement()
+                    .satisfies(event -> {
+                        assertThat(event.userId()).isEqualTo(user.getId());
+                        assertThat(event.username()).isEqualTo("ZBM9204");
+                        assertThat(event.accountStatus()).isEqualTo(AccountStatus.PENDING_ACTIVATION);
+                    });
+            assertThat(user.getDomainEvents()).isEmpty();
         }
     }
 

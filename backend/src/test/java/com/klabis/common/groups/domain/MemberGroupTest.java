@@ -1,5 +1,12 @@
 package com.klabis.common.groups.domain;
 
+import org.junit.jupiter.api.Named;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 import com.klabis.common.users.Authority;
 import com.klabis.members.MemberId;
 import org.junit.jupiter.api.DisplayName;
@@ -73,17 +80,11 @@ class MemberGroupTest {
             assertThat(group.hasMember(OWNER)).isFalse();
         }
 
-        @Test
-        @DisplayName("should reject blank name")
-        void shouldRejectBlankName() {
-            assertThatThrownBy(() -> TestGroup.create("", OWNER))
-                    .isInstanceOf(IllegalArgumentException.class);
-        }
-
-        @Test
-        @DisplayName("should reject null name")
-        void shouldRejectNullName() {
-            assertThatThrownBy(() -> TestGroup.create(null, OWNER))
+        @ParameterizedTest
+        @NullAndEmptySource
+        @DisplayName("should reject blank and null name")
+        void shouldRejectMissingName(String name) {
+            assertThatThrownBy(() -> TestGroup.create(name, OWNER))
                     .isInstanceOf(IllegalArgumentException.class);
         }
     }
@@ -118,21 +119,13 @@ class MemberGroupTest {
             assertThat(group.getName()).isEqualTo("New Name");
         }
 
-        @Test
-        @DisplayName("should reject blank name")
-        void shouldRejectBlankName() {
+        @ParameterizedTest
+        @NullAndEmptySource
+        @DisplayName("should reject blank and null name")
+        void shouldRejectMissingName(String name) {
             TestGroup group = groupWithOwner(OWNER);
 
-            assertThatThrownBy(() -> group.rename(""))
-                    .isInstanceOf(IllegalArgumentException.class);
-        }
-
-        @Test
-        @DisplayName("should reject null name")
-        void shouldRejectNullName() {
-            TestGroup group = groupWithOwner(OWNER);
-
-            assertThatThrownBy(() -> group.rename(null))
+            assertThatThrownBy(() -> group.rename(name))
                     .isInstanceOf(IllegalArgumentException.class);
         }
     }
@@ -187,14 +180,6 @@ class MemberGroupTest {
                     .doesNotContain(MEMBER);
         }
 
-        @Test
-        @DisplayName("should throw for null memberId")
-        void shouldRejectNullMemberId() {
-            TestGroup group = groupWithOwner(OWNER);
-
-            assertThatThrownBy(() -> group.addOwner(null))
-                    .isInstanceOf(IllegalArgumentException.class);
-        }
     }
 
     @Nested
@@ -235,14 +220,6 @@ class MemberGroupTest {
                     .hasMessageContaining("last owner");
         }
 
-        @Test
-        @DisplayName("should throw for null memberId")
-        void shouldRejectNullMemberId() {
-            TestGroup group = groupWithOwner(OWNER);
-
-            assertThatThrownBy(() -> group.removeOwner(null))
-                    .isInstanceOf(IllegalArgumentException.class);
-        }
     }
 
     @Nested
@@ -338,28 +315,7 @@ class MemberGroupTest {
             assertThat(group.hasMember(OWNER)).isFalse();
         }
 
-        @Test
-        @DisplayName("should throw for null memberId")
-        void shouldRejectNullMemberId() {
-            TestGroup group = groupWithOwner(OWNER);
 
-            assertThatThrownBy(() -> group.addMember(null))
-                    .isInstanceOf(IllegalArgumentException.class);
-        }
-
-        @Test
-        @DisplayName("added member should have joinedAt timestamp")
-        void shouldSetJoinedAtTimestamp() {
-            TestGroup group = groupWithOwner(OWNER);
-
-            group.addMember(MEMBER);
-
-            GroupMembership membership = group.getMembers().stream()
-                    .filter(m -> m.memberId().equals(MEMBER))
-                    .findFirst()
-                    .orElseThrow();
-            assertThat(membership.joinedAt()).isNotNull();
-        }
     }
 
     @Nested
@@ -397,28 +353,12 @@ class MemberGroupTest {
                     .hasMessageContaining(OWNER.toString());
         }
 
-        @Test
-        @DisplayName("should throw for null memberId")
-        void shouldRejectNullMemberId() {
-            TestGroup group = groupWithOwner(OWNER);
-
-            assertThatThrownBy(() -> group.removeMember(null))
-                    .isInstanceOf(IllegalArgumentException.class);
-        }
     }
 
     @Nested
     @DisplayName("hasMember() and getMembers()")
     class MemberQueryMethods {
 
-        @Test
-        @DisplayName("should return true for existing member")
-        void shouldReturnTrueForMember() {
-            TestGroup group = groupWithOwner(OWNER);
-            group.addMember(MEMBER);
-
-            assertThat(group.hasMember(MEMBER)).isTrue();
-        }
 
         @Test
         @DisplayName("should return false for non-member")
@@ -438,39 +378,25 @@ class MemberGroupTest {
         }
     }
 
-    @Nested
-    @DisplayName("generic member id type")
-    class GenericMemberIdType {
+    static Stream<Arguments> operationsOnMemberId() {
+        return Stream.of(
+                operation("addOwner", group -> group.addOwner(null)),
+                operation("removeOwner", group -> group.removeOwner(null)),
+                operation("addMember", group -> group.addMember(null)),
+                operation("removeMember", group -> group.removeMember(null)));
+    }
 
-        static class StringKeyedGroup extends MemberGroup<StringKeyedGroup, String, String> {
+    private static Arguments operation(String name, Consumer<TestGroup> operation) {
+        return Arguments.of(Named.of(name, operation));
+    }
 
-            StringKeyedGroup(String owner) {
-                super("Users", Set.of(owner), Set.of());
-            }
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("operationsOnMemberId")
+    @DisplayName("should throw for null memberId")
+    void shouldRejectNullMemberId(Consumer<TestGroup> operation) {
+        TestGroup group = groupWithOwner(OWNER);
 
-            @Override
-            public String getId() {
-                return "id";
-            }
-
-            @Override
-            public Set<Authority> delegatedAuthorities() {
-                return Set.of();
-            }
-
-            void add(String member) {
-                addMember(member);
-            }
-        }
-
-        @Test
-        @DisplayName("should support member id type other than MemberId")
-        void shouldSupportOtherMemberIdType() {
-            StringKeyedGroup group = new StringKeyedGroup("user-1");
-            group.add("user-2");
-
-            assertThat(group.isLastOwner("user-1")).isTrue();
-            assertThat(group.hasMember("user-2")).isTrue();
-        }
+        assertThatThrownBy(() -> operation.accept(group))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }

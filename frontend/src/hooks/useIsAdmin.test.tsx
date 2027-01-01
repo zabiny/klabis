@@ -3,7 +3,6 @@ import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import React, {type ReactNode} from 'react';
 import {vi} from 'vitest';
 import {useIsAdmin} from './useIsAdmin';
-import {useRootNavigation} from './useRootNavigation';
 
 vi.mock('../api/klabisUserManager', () => ({
     klabisAuthUserManager: {
@@ -44,14 +43,5 @@ describe('useIsAdmin', () => {
 
         await waitFor(() => expect(result.current.isLoading).toBe(false));
         expect(result.current.isAdmin).toBe(false);
-    });
-
-    it('does not turn the admin link into a menu item', async () => {
-        mockRootLinks(['members', 'admin']);
-
-        const {result} = renderHook(() => useRootNavigation(), {wrapper: createWrapper()});
-
-        await waitFor(() => expect(result.current.data).toBeDefined());
-        expect(result.current.data?.map(i => i.rel)).toEqual(['members']);
     });
 });

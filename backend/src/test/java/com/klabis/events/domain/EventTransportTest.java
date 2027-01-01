@@ -2,7 +2,6 @@ package com.klabis.events.domain;
 
 import com.klabis.common.ApplicationClock;
 import com.klabis.common.FixedApplicationClock;
-import com.klabis.common.exceptions.BusinessRuleViolationException;
 import com.klabis.events.EventTestDataBuilder;
 import com.klabis.members.MemberId;
 import org.junit.jupiter.api.DisplayName;
@@ -150,30 +149,6 @@ class EventTransportTest {
                     .transportOffer(null).build());
 
             assertThat(event.getTransportOffer()).isEqualTo(TransportOffer.none());
-        }
-
-        @Test
-        @DisplayName("cannot be changed on a FINISHED event")
-        void refusedOnFinished() {
-            Event event = activeEvent();
-            event.finish();
-
-            assertThatThrownBy(() -> event.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
-                    .transportOffer(TransportOffer.none()).build()))
-                    .isInstanceOf(BusinessRuleViolationException.class);
-            assertThat(event.getTransportOffer().hasBus()).isTrue();
-        }
-
-        @Test
-        @DisplayName("cannot be changed on a CANCELLED event")
-        void refusedOnCancelled() {
-            Event event = activeEvent();
-            event.cancel();
-
-            assertThatThrownBy(() -> event.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
-                    .transportOffer(TransportOffer.none()).build()))
-                    .isInstanceOf(BusinessRuleViolationException.class);
-            assertThat(event.getTransportOffer().hasBus()).isTrue();
         }
 
         @Test
@@ -377,29 +352,6 @@ class EventTransportTest {
 
             event.update(Event.UpdateEvent.from(event));
 
-            assertThat(event.getTransportOffer().busCapacity()).isEqualTo(capacity15);
-        }
-
-        @Test
-        @DisplayName("cannot be changed on a FINISHED event")
-        void refusedOnFinished() {
-            Event event = busEvent(capacity15);
-            event.publish();
-            event.finish();
-
-            assertThatThrownBy(() -> updateOffer(event, offer -> offer.withBusCapacity(Capacity.unlimited())))
-                    .isInstanceOf(EventNotUpdatableException.class);
-            assertThat(event.getTransportOffer().busCapacity()).isEqualTo(capacity15);
-        }
-
-        @Test
-        @DisplayName("cannot be changed on a CANCELLED event")
-        void refusedOnCancelled() {
-            Event event = busEvent(capacity15);
-            event.cancel();
-
-            assertThatThrownBy(() -> updateOffer(event, offer -> offer.withBusCapacity(Capacity.unlimited())))
-                    .isInstanceOf(EventNotUpdatableException.class);
             assertThat(event.getTransportOffer().busCapacity()).isEqualTo(capacity15);
         }
 

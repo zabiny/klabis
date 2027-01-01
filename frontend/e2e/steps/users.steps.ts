@@ -12,6 +12,9 @@ const {Given, When, Then} = createBdd(test);
 
 const registrationNumberInput = (page: Page) => page.getByPlaceholder('např. 12345');
 
+// Every address the main frame navigated to, redirects included.
+const visitedPaths = new WeakMap<Page, string[]>();
+
 Given('nobody is signed in', async ({page, currentRole}) => {
     await page.context().clearCookies();
     currentRole.value = undefined;
@@ -29,6 +32,11 @@ When('{persona} opens the bookmarked link to event {name}', async ({page, apiAs}
 });
 
 When('the shared link to the membership fee types page is opened', async ({page}) => {
+    const visited: string[] = [];
+    visitedPaths.set(page, visited);
+    page.on('request', (request) => {
+        if (request.isNavigationRequest() && request.frame() === page.mainFrame()) visited.push(new URL(request.url()).pathname);
+    });
     await page.goto('/membership-fee-types');
 });
 
@@ -50,5 +58,7 @@ Then('the membership fee types page is shown', async ({page}) => {
 
 Then('the sign-in completed without the login page', async ({page}) => {
     await expect(heading(page, CATALOG)).toBeVisible();
-    await expect(registrationNumberInput(page)).toHaveCount(0);
+    const visited = visitedPaths.get(page);
+    expect(visited, 'the sign-in redirect was not observed').toContain('/oauth2/authorize');
+    expect(visited).not.toContain('/login');
 });

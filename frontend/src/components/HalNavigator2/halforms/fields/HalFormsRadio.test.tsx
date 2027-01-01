@@ -4,10 +4,7 @@ import {Form, Formik} from 'formik';
 import {vi} from 'vitest';
 import {HalFormsRadio} from './HalFormsRadio.tsx';
 import {labels} from '../../../../localization';
-
-vi.mock('../../../../hooks/useHalFormOptions.ts', () => ({
-    useHalFormOptions: () => ({options: [{value: 'A', label: 'A'}], isLoading: false, error: null}),
-}));
+import {QueryWrapper} from '../../../../__mocks__/queryWrapper.tsx';
 
 describe('HalFormsRadio', () => {
     it('falls back to the localized field label when prompt is missing', () => {
@@ -20,7 +17,8 @@ describe('HalFormsRadio', () => {
                         subElementProps={vi.fn()}
                     />
                 </Form>
-            </Formik>
+            </Formik>,
+            {wrapper: QueryWrapper}
         );
         expect(screen.getByText('Typ pravidla')).toBeInTheDocument();
     });
@@ -32,7 +30,8 @@ describe('HalFormsRadio', () => {
                     <Form>
                         <HalFormsRadio prop={prop} errorText={undefined} subElementProps={vi.fn()} renderMode="input"/>
                     </Form>
-                </Formik>
+                </Formik>,
+                {wrapper: QueryWrapper}
             );
 
         it('names the group by the localized field label', () => {

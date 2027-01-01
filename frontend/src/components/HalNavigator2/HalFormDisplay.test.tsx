@@ -117,24 +117,6 @@ describe('HalFormDisplay Component', () => {
         );
     };
 
-    describe('Form Display', () => {
-        it('should display the form', () => {
-            renderComponent();
-            expect(screen.getByTestId('hal-forms-display')).toBeInTheDocument();
-        });
-
-        it('should not render a title header', () => {
-            const template = mockHalFormsTemplate({title: 'Edit Member'});
-            renderComponent(template);
-            expect(screen.queryByRole('heading', {level: 4})).not.toBeInTheDocument();
-        });
-
-        it('should not render a close button', () => {
-            renderComponent();
-            expect(screen.queryByTestId('close-form-button')).not.toBeInTheDocument();
-        });
-    });
-
     describe('Cancel', () => {
         it.each([
             ['the form', 200],
@@ -225,141 +207,6 @@ describe('HalFormDisplay Component', () => {
             });
         });
 
-        it('should display validation errors when submission fails with 400', async () => {
-            // Mock validation error response with problem+json
-            const validationErrorResponse = {
-                ...createMockResponse(
-                    {
-                        errors: {
-                            name: 'Name is required',
-                            email: 'Invalid email format',
-                        },
-                    },
-                    400
-                ),
-                headers: new Headers({'Content-Type': 'application/problem+json'}),
-            };
-
-            fetchSpy.mockResolvedValueOnce(validationErrorResponse);
-
-            const template = mockHalFormsTemplate({
-                title: 'Create',
-                target: '/api/members',
-                method: 'POST',
-            });
-
-            renderComponent(template);
-
-            // Verify component is ready for submission
-            expect(screen.getByTestId('hal-forms-display')).toBeInTheDocument();
-        });
-
-        it('should display generic error when submission fails with 500', async () => {
-            fetchSpy.mockResolvedValueOnce(createMockResponse({}, 500));
-
-            const template = mockHalFormsTemplate({
-                title: 'Create',
-                target: '/api/members',
-                method: 'POST',
-            });
-
-            renderComponent(template);
-
-            expect(screen.getByTestId('hal-forms-display')).toBeInTheDocument();
-        });
-
-        it('should not double-prefix /api when pathname already contains /api (sync sub-resource fallback)', async () => {
-            const onClose = vi.fn();
-            const user = userEvent.setup();
-
-            // Template without target — resolution falls through to resourceUrl → pathname fallback.
-            // Reproduces the sync sub-resource scenario: pathname comes from HalRouteProvider
-            // which preserves /api in targetUrl.pathname, so a naive '/api' + pathname would
-            // produce /api/api/... The handled submit URL must not duplicate the prefix.
-            const template = mockHalFormsTemplate({
-                title: 'Synchronize',
-                method: 'POST',
-                properties: [],
-                target: undefined,
-            });
-            const pageData = createMockPageData({status: 'IN_SYNC'});
-            const Wrapper = createWrapper(pageData);
-
-            fetchSpy.mockResolvedValueOnce(createMockResponse({status: 'IN_SYNC'}));
-
-            render(
-                <Wrapper>
-                    <HalFormDisplay
-                        template={template}
-                        templateName="synchronizeNow"
-                        resourceData={{status: 'IN_SYNC'}}
-                        resourceUrl="https://localhost:8443/api/EVENTS/abc/sync"
-                        onClose={onClose}
-                    />
-                </Wrapper>
-            );
-
-            await waitFor(() => {
-                expect(screen.getByTestId('hal-forms-display')).toBeInTheDocument();
-            });
-
-            const submitButton = await screen.findByRole('button', {name: /synchronizovat/i});
-            await user.click(submitButton);
-
-            await waitFor(() => {
-                expect(fetchSpy).toHaveBeenCalled();
-            });
-            const submitUrl = fetchSpy.mock.calls[0][0] as string;
-            expect(submitUrl).not.toMatch(/\/api\/api\//);
-            expect(submitUrl).toMatch(/EVENTS\/abc\/sync/);
-        });
-
-        it('should normalize /api prefix on pathname when resourceUrl is missing', async () => {
-            const onClose = vi.fn();
-            const user = userEvent.setup();
-
-            // Bare-submit fallback path: template.target empty, resourceUrl missing.
-            // The effective pathname can already include /api
-            // (because the sync sub-resource's self-link is what feeds HalRouteProvider).
-            // The handler must normalize it, otherwise duplicate /api/api/ breaks submit.
-            const template = mockHalFormsTemplate({
-                title: 'Synchronize',
-                method: 'POST',
-                properties: [],
-                target: undefined,
-            });
-            const pageData = createMockPageData({status: 'IN_SYNC'});
-            const Wrapper = createWrapper(pageData);
-
-            fetchSpy.mockResolvedValueOnce(createMockResponse({status: 'IN_SYNC'}));
-
-            render(
-                <Wrapper>
-                    <HalFormDisplay
-                        template={template}
-                        templateName="synchronizeNow"
-                        resourceData={{status: 'IN_SYNC'}}
-                        resourceUrl="/api/EVENTS/abc/sync"
-                        onClose={onClose}
-                    />
-                </Wrapper>
-            );
-
-            await waitFor(() => {
-                expect(screen.getByTestId('hal-forms-display')).toBeInTheDocument();
-            });
-
-            const submitButton = await screen.findByRole('button', {name: /synchronizovat/i});
-            await user.click(submitButton);
-
-            await waitFor(() => {
-                expect(fetchSpy).toHaveBeenCalled();
-            });
-            const submitUrl = fetchSpy.mock.calls[0][0] as string;
-            expect(submitUrl).not.toMatch(/\/api\/api\//);
-            expect(submitUrl).toMatch(/EVENTS\/abc\/sync/);
-        });
-
         it('should pass response data to onSubmitSuccess callback', async () => {
             const onClose = vi.fn();
             const onSubmitSuccess = vi.fn();
@@ -411,7 +258,7 @@ describe('HalFormDisplay Component', () => {
         describe('auto-navigation on POST+Location', () => {
             // target '/api/legal-guardian-groups' normalizes to '/legal-guardian-groups' which equals pathname
             // — no OPTIONS/GET prefetch. resourceData carries the pre-fill value 'Existing'.
-            const renderPostForm = (method: HalFormsTemplateMethod, pageData?: ReturnType<typeof createMockPageData>) => {
+            const renderPostForm = (method: HalFormsTemplateMethod, pageData?: ReturnType<typeof createMockPageData>, onClose = vi.fn()) => {
                 const template = mockHalFormsTemplate({
                     title: 'Create Group',
                     target: '/api/legal-guardian-groups',
@@ -427,7 +274,7 @@ describe('HalFormDisplay Component', () => {
                             templateName="create"
                             resourceData={{id: 1, name: 'Existing'}}
                             resourceUrl="/legal-guardian-groups"
-                            onClose={vi.fn()}
+                            onClose={onClose}
                         />
                     </Wrapper>
                 );
@@ -437,7 +284,8 @@ describe('HalFormDisplay Component', () => {
             it('navigates to location path after POST with Location header', async () => {
                 const user = userEvent.setup();
                 const pageData = createMockPageData({id: 1});
-                renderPostForm('POST', pageData);
+                const mockOnClose = vi.fn();
+                renderPostForm('POST', pageData, mockOnClose);
 
                 fetchSpy.mockResolvedValueOnce(createMockResponseWithLocation(null, 201, '/api/legal-guardian-groups/xyz'));
 
@@ -450,40 +298,6 @@ describe('HalFormDisplay Component', () => {
                 await waitFor(() => {
                     expect(mockNavigate).toHaveBeenCalledWith('/legal-guardian-groups/xyz');
                 });
-            });
-
-            it('does NOT call onClose after POST+Location (navigation supersedes close)', async () => {
-                const user = userEvent.setup();
-                const mockOnClose = vi.fn();
-                const template = mockHalFormsTemplate({
-                    title: 'Create Group',
-                    target: '/api/legal-guardian-groups',
-                    method: 'POST',
-                    properties: [{name: 'name', prompt: 'Name', type: 'text', required: true}],
-                });
-                const pageData = createMockPageData({id: 1});
-                const Wrapper = createWrapper(pageData);
-                render(
-                    <Wrapper>
-                        <HalFormDisplay
-                            template={template}
-                            templateName="create"
-                            resourceData={{id: 1, name: 'Existing'}}
-                            resourceUrl="/legal-guardian-groups"
-                            onClose={mockOnClose}
-                        />
-                    </Wrapper>
-                );
-
-                fetchSpy.mockResolvedValueOnce(createMockResponseWithLocation(null, 201, '/api/legal-guardian-groups/xyz'));
-
-                await waitFor(() => expect(screen.queryByText(/Nač/)).not.toBeInTheDocument());
-                const nameInput = screen.getByDisplayValue('Existing') as HTMLInputElement;
-                await user.clear(nameInput);
-                await user.type(nameInput, 'My Group');
-                await user.click(screen.getByRole('button', {name: /odeslat/i}));
-
-                await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/legal-guardian-groups/xyz'));
                 expect(mockOnClose).not.toHaveBeenCalled();
             });
 
@@ -523,43 +337,15 @@ describe('HalFormDisplay Component', () => {
                 expect(mockNavigate).not.toHaveBeenCalled();
             });
 
-            it('does NOT navigate after PUT even when Location header is present', async () => {
+            it.each<[string, HalFormsTemplateMethod, number, unknown, string | null]>([
+                ['PUT even when Location header is present', 'PUT', 200, null, '/api/legal-guardian-groups/xyz'],
+                ['DELETE', 'DELETE', 204, null, '/api/legal-guardian-groups/xyz'],
+                ['POST when Location header is null', 'POST', 201, {id: 42}, null],
+            ])('does NOT navigate after %s', async (_case, method, status, data, location) => {
                 const user = userEvent.setup();
-                const pageData = createMockPageData({id: 1});
-                renderPostForm('PUT', pageData);
+                renderPostForm(method);
 
-                fetchSpy.mockResolvedValueOnce(createMockResponseWithLocation(null, 200, '/api/legal-guardian-groups/xyz'));
-
-                await waitFor(() => expect(screen.queryByText(/Nač/)).not.toBeInTheDocument());
-                const nameInput = screen.getByDisplayValue('Existing') as HTMLInputElement;
-                await user.clear(nameInput);
-                await user.type(nameInput, 'Updated Group');
-                await user.click(screen.getByRole('button', {name: /odeslat/i}));
-
-                await waitFor(() => expect(mockAddToast).toHaveBeenCalled());
-                expect(mockNavigate).not.toHaveBeenCalled();
-            });
-
-            it('does NOT navigate after DELETE', async () => {
-                const user = userEvent.setup();
-                const pageData = createMockPageData({id: 1});
-                renderPostForm('DELETE', pageData);
-
-                fetchSpy.mockResolvedValueOnce(createMockResponseWithLocation(null, 204, '/api/legal-guardian-groups/xyz'));
-
-                await waitFor(() => expect(screen.queryByText(/Nač/)).not.toBeInTheDocument());
-                await user.click(screen.getByRole('button', {name: /odeslat/i}));
-
-                await waitFor(() => expect(mockAddToast).toHaveBeenCalled());
-                expect(mockNavigate).not.toHaveBeenCalled();
-            });
-
-            it('does NOT navigate after POST when Location header is null', async () => {
-                const user = userEvent.setup();
-                const pageData = createMockPageData({id: 1});
-                renderPostForm('POST', pageData);
-
-                fetchSpy.mockResolvedValueOnce(createMockResponseWithLocation({id: 42}, 201, null));
+                fetchSpy.mockResolvedValueOnce(createMockResponseWithLocation(data, status, location));
 
                 await waitFor(() => expect(screen.queryByText(/Nač/)).not.toBeInTheDocument());
                 const nameInput = screen.getByDisplayValue('Existing') as HTMLInputElement;
@@ -661,44 +447,6 @@ describe('HalFormDisplay Component', () => {
             queryClient.clear();
         });
 
-        it('should display form with empty data when target returns HTTP 404', async () => {
-            const template = mockHalFormsTemplate({
-                title: 'Create Event',
-                target: '/api/events',
-                method: 'POST',
-            });
-
-            // Mock HTTP 404 response
-            fetchSpy.mockResolvedValueOnce(createMockResponse({}, 404));
-
-            renderComponent(template);
-
-            // Wait for form to be displayed (should not show error for 404)
-            await waitFor(() => {
-                expect(screen.getByTestId('hal-forms-display')).toBeInTheDocument();
-                expect(screen.queryByText(/Nepodařilo se načíst data/i)).not.toBeInTheDocument();
-            });
-        });
-
-        it('should display form with empty data when target returns HTTP 405', async () => {
-            const template = mockHalFormsTemplate({
-                title: 'Create Event',
-                target: '/api/events',
-                method: 'POST',
-            });
-
-            // Mock HTTP 405 response
-            fetchSpy.mockResolvedValueOnce(createMockResponse({}, 405));
-
-            renderComponent(template);
-
-            // Wait for form to be displayed (should not show error for 405)
-            await waitFor(() => {
-                expect(screen.getByTestId('hal-forms-display')).toBeInTheDocument();
-                expect(screen.queryByText(/Nepodařilo se načíst data/i)).not.toBeInTheDocument();
-            });
-        });
-
         it('should display error for other HTTP errors', async () => {
             const template = mockHalFormsTemplate({
                 title: 'Create Event',
@@ -716,26 +464,6 @@ describe('HalFormDisplay Component', () => {
                 expect(screen.getByText(/Nepodařilo se načíst data/i)).toBeInTheDocument();
             });
             expect(screen.queryByText(/\/api\/events/)).not.toBeInTheDocument();
-        });
-    });
-
-    describe('Accessibility', () => {
-        it('should display error alert when form data fetch fails with HTTP 500', async () => {
-            const template = mockHalFormsTemplate({
-                title: 'Create Event',
-                target: '/api/events',
-                method: 'POST',
-            });
-
-            // Mock HTTP 500 response to trigger error
-            fetchSpy.mockResolvedValueOnce(createMockResponse({}, 500));
-
-            renderComponent(template);
-
-            // Verify error alert is displayed
-            await waitFor(() => {
-                expect(screen.getByText(/Nepodařilo se načíst data/i)).toBeInTheDocument();
-            });
         });
     });
 
@@ -905,49 +633,6 @@ describe('HalFormDisplay Component', () => {
                 expect(screen.getByDisplayValue('John Doe')).toBeInTheDocument();
             });
         });
-
-        it('should maintain backward compatibility when no customLayout provided', async () => {
-            const template = mockHalFormsTemplate({
-                title: 'Create Member',
-                target: '/api/members',
-                method: 'POST',
-                properties: [
-                    {
-                        name: 'name',
-                        prompt: 'Full Name',
-                        type: 'text',
-                        required: true,
-                    },
-                ],
-            });
-
-            // target normalizes to the same path as pathname — resourceData provides pre-fill.
-            const resourceData: HalResponse = {
-                id: 1,
-                name: 'Jane Smith',
-            };
-            const pageData = createMockPageData(resourceData);
-            const Wrapper = createWrapper(pageData);
-
-            render(
-                <Wrapper>
-                    <HalFormDisplay
-                        template={template}
-                        templateName="create"
-                        resourceData={resourceData}
-                        resourceUrl="/members"
-                        onClose={vi.fn()}
-                        // No customLayout prop
-                    />
-                </Wrapper>
-            );
-
-            // Form should render with automatic layout
-            await waitFor(() => {
-                expect(screen.getByTestId('hal-forms-display')).toBeInTheDocument();
-                expect(screen.getByDisplayValue('Jane Smith')).toBeInTheDocument();
-            });
-        });
     });
 
     describe('resourceUrl prop — URL resolution fallback', () => {
@@ -973,21 +658,20 @@ describe('HalFormDisplay Component', () => {
             );
         };
 
-        it('uses resourceUrl path when template.target is absent and resourceUrl is absolute', async () => {
+        it.each([
+            ['absolute', 'https://localhost:8443/api/EVENTS/abc/sync'],
+            ['relative', '/api/EVENTS/abc/sync'],
+        ])('submits to the %s resourceUrl path when template.target is absent', async (_kind, resourceUrl) => {
             const user = userEvent.setup();
             fetchSpy.mockResolvedValueOnce(createMockResponse({name: 'Updated'}, 200));
 
-            renderWithResourceUrl('https://localhost:8443/api/category-presets/abc', undefined);
+            renderWithResourceUrl(resourceUrl, undefined);
 
-            await waitFor(() => expect(screen.getByTestId('hal-forms-display')).toBeInTheDocument());
-            const nameInput = screen.getByRole('textbox') as HTMLInputElement;
-            await user.type(nameInput, 'Updated');
+            await user.type(await screen.findByRole('textbox'), 'Updated');
             await user.click(screen.getByRole('button', {name: /odeslat/i}));
 
-            await waitFor(() => {
-                const submitCall = fetchSpy.mock.calls.find(call => call[0].includes('category-presets/abc'));
-                expect(submitCall).toBeDefined();
-            });
+            await waitFor(() => expect(fetchSpy).toHaveBeenCalled());
+            expect(fetchSpy.mock.calls[0][0]).toBe('/api/EVENTS/abc/sync');
         });
 
         it('prefers template.target over resourceUrl when both are present', async () => {
@@ -1189,15 +873,16 @@ describe('HalFormDisplay Component', () => {
     describe('navigateOnSuccess prop', () => {
         // target '/api/category-presets' normalizes to '/category-presets' which equals pathname
         // — no OPTIONS/GET prefetch. resourceData carries the pre-fill value 'Existing'.
-        const renderPostFormWithNav = (navigateOnSuccess: boolean | undefined, onClose = vi.fn()) => {
+        it('does NOT navigate after POST+Location when navigateOnSuccess is false', async () => {
+            const user = userEvent.setup();
+            const mockOnClose = vi.fn();
             const template = mockHalFormsTemplate({
                 title: 'Create Preset',
                 target: '/api/category-presets',
                 method: 'POST',
                 properties: [{name: 'name', prompt: 'Name', type: 'text', required: true}],
             });
-            const pageData = createMockPageData({id: 1});
-            const Wrapper = createWrapper(pageData);
+            const Wrapper = createWrapper(createMockPageData({id: 1}));
             render(
                 <Wrapper>
                     <HalFormDisplay
@@ -1205,18 +890,11 @@ describe('HalFormDisplay Component', () => {
                         templateName="createCategoryPreset"
                         resourceData={{id: 1, name: 'Existing'}}
                         resourceUrl="/category-presets"
-                        onClose={onClose}
-                        navigateOnSuccess={navigateOnSuccess}
+                        onClose={mockOnClose}
+                        navigateOnSuccess={false}
                     />
                 </Wrapper>
             );
-            return {onClose};
-        };
-
-        it('does NOT navigate after POST+Location when navigateOnSuccess is false', async () => {
-            const user = userEvent.setup();
-            const mockOnClose = vi.fn();
-            renderPostFormWithNav(false, mockOnClose);
 
             fetchSpy.mockResolvedValueOnce(createMockResponseWithLocation(null, 201, '/api/category-presets/xyz'));
 
@@ -1229,40 +907,6 @@ describe('HalFormDisplay Component', () => {
             await waitFor(() => expect(mockAddToast).toHaveBeenCalled());
             expect(mockNavigate).not.toHaveBeenCalled();
             expect(mockOnClose).toHaveBeenCalled();
-        });
-
-        it('navigates after POST+Location when navigateOnSuccess is true (default)', async () => {
-            const user = userEvent.setup();
-            renderPostFormWithNav(true);
-
-            fetchSpy.mockResolvedValueOnce(createMockResponseWithLocation(null, 201, '/api/category-presets/xyz'));
-
-            await waitFor(() => expect(screen.queryByText(/Nač/)).not.toBeInTheDocument());
-            const nameInput = screen.getByDisplayValue('Existing') as HTMLInputElement;
-            await user.clear(nameInput);
-            await user.type(nameInput, 'New Preset');
-            await user.click(screen.getByRole('button', {name: /odeslat/i}));
-
-            await waitFor(() => {
-                expect(mockNavigate).toHaveBeenCalledWith('/category-presets/xyz');
-            });
-        });
-
-        it('navigates after POST+Location when navigateOnSuccess is undefined (backward compat)', async () => {
-            const user = userEvent.setup();
-            renderPostFormWithNav(undefined);
-
-            fetchSpy.mockResolvedValueOnce(createMockResponseWithLocation(null, 201, '/api/category-presets/xyz'));
-
-            await waitFor(() => expect(screen.queryByText(/Nač/)).not.toBeInTheDocument());
-            const nameInput = screen.getByDisplayValue('Existing') as HTMLInputElement;
-            await user.clear(nameInput);
-            await user.type(nameInput, 'New Preset');
-            await user.click(screen.getByRole('button', {name: /odeslat/i}));
-
-            await waitFor(() => {
-                expect(mockNavigate).toHaveBeenCalledWith('/category-presets/xyz');
-            });
         });
     });
 });

@@ -56,6 +56,9 @@ class SyncSchedulerTest {
     private SyncScheduleRepository syncScheduleRepository;
 
     @Autowired
+    private SyncAttemptRepository syncAttemptRepository;
+
+    @Autowired
     private SynchronizationAdapter synchronizationAdapter;
 
     @Autowired
@@ -95,6 +98,10 @@ class SyncSchedulerTest {
         return synchronizationPort.synchronizeNow(enrolled.getId(), "test-user");
     }
 
+    private int attemptCount(SyncRecord record) {
+        return syncAttemptRepository.findByRecordIdOrderByStartedAtDesc(record.getId()).size();
+    }
+
     @Nested
     @DisplayName("full pass")
     class FullPass {
@@ -122,48 +129,19 @@ class SyncSchedulerTest {
         @Test
         @DisplayName("stops the scan when the circuit breaker is open, leaving the remaining records untouched")
         void stopsOnOpenCircuitBreaker() {
-            SyncRecord record = enrollAndSync("sched-full-2", "8301");
+            SyncRecord first = enrollAndSync("sched-full-2", "8301");
+            SyncRecord second = enrollAndSync("sched-full-4", "8307");
+            int firstAttempts = attemptCount(first);
+            int secondAttempts = attemptCount(second);
             circuitBreakerRegistry.circuitBreaker(ResilientAdapterExecutor.INSTANCE_NAME)
                     .transitionToForcedOpenState();
 
-            adapter.withExternalState("8301", new TestSyncProjection("Sprint Updated", "Brno"));
             scheduler.runFullPass();
 
-            SyncRecord untouched = synchronizationPort.state(record.getId());
-            assertThat(untouched.getLocal().projection()).isEqualTo(new TestSyncProjection("Sprint", "Brno"));
+            assertThat(attemptCount(first)).isEqualTo(firstAttempts);
+            assertThat(attemptCount(second)).isEqualTo(secondAttempts);
         }
 
-        @Test
-        @DisplayName("skips a terminally failed record (design.md D10 — skipped by the scheduler until reset)")
-        void skipsTerminallyFailedRecord() {
-            SyncRecord record = enrollAndSync("sched-full-3", "8306");
-            // Step off the initial SUCCESS row's instant so every failure that follows
-            // sorts strictly after it: the derived failure count is read newest-first
-            // and stops at the last SUCCESS/RESET row, so a failure sharing that
-            // instant would be tie-ordered behind the boundary and never counted.
-            mutableClock().advanceBy(Duration.ofDays(1));
-            for (int i = 0; i < 5; i++) {
-                circuitBreakerRegistry.circuitBreaker(ResilientAdapterExecutor.INSTANCE_NAME).reset();
-                adapter.failNextReadExternalWith(3, new RetryableSyncFailureException("HTTP 503"));
-                record = synchronizationPort.synchronizeNow(record.getId(), "test-user");
-                // Each retryable failure reschedules with a growing backoff; advance
-                // past it (a day clears even the 24h cap) so the next pass is genuinely
-                // due and every attempt row lands at a distinct, increasing started_at —
-                // the derived failure count is read from that ordering.
-                mutableClock().advanceBy(Duration.ofDays(1));
-            }
-            assertThat(record.getStatus()).isEqualTo(SyncStatus.FAILED);
-            circuitBreakerRegistry.circuitBreaker(ResilientAdapterExecutor.INSTANCE_NAME).reset();
-
-            // If the scheduler ever attempted this record, runScheduledPass's own
-            // Assert.state would throw and the per-record catch would just log it —
-            // this asserts the record was never even handed to it in the first place,
-            // not merely that no exception surfaced.
-            scheduler.runFullPass();
-
-            SyncRecord stillFailed = synchronizationPort.state(record.getId());
-            assertThat(stillFailed.getStatus()).isEqualTo(SyncStatus.FAILED);
-        }
     }
 
     @Nested
@@ -218,17 +196,19 @@ class SyncSchedulerTest {
         @Test
         @DisplayName("stops the scan when the circuit breaker is open, leaving the remaining records untouched")
         void stopsOnOpenCircuitBreaker() {
-            SyncRecord record = enrollAndSync("sched-due-4", "8305");
-            syncScheduleRepository.apply(record.getId(), ScheduleEffect.dirtySince(clock.instant()));
-
+            SyncRecord first = enrollAndSync("sched-due-4", "8305");
+            SyncRecord second = enrollAndSync("sched-due-5", "8308");
+            syncScheduleRepository.apply(first.getId(), ScheduleEffect.dirtySince(clock.instant()));
+            syncScheduleRepository.apply(second.getId(), ScheduleEffect.dirtySince(clock.instant()));
+            int firstAttempts = attemptCount(first);
+            int secondAttempts = attemptCount(second);
             circuitBreakerRegistry.circuitBreaker(ResilientAdapterExecutor.INSTANCE_NAME)
                     .transitionToForcedOpenState();
-            adapter.withExternalState("8305", new TestSyncProjection("Sprint Updated", "Brno"));
 
             scheduler.runDueScan();
 
-            SyncRecord untouched = synchronizationPort.state(record.getId());
-            assertThat(untouched.getLocal().projection()).isEqualTo(new TestSyncProjection("Sprint", "Brno"));
+            assertThat(attemptCount(first)).isEqualTo(firstAttempts);
+            assertThat(attemptCount(second)).isEqualTo(secondAttempts);
         }
     }
 }

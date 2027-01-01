@@ -12,6 +12,8 @@ import com.klabis.common.users.infrastructure.restapi.UpdatePermissionsRequest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.MediaType;
@@ -25,7 +27,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItems;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -150,7 +152,7 @@ class PermissionControllerTest {
     class UpdateUserPermissions {
 
         @Test
-        @DisplayName("should return 204 No Content when authorized")
+        @DisplayName("should return 204 with no body and a Location pointing to the permissions resource")
         @WithKlabisMockUser(authorities = {Authority.MEMBERS_PERMISSIONS})
         void shouldReturn204WhenAuthorized() throws Exception {
             // Given
@@ -166,48 +168,9 @@ class PermissionControllerTest {
                             .with(csrf())
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(objectMapper.writeValueAsString(request)))
-                    .andExpect(status().isNoContent());
-        }
-
-        @Test
-        @DisplayName("should return Location header pointing to permissions resource")
-        @WithKlabisMockUser(authorities = {Authority.MEMBERS_PERMISSIONS})
-        void shouldReturnLocationHeaderPointingToPermissionsResource() throws Exception {
-            // Given
-            UpdatePermissionsRequest request =
-                    new UpdatePermissionsRequest(Set.of(com.klabis.common.users.infrastructure.restapi.Authority.MEMBERS_MANAGE,
-                            com.klabis.common.users.infrastructure.restapi.Authority.MEMBERS_READ));
-
-            when(permissionService.updateUserPermissions(any(UserId.class), any(Set.class)))
-                    .thenReturn(UserPermissions.create(USER_ID, Set.of(Authority.MEMBERS_MANAGE, Authority.MEMBERS_READ)));
-
-            // When & Then
-            mockMvc.perform(put("/api/users/{id}/permissions", USER_ID.uuid())
-                            .with(csrf())
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(objectMapper.writeValueAsString(request)))
                     .andExpect(status().isNoContent())
                     .andExpect(header().string("Location",
-                            containsString("/api/users/" + USER_ID.uuid() + "/permissions")));
-        }
-
-        @Test
-        @DisplayName("should return 204 No Content with no response body")
-        @WithKlabisMockUser(authorities = {Authority.MEMBERS_PERMISSIONS})
-        void shouldReturn204WithNoBody() throws Exception {
-            // Given
-            UpdatePermissionsRequest request =
-                    new UpdatePermissionsRequest(Set.of(com.klabis.common.users.infrastructure.restapi.Authority.MEMBERS_READ));
-
-            when(permissionService.updateUserPermissions(any(UserId.class), any(Set.class)))
-                    .thenReturn(UserPermissions.create(USER_ID, Set.of(Authority.MEMBERS_READ)));
-
-            // When & Then
-            mockMvc.perform(put("/api/users/{id}/permissions", USER_ID.uuid())
-                            .with(csrf())
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(objectMapper.writeValueAsString(request)))
-                    .andExpect(status().isNoContent())
+                            containsString("/api/users/" + USER_ID.uuid() + "/permissions")))
                     .andExpect(content().string(""));
         }
 
@@ -293,20 +256,6 @@ class PermissionControllerTest {
         }
 
         @Test
-        @DisplayName("should accept authorities in colon-format string (e.g. MEMBERS:READ)")
-        @WithKlabisMockUser(authorities = {Authority.MEMBERS_PERMISSIONS})
-        void shouldAcceptColonFormatAuthorities() throws Exception {
-            when(permissionService.updateUserPermissions(any(UserId.class), any(Set.class)))
-                    .thenReturn(UserPermissions.create(USER_ID, Set.of(Authority.MEMBERS_READ, Authority.EVENTS_READ)));
-
-            mockMvc.perform(put("/api/users/{id}/permissions", USER_ID.uuid())
-                            .with(csrf())
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"authorities\":[\"MEMBERS:READ\",\"EVENTS:READ\"]}"))
-                    .andExpect(status().isNoContent());
-        }
-
-        @Test
         @DisplayName("should refuse an unknown authority with the general error that does not list the valid ones")
         @WithKlabisMockUser(authorities = {Authority.MEMBERS_PERMISSIONS})
         void shouldRefuseUnknownAuthorityWithGeneralError() throws Exception {
@@ -321,66 +270,25 @@ class PermissionControllerTest {
             verify(permissionService, never()).updateUserPermissions(any(UserId.class), any());
         }
 
-        @Test
-        @DisplayName("should accept GROUPS:TRAINING and return 204 when enabled")
+        @ParameterizedTest
+        @CsvSource({
+                "TAGS_ASSIGN, MEMBERS_READ",
+                "GROUPS_TRAINING, MEMBERS_READ",
+                "MEMBERS_READ, EVENTS_READ"
+        })
+        @DisplayName("should pass exactly the authorities of the colon-format request on as domain authorities")
         @WithKlabisMockUser(authorities = {Authority.MEMBERS_PERMISSIONS})
-        void shouldAcceptGroupsTrainingWhenEnabled() throws Exception {
-            // Given
-            UpdatePermissionsRequest request =
-                    new UpdatePermissionsRequest(Set.of(com.klabis.common.users.infrastructure.restapi.Authority.GROUPS_TRAINING, com.klabis.common.users.infrastructure.restapi.Authority.MEMBERS_READ));
-
+        void shouldAcceptColonFormatAuthorities(Authority first, Authority second) throws Exception {
             when(permissionService.updateUserPermissions(any(UserId.class), any(Set.class)))
-                    .thenReturn(UserPermissions.create(USER_ID, Set.of(Authority.GROUPS_TRAINING, Authority.MEMBERS_READ)));
-
-            // When & Then
-            mockMvc.perform(put("/api/users/{id}/permissions", USER_ID.uuid())
-                            .with(csrf())
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(objectMapper.writeValueAsString(request)))
-                    .andExpect(status().isNoContent());
-        }
-
-        @Test
-        @DisplayName("should accept TAGS:ASSIGN and pass it on as the domain authority")
-        @WithKlabisMockUser(authorities = {Authority.MEMBERS_PERMISSIONS})
-        void shouldAcceptTagsAssign() throws Exception {
-            when(permissionService.updateUserPermissions(any(UserId.class), any(Set.class)))
-                    .thenReturn(UserPermissions.create(USER_ID, Set.of(Authority.TAGS_ASSIGN, Authority.MEMBERS_READ)));
+                    .thenReturn(UserPermissions.create(USER_ID, Set.of(first, second)));
 
             mockMvc.perform(put("/api/users/{id}/permissions", USER_ID.uuid())
                             .with(csrf())
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"authorities\":[\"TAGS:ASSIGN\",\"MEMBERS:READ\"]}"))
+                            .content("{\"authorities\":[\"%s\",\"%s\"]}".formatted(first.getValue(), second.getValue())))
                     .andExpect(status().isNoContent());
 
-            verify(permissionService).updateUserPermissions(
-                    any(UserId.class),
-                    argThat(authorities -> authorities.contains(Authority.TAGS_ASSIGN))
-            );
-        }
-
-        @Test
-        @DisplayName("should remove GROUPS:TRAINING when disabled (not in request authorities)")
-        @WithKlabisMockUser(authorities = {Authority.MEMBERS_PERMISSIONS})
-        void shouldRemoveGroupsTrainingWhenDisabled() throws Exception {
-            // Given
-            UpdatePermissionsRequest request =
-                    new UpdatePermissionsRequest(Set.of(com.klabis.common.users.infrastructure.restapi.Authority.MEMBERS_MANAGE, com.klabis.common.users.infrastructure.restapi.Authority.MEMBERS_READ));
-
-            when(permissionService.updateUserPermissions(any(UserId.class), any(Set.class)))
-                    .thenReturn(UserPermissions.create(USER_ID, Set.of(Authority.MEMBERS_MANAGE, Authority.MEMBERS_READ)));
-
-            // When & Then
-            mockMvc.perform(put("/api/users/{id}/permissions", USER_ID.uuid())
-                            .with(csrf())
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(objectMapper.writeValueAsString(request)))
-                    .andExpect(status().isNoContent());
-
-            verify(permissionService).updateUserPermissions(
-                    any(UserId.class),
-                    argThat(authorities -> !authorities.contains(Authority.GROUPS_TRAINING))
-            );
+            verify(permissionService).updateUserPermissions(any(UserId.class), eq(Set.of(first, second)));
         }
     }
 }

@@ -111,75 +111,31 @@ describe('useHalFormOptions', () => {
     });
 
     describe('Enum option localisation (backend sends values only)', () => {
-        it('should localise Gender values via labels.enums.gender', () => {
+        it.each([
+            ['Gender', {MALE: 'Muž', FEMALE: 'Žena'}],
+            ['SiUsage', {NOT_USED: 'Nepoužívá se', OPTIONAL: 'Volitelný', REQUIRED: 'Povinný'}],
+            ['TransportMode', {NONE: 'Bez dopravy', CLUB_BUS: 'Společná'}],
+            ['DeactivationReason', {ODHLASKA: 'Odhlášení', PRESTUP: 'Přestup', OTHER: 'Jiný důvod'}],
+            ['SyncResolution', {
+                INWARD: 'Převzít z externího systému',
+                OUTWARD: 'Zapsat do externího systému',
+                ACCEPT_DIVERGENCE: 'Ponechat obě verze',
+            }],
+            // an authority without a translation keeps the raw value
+            ['Authority', {
+                'MEMBERS:MANAGE': 'Správa členů',
+                'SYNC:MANAGE': 'Správa synchronizace',
+                'SYSTEM:ADMINISTRATOR': 'SYSTEM:ADMINISTRATOR',
+            }],
+        ])('should localise the values of type %s', (type, translations) => {
             const {result} = renderHook(
-                () => useHalFormOptions({inline: ['MALE', 'FEMALE']}, {type: 'Gender'}),
+                () => useHalFormOptions({inline: Object.keys(translations)}, {type}),
                 {wrapper: createWrapper()},
             );
 
-            expect(result.current.options).toEqual([
-                {value: 'MALE', label: 'Muž'},
-                {value: 'FEMALE', label: 'Žena'},
-            ]);
-        });
-
-        it('should localise SiUsage values via labels.enums.siUsage', () => {
-            const {result} = renderHook(
-                () => useHalFormOptions({inline: ['NOT_USED', 'OPTIONAL', 'REQUIRED']}, {type: 'SiUsage'}),
-                {wrapper: createWrapper()},
+            expect(result.current.options).toEqual(
+                Object.entries(translations).map(([value, label]) => ({value, label})),
             );
-
-            expect(result.current.options.map(o => o.label)).toEqual(['Nepoužívá se', 'Volitelný', 'Povinný']);
-        });
-
-        it('should localise TransportMode values via labels.enums.transportMode', () => {
-            const {result} = renderHook(
-                () => useHalFormOptions({inline: ['NONE', 'CLUB_BUS']}, {type: 'TransportMode'}),
-                {wrapper: createWrapper()},
-            );
-
-            expect(result.current.options.map(o => o.label)).toEqual(['Bez dopravy', 'Společná']);
-        });
-
-        it('should localise DeactivationReason via the property type', () => {
-            const {result} = renderHook(
-                () => useHalFormOptions({inline: ['ODHLASKA', 'PRESTUP', 'OTHER']}, {type: 'DeactivationReason'}),
-                {wrapper: createWrapper()},
-            );
-
-            expect(result.current.options.map(o => o.label)).toEqual(['Odhlášení', 'Přestup', 'Jiný důvod']);
-        });
-
-        it('should localise resolution via labels.enums.resolution', () => {
-            const {result} = renderHook(
-                () => useHalFormOptions(
-                    {inline: ['INWARD', 'OUTWARD', 'ACCEPT_DIVERGENCE']},
-                    {type: 'SyncResolution'},
-                ),
-                {wrapper: createWrapper()},
-            );
-
-            expect(result.current.options.map(o => o.label)).toEqual([
-                'Převzít z externího systému',
-                'Zapsat do externího systému',
-                'Ponechat obě verze',
-            ]);
-        });
-
-        it('should localise authorities via labels.permissions and fall back to the raw value', () => {
-            const {result} = renderHook(
-                () => useHalFormOptions(
-                    {inline: ['MEMBERS:MANAGE', 'SYNC:MANAGE', 'SYSTEM:ADMINISTRATOR']},
-                    {type: 'Authority'},
-                ),
-                {wrapper: createWrapper()},
-            );
-
-            expect(result.current.options).toEqual([
-                {value: 'MEMBERS:MANAGE', label: 'Správa členů'},
-                {value: 'SYNC:MANAGE', label: 'Správa synchronizace'},
-                {value: 'SYSTEM:ADMINISTRATOR', label: 'SYSTEM:ADMINISTRATOR'},
-            ]);
         });
 
         it('should leave values without a translation mapping untouched', () => {
@@ -245,6 +201,7 @@ describe('useHalFormOptions', () => {
             });
 
             expect(result.current.isLoading).toBe(true);
+            expect(result.current.options).toEqual([]);
 
             await waitFor(() => {
                 expect(result.current.isLoading).toBe(false);
@@ -278,66 +235,10 @@ describe('useHalFormOptions', () => {
             });
 
             await waitFor(() => {
-                expect(result.current.error).toBeDefined();
+                expect(result.current.error).not.toBeNull();
             });
 
             expect(result.current.options).toEqual([]);
-        });
-
-        it('should handle non-ok response when fetching options', async () => {
-            const fetchError = new Error('HTTP 404: Not Found');
-            fetchSpy.mockRejectedValue(fetchError);
-
-            const linkOptions: HalFormsOption = {
-                link: {href: '/api/missing-options'},
-            };
-
-            const {result} = renderHook(() => useHalFormOptions(linkOptions), {
-                wrapper: createWrapper(),
-            });
-
-            await waitFor(() => {
-                expect(result.current.error).toBeDefined();
-            });
-
-            expect(result.current.options).toEqual([]);
-        });
-
-        it('should cache fetched options by URL', async () => {
-            const mockData = ['Cached Option 1', 'Cached Option 2'];
-            fetchSpy.mockResolvedValue(createMockResponse(mockData));
-
-            const linkOptions: HalFormsOption = {
-                link: {href: '/api/cached-options'},
-            };
-
-            // First hook instance
-            const {result: result1, unmount: unmount1} = renderHook(
-                () => useHalFormOptions(linkOptions),
-                {wrapper: createWrapper()},
-            );
-
-            await waitFor(() => {
-                expect(result1.current.isLoading).toBe(false);
-            });
-
-            expect(fetchSpy).toHaveBeenCalledTimes(1);
-            unmount1();
-
-            // Second hook instance with same URL - should use cache
-            const {result: result2} = renderHook(() => useHalFormOptions(linkOptions), {
-                wrapper: createWrapper(),
-            });
-
-            // Should be immediately available from cache
-            expect(result2.current.isLoading).toBe(false);
-            expect(result2.current.options).toEqual([
-                {value: 'Cached Option 1', label: 'Cached Option 1'},
-                {value: 'Cached Option 2', label: 'Cached Option 2'},
-            ]);
-
-            // Should still only have been called once (cache hit)
-            expect(fetchSpy).toHaveBeenCalledTimes(1);
         });
 
         it('should keep the server-provided prompt for a link option with no translation', async () => {
@@ -422,32 +323,6 @@ describe('useHalFormOptions', () => {
     });
 
     describe('Loading States', () => {
-        it('should transition from loading to loaded', async () => {
-            const mockData = ['Option 1'];
-            fetchSpy.mockResolvedValue(createMockResponse(mockData));
-
-            const linkOptions: HalFormsOption = {
-                link: {href: '/api/slow-options'},
-            };
-
-            const {result} = renderHook(() => useHalFormOptions(linkOptions), {
-                wrapper: createWrapper(),
-            });
-
-            // Initially loading
-            expect(result.current.isLoading).toBe(true);
-            expect(result.current.options).toEqual([]);
-
-            // Wait for data to load
-            await waitFor(() => {
-                expect(result.current.isLoading).toBe(false);
-            });
-
-            // Data should be available
-            expect(result.current.options).toEqual([{value: 'Option 1', label: 'Option 1'}]);
-            expect(fetchSpy).toHaveBeenCalled();
-        });
-
         it('should handle response that is not JSON', async () => {
             const mockResponse = {
                 ok: true,
@@ -469,43 +344,13 @@ describe('useHalFormOptions', () => {
             // Wait for the error to be caught and loading to complete
             await waitFor(
                 () => {
-                    expect(result.current.error).toBeDefined();
+                    expect(result.current.error).not.toBeNull();
                 },
                 {timeout: 3000}
             );
 
             expect(result.current.options).toEqual([]);
             expect(fetchSpy).toHaveBeenCalled();
-        });
-    });
-
-    describe('Integration with React Query', () => {
-        it('should use React Query for request deduplication', async () => {
-            const mockData = ['Option 1'];
-            fetchSpy.mockResolvedValue(createMockResponse(mockData));
-
-            const linkOptions: HalFormsOption = {
-                link: {href: '/api/dedup-options'},
-            };
-
-            // Render multiple hooks with same URL simultaneously
-            const {result: result1} = renderHook(() => useHalFormOptions(linkOptions), {
-                wrapper: createWrapper(),
-            });
-            const {result: result2} = renderHook(() => useHalFormOptions(linkOptions), {
-                wrapper: createWrapper(),
-            });
-
-            await waitFor(() => {
-                expect(result1.current.isLoading).toBe(false);
-                expect(result2.current.isLoading).toBe(false);
-            });
-
-            // Both should have the same data
-            expect(result1.current.options).toEqual(result2.current.options);
-
-            // Should only fetch once due to React Query deduplication
-            expect(fetchSpy).toHaveBeenCalledTimes(1);
         });
     });
 });

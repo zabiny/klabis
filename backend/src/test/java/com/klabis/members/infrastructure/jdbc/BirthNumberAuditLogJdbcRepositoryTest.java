@@ -1,6 +1,9 @@
 package com.klabis.members.infrastructure.jdbc;
 
+import com.klabis.common.users.UserId;
 import com.klabis.members.BirthNumberAccessedEvent.BirthNumberAction;
+import com.klabis.members.MemberId;
+import com.klabis.members.application.BirthNumberAuditLog;
 import org.jmolecules.ddd.annotation.Repository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -9,6 +12,7 @@ import org.springframework.boot.data.jdbc.test.autoconfigure.DataJdbcTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
+import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,13 +30,14 @@ import static org.assertj.core.api.Assertions.assertThat;
         type = FilterType.ANNOTATION,
         value = {Repository.class})
 )
+@Import(BirthNumberAuditLogAdapter.class)
 @Transactional
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
 class BirthNumberAuditLogJdbcRepositoryTest {
 
     @Autowired
-    private BirthNumberAuditLogJdbcRepository auditLogRepository;
+    private BirthNumberAuditLog auditLog;
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
@@ -44,8 +49,7 @@ class BirthNumberAuditLogJdbcRepositoryTest {
         UUID memberId = UUID.randomUUID();
         Instant occurredAt = Instant.now().truncatedTo(ChronoUnit.MILLIS);
 
-        auditLogRepository.save(BirthNumberAuditLogMemento.of(
-                userId, memberId, BirthNumberAction.MODIFY_BIRTH_NUMBER, occurredAt));
+        auditLog.append(new UserId(userId), new MemberId(memberId), BirthNumberAction.MODIFY_BIRTH_NUMBER, occurredAt);
 
         Map<String, Object> row = jdbcTemplate.queryForMap(
                 "SELECT * FROM members.birth_number_audit_log WHERE member_id = ?", memberId);

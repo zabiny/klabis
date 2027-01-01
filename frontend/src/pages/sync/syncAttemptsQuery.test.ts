@@ -20,7 +20,10 @@ describe('sync attempts toQuery', () => {
         });
     });
 
-    it('ignores invalid dates', () => {
-        expect(toQuery({...empty, dateFrom: 'garbage', dateTo: 'nope'})).toEqual({});
+    it.each([
+        ['garbage', 'nope'],
+        ['abc', '2026-13-45x'],
+    ])('ignores invalid dates %s / %s', (dateFrom, dateTo) => {
+        expect(toQuery({...empty, dateFrom, dateTo})).toStrictEqual({});
     });
 });

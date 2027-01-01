@@ -11,7 +11,6 @@ import com.klabis.events.EventTestDataBuilder;
 import com.klabis.events.application.RegistrationManagementQuery.GroupFilter;
 import com.klabis.events.application.RegistrationManagementQuery.RegistrationManagement;
 import com.klabis.events.application.RegistrationManagementQuery.Row;
-import com.klabis.events.domain.AllowedRegistrationWindow;
 import com.klabis.events.domain.Event;
 import com.klabis.groups.freegroup.FreeGroupId;
 import com.klabis.groups.freegroup.application.LedFreeGroups;
@@ -58,8 +57,9 @@ class RegistrationManagementQueryTest {
     private final TrainingGroupOfMembers trainingGroups = mock(TrainingGroupOfMembers.class);
     private final LedFreeGroups ledFreeGroups = mock(LedFreeGroups.class);
     private final LegalGuardians legalGuardians = mock(LegalGuardians.class);
-    private final RegistrationEligibility eligibility = mock(RegistrationEligibility.class);
+    private final MemberRegistrationSanctionPort sanctionPort = mock(MemberRegistrationSanctionPort.class);
     private final AuthorizationEvaluator authorization = SecurityContextAuthorizationEvaluator.create();
+    private final EventActingCapacity actingCapacity = new EventActingCapacity(authorization);
 
     private final Event event = EventTestDataBuilder.anEventWithId(EventId.generate()).build();
 
@@ -80,10 +80,9 @@ class RegistrationManagementQueryTest {
     @BeforeEach
     void setUp() {
         query = new RegistrationManagementQuery(eventManagement, members, trainingGroups, ledFreeGroups,
-                legalGuardians, eligibility, mock(UnregisterReasonPolicy.class), authorization,
-                new EventActingCapacity(authorization), CLOCK);
+                legalGuardians, new RegistrationEligibility(sanctionPort, actingCapacity, CLOCK),
+                new UnregisterReasonPolicy(legalGuardians), authorization, actingCapacity, CLOCK);
         when(eventManagement.getEvent(any(), anyBoolean())).thenReturn(event);
-        when(eligibility.of(any(), any(), any())).thenReturn(mock(RegistrationOptions.class));
         actingAsRegistrationsManager();
         when(members.findAllActive()).thenReturn(Stream.of(self, trainee, ward, freeMember)
                 .collect(Collectors.toMap(id -> id, RegistrationManagementQueryTest::dto)));
@@ -297,10 +296,8 @@ class RegistrationManagementQueryTest {
     }
 
     private Event eventInDays(int days) {
-        Event published = EventTestDataBuilder.anEventWithId(event.getId())
+        return EventTestDataBuilder.anEventWithId(event.getId())
                 .withDate(LocalDate.now().plusDays(days))
                 .buildPublished();
-        when(eligibility.windowFor(published)).thenReturn(AllowedRegistrationWindow.REGULAR);
-        return published;
     }
 }

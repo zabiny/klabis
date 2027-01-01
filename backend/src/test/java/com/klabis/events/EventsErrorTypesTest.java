@@ -111,6 +111,8 @@ class EventsErrorTypesTest {
                 Map.of());
         assertError(EventNotUpdatableException.finished(), "finished-event-cannot-be-updated", null, Map.of());
         assertError(EventNotUpdatableException.cancelled(), "cancelled-event-cannot-be-updated", null, Map.of());
+        assertError(new UnknownEventCategoryException(EventCategoryId.generate()), "unknown-event-category", null,
+                Map.of());
         assertError(new CategoryRequiredException(), "category-required", "categoryId", Map.of());
         assertError(new CategoryNotAvailableException(), "category-not-available", "categoryId", Map.of());
         assertError(new UnregisterReasonRequiredException(), "unregister-reason-required", "reason", Map.of());

@@ -1,14 +1,14 @@
 import '@testing-library/jest-dom';
-import React from 'react';
 import {fireEvent, render, screen, waitFor, within} from '@testing-library/react';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import {MemoryRouter} from 'react-router-dom';
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {useMembershipSuspension} from './useMembershipSuspension';
 import {useAuthorizedQuery} from '../../hooks/useAuthorizedFetch';
 import {halResource} from '../../api/halResource';
 import {mockHalFormsTemplate} from '../../__mocks__/halData';
 import {labels} from '../../localization';
+import {stubFetch} from '../../__mocks__/halDialogTest.tsx';
 import {blocked409, installSuspendMutation} from '../../__mocks__/suspensionFlowTest';
 
 vi.mock('../../hooks/useAuthorizedFetch', () => ({
@@ -16,22 +16,8 @@ vi.mock('../../hooks/useAuthorizedFetch', () => ({
     useAuthorizedMutation: vi.fn(),
 }));
 
-vi.mock('../../hooks/useHalFormData', () => ({
-    useHalFormData: (_t: unknown, resourceData: Record<string, unknown>) => ({
-        formData: resourceData ?? {},
-        isLoadingTargetData: false,
-        targetFetchError: null,
-        refetchTargetData: vi.fn(),
-    }),
-}));
-
 vi.mock('../../contexts/toastContext', () => ({
     useToast: () => ({addToast: vi.fn()}),
-}));
-
-vi.mock('../../components/UI/Modal.tsx', () => ({
-    Modal: ({isOpen, children, title, context}: {isOpen: boolean; children: React.ReactNode; title?: string; context?: React.ReactNode}) =>
-        isOpen ? <div role="dialog" aria-label={title}>{context}{children}</div> : null,
 }));
 
 const legalGroup = {groupId: 'g-2', groupName: 'Rodina Novákových', groupType: 'LEGAL_GUARDIAN', groupLink: 'http://localhost/api/legal-guardian-groups/g-2'};
@@ -71,8 +57,14 @@ const renderOpened = () => {
 };
 
 describe('useMembershipSuspension', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
+        // the OPTIONS probe of a form target goes to fetch; it answers without an Allow header
+        stubFetch();
         installSuspendMutation(suspendUrl, []);
         vi.mocked(useAuthorizedQuery).mockImplementation((() =>
             ({data: {_links: {self: {href: legalGroup.groupLink}}, minors: []}, error: null, isLoading: false})) as unknown as typeof useAuthorizedQuery);
@@ -94,7 +86,7 @@ describe('useMembershipSuspension', () => {
         installSuspendMutation(suspendUrl, [{error: blocked409({affectedGroups: [legalGroup]})}]);
         renderOpened();
 
-        fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', {name: 'Ukončit členství'}));
+        fireEvent.click(await within(screen.getByRole('dialog')).findByRole('button', {name: 'Ukončit členství'}));
 
         await waitFor(() => expect(screen.getByText(legalGroup.groupName)).toBeInTheDocument());
         fireEvent.click(screen.getByRole('button', {name: labels.suspensionWarning.suspendWholeGroup}));
@@ -105,7 +97,7 @@ describe('useMembershipSuspension', () => {
     it('shows no warning after a successful submit', async () => {
         renderOpened();
 
-        fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', {name: 'Ukončit členství'}));
+        fireEvent.click(await within(screen.getByRole('dialog')).findByRole('button', {name: 'Ukončit členství'}));
 
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
         expect(screen.queryByText(legalGroup.groupName)).not.toBeInTheDocument();

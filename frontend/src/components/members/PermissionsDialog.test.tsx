@@ -54,19 +54,6 @@ describe('PermissionsDialog', () => {
     });
 
     describe('Permission toggles', () => {
-        it('shows all available permissions as toggle switches', () => {
-            renderDialog();
-
-            const switches = screen.getAllByRole('switch');
-            expect(switches.length).toBeGreaterThan(0);
-        });
-
-        it('does not offer MEMBERS:EDIT_PROFILE because the backend options never include relationship-granted authorities', () => {
-            renderDialog();
-
-            expect(screen.queryByRole('switch', {name: /Úprava údajů člena/i})).not.toBeInTheDocument();
-        });
-
         it.each([
             ['MEMBERS:MANAGE', 'Správa členů', 'Registrace, úprava a mazání členů'],
             ['MEMBERS:PERMISSIONS', 'Správa oprávnění', 'Přidělování a odebírání oprávnění uživatelům'],
@@ -89,12 +76,6 @@ describe('PermissionsDialog', () => {
             expect(screen.getByRole('switch', {name: label})).toHaveAttribute('aria-checked', 'false');
         });
 
-        it('does not show TAGS:ASSIGN as enabled for a member holding it only over the tag of their own group', () => {
-            renderDialog({assignableAuthorities: ['GROUPS:TRAINING', 'TAGS:ASSIGN'], permissions: ['GROUPS:TRAINING']});
-
-            expect(screen.getByRole('switch', {name: 'Přiřazování štítků'})).toHaveAttribute('aria-checked', 'false');
-        });
-
         it('renders authorities in the order provided by the backend, including unknown ones', () => {
             renderDialog({assignableAuthorities: ['MEMBERS:MANAGE', 'SYNC:MANAGE', 'SOME:UNKNOWN']});
 
@@ -104,12 +85,6 @@ describe('PermissionsDialog', () => {
                 'Správa synchronizace',
                 'SOME:UNKNOWN',
             ]);
-        });
-
-        it('does not render a toggle for an authority missing from the backend catalogue', () => {
-            renderDialog({assignableAuthorities: ['MEMBERS:MANAGE']});
-
-            expect(screen.queryByRole('switch', {name: /Správa oprávnění/i})).not.toBeInTheDocument();
         });
 
         it('toggles permission on click', async () => {

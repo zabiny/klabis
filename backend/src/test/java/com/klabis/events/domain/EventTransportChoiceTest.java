@@ -294,6 +294,24 @@ class EventTransportChoiceTest {
         }
 
         @Test
+        @DisplayName("by the member re-offering the same seats keeps the car and its seated passengers")
+        void reofferingSameSeatsKeepsPassengers() {
+            Car car = carOf(memberUser, 2);
+            EventTransport transport = transport(TransportMode.CARPOOL, car);
+            EventRegistration driver = registered(false);
+            seatedPassenger(passenger, car);
+            seatedPassenger(new MemberId(UUID.randomUUID()), car);
+            List<EventRegistration> before = List.copyOf(registrations);
+
+            transport.choose(driver, offersCar(2), memberUser, registrations);
+
+            assertThat(transport.cars()).containsExactly(car);
+            assertThat(registrations).containsExactlyElementsOf(before);
+            assertThat(registrations).filteredOn(r -> !r.memberId().equals(member))
+                    .allSatisfy(r -> assertThat(r.transportRequest().orElseThrow().carId()).isEqualTo(car.id()));
+        }
+
+        @Test
         @DisplayName("cannot lower the seats below the seated passengers and changes nothing")
         void refusesSeatsBelowPassengers() {
             Car car = carOf(memberUser, 3);

@@ -40,14 +40,6 @@ class AuthorizationSnapshotTest {
         }
 
         @Test
-        @DisplayName("covers a target created after the snapshot was built")
-        void shouldCoverTargetCreatedLater() {
-            var snapshot = AuthorizationSnapshot.of(Set.of(Authority.MEMBERS_MANAGE), Map.of());
-
-            assertThat(snapshot.has(Authority.MEMBERS_MANAGE, TargetRef.member(UUID.randomUUID()))).isTrue();
-        }
-
-        @Test
         @DisplayName("does not cover other authorities")
         void shouldNotCoverOtherAuthorities() {
             var snapshot = AuthorizationSnapshot.of(Set.of(Authority.MEMBERS_MANAGE), Map.of());

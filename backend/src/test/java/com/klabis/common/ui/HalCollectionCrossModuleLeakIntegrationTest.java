@@ -46,7 +46,6 @@ class HalCollectionCrossModuleLeakIntegrationTest {
     void legalGuardianGroupsCollectionCarriesOnlyItsOwnAffordanceWhenEmpty() throws Exception {
         mockMvc.perform(get("/api/legal-guardian-groups").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$._templates.createLegalGuardianGroup").doesNotExist())
                 .andExpect(jsonPath("$._templates.createEventType").doesNotExist())
                 .andExpect(jsonPath("$._templates.createCalendarItem").doesNotExist())
                 .andExpect(jsonPath("$._templates.createGroup").doesNotExist())
@@ -66,7 +65,6 @@ class HalCollectionCrossModuleLeakIntegrationTest {
 
         mockMvc.perform(get("/api/legal-guardian-groups").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$._templates.createLegalGuardianGroup").doesNotExist())
                 .andExpect(jsonPath("$._templates.createCalendarItem").doesNotExist())
                 .andExpect(jsonPath("$._templates.createEventType").doesNotExist())
                 .andExpect(jsonPath("$._templates.createGroup").doesNotExist())

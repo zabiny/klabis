@@ -309,7 +309,12 @@ class CalendarManagementServiceTest {
             CalendarItem result = testedSubject.createCalendarItem(command);
 
             assertThat(result).isEqualTo(savedItem);
-            verify(calendarRepository).save(any(ManualCalendarItem.class));
+            ArgumentCaptor<ManualCalendarItem> created = ArgumentCaptor.forClass(ManualCalendarItem.class);
+            verify(calendarRepository).save(created.capture());
+            assertThat(created.getValue().getName()).isEqualTo("New Event");
+            assertThat(created.getValue().getDescription()).isEqualTo("New event description");
+            assertThat(created.getValue().getStartDate()).isEqualTo(LocalDate.of(2026, 3, 15));
+            assertThat(created.getValue().getEndDate()).isEqualTo(LocalDate.of(2026, 3, 15));
         }
     }
 

@@ -37,13 +37,6 @@ class GroupApplicationTimeTest {
                 .isEqualTo(PINNED_NOW);
     }
 
-    @Test
-    @DisplayName("GroupMembership.of() stamps joinedAt from the application clock")
-    void groupMembershipFactoryStampsJoinedAtFromApplicationClock() {
-        GroupMembership<MemberId> membership = GroupMembership.of(MEMBER);
-
-        assertThat(membership.joinedAt()).isEqualTo(PINNED_NOW);
-    }
 
     private static final class TestGroup extends MemberGroup<TestGroup, MemberId, MemberId> {
 

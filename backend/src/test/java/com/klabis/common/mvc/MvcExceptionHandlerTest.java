@@ -251,16 +251,6 @@ class MvcExceptionHandlerTest {
     }
 
     @Test
-    @DisplayName("validation failure through ConstraintViolationException uses validation-failed")
-    void constraintViolation() {
-        var response = handler.handleConstraintViolationException(
-                new jakarta.validation.ConstraintViolationException("boom", java.util.Set.of()));
-
-        assertThat(response.getBody().getType()).isEqualTo(URI.create(CommonErrorTypes.VALIDATION_FAILED));
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-    }
-
-    @Test
     @DisplayName("object-level validation errors are sent as the bare message without the constraint code")
     void globalErrorsHaveNoConstraintCode() throws Exception {
         var bindingResult = new org.springframework.validation.BeanPropertyBindingResult(new Object(), "request");

@@ -1,5 +1,6 @@
 package com.klabis.common.mvc;
 
+import com.klabis.common.exceptions.CommonErrorTypes;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -13,6 +14,7 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 
 import java.lang.reflect.Method;
+import java.net.URI;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -69,6 +71,7 @@ class MvcExceptionHandlerConstraintViolationTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         ProblemDetail body = response.getBody();
         assertThat(body).isNotNull();
+        assertThat(body.getType()).isEqualTo(URI.create(CommonErrorTypes.VALIDATION_FAILED));
         assertThat(body.getDetail()).isEqualTo("boom");
         assertThat(body.getProperties()).isNull();
     }

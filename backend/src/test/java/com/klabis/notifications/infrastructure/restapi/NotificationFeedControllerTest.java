@@ -315,13 +315,15 @@ class NotificationFeedControllerTest {
 
     @Test
     @WithKlabisMockUser(userId = USER_ID)
-    @DisplayName("API root links the feed for every authenticated user")
+    @DisplayName("API root links the feed and the settings page for every authenticated user")
     void rootLinksFeed() throws Exception {
         mockMvc.perform(get("/api").accept(MediaTypes.HAL_JSON_VALUE))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$._links.notificationFeed.href").value("http://localhost/api/notifications/feed{?category,unread}"))
                 .andExpect(jsonPath("$._links.unreadNotificationCount.href",
-                        endsWith("/api/notifications/feed/unread-count")));
+                        endsWith("/api/notifications/feed/unread-count")))
+                .andExpect(jsonPath("$._links.settings.href", endsWith("/api/notifications")))
+                .andExpect(jsonPath("$._links.notifications").doesNotExist());
     }
 
     @Test

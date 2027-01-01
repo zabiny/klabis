@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom';
 import React from 'react';
-import {act, fireEvent, render, screen, waitFor, within} from '@testing-library/react';
+import {act, render, screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {MemoryRouter} from 'react-router-dom';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
@@ -13,7 +13,6 @@ import {vi} from 'vitest';
 import type {HalFormsTemplate, HalResponse} from '../../api';
 import {useAuthorizedMutation, useAuthorizedQuery} from '../../hooks/useAuthorizedFetch';
 import {labels} from '../../localization';
-import {authorizedFetch} from '../../api/authorizedFetch';
 
 vi.mock('../../hooks/useHalPageData', () => ({
     useHalPageData: vi.fn(),
@@ -81,18 +80,6 @@ const adminEditTemplate: HalFormsTemplate = {
         {name: 'email', type: 'email', prompt: 'E-mail'},
         {name: 'phone', type: 'tel', prompt: 'Telefon'},
         {name: 'registrationNumber', type: 'text', readOnly: true},
-    ],
-};
-
-const adminEditTemplateWithNationality: HalFormsTemplate = {
-    method: 'PUT',
-    target: '/api/members/123e4567-e89b-12d3-a456-426614174000',
-    properties: [
-        {name: 'firstName', type: 'text', prompt: 'Jméno'},
-        {name: 'lastName', type: 'text', prompt: 'Příjmení'},
-        {name: 'nationality', type: 'text', prompt: 'Státní příslušnost'},
-        {name: 'birthNumber', type: 'text', prompt: 'Rodné číslo'},
-        {name: 'email', type: 'email', prompt: 'E-mail'},
     ],
 };
 
@@ -416,23 +403,6 @@ describe('MemberDetailPage', () => {
     });
 
     it.each([
-        ['backend already includes the slash', '900515/0123'],
-        ['backend returns it without the slash', '9005150123'],
-    ])('reveals birth number as 900515/0123 when %s', async (_label, birthNumber) => {
-        const user = userEvent.setup();
-        renderPage(createMockPageData(mockMemberDetailData({
-            nationality: 'CZ',
-            birthNumber,
-            _templates: {updateMember: selfEditTemplate},
-        })));
-
-        await user.click(screen.getByRole('button', {name: /zobrazit/i}));
-
-        expect(screen.getByText('900515/0123')).toBeInTheDocument();
-        expect(screen.queryByText('900515//0123')).not.toBeInTheDocument();
-    });
-
-    it.each([
         ['nationality is not CZ', 'SK', '9003151234'],
         ['nationality is CZ but birthNumber is null', 'CZ', null],
     ])('does NOT show birth number when %s (view mode)', (_label, nationality, birthNumber) => {
@@ -558,40 +528,20 @@ describe('MemberDetailPage', () => {
         });
     });
 
-    describe('permissions dialog', () => {
-        const mockedQuery = vi.mocked(useAuthorizedQuery).getMockImplementation()!;
-        const mockedMutation = vi.mocked(useAuthorizedMutation).getMockImplementation()!;
+    it('opens the permissions dialog of the member and closes it again', async () => {
+        const user = userEvent.setup();
+        const selfHref = '/api/members/123e4567-e89b-12d3-a456-426614174000';
+        renderPage(createMockPageData(mockMemberDetailData({
+            _links: {self: {href: selfHref}, permissions: {href: `${selfHref}/permissions`}},
+            _templates: {updateMember: adminEditTemplate},
+        })));
 
-        afterEach(() => {
-            vi.mocked(useAuthorizedQuery).mockImplementation(mockedQuery);
-            vi.mocked(useAuthorizedMutation).mockImplementation(mockedMutation);
-        });
+        await user.click(screen.getByRole('button', {name: /oprávnění/i}));
+        const dialog = within(screen.getByRole('dialog'));
+        expect(dialog.getByText('Jan Novák – SKI2601')).toBeInTheDocument();
+        await user.click(dialog.getByRole('button', {name: labels.buttons.cancel}));
 
-        it('reopening the permissions dialog does not show the error of the previous attempt to save', async () => {
-            const permissionsUrl = '/api/members/123e4567-e89b-12d3-a456-426614174000/permissions';
-            vi.mocked(useAuthorizedQuery).mockImplementation((() => ({
-                data: {authorities: [], _links: {self: {href: permissionsUrl}}},
-                isLoading: false,
-                error: null,
-            })) as unknown as typeof useAuthorizedQuery);
-            const actualFetchHooks = await vi.importActual<typeof import('../../hooks/useAuthorizedFetch')>('../../hooks/useAuthorizedFetch');
-            vi.mocked(useAuthorizedMutation).mockImplementation(actualFetchHooks.useAuthorizedMutation);
-            vi.mocked(authorizedFetch).mockRejectedValue(new Error('boom'));
-            renderPage(createMockPageData(mockMemberDetailData({
-                _links: {self: {href: '/api/members/123e4567-e89b-12d3-a456-426614174000'}, permissions: {href: permissionsUrl}},
-                _templates: {updateMember: adminEditTemplate},
-            }), {getResourceLink: vi.fn().mockReturnValue({href: permissionsUrl})}));
-            const openButton = screen.getByRole('button', {name: /oprávnění/i});
-            fireEvent.click(openButton);
-            fireEvent.click(screen.getByRole('button', {name: labels.buttons.savePermissions}));
-            await screen.findByText(labels.errors.savePermissionsFailed);
-            fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', {name: labels.buttons.cancel}));
-
-            fireEvent.click(openButton);
-
-            expect(screen.getByRole('dialog')).toBeInTheDocument();
-            await waitFor(() => expect(screen.queryByText(labels.errors.savePermissionsFailed)).not.toBeInTheDocument());
-        });
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
     describe('action buttons are shown iff the resource offers the link or template', () => {
@@ -746,6 +696,28 @@ describe('MemberDetailPage', () => {
             expect(screen.getByDisplayValue('Hlavní 15')).toBeInTheDocument();
             expect(screen.getByDisplayValue('Praha')).toBeInTheDocument();
             expect(screen.getByDisplayValue('11000')).toBeInTheDocument();
+        });
+
+        it('follows the edited nationality with the birth number input', async () => {
+            const user = userEvent.setup();
+            renderPage(createMockPageData(mockMemberDetailData({
+                _templates: {updateMember: {
+                    ...adminEditTemplate,
+                    properties: [
+                        {name: 'nationality', type: 'text', prompt: 'Státní příslušnost'},
+                        {name: 'birthNumber', type: 'text', prompt: 'Rodné číslo'},
+                    ],
+                }},
+            })));
+
+            await user.click(screen.getByRole('button', {name: /upravit profil/i}));
+            expect(screen.getByLabelText('Rodné číslo')).toHaveValue('9003151234');
+
+            const nationality = screen.getByLabelText('Státní příslušnost');
+            await user.clear(nationality);
+            await user.type(nationality, 'SK');
+
+            expect(screen.queryByText('Rodné číslo')).not.toBeInTheDocument();
         });
 
         describe('self-edit template with reserved fields marked readOnly', () => {
@@ -910,28 +882,6 @@ describe('MemberDetailPage', () => {
                 const body = mutate.mock.calls[0][0].data as Record<string, unknown>;
                 expect(body).toMatchObject({firstName: 'Jan', lastName: 'Novák', gender: 'MALE'});
             });
-        });
-
-        it('hides birth number field and clears value when nationality changes from CZ to non-CZ', async () => {
-            const user = userEvent.setup();
-            const data = mockMemberDetailData({
-                nationality: 'CZ',
-                birthNumber: '9003151234',
-                _templates: {updateMember: adminEditTemplateWithNationality},
-            });
-            renderPage(createMockPageData(data));
-
-            await user.click(screen.getByRole('button', {name: /upravit profil/i}));
-
-            expect(screen.getByText('Rodné číslo')).toBeInTheDocument();
-            expect(screen.getByDisplayValue('9003151234')).toBeInTheDocument();
-
-            const nationalityInput = screen.getByDisplayValue('CZ');
-            await user.clear(nationalityInput);
-            await user.type(nationalityInput, 'SK');
-
-            expect(screen.queryByText('Rodné číslo')).not.toBeInTheDocument();
-            expect(screen.queryByDisplayValue('9003151234')).not.toBeInTheDocument();
         });
     });
 

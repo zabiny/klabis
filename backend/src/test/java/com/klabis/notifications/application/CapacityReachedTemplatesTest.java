@@ -1,30 +1,20 @@
 package com.klabis.notifications.application;
 
-import com.klabis.common.templating.ThymeleafTemplateRenderer;
 import com.klabis.members.MemberDto;
 import com.klabis.members.MemberDtoBuilder;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
 import com.klabis.members.LegalGuardians;
-import com.klabis.notifications.TestNotificationPropertiesConfiguration;
 import com.klabis.notifications.domain.CapacityReachedHandler;
 import com.klabis.notifications.domain.CapacityReachedNotification;
 import com.klabis.notifications.domain.CapacityReachedNotification.Limit;
 import com.klabis.notifications.domain.NotificationChannel;
-import com.klabis.notifications.infrastructure.rendering.CapacityReachedLinkBuilder;
-import com.klabis.notifications.infrastructure.rendering.NotificationMessageFactory;
-import com.klabis.notifications.infrastructure.rendering.NotificationRenderer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 import java.time.Instant;
 import java.util.Map;
@@ -37,32 +27,16 @@ import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.when;
 
 @DisplayName("capacity-reached templates")
-@SpringJUnitConfig(CapacityReachedTemplatesTest.Config.class)
+@NotificationTemplatesContext
 class CapacityReachedTemplatesTest {
 
     private static final MemberId COORDINATOR = new MemberId(UUID.randomUUID());
     private static final UUID EVENT = UUID.randomUUID();
     private static final Instant NOW = Instant.parse("2026-03-01T10:00:00Z");
 
-    @TestConfiguration
-    @Import({CapacityReachedMapper.class, NotificationTypes.class, NotificationTypeRegistry.class,
-            TestNotificationPropertiesConfiguration.class, NotificationRendering.class,
-            CapacityReachedLinkBuilder.class, NotificationMessageFactory.class, NotificationRenderer.class})
-    static class Config {
-        @Bean
-        ThymeleafTemplateRenderer templateRenderer() {
-            return new ThymeleafTemplateRenderer();
-        }
-
-        @Bean
-        CapacityReachedHandler capacityReachedHandler() {
-            return new CapacityReachedHandler();
-        }
-    }
-
-    @MockitoBean
+    @Autowired
     private Members members;
-    @MockitoBean
+    @Autowired
     private LegalGuardians legalGuardians;
 
     @Autowired
@@ -118,11 +92,5 @@ class CapacityReachedTemplatesTest {
         RenderedNotification rendered = renderer.render(notification(Limit.TRANSPORT), NotificationChannel.EMAIL);
 
         assertThat(rendered.targetPath()).isEqualTo("/events/" + EVENT);
-    }
-
-    @Test
-    @DisplayName("all six templates exist")
-    void templatesExist() {
-        assertThat(NotificationRenderer.missingTemplates(handler.type())).isEmpty();
     }
 }

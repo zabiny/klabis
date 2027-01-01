@@ -88,6 +88,7 @@ describe('TrainingGroupsPage trainers', () => {
         renderPage({_links: {self}});
 
         expect(screen.getByRole('columnheader', {name: 'Trenéři'})).toBeInTheDocument();
+        expect(screen.getByRole('cell', {name: 'Žáci'})).toBeInTheDocument();
         expect(screen.getAllByRole('link', {name: 'Jan Novák'})[0]).toHaveAttribute('href', '/members/m1');
         expect(screen.getAllByRole('link', {name: 'Eva Svobodová'})[0]).toHaveAttribute('href', '/members/m2');
     });

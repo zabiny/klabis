@@ -245,6 +245,30 @@ class EventRegistrationManagementControllerTest {
         }
 
         @Test
+        @DisplayName("row templates of an event without categories and SI cards omit those fields")
+        @WithKlabisMockUser(memberId = ACTOR_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
+        void rowTemplatesOmitFieldsTheEventDoesNotUse() throws Exception {
+            Event event = EventTestDataBuilder.anEventWithId(new EventId(UUID.fromString(EVENT_ID)))
+                    .withDate(LocalDate.now().plusDays(30))
+                    .withRegistrationDeadline(LocalDate.now().plusDays(10))
+                    .withSiPolicy(SiPolicy.of(SiUsage.NOT_USED, false))
+                    .addRegistration(aRegistration(id(NOVAK_ID), SiCardNumber.of("654321")))
+                    .build();
+            event.publish();
+            when(eventManagementMock.getEvent(any(), anyBoolean())).thenReturn(event);
+            stubAllActiveMembers();
+
+            mockMvc.perform(get(URL, EVENT_ID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.rows[0]._templates.registerForEvent").exists())
+                    .andExpect(jsonPath("$.rows[0]._templates.registerForEvent.properties[?(@.name=='categoryId')]").isEmpty())
+                    .andExpect(jsonPath("$.rows[0]._templates.registerForEvent.properties[?(@.name=='siCardNumber')]").isEmpty())
+                    .andExpect(jsonPath("$.rows[2]._templates.editRegistration").exists())
+                    .andExpect(jsonPath("$.rows[2]._templates.editRegistration.properties[?(@.name=='categoryId')]").isEmpty())
+                    .andExpect(jsonPath("$.rows[2]._templates.editRegistration.properties[?(@.name=='siCardNumber')]").isEmpty());
+        }
+
+        @Test
         @DisplayName("the templates of a driver's row carry the car offer read-only")
         @WithKlabisMockUser(memberId = ACTOR_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
         void driverRowCarriesReadOnlyCarOffer() throws Exception {

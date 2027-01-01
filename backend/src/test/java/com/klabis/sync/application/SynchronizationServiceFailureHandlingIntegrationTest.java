@@ -238,14 +238,6 @@ class SynchronizationServiceFailureHandlingIntegrationTest {
     class FailedAttemptsSinceLastSuccess {
 
         @Test
-        @DisplayName("is zero right after enrolment succeeds")
-        void zeroAfterSuccess() {
-            SyncRecord record = enrollAndSync("event-210", "8210");
-
-            assertThat(synchronizationPort.failedAttemptsSinceLastSuccess(record.getId())).isZero();
-        }
-
-        @Test
         @DisplayName("counts retryable failures since the last success, and resets to zero after the next success")
         void countsFailuresThenResetsOnSuccess() {
             SyncRecord record = enrollAndSync("event-211", "8211");

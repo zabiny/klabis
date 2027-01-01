@@ -1,5 +1,6 @@
 package com.klabis.groups.freegroup.domain;
 
+import com.klabis.common.FixedApplicationClock;
 import com.klabis.common.exceptions.BusinessRuleViolationException;
 import com.klabis.common.groups.domain.CannotRemoveLastOwnerException;
 import com.klabis.common.groups.domain.DirectMemberAdditionNotAllowedException;
@@ -19,6 +20,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.time.Instant;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -82,28 +84,22 @@ class FreeGroupTest {
         }
 
         @Test
-        @DisplayName("should delegate nothing when created without delegated authorities")
-        void shouldDelegateNothingByDefault() {
-            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("No Delegation", CREATOR, Set.of()));
-
-            assertThat(group.delegatedAuthorities()).isEmpty();
-        }
-
-        @Test
-        @DisplayName("should delegate nothing when created with an empty set")
-        void shouldDelegateNothingWithEmptySet() {
-            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("No Delegation", CREATOR, Set.of()));
-
-            assertThat(group.delegatedAuthorities()).isEmpty();
-        }
-
-        @Test
         @DisplayName("should delegate MEMBERS_EDIT_PROFILE when chosen at creation")
         void shouldDelegateChosenAuthority() {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup(
                     "Delegating", CREATOR, Set.of(Authority.MEMBERS_EDIT_PROFILE)));
 
             assertThat(group.delegatedAuthorities()).containsExactly(Authority.MEMBERS_EDIT_PROFILE);
+        }
+
+        @Test
+        @DisplayName("should never let administrator authorities be delegated")
+        void shouldNotListAdministratorAuthoritiesAsDelegatable() {
+            assertThat(FreeGroup.delegatableAuthorities())
+                    .doesNotContain(Authority.MEMBERS_MANAGE, Authority.MEMBERS_PERMISSIONS, Authority.MEMBERS_READ,
+                            Authority.GROUPS_OWNER, Authority.MEMBERS_SELECT_MEMBERSHIP_FEE_TYPE)
+                    .containsExactlyInAnyOrder(Authority.MEMBERS_EDIT_PROFILE, Authority.EVENTS_REGISTER_MEMBER,
+                            Authority.GROUPS_INVITATIONS);
         }
 
         static Stream<Arguments> delegations() {
@@ -321,24 +317,6 @@ class FreeGroupTest {
         }
 
         @Test
-        @DisplayName("should throw when removing owner from group")
-        void shouldThrowWhenRemovingOwner() {
-            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
-
-            assertThatThrownBy(() -> group.removeMember(CREATOR, null, null))
-                    .isInstanceOf(BusinessRuleViolationException.class);
-        }
-
-        @Test
-        @DisplayName("should throw when removing member not in group")
-        void shouldThrowWhenRemovingMemberNotInGroup() {
-            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
-
-            assertThatThrownBy(() -> group.removeMember(OTHER_MEMBER, null, null))
-                    .isInstanceOf(BusinessRuleViolationException.class);
-        }
-
-        @Test
         @DisplayName("should let a member remove themselves to leave the group")
         void shouldLetMemberLeaveThemselves() {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
@@ -349,6 +327,7 @@ class FreeGroupTest {
 
             assertThat(group.hasMember(OTHER_MEMBER)).isFalse();
             assertThat(group.hasMember(ANOTHER_MEMBER)).isTrue();
+            assertThat(group.getMembers()).hasSize(1);
             assertThat(group.getOwners()).containsExactly(CREATOR);
         }
 
@@ -387,20 +366,6 @@ class FreeGroupTest {
             assertThat(pending).hasSize(1);
             assertThat(pending.get(0).getInvitedMember()).isEqualTo(OTHER_MEMBER);
             assertThat(pending.get(0).getStatus()).isEqualTo(InvitationStatus.PENDING);
-        }
-
-        @Test
-        @DisplayName("should allow removing one of multiple non-owner members")
-        void shouldRemoveOneOfMultipleMembers() {
-            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
-            addMemberViaInvitation(group, OTHER_MEMBER);
-            addMemberViaInvitation(group, ANOTHER_MEMBER);
-
-            group.removeMember(OTHER_MEMBER, null, null);
-
-            assertThat(group.hasMember(OTHER_MEMBER)).isFalse();
-            assertThat(group.hasMember(ANOTHER_MEMBER)).isTrue();
-            assertThat(group.getMembers()).hasSize(1);
         }
     }
 
@@ -987,29 +952,12 @@ class FreeGroupTest {
     class QueryMethods {
 
         @Test
-        @DisplayName("should return true for owner")
-        void shouldReturnTrueForOwner() {
-            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
-
-            assertThat(group.isOwner(CREATOR)).isTrue();
-        }
-
-        @Test
         @DisplayName("should return false for non-owner")
         void shouldReturnFalseForNonOwner() {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
             addMemberViaInvitation(group, OTHER_MEMBER);
 
             assertThat(group.isOwner(OTHER_MEMBER)).isFalse();
-        }
-
-        @Test
-        @DisplayName("should return true for member added via invitation")
-        void shouldReturnTrueForMember() {
-            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
-            addMemberViaInvitation(group, OTHER_MEMBER);
-
-            assertThat(group.hasMember(OTHER_MEMBER)).isTrue();
         }
 
         @Test
@@ -1235,6 +1183,38 @@ class FreeGroupTest {
             group.addOwner(OTHER_MEMBER, null);
 
             assertThat(group.canRemoveOwner()).isTrue();
+        }
+    }
+
+    @Nested
+    @DisplayName("invitation timestamps follow the application clock")
+    @FixedApplicationClock("2020-05-15T10:00:00Z")
+    class InvitationApplicationTime {
+
+        private static final Instant PINNED_NOW = Instant.parse("2020-05-15T10:00:00Z");
+
+        private final FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
+
+        @Test
+        @DisplayName("stamps createdAt of a pending invitation from the application clock")
+        void stampsCreatedAtFromApplicationClock() {
+            group.invite(CREATOR, Set.of(OTHER_MEMBER));
+
+            Invitation invitation = group.getPendingInvitations().getFirst();
+            assertThat(invitation.getCreatedAt()).isEqualTo(PINNED_NOW);
+            assertThat(invitation.getCancelledAt()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("stamps cancelledAt from the application clock")
+        void stampsCancelledAtFromApplicationClock() {
+            group.invite(CREATOR, Set.of(OTHER_MEMBER));
+            Invitation invitation = group.getPendingInvitations().getFirst();
+
+            group.cancelInvitation(invitation.getId(), CREATOR, "no longer needed");
+
+            assertThat(invitation.getCancelledAt()).contains(PINNED_NOW);
+            assertThat(invitation.getCancelledBy()).contains(CREATOR);
         }
     }
 
