@@ -206,6 +206,13 @@ New file `tools/grafana/dashboards/klabis.json`, title "Klabis", uid `klabis`, f
 |---|---|
 | Update conflicts (bars over time) | number of conflicts stacked by `area`, one series per `area` and `kind` |
 | Update conflicts in the period (table) | total by `area` and `kind` for the selected period |
+| Refused requests (bars over time) | number of responses 409, 412 and 428 from the existing metric `http_server_requests_seconds_count`, by `status` and `uri` |
+
+All three panels form one section "Conflicts".
+
+The third panel shows what the counter of conflicts leaves out: an edit without `If-Match` (428, a sign of a forgotten header or of a proxy that removes `ETag`) and 409 for other reasons, for example a repeated registration. It overlaps with the first two: 412 are the outdated forms, and 409 contains also the changes processed at the same moment that were requested by a user. The numbers are therefore not added together. Collisions of background changes are only in the counter.
+
+The HTTP metric has no zero at the start, so a plain `increase` misses the first response of each address and status after a restart. The query has to count such a new series too.
 
 The period defaults to 30 days, because conflicts are rare. A variable selects the instance, so that a test environment does not mix with the real one. Zero is shown as zero.
 

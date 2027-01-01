@@ -66,3 +66,11 @@ The system SHALL log and count every refused concurrent update and every refused
 
 - **WHEN** the administrator opens the dashboard for a period without any conflict
 - **THEN** the numbers of conflicts are zero, not missing
+
+#### Scenario: Request refused for another reason than a conflict of changes
+
+- **GIVEN** an edit of a member was refused because the request did not say which version it was based on
+- **AND** a registration was refused because the member is already registered
+- **WHEN** the administrator opens the "Klabis" dashboard
+- **THEN** both refusals are shown among refused requests, by response status and address
+- **AND** they are not counted as conflicts

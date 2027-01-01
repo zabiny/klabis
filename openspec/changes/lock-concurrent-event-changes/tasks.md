@@ -4,7 +4,7 @@
 
 The version check and the example data belong to one commit: without the example data the application would not start.
 
-- [ ] 1.1 Write failing test: saving an outdated copy of an event is refused with a version conflict. It replaces `EventJdbcRepositoryTest#shouldEnforceUniqueConstraintOnEventIdAndMemberId`; verify it fails because the save succeeds (precedent: `OptimisticLocking` in `UserJdbcRepositoryTest`)
+- [ ] 1.1 Write failing test: saving an outdated copy of an event is refused with a version conflict. It replaces `EventJdbcRepositoryTest#shouldEnforceUniqueConstraintOnEventIdAndMemberId`; verify it fails because the save succeeds (precedent: `OptimisticLocking` in `UserJdbcRepositoryTest`). The unique key on event and member stays covered by a test that inserts the second registration with direct SQL, because the repository no longer reaches it
 - [ ] 1.2 Write failing integration test: of two registrations for one event processed at the same moment one is stored and the other refused, and the refused one succeeds when repeated (precedent for a forced collision: `TrainingGroupPlacementConcurrencyIntegrationTest`); verify that before the change both succeed and one is lost
 - [ ] 1.3 Carry the version in `EventMemento` and verify the tests from 1.1 and 1.2 pass
 - [ ] 1.4 Correct the example data to continue with the saved copy of the event (design D7); verify by starting the application with the `example-data` profile on an empty database and seeing both the member and the admin registered for the first event
@@ -55,7 +55,7 @@ The version check and the example data belong to one commit: without the example
 
 ## 7. Grafana dashboard
 
-- [ ] 7.1 Create `tools/grafana/dashboards/klabis.json` with both panels and the instance variable (design D6); verify by importing it to a Grafana with Prometheus, causing at least one conflict of both kinds and seeing the right numbers by area, and zeros for areas without a conflict
+- [ ] 7.1 Create `tools/grafana/dashboards/klabis.json` with the section "Conflicts", its three panels and the instance variable (design D6); verify by importing it to a Grafana with Prometheus, causing at least one conflict of both kinds and seeing the right numbers by area, zeros for areas without a conflict, and the responses 409, 412 and 428 in the third panel including the first one after a start
 - [ ] 7.2 Describe the metric, its tags, how to read the numbers (design D5, D8) and the import of the dashboard in `backend/docs`, linked from `backend/CLAUDE.md`; verify the text matches the code
 
 ## 8. Documentation and final checks
