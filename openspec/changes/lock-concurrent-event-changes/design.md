@@ -6,6 +6,7 @@ See proposal.md for the motivation.
 
 - An event is one aggregate with its registrations, cars and accommodation. Saving it updates the event row and deletes and re-inserts all its child rows, so a save based on an outdated copy removes registrations and cars added meanwhile.
 - The tables `events`, `event_types`, `disciplines` and `category_presets` have a `version` column. The version is loaded into the domain but the mapping back (`EventMemento`, `EventTypeMemento`, `DisciplineMemento`, `CategoryPresetMemento`) leaves it out, so the check never happens. Mappings in all other modules carry it.
+- All aggregates were checked, see D2. Saving an aggregate without a version is possible and silent, which is how the defect stayed unnoticed.
 - A version conflict already becomes the response 409 `/errors/concurrent-update`, and the frontend has a message for it. It is neither logged nor counted.
 - The old application "members" checks nothing: the last save wins without a message. Registrations of different members cannot overwrite each other there, because each is saved on its own.
 - Monitoring: metrics and logs are sent over OTLP to Prometheus and Loki with the `metrics` profile. Dashboards are kept in `tools/grafana/dashboards` and imported by hand. Custom metrics start with `klabis.`.
@@ -31,7 +32,7 @@ Estimated chance that at least one pair of changes of one event is processed at 
 
 **Goals:**
 
-- A confirmed change of an event never disappears.
+- A confirmed change of any aggregate in the application never disappears because of another change processed at the same moment: optimistic locking works for all aggregates, and new ones cannot be added without it.
 - Know how often both kinds of conflict happen in real use, and in which part of the application.
 - Keep the code simple: one version per aggregate.
 - Record why registrations stay inside the event and when to reconsider it.
@@ -40,7 +41,7 @@ Estimated chance that at least one pair of changes of one event is processed at 
 
 - Automatic repeating of colliding changes requested by users.
 - Separate versions of registrations or of the event's own data.
-- Refusing outdated event and registration forms.
+- Refusing outdated event and registration forms, which can still overwrite the same edited values (D4).
 - Outdated forms of other data (event tags, event types, groups and others).
 
 ## Decisions
@@ -90,11 +91,28 @@ Accepted disadvantages: the event class is large (about 1,365 lines) and keeps g
 
 The decision becomes a new ADR in `docs/design-decisions.md`, because this design is archived with the change.
 
-### D2: One version per aggregate, checked when saving
+### D2: One version per aggregate, enforced for all aggregates
 
-The four mappings copy the version the same way as in other modules. An event has a single version for its own data, registrations and cars. Event types, disciplines and category presets have the same defect and the same one-line correction.
+State of the application:
 
-Alternative: locking the event row in the database when loading it for a change. Rejected: it needs separate loading for reading and changing, and the other modules use the version.
+| Aggregates | State | Change |
+|---|---|---|
+| Event, event type, discipline, category preset | version stored, not carried back when saving | carry it in the mapping, as elsewhere |
+| Calendar feed token | no version; of two tokens generated at once one is shown to the user but does not work | add the version |
+| Member, legal guardian, user, user permissions, password setup token, groups of all types, tag, member account, membership fee type, membership fee group, fee selection campaign, calendar item, notification, notification device, notification preferences, synchronisation record | works | none |
+| Synchronisation attempt | only inserted, never changed | none, exempt |
+
+An event has a single version for its own data, registrations and cars.
+
+**Enforcement.** All saves pass through one place, which also records conflicts (D5). It refuses to update an aggregate without a version as a programming error, with an error in the log, instead of saving it unprotected. An architecture test checks that the stored form of every aggregate has a version, with the synchronisation attempt as the only exemption. Together they cover both mistakes found here: a missing version and a version not carried back.
+
+**Outside the version:**
+
+- Deleting an aggregate does not check the version; a deletion wins over a change made at the same moment.
+- Bulk statements "mark all notifications as read" and removing old records have the same result in any order.
+- System settings are single values, not aggregates; the last value wins.
+
+Alternative: locking the row in the database when loading it for a change. Rejected: it needs separate loading for reading and changing, and the other modules use the version.
 
 ### D3: A collision ends with an error
 
@@ -111,11 +129,11 @@ Alternative: repeat colliding changes automatically, so that users notice nothin
 
 ### D4: Outdated forms: a member is refused, an event and a registration are only recorded
 
-The edit form gets the version together with the values and sends it back. The backend compares it with the current one.
+The detail of the edited data comes with the header `ETag`, which contains the version. The edit form sends it back in the header `If-Match`, and the backend compares it with the current version.
 
 | Form | Version | Outdated form |
 |---|---|---|
-| Member | version of the member | refused with 409, recorded |
+| Member | version of the member | refused with 412, recorded |
 | Event | version of the event | saved, recorded |
 | Registration | version of the event | saved, recorded |
 
@@ -142,11 +160,25 @@ Alternatives:
 - *Refuse all outdated forms.* Rejected for the reasons above.
 - *Separate versions of the registration and of the event's own data.* They would allow refusing without false alarms, but add columns and rules for raising them. Postponed until the numbers show the need.
 
-**Technical notes:**
+**Why `ETag` and `If-Match`:**
 
-- The version travels as a template property of the type `hidden`; the form engine renders nothing for it and sends its initial value back. It must not be taken from the page data at the moment of saving, because those may have been refreshed in the background.
-- The member version is required, a request without it is refused with 400, so a forgotten version cannot switch the check off. The event version is optional; without it nothing is compared.
-- After a 409 the frontend loads the data again, so that a form opened again has the current version. The open form keeps the typed values.
+- It is the standard HTTP way for this purpose, and with one version per aggregate every detail address has exactly one version.
+- No fields are added to responses, requests and form templates.
+- The frontend solves it once for all forms. Another form is protected by adding the header to its backend endpoints.
+
+Alternative: a version in the response body and a hidden form field. It follows ADR-024 (the form sends what the template has), but every response, request and template has to be extended, and the form engine has to learn hidden fields. Rejected.
+
+**Frontend:**
+
+- When data are loaded, the value of `ETag` is kept with them. A form remembers it when it opens and sends it when it saves to the same address the data came from. It must not use the value from the page at the moment of saving, because the page may have been refreshed in the background while the form still shows old values.
+- After a 412 or 409 `/errors/concurrent-update` the frontend loads the data again, so that a form opened again has the current version. The open form keeps the typed values.
+
+**Backend:**
+
+- The value is the version in quotes, for example `"3"`. A reverse proxy that compresses responses may change it to `W/"3"`; both forms are accepted.
+- Member: without `If-Match` the request is refused with 428, so a forgotten header cannot switch the check off. Event and registration: without it nothing is compared.
+- **Known deviation from the standard:** a request whose `If-Match` does not match must not be performed, but for events and registrations it is. It is temporary until the evaluation (D8), the only client is the Klabis frontend, and the API specification of both operations says so.
+- The detail also contains data outside the version (names of members, links by permission, hints by date), so the `ETag` must not be used for caching. Responses are already sent with `Cache-Control: no-store`, so browsers do not ask with `If-None-Match`; a test guards it.
 
 ### D5: One metric and one log record for all conflicts
 
@@ -154,7 +186,7 @@ Counter `klabis.concurrency.conflicts` (in Prometheus `klabis_concurrency_confli
 
 | Tag | Values |
 |---|---|
-| `area` | part of the application: `event`, `registration`, `member`, `event-type`, `discipline`, `category-preset`, `user`, `group`, ... |
+| `area` | part of the application: `event`, `registration`, `member`, `event-type`, `discipline`, `category-preset`, `user`, `group`, ...; every aggregate with a version has one |
 | `kind` | `same-moment` (refused when saving), `outdated-form` (the form had an older version) |
 
 - **Same moment** is recorded in one place around saving of all repositories, not in each module and not in the error handler. It thus covers all aggregates with a version, and also listeners, scheduled jobs and synchronisation, which never reach the error handler. The area comes from the saved aggregate. A collision of two registrations therefore has the area `event`; the log says which operation it was.
@@ -192,24 +224,43 @@ After the first season of real use, or earlier when users complain, the dashboar
 
 ## Domain model
 
-No change. Events, event types, disciplines and category presets already hold a version; it is newly checked when saving.
+| Element | Change |
+|---|---|
+| Event, event type, discipline, category preset | unchanged; the version they already hold is newly checked when saving |
+| Calendar feed token | added: version |
+
+Column added to `V001__initial_schema.sql` (the application is not in production, existing scripts are changed): `calendar.calendar_feed_token.version BIGINT NOT NULL DEFAULT 0`.
 
 ## REST API
 
-No endpoint or link changes.
+No change of endpoints, links, templates, requests or response bodies.
 
 | Endpoint | Change |
 |---|---|
-| `GET /api/members/{id}` | response: new `version` (integer) |
-| `PATCH /api/members/{id}`, template `updateMember` | request: new required `version`, type `hidden`; 409 `/errors/concurrent-update` when it is not current |
-| `GET /api/events/{id}` | response: new `version` (integer) |
-| `PATCH /api/events/{id}`, template `updateEvent` | request: new optional `version`, type `hidden` |
-| `GET /api/events/{eventId}/registrations/{memberId}` | response: new `eventVersion` (integer) |
-| `PUT /api/events/{eventId}/registrations/{memberId}`, template `editRegistration` | request: new optional `eventVersion`, type `hidden` |
+| `GET /api/members/{id}` | response header `ETag`: version of the member |
+| `PATCH /api/members/{id}` | required request header `If-Match`; 412 when it is not current, 428 when it is missing |
+| `GET /api/events/{id}` | response header `ETag`: version of the event |
+| `PATCH /api/events/{id}` | optional request header `If-Match`, only recorded |
+| `GET /api/events/{eventId}/registrations/{memberId}` | response header `ETag`: version of the event |
+| `PUT /api/events/{eventId}/registrations/{memberId}` | optional request header `If-Match`, only recorded |
 
-Rows of "Správa přihlášek" have the same template but no `eventVersion` value, and the page does not send it.
+Example:
 
-Every change of an event, its registrations and cars can newly end with 409 `/errors/concurrent-update`. The five carpool operations do not document 409 yet and get it.
+```http
+GET /api/members/7c0e…          →  200, ETag: "3"
+PATCH /api/members/7c0e…        →  204
+If-Match: "3"
+PATCH /api/members/7c0e…        →  412, type /errors/concurrent-update
+If-Match: "2"
+```
+
+| Response | Type | When |
+|---|---|---|
+| 412 | `/errors/concurrent-update` | outdated member form |
+| 428 | `/errors/invalid-request` | member edit without `If-Match` |
+| 409 | `/errors/concurrent-update` | changes processed at the same moment, any data |
+
+The five carpool operations do not document 409 yet and get it.
 
 ## UI
 
@@ -223,6 +274,7 @@ No visual change, so there are no wireframes.
 | Changes at the same moment | Two changes of the same data processed at once; the one saved later is refused. |
 | Outdated form | An edit form opened before the data last changed. |
 | Version | Number raised with every save of an aggregate, used to recognise a conflict. |
+| `ETag`, `If-Match` | Standard HTTP headers that carry the version to the form and back. |
 | Event participation | Proposed name for all registrations and cars of one event (variant C); not introduced by this change. |
 
 ## Risks / Trade-offs
@@ -230,6 +282,8 @@ No visual change, so there are no wireframes.
 - [A member is refused although only somebody else registered at that moment] → Rare by the estimate; the member repeats the registration, and the number of such cases is measured.
 - [Quick ticks in the roll-call collide] → The tick returns and an error is shown; before this change a tick could be lost without notice.
 - [A place that saves the same copy twice starts to fail] → The services were checked and only the example data does it; the full backend test suite and a start with example data verify it.
+- [The stricter saving refuses an aggregate that worked so far only by accident] → The state of all aggregates is in D2; the test suite covers saving of each of them.
+- [A proxy removes the `ETag`] → Member edits would be refused with 428, so it shows immediately; checked after the deployment.
 - [One collision stops the daily completion of all past events] → The next run completes them; it runs at night.
 - [A member's edit is refused after a change that is not in the form, for example an ORIS synchronisation] → Rare; the message tells the user what to do.
 - [Partial edit of an event: fields missing in the request are filled from an event loaded just before the change, in another transaction] → A change saved in that short gap can be overwritten. Accepted; the edit form sends its fields.
@@ -237,4 +291,4 @@ No visual change, so there are no wireframes.
 
 ## Migration Plan
 
-No database migration. Backend and frontend have to be deployed together, because the member edit requires the version. The dashboard is imported to Grafana after the deployment. Rollback is a return to the previous application version.
+The column is added to the existing script `V001`; databases created before have to be created again, as the project does until production. Backend and frontend have to be deployed together, because the member edit requires `If-Match`. The dashboard is imported to Grafana after the deployment. Rollback is a return to the previous application version; the additional column does not matter to it.

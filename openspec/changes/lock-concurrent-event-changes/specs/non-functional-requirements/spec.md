@@ -4,7 +4,7 @@
 
 ### Requirement: Concurrent Update Handling (Optimistic Locking)
 
-The system SHALL handle concurrent updates to members, events including their registrations and cars, event types, disciplines and category presets safely using optimistic locking: when two updates are processed at the same moment, the one saved later is refused.
+The system SHALL handle concurrent updates of all its data safely using optimistic locking: when two updates of the same data are processed at the same moment, the one saved later is refused. An update confirmed to the user SHALL NOT disappear because of another update processed at the same moment.
 
 #### Scenario: First concurrent update wins
 
@@ -28,6 +28,12 @@ The system SHALL handle concurrent updates to members, events including their re
 - **WHEN** two users attempt to update the same event type, discipline or category preset simultaneously
 - **THEN** the first update succeeds
 - **AND** the second update receives a conflict error indicating the data was modified by another user
+
+#### Scenario: Calendar feed token generated twice at once
+
+- **WHEN** a user generates a new calendar feed token in two browser windows simultaneously
+- **THEN** only one window shows a new token, and that token works
+- **AND** the other window shows a conflict error
 
 ## ADDED Requirements
 
