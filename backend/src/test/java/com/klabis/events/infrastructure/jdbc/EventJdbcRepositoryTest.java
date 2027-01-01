@@ -23,10 +23,13 @@ import org.springframework.boot.data.jdbc.test.autoconfigure.DataJdbcTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.domain.Pageable;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.event.ApplicationEvents;
 import org.springframework.test.context.event.RecordApplicationEvents;
@@ -46,6 +49,7 @@ import java.util.stream.Stream;
 
 import static com.klabis.events.EventTestDataBuilder.register;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Integration tests for Event aggregate with Spring Data JDBC.
@@ -59,6 +63,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * - Filtering by organizer
  * - Filtering by date range (from/to)
  * - Filtering active events with date before via EventFilter (for auto-completion scheduler)
+ * - Optimistic locking
  * - Unique constraint on (event_id, member_id) in registrations
  */
 @DisplayName("Event JDBC Repository Tests")
@@ -87,6 +92,9 @@ class EventJdbcRepositoryTest {
 
     @Autowired
     private ApplicationEvents applicationEvents;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     /**
      * Fixed test member IDs for foreign key constraints.
@@ -712,31 +720,52 @@ class EventJdbcRepositoryTest {
     }
 
     @Nested
-    @DisplayName("Unique constraint on (event_id, member_id)")
-    class UniqueConstraintEventMember {
+    @DisplayName("Optimistic locking")
+    class OptimisticLocking {
 
         @Test
-        @DisplayName("should enforce unique constraint on (event_id, member_id) in registrations")
-        void shouldEnforceUniqueConstraintOnEventIdAndMemberId() {
-            // Given
-            Event event = Event.create(EventCreateEventBuilder.builder().name("Test Event").eventDate(LocalDate.now().plusDays(60)).location("Test Location").organizer("Test OC").build());
+        @DisplayName("should refuse saving an outdated copy of an event")
+        void shouldRefuseSavingOutdatedCopy() {
+            Event event = Event.create(EventCreateEventBuilder.builder()
+                    .name("Test Event")
+                    .eventDate(LocalDate.now().plusDays(60))
+                    .organizer("OOB")
+                    .build());
             event.publish();
+            EventId eventId = eventRepository.save(event).getId();
+            Event current = eventRepository.findById(eventId).orElseThrow();
+            Event outdated = eventRepository.findById(eventId).orElseThrow();
+            register(current, new MemberId(TEST_MEMBER_1_ID), new SiCardNumber("111111"), null);
+            eventRepository.save(current);
 
-            MemberId memberId = new MemberId(TEST_MEMBER_1_ID);
-            SiCardNumber siCard = new SiCardNumber("123456");
+            register(outdated, new MemberId(TEST_MEMBER_2_ID), new SiCardNumber("222222"), null);
 
-            register(event, memberId, siCard, null);
-            eventRepository.save(event);
+            assertThatThrownBy(() -> eventRepository.save(outdated))
+                    .isInstanceOf(OptimisticLockingFailureException.class);
+        }
+    }
 
-            // When - try to register same member again (domain should prevent this)
-            // Then - attempting to register again should be rejected at domain level
-            assertThat(event.findRegistration(memberId)).isPresent();
+    @Nested
+    @DisplayName("Unique key on (event_id, member_id)")
+    class UniqueKeyEventMember {
 
-            // The domain prevents duplicate registrations via business logic
-            // This test verifies that the saved state respects that constraint
-            Optional<Event> foundEvent = eventRepository.findById(event.getId());
-            assertThat(foundEvent).isPresent();
-            assertThat(foundEvent.get().getRegistrations()).hasSize(1);
+        @Test
+        @DisplayName("should reject a second registration row of the same member for the event")
+        void shouldRejectSecondRegistrationRowOfSameMember() {
+            Event event = Event.create(EventCreateEventBuilder.builder()
+                    .name("Test Event")
+                    .eventDate(LocalDate.now().plusDays(60))
+                    .organizer("OOB")
+                    .build());
+            event.publish();
+            register(event, new MemberId(TEST_MEMBER_1_ID), new SiCardNumber("111111"), null);
+            EventId eventId = eventRepository.save(event).getId();
+
+            assertThatThrownBy(() -> jdbcTemplate.update(
+                    "INSERT INTO events.event_registrations (id, event_id, member_id) VALUES (?, ?, ?)",
+                    UUID.randomUUID(), eventId.value(), TEST_MEMBER_1_ID))
+                    .isInstanceOf(DuplicateKeyException.class)
+                    .hasMessageContaining("uk_event_registrations_event_member");
         }
     }
 

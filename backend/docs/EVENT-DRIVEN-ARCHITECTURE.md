@@ -61,7 +61,7 @@ A listener that throws leaves its publication incomplete and Spring logs ERROR `
 
 ### Retry for listeners changing a shared aggregate
 
-Listeners that can save the same aggregate concurrently fail with `OptimisticLockingFailureException`. Retry them with Spring Framework's `@Retryable` (`org.springframework.resilience.annotation`, enabled by `@EnableResilientMethods` on `KlabisApplication`) on the handler method, as `MemberCreatedListener` and `InitialTraineesPlacementListener` do:
+Listeners that can save the same aggregate concurrently fail with `OptimisticLockingFailureException`. Retry them with Spring Framework's `@Retryable` (`org.springframework.resilience.annotation`, enabled by `@EnableResilientMethods` on `KlabisApplication`) on the handler method, as `MemberCreatedListener`, `InitialTraineesPlacementListener` and `MembershipFeeEventListener` do:
 
 ```java
 @Retryable(includes = OptimisticLockingFailureException.class, maxRetries = 10, delay = 20, jitter = 100)

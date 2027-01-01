@@ -1385,6 +1385,8 @@ paths:
           $ref: './_shared/responses.yaml#/components/responses/Forbidden'
         '404':
           $ref: './_shared/responses.yaml#/components/responses/NotFound'
+        '409':
+          $ref: './_shared/responses.yaml#/components/responses/Conflict'
 
   /api/events/{eventId}/cars/{carId}:
     patch:
@@ -1424,6 +1426,8 @@ paths:
           $ref: './_shared/responses.yaml#/components/responses/Forbidden'
         '404':
           $ref: './_shared/responses.yaml#/components/responses/NotFound'
+        '409':
+          $ref: './_shared/responses.yaml#/components/responses/Conflict'
     delete:
       operationId: cancelCar
       tags: [EventTransport]
@@ -1452,6 +1456,8 @@ paths:
           $ref: './_shared/responses.yaml#/components/responses/Forbidden'
         '404':
           $ref: './_shared/responses.yaml#/components/responses/NotFound'
+        '409':
+          $ref: './_shared/responses.yaml#/components/responses/Conflict'
 
   /api/events/{eventId}/cars/{carId}/passengers:
     post:
@@ -1491,6 +1497,8 @@ paths:
           $ref: './_shared/responses.yaml#/components/responses/Forbidden'
         '404':
           $ref: './_shared/responses.yaml#/components/responses/NotFound'
+        '409':
+          $ref: './_shared/responses.yaml#/components/responses/Conflict'
 
   /api/events/{eventId}/cars/{carId}/passengers/{memberId}:
     delete:
@@ -1521,6 +1529,8 @@ paths:
           $ref: './_shared/responses.yaml#/components/responses/Forbidden'
         '404':
           $ref: './_shared/responses.yaml#/components/responses/NotFound'
+        '409':
+          $ref: './_shared/responses.yaml#/components/responses/Conflict'
 
   /api/events/{eventId}/transport-list:
     get:

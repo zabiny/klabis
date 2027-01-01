@@ -4,13 +4,13 @@
 
 The version check and the example data belong to one commit: without the example data the application would not start.
 
-- [ ] 1.1 Write failing test: saving an outdated copy of an event is refused with a version conflict. It replaces `EventJdbcRepositoryTest#shouldEnforceUniqueConstraintOnEventIdAndMemberId`; verify it fails because the save succeeds (precedent: `OptimisticLocking` in `UserJdbcRepositoryTest`). The unique key on event and member stays covered by a test that inserts the second registration with direct SQL, because the repository no longer reaches it
-- [ ] 1.2 Write failing integration test: of two registrations for one event processed at the same moment one is stored and the other refused, and the refused one succeeds when repeated (precedent for a forced collision: `TrainingGroupPlacementConcurrencyIntegrationTest`); verify that before the change both succeed and one is lost
-- [ ] 1.3 Carry the version in `EventMemento` and verify the tests from 1.1 and 1.2 pass
-- [ ] 1.4 Correct the example data to continue with the saved copy of the event (design D7); verify by starting the application with the `example-data` profile on an empty database and seeing both the member and the admin registered for the first event
-- [ ] 1.5 Correct tests that save an outdated copy of an event, without bypassing the check; verify the tests of the `events` module pass
-- [ ] 1.6 Document the response 409 of the five carpool operations in `docs/openapi/spec/events.yaml` and regenerate what depends on it; verify the specification validation and both builds pass
-- [ ] 1.7 Write failing test: the sanction for a missed fee selection is applied although the event is changed at the same moment; repeat it in `MembershipFeeEventListener` by the existing rule for listeners (design D3) and verify the test passes
+- [x] 1.1 Write failing test: saving an outdated copy of an event is refused with a version conflict. It replaces `EventJdbcRepositoryTest#shouldEnforceUniqueConstraintOnEventIdAndMemberId`; verify it fails because the save succeeds (precedent: `OptimisticLocking` in `UserJdbcRepositoryTest`). The unique key on event and member stays covered by a test that inserts the second registration with direct SQL, because the repository no longer reaches it
+- [x] 1.2 Write failing integration test: of two registrations for one event processed at the same moment one is stored and the other refused, and the refused one succeeds when repeated (precedent for a forced collision: `TrainingGroupPlacementConcurrencyIntegrationTest`); verify that before the change both succeed and one is lost
+- [x] 1.3 Carry the version in `EventMemento` and verify the tests from 1.1 and 1.2 pass
+- [x] 1.4 Correct the example data to continue with the saved copy of the event (design D7); verify by starting the application with the `example-data` profile on an empty database and seeing both the member and the admin registered for the first event
+- [x] 1.5 Correct tests that save an outdated copy of an event, without bypassing the check (none was found); verify the tests of the `events` module pass
+- [x] 1.6 Document the response 409 of the five carpool operations in `docs/openapi/spec/events.yaml` and regenerate what depends on it; verify the specification validation and both builds pass
+- [x] 1.7 Write failing test: the sanction for a missed fee selection is applied although the event is changed at the same moment; repeat it in `MembershipFeeEventListener` by the existing rule for listeners (design D3) and verify the test passes
 
 ## 2. All aggregates are protected
 
