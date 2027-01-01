@@ -6,28 +6,42 @@ See proposal.md for the motivation.
 
 - An event is one aggregate with its registrations, cars and accommodation. Saving it updates the event row and deletes and re-inserts all its child rows, so a save based on an outdated copy removes registrations and cars added meanwhile.
 - The tables `events`, `event_types`, `disciplines` and `category_presets` have a `version` column. The version is loaded into the domain but the mapping back (`EventMemento`, `EventTypeMemento`, `DisciplineMemento`, `CategoryPresetMemento`) leaves it out, so the check never happens. Mappings in all other modules carry it.
-- A version conflict already becomes the response 409 `/errors/concurrent-update`, and the frontend has a message for it.
-- Retry uses Spring's `@Retryable` (ADR-022). It wraps the transaction, so each attempt loads the event again. Two listeners of training groups already work this way.
-- The edit requests of an event and a member are partial updates: missing fields are filled from the current state. The edit request of a registration replaces all its values. None of them says which state the form was opened with.
-- The frontend keeps the initial values of an open form even when the page data are refreshed in the background. A closed form can open again from cached data.
-- Expected load is 200-300 users, 10-20 of them at once, and tens of registrations per event.
+- A version conflict already becomes the response 409 `/errors/concurrent-update`, and the frontend has a message for it. It is neither logged nor counted.
+- The old application "members" checks nothing: the last save wins without a message. Registrations of different members cannot overwrite each other there, because each is saved on its own.
+- Monitoring: metrics and logs are sent over OTLP to Prometheus and Loki with the `metrics` profile. Dashboards are kept in `tools/grafana/dashboards` and imported by hand. Custom metrics start with `klabis.`.
+
+### What can collide
+
+| | Same moment | Outdated form |
+|---|---|---|
+| Situation | the backend loads the event for request 2 before request 1 is saved | a form stays open while somebody else saves |
+| Window | tens of milliseconds | minutes |
+| What is lost today | anything in the event, also registrations of other members | only the same values edited by both |
+
+Estimated chance that at least one pair of changes of one event is processed at the same moment (window of 50 ms, not measured):
+
+| Registrations of one event | Chance |
+|---|---|
+| 60 during 14 days | 0.02 % |
+| 30 during the last 2 hours before the deadline | 0.6 % |
+| 30 during 10 minutes | 7 % |
+| 20 during 1 minute | 30 % |
 
 ## Goals / Non-Goals
 
 **Goals:**
 
-- No saved change of an event disappears without a message.
-- Members do not see errors caused by other members' registrations.
-- An edit form of an event, a member or a registration never overwrites a change made after it was opened.
-- A refusal is caused only by a change of the edited data.
+- A confirmed change of an event never disappears.
+- Know how often both kinds of conflict happen in real use, and in which part of the application.
+- Keep the code simple: one version per aggregate.
 - Record why registrations stay inside the event and when to reconsider it.
 
 **Non-Goals:**
 
-- Changing the boundaries of the event aggregate.
-- Outdated forms of other data (event tags, event types, disciplines, category presets, groups).
-- Showing the differences between the form and the current data, or merging them.
-- Saving only the changed child rows.
+- Automatic repeating of colliding changes requested by users.
+- Separate versions of registrations or of the event's own data.
+- Refusing outdated event and registration forms.
+- Outdated forms of other data (event tags, event types, groups and others).
 
 ## Decisions
 
@@ -35,7 +49,7 @@ See proposal.md for the motivation.
 
 Variants considered:
 
-- **A: current model.** The event contains registrations and cars; the version check and retry are added.
+- **A: current model.** The event contains registrations and cars; the version check starts to work.
 - **B: each registration is its own aggregate.** Cars stay in the event or become aggregates too.
 - **C: "event participation" aggregate.** One per event, with all its registrations and cars. The event keeps its description, dates, categories, status and offered services.
 
@@ -62,120 +76,123 @@ Evaluation (1-5, more is better; weights and points are an estimate):
 | **Total (max 60)** | | **50** | **34** | **43** |
 | Without the cost of the change (max 45) | | 35 | 31 | 37 |
 
-**Decision: A.** Several rules span more registrations, and the collisions can be solved without a rebuild. B and C would also touch ORIS synchronisation, authorization, registration management, attendance and about 26 test files. C would win narrowly in a new application; the difference does not justify the rebuild today.
+The points for concurrent registrations count with a later automatic repeat of colliding changes. Without it, as in this change, A and C lose one point each (total 48 and 41) and the order stays the same.
 
-Accepted disadvantages: the event class is large (about 1,365 lines) and keeps growing, every save rewrites all child rows, and unrelated changes of one event collide and need a retry.
+**Decision: A.** Several rules span more registrations, and the silent loss can be stopped without a rebuild. B and C would also touch ORIS synchronisation, authorization, registration management, attendance and about 26 test files. C would win narrowly in a new application; the difference does not justify the rebuild today.
+
+Accepted disadvantages: the event class is large (about 1,365 lines) and keeps growing, every save rewrites all child rows, and unrelated changes of one event collide.
 
 **Reconsider, with C as the preferred direction, when:**
 
-- repeated attempts start to fail in production,
+- the measured number of conflicts (D5) shows a real problem that repeating cannot solve,
 - more participation rules are added, for example payments or waiting lists,
 - events have hundreds of registrations.
 
 The decision becomes a new ADR in `docs/design-decisions.md`, because this design is archived with the change.
 
-### D2: The version is carried through the mapping of all four aggregates
+### D2: One version per aggregate, checked when saving
 
-The four mappings copy the version the same way as in other modules. Event types, disciplines and category presets have the same defect and the same one-line correction, so they are part of this change.
+The four mappings copy the version the same way as in other modules. An event has a single version for its own data, registrations and cars. Event types, disciplines and category presets have the same defect and the same one-line correction.
 
 Alternative: locking the event row in the database when loading it for a change. Rejected: it needs separate loading for reading and changing, and the other modules use the version.
 
-### D3: Collisions at the moment of saving
+### D3: A collision ends with an error
 
-| Change | On a collision | Where |
+| Change | On a collision |
+|---|---|
+| Any change requested by a user | refused with 409, the user repeats it |
+| Daily completion of past events | the run fails with an error in the log; the next run completes the events |
+| ORIS synchronisation | postponed to the next run, `SyncFailurePolicy` already does it |
+| Sanction for a missed fee selection | repeated by the listener |
+
+The sanction is the only repeated change: nobody waits for its result, and a failed listener would leave the member without the sanction until the next restart. It follows the existing rule for listeners in `backend/docs/EVENT-DRIVEN-ARCHITECTURE.md` with the same values. Every failed attempt is counted too.
+
+Alternative: repeat colliding changes automatically, so that users notice nothing. It is the likely next step when the numbers show it is needed. Postponed, because the estimate says collisions are rare and hiding them now would bring code without a proven need.
+
+### D4: Outdated forms: a member is refused, an event and a registration are only recorded
+
+The edit form gets the version together with the values and sends it back. The backend compares it with the current one.
+
+| Form | Version | Outdated form |
 |---|---|---|
-| Register, edit, unregister, excuse, withdraw excuse, mark presence | repeat | methods of the registration service |
-| Offer, change, cancel a car; seat, unseat a passenger | repeat | methods of the transport service |
-| Edit, tags, publish, cancel an event | repeat | methods of the event management service |
-| Daily completion of past events | repeat the whole run | method of the event management service |
-| Sanction for a missed fee selection | repeat | `MembershipFeeEventListener` |
-| Member, event type, discipline, category preset | refuse with 409 | no code, existing error handling |
-| ORIS synchronisation | next run | no code, `SyncFailurePolicy` already does it |
+| Member | version of the member | refused with 409, recorded |
+| Event | version of the event | saved, recorded |
+| Registration | version of the event | saved, recorded |
 
-- The version of the whole event changes with every registration, so a collision usually does not concern the same data. Every attempt checks the rules, and for edit forms also the version from D4, on the current data. Repeating an edit therefore cannot overwrite the change of another manager.
-- All repeated places use the values of the existing listeners: only the version conflict, at most 10 repeats, delay 20 ms, jitter 100 ms. When all attempts fail, the user gets the 409 message.
-- The sanction is repeated in the listener, not in the service: the listener opens the transaction, and a repeat inside an open transaction would work with the same outdated state.
-- Domain events of a failed attempt are rolled back with its transaction, so notifications are not sent twice.
+**Why events and registrations are not refused.** The version of an event changes with every registration, excuse, presence mark and seat in a car. A form would be refused although nobody touched the edited values. Estimated share of refused saves:
 
-Alternative: refuse a colliding event edit. Rejected: a manager would be refused because a member registered at that moment.
-
-```mermaid
-sequenceDiagram
-    participant A as Member A
-    participant B as Member B
-    participant K as Klabis
-    A->>K: register
-    B->>K: register
-    Note over K: both load the event in version 5
-    K-->>A: registered (version 6)
-    Note over K: B's save expects version 5: collision
-    Note over K: B is repeated on version 6, rules checked again
-    K-->>B: registered (version 7)
-```
-
-### D4: Each edit form has the version of exactly the data it edits
-
-| Form | Version | Raised by |
+| Registrations of the event | Form open for 2 minutes | Form open for 5 minutes |
 |---|---|---|
-| Registration | registration version, new, per registration | a change of SI card number, SI rental, category, transport choice, offered car seats, accommodation choice, internal note or ORIS note |
-| Event | event data version, new, next to the version of the whole event | a change of any value offered in the edit form |
-| Member | version of the member, exists | every saved change of the member |
+| 60 during 14 days | 0.6 % | 1.5 % |
+| 30 during the last 2 hours before the deadline | 39 % | 71 % |
 
-- The version of the whole event cannot be used for either of the two event forms: it changes with every registration, so a form open for a few minutes would almost always be refused.
-- Seating in a car, presence, an excuse and the ORIS "missing" mark do not raise the registration version, because the form does not overwrite them. Offering, changing the seats of or cancelling a car raises the version of the driver's registration, also from the "Doprava" tab, because the form would cancel or change the car.
-- It does not matter who made the change: the form of one window is also refused after a change from another window, and after values taken over from ORIS.
-- A save that changes none of these values does not raise the version.
+Two pages would even refuse their own changes:
 
-**Raising the two event versions.** When an event is loaded, it remembers the values of its edit form and of every registration; when it is saved, a version is raised where the values differ. The event already recognises reaching the capacity this way. No operation has to raise a version itself, so a new operation or a change through a car cannot forget it. For the event, the remembered values are those of the existing update command; a field added to the form is then covered too.
+- **"Správa přihlášek"** saves the changed rows one after another. The first saved row raises the version of the event, so every following edited row would be refused, every time.
+- **"Prezenčka"** saves every tick at once. After the first tick the version known to the page is outdated, so further ticks made before the page reloads would be refused.
 
-**Checking.** The service compares the version from the request with the loaded data in the same transaction that saves the change. A difference is reported by a separate exception with the same response as a collision (409 `/errors/concurrent-update`). It must not be the exception that D3 repeats, because a repeat cannot help an outdated form.
+These two pages therefore do not send the version at all. They would record their own changes as conflicts and make the numbers useless. They stay protected by D2. Two ticks made so quickly that they are processed at the same moment can still collide; the second one then shows the error and the tick returns to its previous state.
+
+**What an accepted outdated form can do.** It overwrites the same values changed by somebody else, for example the category of one registration, as today. It cannot remove registrations or cars of other members, because the backend applies the form to the current event.
+
+**How to read the numbers.** An outdated event or registration form is usually harmless, so its count is an upper limit of real overwrites. For a member, and for changes processed at the same moment, every counted case is a real conflict.
 
 Alternatives:
 
-- *Fingerprint of the edited values instead of stored versions.* It needs no columns, but it must be computed the same way after every restart and for unordered lists, and the fingerprint of a member could reveal the birth number. Rejected.
-- *Last modification time.* Registrations have none, and equal times are possible. Rejected.
-- *Raising the version in every operation.* Easy to forget, mainly for cars. Rejected.
+- *Refuse all outdated forms.* Rejected for the reasons above.
+- *Separate versions of the registration and of the event's own data.* They would allow refusing without false alarms, but add columns and rules for raising them. Postponed until the numbers show the need.
 
-### D5: The version travels as a hidden form field
+**Technical notes:**
 
-The detail of an event, a member and a registration contains `version`, and the edit template has the same property with the type `hidden`. The form takes it over with the other initial values and sends it back. It must not be taken from the page data at the moment of saving: those may have been refreshed in the background, and the check would pass although the form shows old values.
+- The version travels as a template property of the type `hidden`; the form engine renders nothing for it and sends its initial value back. It must not be taken from the page data at the moment of saving, because those may have been refreshed in the background.
+- The member version is required, a request without it is refused with 400, so a forgotten version cannot switch the check off. The event version is optional; without it nothing is compared.
+- After a 409 the frontend loads the data again, so that a form opened again has the current version. The open form keeps the typed values.
 
-- The version is required; a request without it is refused with 400, so a forgotten version cannot switch the check off.
-- The form engine renders nothing for a `hidden` field, in both generated and custom layouts.
-- "Správa přihlášek" builds its requests without the form engine. It remembers the version together with the other values when the user first changes the row.
-- After the 409 refusal the frontend loads the page data again, and the registration dialog always opens from freshly loaded data. Otherwise a form opened again from cached data would be refused once more.
-- An open form keeps the typed values after a refusal. Saving it again is refused too; the user has to open the form again, as the message says.
+### D5: One metric and one log record for all conflicts
 
-Alternative: HTTP headers `ETag` and `If-Match`. Rejected: the event detail has one address but would need the version of a part of its data, the rows of "Správa přihlášek" come in one response, and the HAL-FORMS client would need a second way to carry values.
+Counter `klabis.concurrency.conflicts` (in Prometheus `klabis_concurrency_conflicts_total`) with two tags:
 
-### D6: Example data uses the saved copy of the event
+| Tag | Values |
+|---|---|
+| `area` | part of the application: `event`, `registration`, `member`, `event-type`, `discipline`, `category-preset`, `user`, `group`, ... |
+| `kind` | `same-moment` (refused when saving), `outdated-form` (the form had an older version) |
+
+- **Same moment** is recorded in one place around saving of all repositories, not in each module and not in the error handler. It thus covers all aggregates with a version, and also listeners, scheduled jobs and synchronisation, which never reach the error handler. The area comes from the saved aggregate. A collision of two registrations therefore has the area `event`; the log says which operation it was.
+- **Outdated form** is recorded where the version is compared, with the area of the form.
+- **Counters exist from the start with the value zero** for every area and kind. Prometheus computes an increase between two values, so a counter that appears with its first conflict would lose exactly this rare first case.
+- The log record has the level WARN and contains area, kind, operation, identifier of the data and both versions where known. No names or other personal data. It is written regardless of the `metrics` profile.
+
+Alternative: counting responses 409 in the existing HTTP metrics. Rejected: 409 is also used for other conflicts, for example a repeated registration, and background changes have no response.
+
+### D6: Dashboard "Klabis"
+
+New file `tools/grafana/dashboards/klabis.json`, title "Klabis", uid `klabis`, for metrics of the application itself. The existing "Klabis RED (API)" stays for HTTP. Same conventions: data source `prometheus`, tag `klabis`, imported by hand.
+
+| Panel | Content |
+|---|---|
+| Update conflicts (bars over time) | number of conflicts stacked by `area`, one series per `area` and `kind` |
+| Update conflicts in the period (table) | total by `area` and `kind` for the selected period |
+
+The period defaults to 30 days, because conflicts are rare. A variable selects the instance, so that a test environment does not mix with the real one. Zero is shown as zero.
+
+### D7: Example data uses the saved copy of the event
 
 The example data saves the same copy of an event twice (regular member, then admin). With the version check the second save fails and the application with the `example-data` profile does not start. The code has to continue with the copy returned by the save. This belongs to the same step as the version check.
 
-### D7: Tests
+### D8: Evaluation
 
-- A test per aggregate saves an outdated copy and expects the conflict. For events it replaces `EventJdbcRepositoryTest#shouldEnforceUniqueConstraintOnEventIdAndMemberId`, which does not test what its name says.
-- An integration test registers several members at once and checks that all are stored; the pattern is `TrainingGroupPlacementConcurrencyIntegrationTest`. A test that only checks the presence of the annotation is not enough.
-- The versions of D4 are tested on the event itself: for each operation whether it raises the version of the event data and of the registration.
-- Tests that fail because they save an outdated copy are corrected to use the saved one. The check is never bypassed for tests.
+After the first season of real use, or earlier when users complain, the dashboard decides the next step:
+
+| Finding | Next step |
+|---|---|
+| Almost no conflicts | keep this solution |
+| Changes of events at the same moment bother users | repeat them automatically (D3) |
+| Many outdated event or registration forms | separate versions (D4) |
+| Repeating does not help, or the event grows further | variant C (D1) |
 
 ## Domain model
 
-| Element | Change |
-|---|---|
-| Event | added: version of the event data; values of the edit form and of the registrations remembered at loading |
-| Event registration | added: registration version, starts at 0 for a new registration |
-| Car | unchanged, still part of the event |
-| Member, event type, discipline, category preset | unchanged; the version they already hold is newly checked |
-
-Columns, added to `V001__initial_schema.sql` (the application is not in production, existing scripts are changed):
-
-| Table | Column |
-|---|---|
-| `events.events` | `data_version BIGINT NOT NULL DEFAULT 0` |
-| `events.event_registrations` | `version BIGINT NOT NULL DEFAULT 0` |
-
-The registration version is an ordinary value maintained by the event, not the automatic version of Spring Data, because registration rows are inserted again with every save.
+No change. Events, event types, disciplines and category presets already hold a version; it is newly checked when saving.
 
 ## REST API
 
@@ -183,53 +200,41 @@ No endpoint or link changes.
 
 | Endpoint | Change |
 |---|---|
-| `GET /api/events/{id}` | response: new `version` (integer), the event data version |
-| `PATCH /api/events/{id}`, template `updateEvent` | request: new required `version`, type `hidden` |
 | `GET /api/members/{id}` | response: new `version` (integer) |
-| `PATCH /api/members/{id}`, template `updateMember` | request: new required `version`, type `hidden` |
-| `GET /api/events/{eventId}/registrations/{memberId}` | response: new `version` (integer), absent when the member is not registered |
-| `PUT /api/events/{eventId}/registrations/{memberId}`, template `editRegistration` | request: new required `version`, type `hidden` |
-| Registration management rows | `registration` of a row: new `version` (integer) |
+| `PATCH /api/members/{id}`, template `updateMember` | request: new required `version`, type `hidden`; 409 `/errors/concurrent-update` when it is not current |
+| `GET /api/events/{id}` | response: new `version` (integer) |
+| `PATCH /api/events/{id}`, template `updateEvent` | request: new optional `version`, type `hidden` |
+| `GET /api/events/{eventId}/registrations/{memberId}` | response: new `eventVersion` (integer) |
+| `PUT /api/events/{eventId}/registrations/{memberId}`, template `editRegistration` | request: new optional `eventVersion`, type `hidden` |
 
-Request example:
+Rows of "Správa přihlášek" have the same template but no `eventVersion` value, and the page does not send it.
 
-```json
-{"version": 3, "siCardNumber": "123456", "categoryId": "…", "transportChoice": "NONE"}
-```
-
-| Operations | Response 409 `/errors/concurrent-update` |
-|---|---|
-| Edit of an event, a member, a registration | the version in the request is not the current one, or all repeats failed |
-| Offer, change and cancel a car; seat and unseat a passenger | newly documented, after all repeats failed |
-| Other registration and event operations | after all repeats failed |
-| Event type, discipline and category preset changes | collision at the moment of saving |
-
-The templates contain `version` for every user who may edit; it does not depend on field permissions.
+Every change of an event, its registrations and cars can newly end with 409 `/errors/concurrent-update`. The five carpool operations do not document 409 yet and get it.
 
 ## UI
 
-No visual change, so there are no wireframes. The refusal uses the existing error display of the forms and of the table rows.
+No visual change, so there are no wireframes.
 
 ## Glossary
 
 | Term | Meaning |
 |---|---|
-| Collision | Two changes of the same data that both started from the same state; the one saved later would overwrite the first. |
-| Outdated form | An edit form opened before somebody else changed the data it edits. |
-| Version | Number raised with a change, used to recognise a collision or an outdated form. |
-| Event data version | Version of the values offered in the event edit form; registrations and cars do not change it. |
-| Registration version | Version of the values offered in the registration edit form. |
+| Conflict | A change based on a state that is no longer current; either of the two kinds below. |
+| Changes at the same moment | Two changes of the same data processed at once; the one saved later is refused. |
+| Outdated form | An edit form opened before the data last changed. |
+| Version | Number raised with every save of an aggregate, used to recognise a conflict. |
 | Event participation | Proposed name for all registrations and cars of one event (variant C); not introduced by this change. |
 
 ## Risks / Trade-offs
 
+- [A member is refused although only somebody else registered at that moment] → Rare by the estimate; the member repeats the registration, and the number of such cases is measured.
+- [Quick ticks in the roll-call collide] → The tick returns and an error is shown; before this change a tick could be lost without notice.
 - [A place that saves the same copy twice starts to fail] → The services were checked and only the example data does it; the full backend test suite and a start with example data verify it.
-- [A member's edit is refused after a change that is not in the form, for example a suspension or an ORIS synchronisation] → The member has one version for all data; such changes are rare and the message tells the user what to do.
-- [A member unregisters and registers again while an old edit form is open elsewhere] → The new registration starts again at version 0, so the old form can be accepted. Accepted as very unlikely.
-- [A client or test that sends an edit without the version is refused] → The only client is the Klabis frontend; backend and E2E tests are corrected in the same step.
-- [A page opened long ago, then "Upravit"] → The form starts from the data of the page, so the edit can be refused although the user typed only a moment. Safe, and reloading solves it.
-- [Many registrations at the moment of opening exhaust the attempts] → 11 attempts are far above the expected concurrency; the user then gets the message and nothing is lost silently.
+- [One collision stops the daily completion of all past events] → The next run completes them; it runs at night.
+- [A member's edit is refused after a change that is not in the form, for example an ORIS synchronisation] → Rare; the message tells the user what to do.
+- [Partial edit of an event: fields missing in the request are filled from an event loaded just before the change, in another transaction] → A change saved in that short gap can be overwritten. Accepted; the edit form sends its fields.
+- [Prometheus keeps less history than a season] → Retention is set in the monitoring repository and has to be checked before the evaluation; an interim number can be noted from the dashboard.
 
 ## Migration Plan
 
-The two columns are added to the existing script `V001`; databases created before have to be created again, as the project does until production. Backend and frontend have to be deployed together, because the edit requests require the version. Rollback is a return to the previous application version with a new database.
+No database migration. Backend and frontend have to be deployed together, because the member edit requires the version. The dashboard is imported to Grafana after the deployment. Rollback is a return to the previous application version.

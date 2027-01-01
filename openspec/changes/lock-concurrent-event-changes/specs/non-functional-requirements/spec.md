@@ -4,7 +4,7 @@
 
 ### Requirement: Concurrent Update Handling (Optimistic Locking)
 
-The system SHALL handle concurrent updates to members, events, event types, disciplines and category presets safely using optimistic locking: a change based on an outdated state is never saved over a newer one. Changes of an event, its registrations and carpooling that only collide at the moment of saving are repeated on the current state instead of being refused, as their specifications describe.
+The system SHALL handle concurrent updates to members, events including their registrations and cars, event types, disciplines and category presets safely using optimistic locking: when two updates are processed at the same moment, the one saved later is refused.
 
 #### Scenario: First concurrent update wins
 
@@ -28,3 +28,29 @@ The system SHALL handle concurrent updates to members, events, event types, disc
 - **WHEN** two users attempt to update the same event type, discipline or category preset simultaneously
 - **THEN** the first update succeeds
 - **AND** the second update receives a conflict error indicating the data was modified by another user
+
+## ADDED Requirements
+
+### Requirement: Update Conflicts Are Recorded
+
+The system SHALL log and count every refused concurrent update and every edit of a member, an event or a registration made in a form opened before the data last changed. The record SHALL say which part of the application the conflict concerns and which of the two kinds it is. It SHALL NOT contain personal data.
+
+#### Scenario: Administrator looks up how often changes collide
+
+- **GIVEN** several updates of events and members collided in the last weeks
+- **WHEN** the administrator opens the "Klabis" dashboard for that period
+- **THEN** it shows the number of conflicts separately for each part of the application
+- **AND** it distinguishes updates processed at the same moment from outdated forms
+
+#### Scenario: Registration edited in an outdated form
+
+- **GIVEN** a member opened the edit form of their registration
+- **AND** the event changed afterwards
+- **WHEN** the member saves the form
+- **THEN** the registration is updated
+- **AND** an outdated form of a registration is counted
+
+#### Scenario: Period without conflicts
+
+- **WHEN** the administrator opens the dashboard for a period without any conflict
+- **THEN** the numbers of conflicts are zero, not missing
