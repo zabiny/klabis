@@ -47,3 +47,31 @@ When two changes of one event are processed at the same moment, the system SHALL
 - **GIVEN** a trainer changed the registrations of several members on "Správa přihlášek"
 - **WHEN** the trainer clicks "Uložit" and nobody else changes the event at that moment
 - **THEN** all the changes are saved
+
+### Requirement: Outdated Event Edit Is Refused
+
+When the values offered in the event edit form were changed after the form was opened, the system SHALL refuse to save it, keep the earlier change and tell the user that somebody else changed the data meanwhile. This applies to a change by another user and to values taken over from ORIS. Registrations, cars and other changes outside the edit form SHALL NOT cause the refusal.
+
+#### Scenario: Two managers edit the same event
+
+- **GIVEN** managers A and B opened the edit form of the same event
+- **AND** A changed the location and saved
+- **WHEN** B changes the name and saves
+- **THEN** B sees an error that somebody else changed the data meanwhile
+- **AND** the event has the location saved by A and the original name
+- **AND** the values typed by B stay in the form
+
+#### Scenario: Event changed by ORIS while the form is open
+
+- **GIVEN** a manager opened the edit form of an event linked to ORIS
+- **AND** the synchronisation then took over a new date from ORIS
+- **WHEN** the manager saves the form
+- **THEN** the manager sees an error that somebody else changed the data meanwhile
+- **AND** the event keeps the date from ORIS
+
+#### Scenario: Form opened again after the refusal
+
+- **GIVEN** saving an event edit was refused because the event had changed
+- **WHEN** the manager reloads the page, repeats the change and saves
+- **THEN** the form showed the current values
+- **AND** the event is updated

@@ -39,7 +39,7 @@ The system SHALL handle concurrent updates of all its data safely using optimist
 
 ### Requirement: Update Conflicts Are Recorded
 
-The system SHALL log and count every refused concurrent update and every edit of a member, an event or a registration made in a form opened before the data last changed. The record SHALL say which part of the application the conflict concerns and which of the two kinds it is. It SHALL NOT contain personal data.
+The system SHALL log and count every refused concurrent update and every refused save of an outdated edit form of a member, an event or a registration. The record SHALL say which part of the application the conflict concerns and which of the two kinds it is. It SHALL NOT contain personal data.
 
 #### Scenario: Administrator looks up how often changes collide
 
@@ -51,10 +51,16 @@ The system SHALL log and count every refused concurrent update and every edit of
 #### Scenario: Registration edited in an outdated form
 
 - **GIVEN** a member opened the edit form of their registration
-- **AND** the event changed afterwards
+- **AND** the coordinator changed the same registration afterwards
+- **WHEN** the member saves the form and it is refused
+- **THEN** one outdated form of a registration is counted
+
+#### Scenario: Other registrations are not a conflict
+
+- **GIVEN** a member opened the edit form of their registration
+- **AND** other members registered for the event afterwards
 - **WHEN** the member saves the form
-- **THEN** the registration is updated
-- **AND** an outdated form of a registration is counted
+- **THEN** no conflict is counted
 
 #### Scenario: Period without conflicts
 

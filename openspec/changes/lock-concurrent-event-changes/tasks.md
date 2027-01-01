@@ -35,23 +35,35 @@ The version check and the example data belong to one commit: without the example
 - [ ] 4.4 Write failing frontend test and implement: after a 412 or 409 `/errors/concurrent-update` the data are loaded again, the message is shown and the typed values stay in the form; verify the test passes
 - [ ] 4.5 Correct tests and E2E steps that update a member so that they send `If-Match` (`frontend/e2e/steps/members.steps.ts`); verify the `members` tests and the E2E feature `members` pass
 
-## 5. Outdated event and registration forms are counted
+## 5. Outdated registration form is refused
 
-- [ ] 5.1 Write failing tests: an event edit and a registration edit with an older `If-Match` are saved and counted as `event` and `registration` with the kind `outdated-form`; with the current version or without the header nothing is counted
-- [ ] 5.2 Return `ETag` in the event and registration detail, accept `If-Match` in both edits and record a difference; describe it in `docs/openapi/spec/events.yaml` including the deviation from the standard (design D4); verify the tests from 5.1 pass
-- [ ] 5.3 Write frontend tests: the event form and the registration dialog send `If-Match` with the version they were opened with; "Správa přihlášek" and "Prezenčka" send none, and several changed rows are all saved; verify they pass
+- [ ] 5.1 Write failing tests of the registration fingerprint: it changes with each value of the edit form, also through a car offered, changed or cancelled on the "Doprava" tab; it does not change with seating, presence, an excuse or other registrations; it is the same after loading the event again; every field of the edit request is covered
+- [ ] 5.2 Implement the fingerprint (design D4) and verify the tests from 5.1 pass
+- [ ] 5.3 Write failing tests: the registration detail returns `ETag`, without it for a member who is not registered; an edit with an outdated `If-Match` is refused with 412, changes nothing and is counted as `registration` / `outdated-form`; it is accepted after other members registered and after seating in a car; an edit without `If-Match` is accepted
+- [ ] 5.4 Return and compare the headers in the transaction of the edit, describe them in `docs/openapi/spec/events.yaml`; verify the tests from 5.3 pass
+- [ ] 5.5 Write frontend tests: the registration dialog sends `If-Match` and can save after a refusal when it is opened again; "Správa přihlášek" and "Prezenčka" send none, and several changed rows are all saved; verify they pass
 
-## 6. Grafana dashboard
+## 6. Outdated event form is refused
 
-- [ ] 6.1 Create `tools/grafana/dashboards/klabis.json` with both panels and the instance variable (design D6); verify by importing it to a Grafana with Prometheus, causing at least one conflict of both kinds and seeing the right numbers by area, and zeros for areas without a conflict
-- [ ] 6.2 Describe the metric, its tags, how to read the numbers (design D4) and the import of the dashboard in `backend/docs`, linked from `backend/CLAUDE.md`; verify the text matches the code
+- [ ] 6.1 Write failing tests of the event fingerprint: it changes with each value of the edit form and with values taken over from ORIS; it does not change with registrations, cars, tags or publishing, nor with the order of coordinators; it is the same after loading the event again
+- [ ] 6.2 Implement the fingerprint from the values of the update command and verify the tests from 6.1 pass
+- [ ] 6.3 Write failing tests: the event detail returns `ETag`; an edit with an outdated `If-Match` is refused with 412, changes nothing and is counted as `event` / `outdated-form`; it is accepted after members registered; without `If-Match` it is refused with 428
+- [ ] 6.4 Return and compare the headers in the transaction of the update, describe them in `docs/openapi/spec/events.yaml`; verify the tests from 6.3 pass
+- [ ] 6.5 Write a frontend test that the event edit form sends `If-Match`, also when opened from the events list; verify it passes
+- [ ] 6.6 Correct tests and E2E support code that edit an event so that they send `If-Match` (`frontend/e2e/support/eventsApi.ts`); verify the `events` tests pass
+- [ ] 6.7 Add one E2E scenario: a registration edited in two browser sessions; the later save is refused, and after opening the form again it succeeds; verify it passes
 
-## 7. Documentation and final checks
+## 7. Grafana dashboard
 
-- [ ] 7.1 Record decision D1 as a new ADR in `docs/design-decisions.md` with the variants, the reasons and the conditions for reconsidering it; verify the number follows the last ADR
-- [ ] 7.2 Record decisions D2, D3, D4 and D8 as a second ADR: optimistic locking is enforced for all aggregates, the version travels in `ETag` and `If-Match`, conflicts end with an error and are measured first, why event and registration forms are only recorded with the examples of "Správa přihlášek" and "Prezenčka", and how the numbers decide the next step; verify it refers to the metric and the dashboard
-- [ ] 7.3 Run all backend and frontend tests and the E2E tests against an instance with example data; verify all pass
-- [ ] 7.4 Add the label `BackendCompleted` to issue #545 before opening the implementation PR and verify the issue shows it
+- [ ] 7.1 Create `tools/grafana/dashboards/klabis.json` with both panels and the instance variable (design D6); verify by importing it to a Grafana with Prometheus, causing at least one conflict of both kinds and seeing the right numbers by area, and zeros for areas without a conflict
+- [ ] 7.2 Describe the metric, its tags, how to read the numbers (design D5, D8) and the import of the dashboard in `backend/docs`, linked from `backend/CLAUDE.md`; verify the text matches the code
+
+## 8. Documentation and final checks
+
+- [ ] 8.1 Record decision D1 as a new ADR in `docs/design-decisions.md` with the variants, the reasons and the conditions for reconsidering it; verify the number follows the last ADR
+- [ ] 8.2 Record decisions D2, D3, D4 and D8 as a second ADR: optimistic locking is enforced for all aggregates, outdated edit forms are refused by `ETag` and `If-Match`, conflicts end with an error and are measured first, why events and registrations use a fingerprint of the edited values instead of the version, with the examples of "Správa přihlášek" and "Prezenčka", and how the numbers decide the next step; verify it refers to the metric and the dashboard
+- [ ] 8.3 Run all backend and frontend tests and the E2E tests against an instance with example data; verify all pass
+- [ ] 8.4 Add the label `BackendCompleted` to issue #545 before opening the implementation PR and verify the issue shows it
 
 ## Workflow follow-up
 

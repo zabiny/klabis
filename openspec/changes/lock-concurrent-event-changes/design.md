@@ -41,7 +41,7 @@ Estimated chance that at least one pair of changes of one event is processed at 
 
 - Automatic repeating of colliding changes requested by users.
 - Separate versions of registrations or of the event's own data.
-- Refusing outdated event and registration forms, which can still overwrite the same edited values (D4).
+- Comparing rows of "Správa přihlášek" with the state the page was opened with (D4).
 - Outdated forms of other data (event tags, event types, groups and others).
 
 ## Decisions
@@ -127,42 +127,44 @@ The sanction is the only repeated change: nobody waits for its result, and a fai
 
 Alternative: repeat colliding changes automatically, so that users notice nothing. It is the likely next step when the numbers show it is needed. Postponed, because the estimate says collisions are rare and hiding them now would bring code without a proven need.
 
-### D4: Outdated forms: a member is refused, an event and a registration are only recorded
+### D4: Outdated edit forms are refused, compared by the edited data
 
-The detail of the edited data comes with the header `ETag`, which contains the version. The edit form sends it back in the header `If-Match`, and the backend compares it with the current version.
+The detail of the edited data comes with the header `ETag`. The edit form sends it back in the header `If-Match`, and the backend compares it with the current state in the transaction that saves the change. A difference is refused with 412 and recorded.
 
-| Form | Version | Outdated form |
-|---|---|---|
-| Member | version of the member | refused with 412, recorded |
-| Event | version of the event | saved, recorded |
-| Registration | version of the event | saved, recorded |
+| Form | `ETag` made from |
+|---|---|
+| Event | fingerprint of the values offered in the edit form (those of the existing update command) |
+| Registration | fingerprint of SI card number, SI rental, category, transport choice, offered car seats, accommodation choice, internal note and ORIS note |
+| Member | version of the member |
 
-**Why events and registrations are not refused.** The version of an event changes with every registration, excuse, presence mark and seat in a car. A form would be refused although nobody touched the edited values. Estimated share of refused saves:
+**Why not the version of the event.** It changes with every registration, excuse, presence mark and seat in a car, so a form would be refused although nobody touched the edited values. Estimated share of refused saves:
 
 | Registrations of the event | Form open for 2 minutes | Form open for 5 minutes |
 |---|---|---|
 | 60 during 14 days | 0.6 % | 1.5 % |
 | 30 during the last 2 hours before the deadline | 39 % | 71 % |
 
-Two pages would even refuse their own changes:
+Two pages would even refuse their own changes: "Správa přihlášek" saves the changed rows one after another, so the first one would make all the others outdated; "Prezenčka" saves every tick at once, so the next tick would be outdated until the page reloads. With the fingerprint a conflict is always real, so the form can be refused and the counted numbers are exact.
 
-- **"Správa přihlášek"** saves the changed rows one after another. The first saved row raises the version of the event, so every following edited row would be refused, every time.
-- **"Prezenčka"** saves every tick at once. After the first tick the version known to the page is outdated, so further ticks made before the page reloads would be refused.
+**Rules of the fingerprint:**
 
-These two pages therefore do not send the version at all. They would record their own changes as conflicts and make the numbers useless. They stay protected by D2. Two ticks made so quickly that they are processed at the same moment can still collide; the second one then shows the error and the tick returns to its previous state.
+- The same data always give the same value, also after a restart and in any order of lists without an order (for example coordinators). It is a SHA-256 hash of the values in a fixed text form, not `hashCode`.
+- It contains only the edited values. Free places, seating, presence, an excuse, names and links stay out, otherwise false refusals would return.
+- A new field of the form has to be in the fingerprint. For an event this follows from the update command; for a registration a test compares the fields of the edit request with those in the fingerprint.
+- When the data return to the original values, the form is accepted. That is correct, nothing would be overwritten.
+- **A member uses the version instead,** because the fingerprint would contain the birth number, which can be guessed from a hash by trying. The version changes only with the member, so false refusals are rare.
 
-**What an accepted outdated form can do.** It overwrites the same values changed by somebody else, for example the category of one registration, as today. It cannot remove registrations or cars of other members, because the backend applies the form to the current event.
-
-**How to read the numbers.** An outdated event or registration form is usually harmless, so its count is an upper limit of real overwrites. For a member, and for changes processed at the same moment, every counted case is a real conflict.
+**Pages without `If-Match`.** "Správa přihlášek" gets all rows in one response, so it has no `ETag` per registration. Its changes are not compared and can overwrite the same values of a registration changed meanwhile, as today. "Prezenčka" has no edit form. Both stay protected by D2. Two ticks made so quickly that they are processed at the same moment can collide; the second one then shows the error and returns to its previous state.
 
 Alternatives:
 
-- *Refuse all outdated forms.* Rejected for the reasons above.
-- *Separate versions of the registration and of the event's own data.* They would allow refusing without false alarms, but add columns and rules for raising them. Postponed until the numbers show the need.
+- *Only record outdated event and registration forms.* It was considered while the version of the event was to be used, because of the false refusals. Not needed with the fingerprint.
+- *Fingerprint of the whole response.* Rejected: the event detail contains registrations and links by permission, the registration detail contains free places.
+- *Separate stored versions of the registration and of the event's own data.* Rejected: new columns and rules for raising them, with the same result.
 
 **Why `ETag` and `If-Match`:**
 
-- It is the standard HTTP way for this purpose, and with one version per aggregate every detail address has exactly one version.
+- It is the standard HTTP way for this purpose. The client does not know what the value is made from, so a version and a fingerprint can be used side by side.
 - No fields are added to responses, requests and form templates.
 - The frontend solves it once for all forms. Another form is protected by adding the header to its backend endpoints.
 
@@ -175,10 +177,10 @@ Alternative: a version in the response body and a hidden form field. It follows 
 
 **Backend:**
 
-- The value is the version in quotes, for example `"3"`. A reverse proxy that compresses responses may change it to `W/"3"`; both forms are accepted.
-- Member: without `If-Match` the request is refused with 428, so a forgotten header cannot switch the check off. Event and registration: without it nothing is compared.
-- **Known deviation from the standard:** a request whose `If-Match` does not match must not be performed, but for events and registrations it is. It is temporary until the evaluation (D8), the only client is the Klabis frontend, and the API specification of both operations says so.
-- The detail also contains data outside the version (names of members, links by permission, hints by date), so the `ETag` must not be used for caching. Responses are already sent with `Cache-Control: no-store`, so browsers do not ask with `If-None-Match`; a test guards it.
+- The value is sent in quotes, for example `"3"`. A reverse proxy that compresses responses may change it to `W/"3"`; both forms are accepted.
+- Member and event: without `If-Match` the request is refused with 428, so a forgotten header cannot switch the check off. Registration: without it nothing is compared, because "Správa přihlášek" uses the same address.
+- A registration detail of a member who is not registered has no `ETag`.
+- The detail also contains data outside the `ETag` (registrations, names of members, links by permission, hints by date), so the `ETag` must not be used for caching. Responses are already sent with `Cache-Control: no-store`, so browsers do not ask with `If-None-Match`; a test guards it.
 
 ### D5: One metric and one log record for all conflicts
 
@@ -187,10 +189,10 @@ Counter `klabis.concurrency.conflicts` (in Prometheus `klabis_concurrency_confli
 | Tag | Values |
 |---|---|
 | `area` | part of the application: `event`, `registration`, `member`, `event-type`, `discipline`, `category-preset`, `user`, `group`, ...; every aggregate with a version has one |
-| `kind` | `same-moment` (refused when saving), `outdated-form` (the form had an older version) |
+| `kind` | `same-moment` (refused when saving), `outdated-form` (the edited data changed after the form was opened) |
 
 - **Same moment** is recorded in one place around saving of all repositories, not in each module and not in the error handler. It thus covers all aggregates with a version, and also listeners, scheduled jobs and synchronisation, which never reach the error handler. The area comes from the saved aggregate. A collision of two registrations therefore has the area `event`; the log says which operation it was.
-- **Outdated form** is recorded where the version is compared, with the area of the form.
+- **Outdated form** is recorded where `If-Match` is compared, with the area of the form.
 - **Counters exist from the start with the value zero** for every area and kind. Prometheus computes an increase between two values, so a counter that appears with its first conflict would lose exactly this rare first case.
 - The log record has the level WARN and contains area, kind, operation, identifier of the data and both versions where known. No names or other personal data. It is written regardless of the `metrics` profile.
 
@@ -219,7 +221,7 @@ After the first season of real use, or earlier when users complain, the dashboar
 |---|---|
 | Almost no conflicts | keep this solution |
 | Changes of events at the same moment bother users | repeat them automatically (D3) |
-| Many outdated event or registration forms | separate versions (D4) |
+| Many outdated forms | show the user what changed, or merge changes of different fields |
 | Repeating does not help, or the event grows further | variant C (D1) |
 
 ## Domain model
@@ -239,10 +241,10 @@ No change of endpoints, links, templates, requests or response bodies.
 |---|---|
 | `GET /api/members/{id}` | response header `ETag`: version of the member |
 | `PATCH /api/members/{id}` | required request header `If-Match`; 412 when it is not current, 428 when it is missing |
-| `GET /api/events/{id}` | response header `ETag`: version of the event |
-| `PATCH /api/events/{id}` | optional request header `If-Match`, only recorded |
-| `GET /api/events/{eventId}/registrations/{memberId}` | response header `ETag`: version of the event |
-| `PUT /api/events/{eventId}/registrations/{memberId}` | optional request header `If-Match`, only recorded |
+| `GET /api/events/{id}` | response header `ETag`: fingerprint of the edited values |
+| `PATCH /api/events/{id}` | required request header `If-Match`; 412 when it is not current, 428 when it is missing |
+| `GET /api/events/{eventId}/registrations/{memberId}` | response header `ETag`: fingerprint of the edited values; none when the member is not registered |
+| `PUT /api/events/{eventId}/registrations/{memberId}` | optional request header `If-Match`; 412 when it is not current |
 
 Example:
 
@@ -256,8 +258,8 @@ If-Match: "2"
 
 | Response | Type | When |
 |---|---|---|
-| 412 | `/errors/concurrent-update` | outdated member form |
-| 428 | `/errors/invalid-request` | member edit without `If-Match` |
+| 412 | `/errors/concurrent-update` | outdated form of a member, an event or a registration |
+| 428 | `/errors/invalid-request` | edit of a member or an event without `If-Match` |
 | 409 | `/errors/concurrent-update` | changes processed at the same moment, any data |
 
 The five carpool operations do not document 409 yet and get it.
@@ -272,9 +274,10 @@ No visual change, so there are no wireframes.
 |---|---|
 | Conflict | A change based on a state that is no longer current; either of the two kinds below. |
 | Changes at the same moment | Two changes of the same data processed at once; the one saved later is refused. |
-| Outdated form | An edit form opened before the data last changed. |
+| Outdated form | An edit form opened before the data it edits changed. |
+| Fingerprint | Short value computed from data; it differs when the data differ. |
 | Version | Number raised with every save of an aggregate, used to recognise a conflict. |
-| `ETag`, `If-Match` | Standard HTTP headers that carry the version to the form and back. |
+| `ETag`, `If-Match` | Standard HTTP headers that carry the version or fingerprint to the form and back. |
 | Event participation | Proposed name for all registrations and cars of one event (variant C); not introduced by this change. |
 
 ## Risks / Trade-offs
@@ -283,12 +286,12 @@ No visual change, so there are no wireframes.
 - [Quick ticks in the roll-call collide] → The tick returns and an error is shown; before this change a tick could be lost without notice.
 - [A place that saves the same copy twice starts to fail] → The services were checked and only the example data does it; the full backend test suite and a start with example data verify it.
 - [The stricter saving refuses an aggregate that worked so far only by accident] → The state of all aggregates is in D2; the test suite covers saving of each of them.
-- [A proxy removes the `ETag`] → Member edits would be refused with 428, so it shows immediately; checked after the deployment.
+- [A proxy removes the `ETag`] → Edits of members and events would be refused with 428, so it shows immediately; checked after the deployment.
 - [One collision stops the daily completion of all past events] → The next run completes them; it runs at night.
 - [A member's edit is refused after a change that is not in the form, for example an ORIS synchronisation] → Rare; the message tells the user what to do.
-- [Partial edit of an event: fields missing in the request are filled from an event loaded just before the change, in another transaction] → A change saved in that short gap can be overwritten. Accepted; the edit form sends its fields.
+- [Partial edit of an event or a member: missing fields are filled from data loaded just before the change, in another transaction] → `If-Match` is compared in the saving transaction, so a change saved in that gap is refused.
 - [Prometheus keeps less history than a season] → Retention is set in the monitoring repository and has to be checked before the evaluation; an interim number can be noted from the dashboard.
 
 ## Migration Plan
 
-The column is added to the existing script `V001`; databases created before have to be created again, as the project does until production. Backend and frontend have to be deployed together, because the member edit requires `If-Match`. The dashboard is imported to Grafana after the deployment. Rollback is a return to the previous application version; the additional column does not matter to it.
+The column is added to the existing script `V001`; databases created before have to be created again, as the project does until production. Backend and frontend have to be deployed together, because the edits of a member and an event require `If-Match`. The dashboard is imported to Grafana after the deployment. Rollback is a return to the previous application version; the additional column does not matter to it.
