@@ -811,3 +811,64 @@ The frontend repeated backend rules to decide which template properties to show 
 - Let the frontend filter with event settings: rejected, it duplicates rules and diverged in the table.
 
 **References:** OpenSpec change `review-ar02-registration-write-and-transport-mode`; ADR-007, ADR-017; `backend-patterns` skill (`references/hateoas.md`), `hal-navigator-patterns` skill.
+
+## ADR-025: Registrations stay part of the event aggregate
+
+**Status:** Accepted
+
+**Context:**
+
+An event is saved with all its registrations and cars. A save based on an outdated copy removed registrations added meanwhile, without any message. Splitting the aggregate was one way to lower the number of collisions.
+
+**Decision:**
+
+Registrations and cars stay inside the event (variant A). The silent loss is stopped by the version check (ADR-026). Several rules span more registrations: one registration per member, car occupancy, cancelling the car of a driver who unregisters, and the notification about reached capacity. The stop of the loss needs no rebuild.
+
+**Consequences:**
+
+- The event class is large and keeps growing, and every save rewrites all child rows.
+- Unrelated changes of one event collide; the later one is refused and the user repeats it.
+
+**Alternatives considered:**
+
+- B, each registration its own aggregate: fewest collisions, but the rules above would span aggregates and need locks or unique keys, with a risk of a missing or duplicate capacity notification.
+- C, an "event participation" aggregate per event with all registrations and cars, separate from the event settings: a cleaner model which would win narrowly in a new application. The difference does not justify rebuilding ORIS synchronisation, authorization, registration management and attendance today.
+
+**Reconsider, with C as the preferred direction, when:**
+
+- the measured conflicts (ADR-026) show a real problem which repeating cannot solve,
+- more participation rules are added, for example payments or waiting lists,
+- events have hundreds of registrations.
+
+**References:** OpenSpec change `lock-concurrent-event-changes` (`design.md` D1), ADR-020.
+
+## ADR-026: Conflicting changes are refused and measured; optimistic locking covers all aggregates
+
+**Status:** Accepted
+
+**Context:**
+
+Two changes can collide when they are processed at the same moment, or when an edit form stays open while somebody else saves. Optimistic locking silently did nothing for some aggregates, because their stored version was not carried back when saving. Nobody knows how often changes collide; an estimate says rarely.
+
+**Decision:**
+
+1. **Every aggregate has one version, and saving checks it.** All saves pass through one place, which refuses to update an aggregate without a version as a programming error. An architecture test checks that every stored aggregate has a version; the synchronisation attempt, which is only inserted, is exempt. Deletion does not check the version.
+2. **A collision ends with an error.** A change requested by a user is refused with 409 `/errors/concurrent-update` and the user repeats it. Background work keeps its existing rules; only a listener whose result nobody waits for repeats the change.
+3. **Outdated edit forms are refused through `ETag` and `If-Match`** (412). The detail carries the `ETag`, the form sends it back, and it is compared in the saving transaction. Member and event require `If-Match` (428 without it). For a registration it is optional.
+4. **What the `ETag` is made from.** For an event and a registration it is a fingerprint of the values of the edit form. The event version changes with every registration, presence mark and seat in a car, so forms would be refused although nobody touched the edited values. "Správa přihlášek" saves changed rows one after another and "Prezenčka" saves every tick, so such pages would even refuse their own changes. A member uses the version: a fingerprint would contain the birth number, which can be guessed from its hash. "Správa přihlášek" gets no `ETag` per registration and "Prezenčka" has no edit form, so neither sends `If-Match`; both are protected by the version only.
+5. **Conflicts are measured first.** Each one is logged and counted by `klabis.concurrency.conflicts` with the tags `area` and `kind`, and shown on the Grafana dashboard "Klabis" (`tools/grafana/dashboards/klabis.json`).
+
+**Consequences:**
+
+- A confirmed change is no longer lost because of another one made at the same moment.
+- A new field of an edit form has to be part of its fingerprint.
+- Rows of "Správa přihlášek" can still overwrite the same values changed meanwhile.
+- The next step follows from the numbers, after the first season or on complaints: almost no conflicts, keep this; colliding event changes bother users, repeat them automatically; many outdated forms, show what changed or merge different fields; repeating does not help, split the aggregate (ADR-025, variant C).
+
+**Alternatives considered:**
+
+- Row locks when loading for a change: separate loading for reading and changing, while other modules already use the version.
+- Automatic repeating right away: code without a proven need.
+- A version in the response body and a hidden form field: every response, request and template would have to change.
+
+**References:** OpenSpec change `lock-concurrent-event-changes` (`design.md` D2–D5, D8), ADR-024, ADR-025, `backend/docs/UPDATE-CONFLICTS.md`.

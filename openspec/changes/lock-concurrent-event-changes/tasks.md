@@ -55,13 +55,13 @@ The version check and the example data belong to one commit: without the example
 
 ## 7. Grafana dashboard
 
-- [ ] 7.1 Create `tools/grafana/dashboards/klabis.json` with the section "Conflicts", its three panels and the instance variable (design D6); verify by importing it to a Grafana with Prometheus, causing at least one conflict of both kinds and seeing the right numbers by area, zeros for areas without a conflict, and the responses 409, 412 and 428 in the third panel including the first one after a start
-- [ ] 7.2 Describe the metric, its tags, how to read the numbers (design D5, D8) and the import of the dashboard in `backend/docs`, linked from `backend/CLAUDE.md`; verify the text matches the code
+- [x] 7.1 Create `tools/grafana/dashboards/klabis.json` with the section "Conflicts", its three panels and the instance variable (design D6); verify by importing it to a Grafana with Prometheus, causing at least one conflict of both kinds and seeing the right numbers by area, zeros for areas without a conflict, and the responses 409, 412 and 428 in the third panel including the first one after a start
+- [x] 7.2 Describe the metric, its tags, how to read the numbers (design D5, D8) and the import of the dashboard in `backend/docs`, linked from `backend/CLAUDE.md`; verify the text matches the code
 
 ## 8. Documentation and final checks
 
-- [ ] 8.1 Record decision D1 as a new ADR in `docs/design-decisions.md` with the variants, the reasons and the conditions for reconsidering it; verify the number follows the last ADR
-- [ ] 8.2 Record decisions D2, D3, D4 and D8 as a second ADR: optimistic locking is enforced for all aggregates, outdated edit forms are refused by `ETag` and `If-Match`, conflicts end with an error and are measured first, why events and registrations use a fingerprint of the edited values instead of the version, with the examples of "Správa přihlášek" and "Prezenčka", and how the numbers decide the next step; verify it refers to the metric and the dashboard
+- [x] 8.1 Record decision D1 as a new ADR in `docs/design-decisions.md` with the variants, the reasons and the conditions for reconsidering it; verify the number follows the last ADR
+- [x] 8.2 Record decisions D2, D3, D4 and D8 as a second ADR: optimistic locking is enforced for all aggregates, outdated edit forms are refused by `ETag` and `If-Match`, conflicts end with an error and are measured first, why events and registrations use a fingerprint of the edited values instead of the version, with the examples of "Správa přihlášek" and "Prezenčka", and how the numbers decide the next step; verify it refers to the metric and the dashboard
 - [ ] 8.3 Run all backend and frontend tests and the E2E tests against an instance with example data; verify all pass
 - [ ] 8.4 Add the label `BackendCompleted` to issue #545 before opening the implementation PR and verify the issue shows it
 

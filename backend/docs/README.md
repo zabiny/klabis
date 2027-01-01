@@ -5,6 +5,7 @@ This directory holds Klabis-specific reference docs that don't fit into `CLAUDE.
 ## Klabis-specific docs
 
 - [EVENT-DRIVEN-ARCHITECTURE.md](./EVENT-DRIVEN-ARCHITECTURE.md) — module dependencies, event flows, listener conventions
+- [UPDATE-CONFLICTS.md](./UPDATE-CONFLICTS.md) — how refused concurrent changes are measured and read
 
 For day-to-day backend conventions (aggregates, ports, controllers, HATEOAS affordances, field-level authorization, JDBC mementos, testing) load the **`backend-patterns`** skill — it is the authoritative source. Build/run/test/profile information lives in [../CLAUDE.md](../CLAUDE.md).
 

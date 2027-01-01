@@ -212,6 +212,26 @@ A property missing from a template is neither rendered nor sent.
   show or send a field. Only a rule that depends on another value typed in the same form (e.g. "SI card
   required unless renting") stays on the client.
 
+## Outdated forms: ETag and If-Match
+
+A response with an `ETag` header is loaded with an extra `_etag` property (`api/etag.ts`). The form
+remembers the data it was initialised with and sends their ETag in `If-Match`, so a background refetch
+never updates it. A refusal (412, or `/errors/concurrent-update`) reloads the authorized queries; the
+open form keeps its values and stays refused until it is opened again.
+
+**A new form gets this for free** when it is a HAL-FORMS form (any mechanism under Actions) and its data
+come from `useAuthorizedQuery` of the address it saves to; protecting it is a backend change only. A form
+also does not open on page data which are being reloaded, or on a cached target or registration which is
+being fetched again.
+
+**No `If-Match` is sent** when the data had no `ETag` (rows of a list or collection, `resourceData={{}}`),
+when the form saves to another path, and by requests outside the form (`authorizedFetch`, or a mutation
+without `ifMatch`), such as "Správa přihlášek" and "Prezenčka".
+
+Keep `_etag` when deriving form data (spread the resource), and never put it into a request body. A new
+custom dialog which fetches its own data must show the form only after the fetch made on opening
+(`!isFetchedAfterMount && isFetching` means wait), as `useRegistrationDialogData` does.
+
 ## Linked resources and navigation
 
 - `HalSubresourceProvider subresourceLinkName="accountOwner"` fetches a linked resource and gives its
