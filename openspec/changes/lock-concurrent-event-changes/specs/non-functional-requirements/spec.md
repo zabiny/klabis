@@ -4,7 +4,7 @@
 
 ### Requirement: Concurrent Update Handling (Optimistic Locking)
 
-The system SHALL handle concurrent updates to members, events, event types, disciplines and category presets safely using optimistic locking: a change based on an outdated state is never saved over a newer one. Changes of event registrations and carpooling are repeated on the current state instead of being refused, as their specifications describe.
+The system SHALL handle concurrent updates to members, events, event types, disciplines and category presets safely using optimistic locking: a change based on an outdated state is never saved over a newer one. Changes of an event, its registrations and carpooling that only collide at the moment of saving are repeated on the current state instead of being refused, as their specifications describe.
 
 #### Scenario: First concurrent update wins
 
