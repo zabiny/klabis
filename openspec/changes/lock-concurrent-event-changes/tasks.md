@@ -29,10 +29,10 @@ The version check and the example data belong to one commit: without the example
 
 ## 4. Outdated member form is refused
 
-- [ ] 4.1 Write failing tests: the member detail returns the version in `ETag`; updating with an older `If-Match` is refused with 412 `/errors/concurrent-update`, changes nothing and is counted as `member` / `outdated-form`; a request without `If-Match` is refused with 428; the current version is accepted, also as `W/"3"`; the detail is sent with `Cache-Control: no-store`
-- [ ] 4.2 Describe both headers and the responses 412 and 428 in `docs/openapi/spec/members.yaml`, as shared components usable by other modules, and compare the version in the transaction of the update; verify the tests from 4.1 pass and the update template is unchanged
-- [ ] 4.3 Write failing frontend tests and implement: a form sends `If-Match` with the `ETag` its data came with, also after the page data were refreshed in the background; it sends none when the data had no `ETag` or the form saves to another address; verify the tests pass
-- [ ] 4.4 Write failing frontend test and implement: after a 412 or 409 `/errors/concurrent-update` the data are loaded again, the message is shown and the typed values stay in the form; verify the test passes
+- [x] 4.1 Write failing tests: the member detail returns the version in `ETag`; updating with an older `If-Match` is refused with 412 `/errors/concurrent-update`, changes nothing and is counted as `member` / `outdated-form`; a request without `If-Match` is refused with 428; the current version is accepted, also as `W/"3"`; the detail is sent with `Cache-Control: no-store`
+- [x] 4.2 Describe both headers and the responses 412 and 428 in `docs/openapi/spec/members.yaml`, as shared components usable by other modules, and compare the version in the transaction of the update; verify the tests from 4.1 pass and the update template is unchanged
+- [x] 4.3 Write failing frontend tests and implement: a form sends `If-Match` with the `ETag` its data came with, also after the page data were refreshed in the background; it sends none when the data had no `ETag` or the form saves to another address; verify the tests pass
+- [x] 4.4 Write failing frontend test and implement: after a 412 or 409 `/errors/concurrent-update` the data are loaded again, the message is shown and the typed values stay in the form; verify the test passes
 - [ ] 4.5 Correct tests and E2E steps that update a member so that they send `If-Match` (`frontend/e2e/steps/members.steps.ts`); verify the `members` tests and the E2E feature `members` pass
 
 ## 5. Outdated registration form is refused
@@ -41,7 +41,7 @@ The version check and the example data belong to one commit: without the example
 - [ ] 5.2 Implement the fingerprint (design D4) and verify the tests from 5.1 pass
 - [ ] 5.3 Write failing tests: the registration detail returns `ETag`, without it for a member who is not registered; an edit with an outdated `If-Match` is refused with 412, changes nothing and is counted as `registration` / `outdated-form`; it is accepted after other members registered and after seating in a car; an edit without `If-Match` is accepted
 - [ ] 5.4 Return and compare the headers in the transaction of the edit, describe them in `docs/openapi/spec/events.yaml`; verify the tests from 5.3 pass
-- [ ] 5.5 Write frontend tests: the registration dialog sends `If-Match` and can save after a refusal when it is opened again; "Správa přihlášek" and "Prezenčka" send none, and several changed rows are all saved; verify they pass
+- [x] 5.5 Write frontend tests: the registration dialog sends `If-Match` and can save after a refusal when it is opened again; it waits for current data when opened after a car was changed on the "Doprava" tab; "Správa přihlášek" and "Prezenčka" send none, and several changed rows are all saved; verify they pass
 
 ## 6. Outdated event form is refused
 
@@ -49,7 +49,7 @@ The version check and the example data belong to one commit: without the example
 - [ ] 6.2 Implement the fingerprint from the values of the update command and verify the tests from 6.1 pass
 - [ ] 6.3 Write failing tests: the event detail returns `ETag`; an edit with an outdated `If-Match` is refused with 412, changes nothing and is counted as `event` / `outdated-form`; it is accepted after members registered; without `If-Match` it is refused with 428
 - [ ] 6.4 Return and compare the headers in the transaction of the update, describe them in `docs/openapi/spec/events.yaml`; verify the tests from 6.3 pass
-- [ ] 6.5 Write a frontend test that the event edit form sends `If-Match`, also when opened from the events list; verify it passes
+- [x] 6.5 Write a frontend test that the event edit form sends `If-Match`, also when opened from the events list; verify it passes
 - [ ] 6.6 Correct tests and E2E support code that edit an event so that they send `If-Match` (`frontend/e2e/support/eventsApi.ts`); verify the `events` tests pass
 - [ ] 6.7 Add one E2E scenario: a registration edited in two browser sessions; the later save is refused, and after opening the form again it succeeds; verify it passes
 

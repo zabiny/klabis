@@ -1,5 +1,7 @@
 package com.klabis.common.mvc;
 
+import com.klabis.common.concurrency.MissingIfMatchException;
+import com.klabis.common.concurrency.OutdatedFormException;
 import com.klabis.common.exceptions.AuthorizationException;
 import com.klabis.common.exceptions.BusinessRuleViolationException;
 import com.klabis.common.exceptions.CommonErrorTypes;
@@ -192,6 +194,22 @@ class MvcExceptionHandler extends ResponseEntityExceptionHandler {
         return ErrorResponse.builder(ex, HttpStatus.CONFLICT, ex.getMessage())
                 .title("Concurrent Update Conflict")
                 .type(URI.create(CommonErrorTypes.CONCURRENT_UPDATE))
+                .build();
+    }
+
+    @ExceptionHandler(OutdatedFormException.class)
+    public ErrorResponse handleOutdatedFormException(OutdatedFormException ex) {
+        return ErrorResponse.builder(ex, HttpStatus.PRECONDITION_FAILED, ex.getMessage())
+                .title("Concurrent Update Conflict")
+                .type(URI.create(CommonErrorTypes.CONCURRENT_UPDATE))
+                .build();
+    }
+
+    @ExceptionHandler(MissingIfMatchException.class)
+    public ErrorResponse handleMissingIfMatchException(MissingIfMatchException ex) {
+        return ErrorResponse.builder(ex, HttpStatus.PRECONDITION_REQUIRED, ex.getMessage())
+                .title("Precondition Required")
+                .type(URI.create(CommonErrorTypes.INVALID_REQUEST))
                 .build();
     }
 

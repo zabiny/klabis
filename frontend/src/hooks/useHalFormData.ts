@@ -109,6 +109,8 @@ export function useHalFormData(
     const {
         data: fetchedData,
         isLoading: isGetLoading,
+        isFetching: isGetFetching,
+        isFetchedAfterMount,
         error: getError,
         refetch
     } = useAuthorizedQuery<Record<string, unknown>>(targetUrl, {
@@ -120,12 +122,15 @@ export function useHalFormData(
 
     const formData = shouldFetch && fetchedData ? fetchedData : currentResourceData ?? null;
 
+    // The form initialises its values once, so it must not start from cached data which are being fetched again
+    const isAwaitingFreshData = shouldFetch && isGetFetching && !isFetchedAfterMount;
+
     // OPTIONS error takes precedence since it gates the entire prefill flow.
     const targetFetchError = (probeResult.error ?? getError) as Error | null;
 
     return {
         formData,
-        isLoadingTargetData: probeResult.isLoading || isGetLoading,
+        isLoadingTargetData: probeResult.isLoading || isGetLoading || isAwaitingFreshData,
         targetFetchError,
         refetchTargetData: async () => {
             if (shouldFetch) {

@@ -151,6 +151,37 @@ describe('RegistrationManagementPage', () => {
         expect(names).toEqual(['Adámek', 'Novák', 'Zelený']);
     });
 
+    describe('changes made meanwhile', () => {
+        it('saves several changed rows, none of them compared by If-Match', async () => {
+            renderPage(buildPage([registeredRow('m-1', 'Dvořák'), registeredRow('m-2', 'Novák')]));
+            fireEvent.change(within(rowOf('Dvořák')).getByLabelText('Kategorie'), {target: {value: 'cat-h14'}});
+            fireEvent.change(within(rowOf('Novák')).getByLabelText('Kategorie'), {target: {value: 'cat-h14'}});
+
+            fireEvent.click(screen.getByRole('button', {name: 'Uložit'}));
+
+            await waitFor(() => expect(authorizedFetch).toHaveBeenCalledTimes(2));
+            expect(requestsOf().map(request => request.url)).toEqual([rowUrl('m-1'), rowUrl('m-2')]);
+            for (const [, options] of vi.mocked(authorizedFetch).mock.calls) {
+                expect((options as RequestInit).headers).not.toHaveProperty('If-Match');
+            }
+        });
+
+        it.each([
+            ['reloads the data after a concurrent update', '/errors/concurrent-update', 1],
+            ['does not reload the data after another conflict', '/errors/conflict', 0],
+        ])('%s and keeps the draft', async (_title, type, reloads) => {
+            vi.mocked(authorizedFetch).mockRejectedValue(new ApiError(409, {type}));
+            renderPage(buildPage([registeredRow('m-1', 'Dvořák')]));
+            fireEvent.change(within(rowOf('Dvořák')).getByLabelText('Kategorie'), {target: {value: 'cat-h14'}});
+
+            fireEvent.click(screen.getByRole('button', {name: 'Uložit'}));
+
+            await waitFor(() => expect(screen.getByRole('button', {name: 'Uložit'})).toBeEnabled());
+            expect(refetch).toHaveBeenCalledTimes(reloads);
+            expect(within(rowOf('Dvořák')).getByLabelText('Kategorie')).toHaveValue('cat-h14');
+        });
+    });
+
     describe('registering', () => {
         it('prefills SI card from profile, leaves category empty and registers selected member', async () => {
             renderPage(buildPage([unregisteredRow('m-1', 'Novák')]));

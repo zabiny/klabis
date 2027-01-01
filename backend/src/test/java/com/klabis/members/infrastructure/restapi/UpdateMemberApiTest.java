@@ -4,6 +4,7 @@ import com.klabis.members.MembersWebMvcTest;
 import com.klabis.common.TargetGrant;
 import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.authorization.TargetType;
+import com.klabis.common.concurrency.EntityTag;
 import com.klabis.common.users.Authority;
 import com.klabis.members.MemberId;
 import com.klabis.members.MemberTestDataBuilder;
@@ -23,6 +24,7 @@ import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDate;
@@ -108,12 +110,13 @@ class UpdateMemberApiTest {
     private void givenBaseline() {
         when(memberService.prefilledUpdateCommand(any(MemberId.class)))
                 .thenReturn(Member.UpdateMember.from(stubMember()));
-        when(memberService.updateMember(any(MemberId.class), any(Member.UpdateMember.class)))
+        when(memberService.updateMember(any(MemberId.class), any(Member.UpdateMember.class), any(EntityTag.class)))
                 .thenReturn(stubMember());
     }
 
     private org.springframework.test.web.servlet.ResultActions patchJson(UUID id, String json) throws Exception {
-        return mockMvc.perform(patch("/api/members/{id}", id).contentType("application/json").content(json));
+        return mockMvc.perform(patch("/api/members/{id}", id).header(HttpHeaders.IF_MATCH, "\"3\"")
+                .contentType("application/json").content(json));
     }
 
     @Nested
@@ -134,7 +137,7 @@ class UpdateMemberApiTest {
                     .andExpect(status().isNoContent());
 
             var captor = forClass(Member.UpdateMember.class);
-            verify(memberService).updateMember(any(MemberId.class), captor.capture());
+            verify(memberService).updateMember(any(MemberId.class), captor.capture(), eq(EntityTag.of(3)));
             var command = captor.getValue();
             assertThat(command.email()).isEqualTo(EmailAddress.of("new.email@example.com"));
             assertThat(command.firstName()).isEqualTo("Petr");
@@ -162,7 +165,7 @@ class UpdateMemberApiTest {
             givenBaseline();
             patchJson(testMemberId, json).andExpect(status().isNoContent());
             var captor = forClass(Member.UpdateMember.class);
-            verify(memberService).updateMember(any(MemberId.class), captor.capture());
+            verify(memberService).updateMember(any(MemberId.class), captor.capture(), eq(EntityTag.of(3)));
             return captor.getValue();
         }
 
@@ -243,7 +246,7 @@ class UpdateMemberApiTest {
                     .andExpect(status().isNoContent());
 
             var captor = forClass(Member.UpdateMember.class);
-            verify(memberService).updateMember(eq(new MemberId(currentMemberId)), captor.capture());
+            verify(memberService).updateMember(eq(new MemberId(currentMemberId)), captor.capture(), eq(EntityTag.of(3)));
             assertThat(captor.getValue().email()).isEqualTo(EmailAddress.of("my.new.email@example.com"));
         }
 
@@ -275,7 +278,7 @@ class UpdateMemberApiTest {
             patchJson(UUID.fromString(OWNER_ID), "{\"%s\": \"%s\"}".formatted(field, value))
                     .andExpect(status().isForbidden());
 
-            verify(memberService, never()).updateMember(any(MemberId.class), any(Member.UpdateMember.class));
+            verify(memberService, never()).updateMember(any(MemberId.class), any(Member.UpdateMember.class), any(EntityTag.class));
         }
 
         static Stream<Arguments> unresolvableValues() {
@@ -305,7 +308,7 @@ class UpdateMemberApiTest {
                     .andExpect(jsonPath("$.field").value(field))
                     .andExpect(jsonPath("$.title").value("Bad Request"));
 
-            verify(memberService, never()).updateMember(any(MemberId.class), any(Member.UpdateMember.class));
+            verify(memberService, never()).updateMember(any(MemberId.class), any(Member.UpdateMember.class), any(EntityTag.class));
         }
 
         static Stream<Arguments> lengthAndFormatViolations() {

@@ -176,13 +176,16 @@ Alternative: a version in the response body and a hidden form field. It follows 
 
 - When data are loaded, the value of `ETag` is kept with them. A form remembers it when it opens and sends it when it saves to the same address the data came from. It must not use the value from the page at the moment of saving, because the page may have been refreshed in the background while the form still shows old values.
 - After a 412 or 409 `/errors/concurrent-update` the frontend loads the data again, so that a form opened again has the current version. The open form keeps the typed values.
+- A form opened while newer data are being loaded waits for them. Otherwise a user who offers a car on the "Doprava" tab and then edits the registration would be refused because of their own change.
 
 **Backend:**
 
 - The value is sent in quotes, for example `"3"`. A reverse proxy that compresses responses may change it to `W/"3"`; both forms are accepted.
 - Member and event: without `If-Match` the request is refused with 428, so a forgotten header cannot switch the check off. Registration: without it nothing is compared, because "Správa přihlášek" uses the same address.
 - A registration detail of a member who is not registered has no `ETag`.
-- The detail also contains data outside the `ETag` (registrations, names of members, links by permission, hints by date), so the `ETag` must not be used for caching. Responses are already sent with `Cache-Control: no-store`, so browsers do not ask with `If-None-Match`; a test guards it.
+- The detail also contains data outside the `ETag` (registrations, names of members, links by permission, hints by date), so the `ETag` must not be used for caching. Responses are already sent with `Cache-Control: no-store`, so browsers do not ask with `If-None-Match`; a test guards it. The header is written after Spring would compare it, because Spring answers 304 by itself.
+- `*`, lists of values and malformed values in `If-Match` match nothing and are refused with 412.
+- The OpenAPI description marks `If-Match` as optional also where it is required, because Spring would otherwise answer 400 before checking permissions. The code answers 428.
 
 ### D5: One metric and one log record for all conflicts
 

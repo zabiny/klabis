@@ -1,9 +1,10 @@
-import {type ReactElement, type ReactNode, useContext, useEffect, useMemo, useRef} from 'react';
+import {type ComponentProps, type ReactElement, type ReactNode, useContext, useEffect, useMemo, useRef, useState} from 'react';
 import type * as Yup from 'yup';
 import type {HalFormsTemplate} from '../../api';
 import {ErrorDisplay, Spinner} from '../UI';
 import {type HalFormFieldFactory, HalFormsForm, type RenderFormCallback} from './halforms';
 import {selfHref} from '../../api/hateoas.ts';
+import {ifMatchFor} from '../../api/etag.ts';
 import {UI_MESSAGES} from '../../constants/messages.ts';
 import {klabisFieldsFactory} from '../KlabisFieldsFactory.tsx';
 import {useHalFormData} from '../../hooks/useHalFormData.ts';
@@ -77,6 +78,17 @@ export interface HalFormDisplayProps {
 }
 
 
+type FormRememberingItsDataProps = Omit<ComponentProps<typeof HalFormsForm>, 'onSubmit'> & {
+    onSubmit: (values: Record<string, unknown>, openedData: Record<string, unknown>) => Promise<void>;
+};
+
+// The values are initialised once, on mount, while `data` may be refreshed later; a save must be
+// checked against the data the values come from.
+const FormRememberingItsData = ({data, onSubmit, ...props}: FormRememberingItsDataProps): ReactElement => {
+    const [openedData] = useState(data);
+    return <HalFormsForm {...props} data={data} onSubmit={(values) => onSubmit(values, openedData)}/>;
+};
+
 /**
  * Displays a HAL Forms form with error handling and submission controls.
  * Pure form component — no modal wrapper. Wrap in Modal for modal presentation.
@@ -131,7 +143,8 @@ export const HalFormDisplay = ({
     // The form reads fields by the template's property names, so it needs the resource keyed by string.
     const values = resourceData as Record<string, unknown>;
 
-    const routePathname = useContext(HalRouteContext)?.pathname;
+    const route = useContext(HalRouteContext);
+    const routePathname = route?.pathname;
     // The source is where the form's data lives; it is never the submit target. Keeping them apart
     // lets the OPTIONS/GET prefill probe detect a template target that differs from the resource.
     const sourceUrl = resourceUrl || selfHref(resourceData) || routePathname || '';
@@ -143,9 +156,18 @@ export const HalFormDisplay = ({
         sourceUrl
     );
 
-    const handleSubmit = async (data: Record<string, unknown>) => {
+    // A form must not start from data of the page which are being reloaded, their ETag is outdated. Only
+    // the reload running when the form opens counts: an opened form stays, whatever is fetched later.
+    const [isOpenedDuringReload, setIsOpenedDuringReload] = useState(route?.isFetching === true);
+    if (isOpenedDuringReload && !route?.isFetching) setIsOpenedDuringReload(false);
+    const isAwaitingFreshData = isOpenedDuringReload && route !== null && formData !== null
+        && ifMatchFor(formData, route.pathname) !== undefined;
+    const isLoadingData = isLoadingTargetData || isAwaitingFreshData;
+    const isFormShown = !isLoadingData && !targetFetchError && formData !== null;
+
+    const handleSubmit = async (data: Record<string, unknown>, openedData: Record<string, unknown>) => {
         const processed = postprocessPayload ? postprocessPayload(data, template) : data;
-        submitForm({url: submitUrl, data: processed}, {
+        submitForm({url: submitUrl, data: processed, ifMatch: ifMatchFor(openedData, submitUrl)}, {
             onSuccess: async ({data: responseData, location}) => {
                 if (!reportSuccessAfterClose) reportSuccess(responseData);
                 const willNavigate = navigateOnSuccess && template.method?.toUpperCase() === 'POST' && location != null;
@@ -164,7 +186,7 @@ export const HalFormDisplay = ({
 
     return (
         <div data-testid="hal-forms-display">
-            {isLoadingTargetData && (
+            {isLoadingData && (
                 <div className={containerStyles.loadingContainer}>
                     <Spinner size="sm"/>
                     <span>{UI_MESSAGES.LOADING_FORM_DATA}</span>
@@ -182,8 +204,8 @@ export const HalFormDisplay = ({
                 />
             )}
 
-            {!isLoadingTargetData && !targetFetchError && formData && (
-                <HalFormsForm
+            {isFormShown && (
+                <FormRememberingItsData
                     data={formData}
                     template={template}
                     onSubmit={handleSubmit}

@@ -1,5 +1,6 @@
 package com.klabis.members.infrastructure.restapi;
 
+import com.klabis.common.concurrency.EntityTag;
 import com.klabis.common.TargetGrant;
 import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.authorization.TargetType;
@@ -16,6 +17,7 @@ import com.klabis.members.application.MemberViewPort;
 import com.klabis.members.domain.Member;
 import com.klabis.members.legalguardiangroup.application.LegalGuardianGroupPort;
 import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroup;
+import org.springframework.http.HttpHeaders;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -76,7 +78,8 @@ class GuardianEditsMinorApiTest {
                 .thenReturn(new MemberDetail(child, groupOf(childId), Set.of(), EffectiveContact.EMPTY));
         when(managementService.prefilledUpdateCommand(new MemberId(UUID.fromString(childId))))
                 .thenReturn(Member.UpdateMember.from(child));
-        when(managementService.updateMember(eq(new MemberId(UUID.fromString(childId))), any(Member.UpdateMember.class)))
+        when(managementService.updateMember(eq(new MemberId(UUID.fromString(childId))), any(Member.UpdateMember.class),
+                any(EntityTag.class)))
                 .thenReturn(child);
         return child;
     }
@@ -112,11 +115,13 @@ class GuardianEditsMinorApiTest {
         givenMinor(CHILD_ID);
 
         mockMvc.perform(patch("/api/members/{id}", CHILD_ID)
+                        .header(HttpHeaders.IF_MATCH, "\"0\"")
                         .contentType("application/json")
                         .content("{\"phone\": \"+420777123456\"}"))
                 .andExpect(status().isNoContent());
 
-        verify(managementService).updateMember(eq(new MemberId(UUID.fromString(CHILD_ID))), any(Member.UpdateMember.class));
+        verify(managementService).updateMember(eq(new MemberId(UUID.fromString(CHILD_ID))), any(Member.UpdateMember.class),
+                any(EntityTag.class));
     }
 
     @Test

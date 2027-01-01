@@ -1,5 +1,6 @@
 package com.klabis.members.infrastructure.restapi;
 
+import com.klabis.common.concurrency.EntityTag;
 import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.users.Authority;
 import com.klabis.members.MemberId;
@@ -13,6 +14,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
@@ -103,9 +105,10 @@ class MemberBirthNumberWarningsApiTest extends MemberApiTestBase {
                 .build();
         when(managementService.prefilledUpdateCommand(any(MemberId.class)))
                 .thenReturn(Member.UpdateMember.from(member));
-        when(managementService.updateMember(any(MemberId.class), any(Member.UpdateMember.class))).thenReturn(member);
+        when(managementService.updateMember(any(MemberId.class), any(Member.UpdateMember.class), any(EntityTag.class))).thenReturn(member);
 
         mockMvc.perform(patch("/api/members/{id}", memberId)
+                        .header(HttpHeaders.IF_MATCH, "\"0\"")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -125,9 +128,10 @@ class MemberBirthNumberWarningsApiTest extends MemberApiTestBase {
                 .build();
         when(managementService.prefilledUpdateCommand(any(MemberId.class)))
                 .thenReturn(Member.UpdateMember.from(member));
-        when(managementService.updateMember(any(MemberId.class), any(Member.UpdateMember.class))).thenReturn(member);
+        when(managementService.updateMember(any(MemberId.class), any(Member.UpdateMember.class), any(EntityTag.class))).thenReturn(member);
 
         mockMvc.perform(patch("/api/members/{id}", memberId)
+                        .header(HttpHeaders.IF_MATCH, "\"0\"")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {

@@ -2,6 +2,9 @@ package com.klabis.members.application;
 
 import com.klabis.common.authorization.AuthorizationEvaluator;
 import com.klabis.common.authorization.TargetRef;
+import com.klabis.common.concurrency.ConcurrencyConflicts;
+import com.klabis.common.concurrency.EntityTag;
+import com.klabis.common.concurrency.OutdatedFormArea;
 import com.klabis.common.exceptions.InsufficientAuthorityException;
 import com.klabis.common.users.Authority;
 import com.klabis.common.users.UserId;
@@ -37,6 +40,7 @@ public class ManagementService implements ManagementPort {
     private final MemberCompletenessPort memberCompletenessPort;
     private final LegalGuardianCascadePort legalGuardianCascadePort;
     private final AuthorizationEvaluator authorizationEvaluator;
+    private final ConcurrencyConflicts concurrencyConflicts;
 
     public ManagementService(MemberRepository memberRepository, UserService userService,
                              ApplicationEventPublisher eventPublisher,
@@ -44,7 +48,8 @@ public class ManagementService implements ManagementPort {
                              List<MemberOwnedGroupsPort> memberOwnedGroupsPorts,
                              MemberCompletenessPort memberCompletenessPort,
                              LegalGuardianCascadePort legalGuardianCascadePort,
-                             AuthorizationEvaluator authorizationEvaluator) {
+                             AuthorizationEvaluator authorizationEvaluator,
+                             ConcurrencyConflicts concurrencyConflicts) {
         this.memberRepository = memberRepository;
         this.userService = userService;
         this.eventPublisher = eventPublisher;
@@ -53,6 +58,7 @@ public class ManagementService implements ManagementPort {
         this.memberCompletenessPort = memberCompletenessPort;
         this.legalGuardianCascadePort = legalGuardianCascadePort;
         this.authorizationEvaluator = authorizationEvaluator;
+        this.concurrencyConflicts = concurrencyConflicts;
     }
 
     @Override
@@ -62,8 +68,10 @@ public class ManagementService implements ManagementPort {
 
     @Transactional
     @Override
-    public Member updateMember(MemberId memberId, Member.UpdateMember command) {
+    public Member updateMember(MemberId memberId, Member.UpdateMember command, EntityTag openedWith) {
         Member member = loadMember(memberId);
+        concurrencyConflicts.requireCurrentForm(OutdatedFormArea.MEMBER, memberId.uuid(), openedWith,
+                EntityTag.of(member.getVersion()));
         member.update(command, memberCompletenessPort.guardianContactsOf(member));
         Member saved = memberRepository.save(member);
         log.info("Member updated: memberId={}", memberId);

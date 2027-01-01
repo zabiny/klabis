@@ -1,5 +1,6 @@
 package com.klabis.members.application;
 
+import com.klabis.common.concurrency.EntityTag;
 import com.klabis.common.users.UserId;
 import com.klabis.members.MemberId;
 import com.klabis.members.domain.Member;
@@ -14,13 +15,17 @@ public interface ManagementPort {
     /**
      * The baseline {@link Member.UpdateMember} for a member: every field pre-filled with the current
      * value. REST callers overlay only the fields their PATCH request changed, then pass the result
-     * to {@link #updateMember(MemberId, Member.UpdateMember)}.
+     * to {@link #updateMember(MemberId, Member.UpdateMember, EntityTag)}.
      *
      * @throws MemberNotFoundException if no member with the given id exists
      */
     Member.UpdateMember prefilledUpdateCommand(MemberId memberId);
 
-    Member updateMember(MemberId memberId, Member.UpdateMember command);
+    /**
+     * @param openedWith version of the member the edit form was opened with
+     * @throws com.klabis.common.concurrency.OutdatedFormException when the member changed meanwhile; nothing is saved
+     */
+    Member updateMember(MemberId memberId, Member.UpdateMember command, EntityTag openedWith);
 
     /**
      * Applies an inward write from ORIS synchronisation to an existing member.

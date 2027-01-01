@@ -60,6 +60,19 @@ public class ConcurrencyConflicts implements MeterBinder {
         count(area, SAME_MOMENT);
     }
 
+    /**
+     * Refuses an edit based on data which changed after the form was opened. Call it in the transaction which
+     * saves the change, with the state loaded there.
+     *
+     * @throws OutdatedFormException after recording the conflict
+     */
+    public void requireCurrentForm(OutdatedFormArea area, Object id, EntityTag openedWith, EntityTag current) {
+        if (!openedWith.equals(current)) {
+            outdatedForm(area, id, openedWith.headerValue(), current.headerValue());
+            throw new OutdatedFormException();
+        }
+    }
+
     public void outdatedForm(OutdatedFormArea formArea, Object id, Object formVersion, Object currentVersion) {
         String area = areaOf(formArea);
         LOG.warn("Update conflict: area={}, kind={}, operation={}, id={}, formVersion={}, currentVersion={}",

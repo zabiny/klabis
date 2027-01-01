@@ -1,5 +1,8 @@
 package com.klabis.members.application;
 
+import com.klabis.common.concurrency.ConcurrencyConflicts;
+import com.klabis.common.concurrency.EntityTag;
+import com.klabis.common.domain.AuditMetadata;
 import com.klabis.common.users.UserId;
 import com.klabis.common.users.UserService;
 import com.klabis.members.*;
@@ -15,6 +18,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -47,7 +51,8 @@ class ManagementServiceTest {
 
     @BeforeEach
     void setUp() {
-        testedSubject = new ManagementService(memberRepository, null, eventPublisher, Optional.empty(), List.of(), memberCompletenessPort, null, null);
+        testedSubject = new ManagementService(memberRepository, null, eventPublisher, Optional.empty(), List.of(), memberCompletenessPort, null, null,
+                new ConcurrencyConflicts());
 
         testMemberId = UUID.randomUUID();
         testMember = MemberTestDataBuilder.aMember()
@@ -76,6 +81,7 @@ class ManagementServiceTest {
                     .withNationality("SK")
                     .withEmail("anna@example.com")
                     .withPhone("+420123456789")
+                    .withAuditMetadata(new AuditMetadata(Instant.EPOCH, "test", Instant.EPOCH, "test", 2L))
                     .build();
             var command = MemberUpdateMemberBuilder.builder(Member.UpdateMember.from(minor))
                     .email(null)
@@ -85,7 +91,7 @@ class ManagementServiceTest {
             when(memberCompletenessPort.guardianContactsOf(minor)).thenReturn(new GuardianContacts(true, true, true));
             when(memberRepository.save(any(Member.class))).thenAnswer(inv -> inv.getArgument(0));
 
-            testedSubject.updateMember(new MemberId(testMemberId), command);
+            testedSubject.updateMember(new MemberId(testMemberId), command, EntityTag.of(2));
 
             verify(memberRepository).save(minor);
         }

@@ -49,6 +49,7 @@ export const HalRouteProvider: React.FC<HalRouteProviderProps> = ({children, rou
     const {
         data,
         isLoading,
+        isFetching,
         error,
         refetch,
         status
@@ -87,6 +88,7 @@ export const HalRouteProvider: React.FC<HalRouteProviderProps> = ({children, rou
         resourceData: data ?? null,
         navigateToResource,
         isLoading,
+        isFetching,
         error: error instanceof Error ? error : null,
         refetch: async () => {
             await refetch();

@@ -266,6 +266,9 @@ paths:
       responses:
         '200':
           description: Member found
+          headers:
+            ETag:
+              $ref: './_shared/conditional-requests.yaml#/components/headers/ETag'
           content:
             application/json:
               schema:
@@ -342,7 +345,8 @@ paths:
       description: |
         Partial update — only the fields present in the request body are changed. Each field is a
         JsonNullable wrapper, so omitting a field and setting it to null are different operations.
-        Fields the caller is not authorized to change are rejected.
+        Fields the caller is not authorized to change are rejected. The header If-Match is required:
+        an edit based on an outdated version of the member is refused.
       security:
         - KlabisAuth: [MEMBERS]
       x-klabis-authority: [MEMBERS_MANAGE, MEMBERS_EDIT_PROFILE]
@@ -350,6 +354,7 @@ paths:
         - '@com.klabis.common.users.ActingUser com.klabis.members.CurrentUserData currentUser'
       parameters:
         - $ref: '#/components/parameters/MemberIdParam'
+        - $ref: './_shared/conditional-requests.yaml#/components/parameters/IfMatchHeader'
       requestBody:
         required: true
         x-codegen-request-body-name: request
@@ -372,8 +377,12 @@ paths:
           $ref: './_shared/responses.yaml#/components/responses/NotFound'
         '409':
           $ref: './_shared/responses.yaml#/components/responses/Conflict'
+        '412':
+          $ref: './_shared/conditional-requests.yaml#/components/responses/PreconditionFailed'
         '422':
           $ref: './_shared/responses.yaml#/components/responses/UnprocessableEntity'
+        '428':
+          $ref: './_shared/conditional-requests.yaml#/components/responses/PreconditionRequired'
 
   /api/members/{id}/suspend:
     post:

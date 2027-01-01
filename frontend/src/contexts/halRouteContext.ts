@@ -17,6 +17,9 @@ export interface HalRouteContextValue {
     /** Loading state while fetching from API */
     isLoading: boolean;
 
+    /** Any fetch of the resource is running, also a reload of data already shown */
+    isFetching?: boolean;
+
     /** Error state if fetch failed */
     error: Error | null;
 

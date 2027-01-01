@@ -41,6 +41,9 @@ export const useRegistrationDialogData = (registration: Link | null): Registrati
         retry: false,
     });
 
+    // The form initialises its values once, so it must not start from cached data which are being fetched again
+    const isAwaitingFreshRegistration = registrationQuery.isFetching && !registrationQuery.isFetchedAfterMount;
+
     const eventHref = asLinkArray(registrationQuery.data?._links?.event)[0]?.href;
 
     const eventQuery = useAuthorizedQuery<GetEventResource>(eventHref, {
@@ -72,7 +75,7 @@ export const useRegistrationDialogData = (registration: Link | null): Registrati
         memberName: hasPersonName(registrationData) ? formatPersonName(registrationData) : '',
         prefillData: registrationData,
         eventContext,
-        isLoading: registrationQuery.isLoading || (!!eventHref && eventQuery.isLoading),
+        isLoading: registrationQuery.isLoading || isAwaitingFreshRegistration || (!!eventHref && eventQuery.isLoading),
         error: registrationQuery.error ?? eventQuery.error,
     };
 };

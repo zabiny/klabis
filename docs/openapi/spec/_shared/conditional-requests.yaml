@@ -1,0 +1,36 @@
+# Refusing outdated edit forms: the detail answers with ETag, the edit sends it back in If-Match.
+components:
+  headers:
+    ETag:
+      description: |
+        Identifies the state of the values offered by the edit form, in quotes. Opaque: send it back unchanged
+        in If-Match. Not for caching, the response carries more than those values.
+      schema:
+        type: string
+        example: '"3"'
+  parameters:
+    IfMatchHeader:
+      name: If-Match
+      in: header
+      # Never required here: a missing header has to answer 428 after authorization, not a generic 400.
+      # An operation which insists on it declares the response PreconditionRequired.
+      required: false
+      description: |
+        The ETag of the data the edit form was opened with, also accepted in the weak form W/"…". One tag
+        only: "*" and lists match nothing. An operation which documents 428 refuses a request without it.
+      schema:
+        type: string
+        example: '"3"'
+  responses:
+    PreconditionFailed:
+      description: Precondition failed - the data changed after the edit form was opened (/errors/concurrent-update)
+      content:
+        application/problem+json:
+          schema:
+            $ref: './problem.yaml#/components/schemas/ProblemDetail'
+    PreconditionRequired:
+      description: Precondition required - the request has no If-Match header (/errors/invalid-request)
+      content:
+        application/problem+json:
+          schema:
+            $ref: './problem.yaml#/components/schemas/ProblemDetail'
