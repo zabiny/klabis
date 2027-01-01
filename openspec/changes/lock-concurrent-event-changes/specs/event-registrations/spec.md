@@ -4,7 +4,7 @@
 
 ### Requirement: Outdated Registration Edit Is Refused
 
-When the values offered in the registration edit form were changed after the form was opened, the system SHALL refuse to save it, keep the earlier change and tell the user that somebody else changed the data meanwhile. Other registrations, changes of the event, seating in a car, an excuse and presence SHALL NOT cause the refusal. Saving on "Správa přihlášek" is not covered by this requirement.
+When the values offered in the registration edit form were changed after the form was opened, the system SHALL refuse to save it, keep the earlier change and tell the user that somebody else changed the data meanwhile. Other registrations, changes of the event, seating in a car, an excuse and presence SHALL NOT cause the refusal. An excuse of a driver is an exception, because it cancels the offered car and so changes the offered values. Saving on "Správa přihlášek" is not covered by this requirement.
 
 #### Scenario: Registration changed by the coordinator while the member edits it
 

@@ -37,10 +37,10 @@ The version check and the example data belong to one commit: without the example
 
 ## 5. Outdated registration form is refused
 
-- [ ] 5.1 Write failing tests of the registration fingerprint: it changes with each value of the edit form, also through a car offered, changed or cancelled on the "Doprava" tab; it does not change with seating, presence, an excuse or other registrations; it is the same after loading the event again; every field of the edit request is covered
-- [ ] 5.2 Implement the fingerprint (design D4) and verify the tests from 5.1 pass
-- [ ] 5.3 Write failing tests: the registration detail returns `ETag`, without it for a member who is not registered; an edit with an outdated `If-Match` is refused with 412, changes nothing and is counted as `registration` / `outdated-form`; it is accepted after other members registered and after seating in a car; an edit without `If-Match` is accepted
-- [ ] 5.4 Return and compare the headers in the transaction of the edit, describe them in `docs/openapi/spec/events.yaml`; verify the tests from 5.3 pass
+- [x] 5.1 Write failing tests of the registration fingerprint: it changes with each value of the edit form, also through a car offered, changed or cancelled on the "Doprava" tab; it does not change with seating, presence, an excuse or other registrations; it is the same after loading the event again; every field of the edit request is covered
+- [x] 5.2 Implement the fingerprint (design D4) and verify the tests from 5.1 pass
+- [x] 5.3 Write failing tests: the registration detail returns `ETag`, without it for a member who is not registered; an edit with an outdated `If-Match` is refused with 412, changes nothing and is counted as `registration` / `outdated-form`; it is accepted after other members registered and after seating in a car; an edit without `If-Match` is accepted
+- [x] 5.4 Return and compare the headers in the transaction of the edit, describe them in `docs/openapi/spec/events.yaml`; verify the tests from 5.3 pass
 - [x] 5.5 Write frontend tests: the registration dialog sends `If-Match` and can save after a refusal when it is opened again; it waits for current data when opened after a car was changed on the "Doprava" tab; "Správa přihlášek" and "Prezenčka" send none, and several changed rows are all saved; verify they pass
 
 ## 6. Outdated event form is refused

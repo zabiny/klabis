@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
 
 /**
  * Logs and counts every refused change of data, to show how often changes collide in real use.
@@ -28,6 +29,7 @@ public class ConcurrencyConflicts implements MeterBinder {
     private static final Logger LOG = LoggerFactory.getLogger(ConcurrencyConflicts.class);
     private static final String SAME_MOMENT = "same-moment";
     private static final String OUTDATED_FORM = "outdated-form";
+    private static final Pattern VERSION_OR_FINGERPRINT = Pattern.compile("\"[0-9a-f]{1,64}\"");
 
     private final Set<String> sameMomentAreas = ConcurrentHashMap.newKeySet();
     private volatile MeterRegistry registry;
@@ -68,7 +70,10 @@ public class ConcurrencyConflicts implements MeterBinder {
      */
     public void requireCurrentForm(OutdatedFormArea area, Object id, EntityTag openedWith, EntityTag current) {
         if (!openedWith.equals(current)) {
-            outdatedForm(area, id, openedWith.headerValue(), current.headerValue());
+            // The client writes the header, so only what can be a version or fingerprint goes to the log
+            String formVersion = VERSION_OR_FINGERPRINT.matcher(openedWith.headerValue()).matches()
+                    ? openedWith.headerValue() : "malformed";
+            outdatedForm(area, id, formVersion, current.headerValue());
             throw new OutdatedFormException();
         }
     }

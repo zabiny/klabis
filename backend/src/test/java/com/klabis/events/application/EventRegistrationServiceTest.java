@@ -1,5 +1,6 @@
 package com.klabis.events.application;
 
+import com.klabis.common.concurrency.ConcurrencyConflicts;
 import com.klabis.common.ApplicationClock;
 import com.klabis.common.FixedApplicationClock;
 import com.klabis.common.SecurityContextAuthorizationEvaluator;
@@ -90,7 +91,7 @@ class EventRegistrationServiceTest {
         return new EventRegistrationService(eventRepository,
                 new RegistrationEligibility(sanctionPort, actingCapacity, clock),
                 new UnregisterReasonPolicy(legalGuardians), clock, eventManagement, members, authorizationEvaluator,
-                actingCapacity);
+                actingCapacity, new ConcurrencyConflicts());
     }
 
     private void actingAs(Set<Authority> overAll, Map<Authority, Set<TargetRef>> overTargets) {
@@ -385,7 +386,7 @@ class EventRegistrationServiceTest {
             when(eventRepository.save(any(Event.class))).thenReturn(activeEvent);
 
             // When
-            service.editRegistration(eventId, TEST_MEMBER_ID, command, TEST_USER_ID);
+            service.editRegistration(eventId, TEST_MEMBER_ID, command, TEST_USER_ID, null);
 
             // Then
             verify(eventRepository).findById(eventId);
@@ -402,7 +403,7 @@ class EventRegistrationServiceTest {
             when(eventRepository.findById(eventId)).thenReturn(Optional.empty());
 
             // When/Then
-            assertThatThrownBy(() -> service.editRegistration(eventId, TEST_MEMBER_ID, command, TEST_USER_ID))
+            assertThatThrownBy(() -> service.editRegistration(eventId, TEST_MEMBER_ID, command, TEST_USER_ID, null))
                     .isInstanceOf(EventNotFoundException.class);
 
             verify(eventRepository, never()).save(any(Event.class));
@@ -829,7 +830,7 @@ class EventRegistrationServiceTest {
             MemberId newcomer = new MemberId(UUID.randomUUID());
 
             service.registerMember(eventId, newcomer, register(), TEST_USER_ID);
-            service.editRegistration(eventId, registered, edit(), TEST_USER_ID);
+            service.editRegistration(eventId, registered, edit(), TEST_USER_ID, null);
             service.unregisterMember(eventId, registered, "Nemoc", UserId.newId());
 
             assertThat(event.findRegistration(newcomer)).isPresent();
@@ -843,7 +844,7 @@ class EventRegistrationServiceTest {
 
             assertThatThrownBy(() -> service.registerMember(eventId, new MemberId(UUID.randomUUID()), register(), TEST_USER_ID))
                     .isInstanceOf(RegistrationNotOpenException.class);
-            assertThatThrownBy(() -> service.editRegistration(eventId, registered, edit(), TEST_USER_ID))
+            assertThatThrownBy(() -> service.editRegistration(eventId, registered, edit(), TEST_USER_ID, null))
                     .isInstanceOf(RegistrationNotOpenException.class);
             assertThatThrownBy(() -> service.unregisterMember(eventId, registered, "Nemoc", UserId.newId()))
                     .isInstanceOf(RegistrationNotOpenException.class);

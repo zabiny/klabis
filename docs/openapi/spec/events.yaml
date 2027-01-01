@@ -1907,7 +1907,8 @@ paths:
         EVENTS:REGISTER_MEMBER over that member (held over everybody by the registrations manager,
         and over specific members by the member themselves and by their legal guardian) or
         EVENTS:MANAGE_REGISTRATIONS over the event (the event coordinators). Only
-        allowed when registrations are open.
+        allowed when registrations are open. With the header If-Match an edit based on outdated
+        values of the registration is refused; without it nothing is compared.
       security:
         - KlabisAuth: [EVENTS]
       x-klabis-authority: [EVENTS_REGISTER_MEMBER, EVENTS_MANAGE_REGISTRATIONS]
@@ -1916,6 +1917,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/RegEventIdParam'
         - $ref: '#/components/parameters/RegMemberIdParam'
+        - $ref: './_shared/conditional-requests.yaml#/components/parameters/IfMatchHeader'
       requestBody:
         required: true
         x-codegen-request-body-name: request
@@ -1942,6 +1944,8 @@ paths:
           $ref: './_shared/responses.yaml#/components/responses/NotFound'
         '409':
           $ref: './_shared/responses.yaml#/components/responses/Conflict'
+        '412':
+          $ref: './_shared/conditional-requests.yaml#/components/responses/PreconditionFailed'
         '422':
           $ref: './_shared/responses.yaml#/components/responses/UnprocessableEntity'
 
@@ -2020,6 +2024,10 @@ paths:
       responses:
         '200':
           description: Registration retrieved successfully or defaults returned (new=true)
+          headers:
+            # Absent with newRegistration=true, there are no stored values yet
+            ETag:
+              $ref: './_shared/conditional-requests.yaml#/components/headers/ETag'
           content:
             application/json:
               schema:

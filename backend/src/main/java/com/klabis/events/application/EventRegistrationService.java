@@ -2,6 +2,9 @@ package com.klabis.events.application;
 
 import com.klabis.common.authorization.AuthorizationEvaluator;
 import com.klabis.common.authorization.TargetRef;
+import com.klabis.common.concurrency.ConcurrencyConflicts;
+import com.klabis.common.concurrency.EntityTag;
+import com.klabis.common.concurrency.OutdatedFormArea;
 import com.klabis.common.users.Authority;
 import com.klabis.common.users.UserId;
 import com.klabis.events.EventId;
@@ -38,11 +41,13 @@ public class EventRegistrationService implements EventRegistrationPort {
     private final Members members;
     private final AuthorizationEvaluator authorizationEvaluator;
     private final EventActingCapacity actingCapacity;
+    private final ConcurrencyConflicts concurrencyConflicts;
 
     EventRegistrationService(EventRepository eventRepository, RegistrationEligibility eligibility,
                              UnregisterReasonPolicy unregisterReasonPolicy, Clock clock,
                              EventManagementPort eventManagement, Members members,
-                             AuthorizationEvaluator authorizationEvaluator, EventActingCapacity actingCapacity) {
+                             AuthorizationEvaluator authorizationEvaluator, EventActingCapacity actingCapacity,
+                             ConcurrencyConflicts concurrencyConflicts) {
         this.eventRepository = eventRepository;
         this.eligibility = eligibility;
         this.unregisterReasonPolicy = unregisterReasonPolicy;
@@ -51,6 +56,7 @@ public class EventRegistrationService implements EventRegistrationPort {
         this.members = members;
         this.authorizationEvaluator = authorizationEvaluator;
         this.actingCapacity = actingCapacity;
+        this.concurrencyConflicts = concurrencyConflicts;
     }
 
     @Override
@@ -87,9 +93,15 @@ public class EventRegistrationService implements EventRegistrationPort {
 
     @Override
     public void editRegistration(@NonNull EventId eventId, @NonNull MemberId memberId, Event.EditRegistrationCommand command,
-                                 @NonNull UserId actor) {
+                                 @NonNull UserId actor, @Nullable EntityTag openedWith) {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new EventNotFoundException(eventId));
+        // Without a registration there is nothing to compare; the edit then reports that it is missing
+        if (openedWith != null) {
+            event.registrationFormValues(memberId).ifPresent(current -> concurrencyConflicts.requireCurrentForm(
+                    OutdatedFormArea.REGISTRATION, eventId.value() + "/" + memberId.uuid(), openedWith,
+                    EntityTag.of(current.fingerprint())));
+        }
         event.editRegistration(memberId, command, eligibility.windowFor(event), actor);
         eventRepository.save(event);
     }

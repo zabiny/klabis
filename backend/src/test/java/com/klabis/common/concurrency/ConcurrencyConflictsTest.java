@@ -5,6 +5,8 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.slf4j.MDC;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -13,6 +15,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DisplayName("Concurrency conflicts")
 @ExtendWith(OutputCaptureExtension.class)
@@ -73,5 +76,28 @@ class ConcurrencyConflictsTest {
 
         assertThat(output).contains("area=event-type, kind=same-moment, operation=" + Thread.currentThread().getName()
                 + ", id=" + id + ", version=4");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"*", "John Smith", "\"John\"", "\"ABC\"", "3"})
+    @DisplayName("does not copy an If-Match which is no version or fingerprint into the log")
+    void shouldNotLogArbitraryIfMatch(String ifMatch, CapturedOutput output) {
+        assertThatThrownBy(() -> conflicts.requireCurrentForm(OutdatedFormArea.REGISTRATION, "id-1",
+                EntityTag.fromIfMatch(ifMatch), EntityTag.of("abc123")))
+                .isInstanceOf(OutdatedFormException.class);
+
+        assertThat(output).contains("formVersion=malformed, currentVersion=\"abc123\"");
+    }
+
+    @Test
+    @DisplayName("logs the version or fingerprint the form was opened with")
+    void shouldLogFormVersion(CapturedOutput output) {
+        String fingerprint = "0f".repeat(32);
+
+        assertThatThrownBy(() -> conflicts.requireCurrentForm(OutdatedFormArea.REGISTRATION, "id-1",
+                EntityTag.of(fingerprint), EntityTag.of("abc123")))
+                .isInstanceOf(OutdatedFormException.class);
+
+        assertThat(output).contains("formVersion=\"" + fingerprint + "\"");
     }
 }

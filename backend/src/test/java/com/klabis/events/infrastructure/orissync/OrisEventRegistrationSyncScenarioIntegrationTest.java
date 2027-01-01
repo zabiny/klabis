@@ -253,7 +253,7 @@ class OrisEventRegistrationSyncScenarioIntegrationTest {
                 registration.wantsSharedAccommodation(),
                 registration.internalNote(), registration.orisNote(), registration.wantsToRentSi());
         eventRegistrationPort.editRegistration(eventId, memberId, change.apply(current),
-                new com.klabis.common.users.UserId(memberId.uuid()));
+                new com.klabis.common.users.UserId(memberId.uuid()), null);
     }
 
     private static com.klabis.events.EventCategoryId categoryIdOf(Event event, String name) {

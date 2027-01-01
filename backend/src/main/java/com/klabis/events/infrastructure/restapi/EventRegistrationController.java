@@ -1,5 +1,7 @@
 package com.klabis.events.infrastructure.restapi;
 
+import com.klabis.common.concurrency.EntityTag;
+import com.klabis.common.mvc.EditStateETag;
 import com.klabis.common.mvc.MvcComponent;
 import com.klabis.common.ui.HalResponseContext;
 import com.klabis.common.ui.ModelWithDomainPostprocessor;
@@ -53,6 +55,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Optional;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -127,6 +130,7 @@ class EventRegistrationController implements EventRegistrationsApi {
             @PathVariable UUID eventId,
             @PathVariable UUID memberId,
             EditRegistrationRequest request,
+            String ifMatch,
             @ActingUser CurrentUserData currentUser) {
 
         Event.EditRegistrationCommand command = new Event.EditRegistrationCommand(
@@ -139,7 +143,7 @@ class EventRegistrationController implements EventRegistrationsApi {
                 Boolean.TRUE.equals(request.wantsToRentSi())
         );
         registrationService.editRegistration(new EventId(eventId), new MemberId(memberId), command,
-                currentUser.userId());
+                currentUser.userId(), Optional.ofNullable(ifMatch).map(EntityTag::fromIfMatch).orElse(null));
 
         return ResponseEntity.noContent().build();
     }
@@ -282,6 +286,8 @@ class EventRegistrationController implements EventRegistrationsApi {
         RegistrationDetail detail = registrationService.getRegistration(new EventId(eventId), targetMember);
         RegistrationDto payload = toRegistrationDto(detail.registration(), detail.event(), detail.member());
         HalResponseContext.setDomain(new RegistrationView(detail.event(), targetMember, false));
+        detail.event().registrationFormValues(targetMember)
+                .ifPresent(values -> EditStateETag.send(EntityTag.of(values.fingerprint())));
         return ResponseEntity.ok(payload);
     }
 

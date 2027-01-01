@@ -1,5 +1,6 @@
 package com.klabis.events.application;
 
+import com.klabis.common.concurrency.EntityTag;
 import com.klabis.common.users.UserId;
 import com.klabis.events.EventId;
 import com.klabis.events.domain.Event;
@@ -21,8 +22,13 @@ public interface EventRegistrationPort {
     void unregisterMember(@NonNull EventId eventId, @NonNull MemberId memberId, @Nullable String reason,
                           @NonNull UserId actor);
 
+    /**
+     * @param openedWith fingerprint of the registration values the edit form was opened with; {@code null} when the
+     *                   caller has no form of one registration, then the values are saved without comparing
+     * @throws com.klabis.common.concurrency.OutdatedFormException when the values changed meanwhile; nothing is saved
+     */
     void editRegistration(@NonNull EventId eventId, @NonNull MemberId memberId, Event.EditRegistrationCommand command,
-                          @NonNull UserId actor);
+                          @NonNull UserId actor, @Nullable EntityTag openedWith);
 
     void excuseRegistration(@NonNull EventId eventId, @NonNull MemberId memberId, @NonNull ExcuseReason reason);
 

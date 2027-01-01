@@ -582,7 +582,7 @@ class EventAffordanceSupport {
                     methodOn(EventRegistrationsApi.class).registerForEvent(eventId, memberId.value(), null, null),
                     templates.write());
             case EDIT -> klabisAfford(
-                    methodOn(EventRegistrationsApi.class).editRegistration(eventId, memberId.value(), null, null),
+                    methodOn(EventRegistrationsApi.class).editRegistration(eventId, memberId.value(), null, null, null),
                     templates.write());
             case UNREGISTER -> klabisAfford(
                     methodOn(EventRegistrationsApi.class).unregisterFromEvent(eventId, memberId.value(), null, null),

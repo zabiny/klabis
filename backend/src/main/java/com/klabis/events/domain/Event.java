@@ -1195,6 +1195,11 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
                 .findFirst();
     }
 
+    public Optional<RegistrationFormValues> registrationFormValues(MemberId memberId) {
+        return findRegistration(memberId).map(registration ->
+                RegistrationFormValues.of(registration, transport.carOf(memberId.toUserId())));
+    }
+
     /**
      * Get all registrations for this event.
      *
