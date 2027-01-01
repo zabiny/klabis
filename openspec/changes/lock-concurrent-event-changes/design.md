@@ -196,7 +196,7 @@ Counter `klabis.concurrency.conflicts` (in Prometheus `klabis_concurrency_confli
 - **Same moment** is recorded in one place around saving of all repositories, not in each module and not in the error handler. It thus covers all aggregates with a version, and also listeners, scheduled jobs and synchronisation, which never reach the error handler. The area comes from the saved aggregate. A collision of two registrations therefore has the area `event`; the log says which operation it was.
 - **Outdated form** is recorded where `If-Match` is compared, with the area of the form.
 - **Counters exist from the start with the value zero** for every area and kind. Prometheus computes an increase between two values, so a counter that appears with its first conflict would lose exactly this rare first case.
-- The log record has the level WARN and contains area, kind, operation, identifier of the data and both versions where known. No names or other personal data. It is written regardless of the `metrics` profile.
+- The log record has the level WARN and contains area, kind, operation, identifier of the data and the versions that are known. The operation is the request (method and address), or the name of the thread for background changes; a listener or a job is then found by the other records of the same thread. No names or other personal data. It is written regardless of the `metrics` profile.
 
 Alternative: counting responses 409 in the existing HTTP metrics. Rejected: 409 is also used for other conflicts, for example a repeated registration, and background changes have no response.
 

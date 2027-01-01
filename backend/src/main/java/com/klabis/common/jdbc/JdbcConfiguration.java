@@ -1,7 +1,9 @@
 package com.klabis.common.jdbc;
 
+import com.klabis.common.concurrency.ConcurrencyConflicts;
 import com.klabis.common.encryption.EncryptedString;
 import com.klabis.common.encryption.EncryptionConfiguration;
+import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -17,6 +19,7 @@ import org.springframework.data.jdbc.core.mapping.JdbcMappingContext;
 import org.springframework.data.jdbc.repository.config.AbstractJdbcConfiguration;
 import org.springframework.data.jdbc.repository.config.EnableJdbcAuditing;
 import org.springframework.data.jdbc.repository.config.EnableJdbcRepositories;
+import org.springframework.data.relational.core.mapping.RelationalPersistentEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
@@ -38,7 +41,7 @@ import java.util.Optional;
 @Configuration
 @EnableJdbcRepositories(basePackages = {"com.klabis"})
 @EnableJdbcAuditing(dateTimeProviderRef = "auditingDateTimeProvider")
-@Import(EncryptionConfiguration.class)
+@Import({EncryptionConfiguration.class, ConcurrencyConflicts.class})
 public class JdbcConfiguration extends AbstractJdbcConfiguration {
 
     private final Converter<EncryptedString, String> encryptedStringToStringConverter;
@@ -63,7 +66,16 @@ public class JdbcConfiguration extends AbstractJdbcConfiguration {
                                                        JdbcMappingContext mappingContext,
                                                        JdbcConverter converter,
                                                        DataAccessStrategy dataAccessStrategy) {
-        return new VersionGuardingJdbcAggregateTemplate(applicationContext, mappingContext, converter, dataAccessStrategy);
+        return new VersionGuardingJdbcAggregateTemplate(applicationContext, mappingContext, converter, dataAccessStrategy,
+                applicationContext.getBean(ConcurrencyConflicts.class));
+    }
+
+    // Runs after all repositories are created, which is when the mapping context knows their stored classes
+    @Bean
+    public SmartInitializingSingleton conflictCounters(JdbcMappingContext mappingContext, ConcurrencyConflicts conflicts) {
+        return () -> mappingContext.getPersistentEntities().stream()
+                .filter(RelationalPersistentEntity::hasVersionProperty)
+                .forEach(entity -> conflicts.expectSameMoment(entity.getType()));
     }
 
     // Without it, Spring Data stamps audit dates from the system clock and bypasses application time (ADR-016).

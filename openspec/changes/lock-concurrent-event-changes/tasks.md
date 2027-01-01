@@ -23,9 +23,9 @@ The version check and the example data belong to one commit: without the example
 
 ## 3. Conflicts at the same moment are logged and counted
 
-- [ ] 3.1 Write failing tests: a refused save of an event and of a member raises `klabis.concurrency.conflicts` with the right `area` and the kind `same-moment` by one and writes a WARN record without personal data; a successful save and other errors do not; the error still reaches the caller unchanged
-- [ ] 3.2 Record conflicts in the same place as the check from 2.4 (design D5) and verify the tests from 3.1 pass
-- [ ] 3.3 Write failing test: after the start the counter exists with zero for every area with a version and both kinds where they apply; implement and verify it passes, also without the `metrics` profile
+- [x] 3.1 Write failing tests: a refused save of an event and of a member raises `klabis.concurrency.conflicts` with the right `area` and the kind `same-moment` by one and writes a WARN record without personal data; a successful save and other errors do not; the error still reaches the caller unchanged
+- [x] 3.2 Record conflicts in the same place as the check from 2.4 (design D5) and verify the tests from 3.1 pass
+- [x] 3.3 Write failing test: after the start the counter exists with zero for every area with a version and both kinds where they apply; implement and verify it passes, also without the `metrics` profile
 
 ## 4. Outdated member form is refused
 

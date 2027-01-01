@@ -2,6 +2,7 @@ package com.klabis.calendar.infrastructure.jdbc;
 
 import com.klabis.calendar.domain.CalendarFeedToken;
 import com.klabis.calendar.domain.CalendarFeedTokenRepository;
+import com.klabis.common.concurrency.ConcurrencyConflicts;
 import com.klabis.common.users.UserId;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.springframework.dao.DuplicateKeyException;
@@ -17,8 +18,11 @@ class CalendarFeedTokenRepositoryAdapter implements CalendarFeedTokenRepository 
 
     private final CalendarFeedTokenJdbcRepository jdbcRepository;
 
-    CalendarFeedTokenRepositoryAdapter(CalendarFeedTokenJdbcRepository jdbcRepository) {
+    private final ConcurrencyConflicts conflicts;
+
+    CalendarFeedTokenRepositoryAdapter(CalendarFeedTokenJdbcRepository jdbcRepository, ConcurrencyConflicts conflicts) {
         this.jdbcRepository = jdbcRepository;
+        this.conflicts = conflicts;
     }
 
     @Override
@@ -27,6 +31,7 @@ class CalendarFeedTokenRepositoryAdapter implements CalendarFeedTokenRepository 
             return jdbcRepository.save(CalendarFeedTokenMemento.from(token)).toDomain();
         } catch (DuplicateKeyException e) {
             // Two first tokens of one user generated at once: there is no version to compare yet
+            conflicts.sameMoment(CalendarFeedTokenMemento.class, token.getUserId().uuid(), null);
             throw new OptimisticLockingFailureException("Calendar feed token was generated at the same moment", e);
         }
     }
