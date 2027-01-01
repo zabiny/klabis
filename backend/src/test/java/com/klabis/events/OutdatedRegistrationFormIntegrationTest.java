@@ -3,12 +3,16 @@ package com.klabis.events;
 import com.klabis.CleanupTestData;
 import com.klabis.TestApplicationConfiguration;
 import com.klabis.common.concurrency.ConcurrencyConflicts;
+import com.klabis.common.concurrency.EntityTag;
 import com.klabis.events.application.EventManagementPort;
+import com.klabis.events.application.EventRegistrationPort;
 import com.klabis.events.application.EventTransportPort;
 import com.klabis.events.domain.CarSeats;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventCreateEventBuilder;
 import com.klabis.events.domain.EventRegistration;
+import com.klabis.events.domain.EventUpdateEventBuilder;
+import com.klabis.events.domain.ExcuseReason;
 import com.klabis.events.domain.RegistrationDeadlines;
 import com.klabis.events.domain.TransportMode;
 import com.klabis.events.domain.TransportOffer;
@@ -62,6 +66,8 @@ class OutdatedRegistrationFormIntegrationTest {
     private EventManagementPort eventManagement;
     @Autowired
     private EventTransportPort eventTransport;
+    @Autowired
+    private EventRegistrationPort eventRegistration;
     @Autowired
     private MeterRegistry meterRegistry;
 
@@ -173,6 +179,27 @@ class OutdatedRegistrationFormIntegrationTest {
         edit("111111", "first note", opened).andExpect(status().isPreconditionFailed());
 
         assertThat(eventManagement.getEvent(event.getId(), true).getCars()).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("a driver excused while the form is open refuses it and the car stays cancelled")
+    void excuseOfDriverRefusesTheForm() throws Exception {
+        eventTransport.offerCar(event.getId(), member.getId().toUserId(), new CarSeats(3), null);
+        String opened = etag();
+        moveEventToToday();
+        eventRegistration.excuseRegistration(event.getId(), member.getId(), ExcuseReason.of("Ill"));
+
+        edit("111111", "first note", opened).andExpect(status().isPreconditionFailed());
+
+        assertThat(eventManagement.getEvent(event.getId(), true).getCars()).isEmpty();
+    }
+
+    // An excuse is possible only from the event day or after the deadlines
+    private void moveEventToToday() {
+        Event.UpdateEvent current = Event.UpdateEvent.from(eventManagement.getEvent(event.getId(), true));
+        eventManagement.updateEvent(event.getId(),
+                EventUpdateEventBuilder.builder(current).eventDate(LocalDate.now()).build(),
+                EntityTag.of(current.fingerprint()));
     }
 
     @Test

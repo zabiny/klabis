@@ -247,10 +247,7 @@ public class MemberController implements MembersApi {
 
         HalResponseContext.setDomain(detail.member());
         MemberDetailsResponse response = conversionService.convert(detail.member(), MemberDetailsResponse.class);
-        // Only a stored member has a version
-        if (detail.member().getVersion() != null) {
-            EditStateETag.send(EntityTag.of(detail.member().getVersion()));
-        }
+        EditStateETag.send(EntityTag.of(detail.member().getVersion()));
         return ResponseEntity.ok(MemberDetailsResponseBuilder.builder(response)
                 .missingData(detail.missingData().stream().map(item -> MissingDataItem.valueOf(item.name())).toList())
                 .displayContact(conversionService.convert(detail.effectiveContact(), DisplayContact.class))

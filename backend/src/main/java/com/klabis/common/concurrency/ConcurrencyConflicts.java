@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
  * A {@link MeterBinder}, so that it needs no registry to be created: the persistence layer depends on it, and the
  * registry is not available in every context. Without one a conflict is only logged.
  * <p>
- * Callers pass identifiers and versions only, never values of the data, which may be personal.
+ * Callers pass identifiers and versions or fingerprints only, never values of the data, which may be personal.
  */
 @Component
 public class ConcurrencyConflicts implements MeterBinder {
@@ -30,6 +30,7 @@ public class ConcurrencyConflicts implements MeterBinder {
     private static final String SAME_MOMENT = "same-moment";
     private static final String OUTDATED_FORM = "outdated-form";
     private static final Pattern VERSION_OR_FINGERPRINT = Pattern.compile("\"[0-9a-f]{1,64}\"");
+    private static final int LOGGED_FINGERPRINT_LENGTH = 8;
 
     private final Set<String> sameMomentAreas = ConcurrentHashMap.newKeySet();
     private volatile MeterRegistry registry;
@@ -72,13 +73,20 @@ public class ConcurrencyConflicts implements MeterBinder {
         if (!openedWith.equals(current)) {
             // The client writes the header, so only what can be a version or fingerprint goes to the log
             String formVersion = VERSION_OR_FINGERPRINT.matcher(openedWith.headerValue()).matches()
-                    ? openedWith.headerValue() : "malformed";
-            outdatedForm(area, id, formVersion, current.headerValue());
+                    ? shortened(openedWith) : "malformed";
+            outdatedForm(area, id, formVersion, shortened(current));
             throw new OutdatedFormException();
         }
     }
 
-    public void outdatedForm(OutdatedFormArea formArea, Object id, Object formVersion, Object currentVersion) {
+    // A whole fingerprint would let the values it was made from, e.g. an SI card number, be found by trying them
+    private static String shortened(EntityTag tag) {
+        String value = tag.headerValue().replace("\"", "");
+        return value.length() <= LOGGED_FINGERPRINT_LENGTH
+                ? tag.headerValue() : "\"" + value.substring(0, LOGGED_FINGERPRINT_LENGTH) + "\"";
+    }
+
+    private void outdatedForm(OutdatedFormArea formArea, Object id, String formVersion, String currentVersion) {
         String area = areaOf(formArea);
         LOG.warn("Update conflict: area={}, kind={}, operation={}, id={}, formVersion={}, currentVersion={}",
                 area, OUTDATED_FORM, operation(), id, formVersion, currentVersion);

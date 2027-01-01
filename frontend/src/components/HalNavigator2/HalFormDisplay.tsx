@@ -8,6 +8,8 @@ import {ifMatchFor} from '../../api/etag.ts';
 import {UI_MESSAGES} from '../../constants/messages.ts';
 import {klabisFieldsFactory} from '../KlabisFieldsFactory.tsx';
 import {useHalFormData} from '../../hooks/useHalFormData.ts';
+import {useCurrentRouteData} from '../../hooks/useCurrentRouteData.ts';
+import {useReloadOnFormClose} from '../../hooks/useReloadOnFormClose.ts';
 import {useAuthorizedMutation} from '../../hooks/useAuthorizedFetch.ts';
 import {containerStyles} from '../../theme/designTokens';
 import {useToast} from '../../contexts/toastContext';
@@ -127,6 +129,7 @@ export const HalFormDisplay = ({
     const {mutate: submitForm, isPending: isSubmitting, error: rawError} = useAuthorizedMutation({
         method: template.method || 'POST',
         onResponse: reportSuccessAfterClose ? ({data}) => reportSuccess(data) : undefined,
+        onOutdatedData: useReloadOnFormClose(),
     });
 
     // The buttons can be at the very bottom of the screen, with the error under them out of sight
@@ -156,12 +159,11 @@ export const HalFormDisplay = ({
         sourceUrl
     );
 
-    // A form must not start from data of the page which are being reloaded, their ETag is outdated. Only
-    // the reload running when the form opens counts: an opened form stays, whatever is fetched later.
-    const [isOpenedDuringReload, setIsOpenedDuringReload] = useState(route?.isFetching === true);
-    if (isOpenedDuringReload && !route?.isFetching) setIsOpenedDuringReload(false);
-    const isAwaitingFreshData = isOpenedDuringReload && route !== null && formData !== null
-        && ifMatchFor(formData, route.pathname) !== undefined;
+    // Only an edit sending the ETag of the page's data would be refused for a change made before it started
+    const isAwaitingFreshData = useCurrentRouteData(route !== null && formData !== null
+        && ifMatchFor(formData, route.pathname) !== undefined && ifMatchFor(formData, submitUrl) !== undefined
+        ? route
+        : null);
     const isLoadingData = isLoadingTargetData || isAwaitingFreshData;
     const isFormShown = !isLoadingData && !targetFetchError && formData !== null;
 

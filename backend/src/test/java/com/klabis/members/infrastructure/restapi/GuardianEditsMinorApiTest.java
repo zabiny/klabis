@@ -8,6 +8,7 @@ import com.klabis.common.users.Authority;
 import com.klabis.common.users.UserId;
 import com.klabis.members.MemberId;
 import com.klabis.members.MemberTestDataBuilder;
+import com.klabis.members.MemberViewStubs;
 import com.klabis.members.MembersWebMvcTest;
 import com.klabis.members.application.EffectiveContact;
 import com.klabis.members.application.ManagementPort;
@@ -75,7 +76,7 @@ class GuardianEditsMinorApiTest {
                 .withActive(true)
                 .build();
         when(memberViewPort.getMemberDetail(eq(new MemberId(UUID.fromString(childId))), any(UserId.class), any(MemberViewAccess.class)))
-                .thenReturn(new MemberDetail(child, groupOf(childId), Set.of(), EffectiveContact.EMPTY));
+                .thenReturn(new MemberDetail(MemberViewStubs.stored(child), groupOf(childId), Set.of(), EffectiveContact.EMPTY));
         when(managementService.prefilledUpdateCommand(new MemberId(UUID.fromString(childId))))
                 .thenReturn(Member.UpdateMember.from(child));
         when(managementService.updateMember(eq(new MemberId(UUID.fromString(childId))), any(Member.UpdateMember.class),

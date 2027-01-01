@@ -567,7 +567,7 @@ class MemberDetailApiTest extends MemberApiTestBase {
                 .build();
 
         when(memberViewPort.getMemberDetail(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class)))
-                .thenReturn(new MemberDetail(member, null, Set.of(MissingDataItem.ADDRESS), EffectiveContact.EMPTY));
+                .thenReturn(new MemberDetail(MemberViewStubs.stored(member), null, Set.of(MissingDataItem.ADDRESS), EffectiveContact.EMPTY));
 
         mockMvc.perform(getMemberById(memberId))
                 .andExpect(status().isOk())
@@ -582,7 +582,7 @@ class MemberDetailApiTest extends MemberApiTestBase {
                 .withPhone((PhoneNumber) null)
                 .build();
         when(memberViewPort.getMemberDetail(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class)))
-                .thenReturn(new MemberDetail(member, null, Set.of(), new EffectiveContact(
+                .thenReturn(new MemberDetail(MemberViewStubs.stored(member), null, Set.of(), new EffectiveContact(
                         new EffectiveContact.Value("jan@example.com", "Jan Novák"),
                         EffectiveContact.Value.EMPTY)));
         return member;
@@ -640,7 +640,7 @@ class MemberDetailApiTest extends MemberApiTestBase {
                 .withPhone((PhoneNumber) null)
                 .build();
         when(memberViewPort.getMemberDetail(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class)))
-                .thenReturn(new MemberDetail(member, null, Set.of(MissingDataItem.PHONE), EffectiveContact.EMPTY));
+                .thenReturn(new MemberDetail(MemberViewStubs.stored(member), null, Set.of(MissingDataItem.PHONE), EffectiveContact.EMPTY));
         JwtParams caller = JwtParams.jwtTokenParams(MEMBER_USERNAME, UUID.randomUUID())
                 .withMemberId(ownProfile ? memberId : UUID.randomUUID())
                 .withAuthorities(Authority.MEMBERS_READ, authority);

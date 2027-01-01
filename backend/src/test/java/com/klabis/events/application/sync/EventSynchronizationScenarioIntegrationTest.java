@@ -7,6 +7,7 @@ import com.dpolach.api.orisclient.dto.EventDetailsBuilder;
 import com.dpolach.api.orisclient.dto.Organizer;
 import com.klabis.CleanupTestData;
 import com.klabis.TestApplicationConfiguration;
+import com.klabis.common.concurrency.EntityTag;
 import com.klabis.events.EventId;
 import com.klabis.events.application.EventManagementPort;
 import com.klabis.events.application.OrisBulkSyncPort;
@@ -201,7 +202,8 @@ class EventSynchronizationScenarioIntegrationTest {
             Event.UpdateEvent corrected = EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
                     .name(name)
                     .build();
-            eventManagementPort.updateEvent(eventId, corrected, null);
+            eventManagementPort.updateEvent(eventId, corrected,
+                    EntityTag.of(Event.UpdateEvent.from(event).fingerprint()));
         }
     }
 
@@ -271,7 +273,8 @@ class EventSynchronizationScenarioIntegrationTest {
             Event.UpdateEvent corrected = EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
                     .name(name)
                     .build();
-            eventManagementPort.updateEvent(eventId, corrected, null);
+            eventManagementPort.updateEvent(eventId, corrected,
+                    EntityTag.of(Event.UpdateEvent.from(event).fingerprint()));
         }
     }
 
@@ -352,7 +355,8 @@ class EventSynchronizationScenarioIntegrationTest {
             Event.UpdateEvent corrected = EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
                     .name("Manager's Correction")
                     .build();
-            eventManagementPort.updateEvent(eventId, corrected, null);
+            eventManagementPort.updateEvent(eventId, corrected,
+                    EntityTag.of(Event.UpdateEvent.from(event).fingerprint()));
 
             SyncRecord afterEdit = synchronizationPort.state(enrolled.getId());
             assertThat(afterEdit.getDirtySince())

@@ -216,13 +216,24 @@ A property missing from a template is neither rendered nor sent.
 
 A response with an `ETag` header is loaded with an extra `_etag` property (`api/etag.ts`). The form
 remembers the data it was initialised with and sends their ETag in `If-Match`, so a background refetch
-never updates it. A refusal (412, or `/errors/concurrent-update`) reloads the authorized queries; the
-open form keeps its values and stays refused until it is opened again.
+never updates it.
 
-**A new form gets this for free** when it is a HAL-FORMS form (any mechanism under Actions) and its data
-come from `useAuthorizedQuery` of the address it saves to; protecting it is a backend change only. A form
-also does not open on page data which are being reloaded, or on a cached target or registration which is
-being fetched again.
+**Opening.** A form which edits the route's data and saves to their address loads the current data and
+waits for them (`useCurrentRouteData`). It joins a running fetch and takes data loaded a moment ago as
+current; a failed fetch ends the waiting and `HalPageGate` shows the error. A form also does not open on
+a cached target or registration which is being fetched again.
+
+**Refusal** (412, or `/errors/concurrent-update`). A `HalFormDisplay` form keeps the message and the
+typed values and the authorized queries are reloaded when it closes (`useReloadOnFormClose`), because
+the current data may no longer offer the edit. Opened again, it shows the current data. Mutations
+outside a form reload at once.
+
+**What a new form gets for free:** an inline edit (`useInlineEditing`) of a resource loaded by
+`useAuthorizedQuery` from the address it saves to has all of the above; protecting it is a backend
+change only. A dialog of `useTemplateDialog` (also behind `HalFormButton` and row actions) is **not**
+covered on opening: it keeps the resource as it was at the click, so one opened during a reload uses the
+old values and ETag. No such dialog edits data with an ETag today; adding the header to such an endpoint
+needs a frontend change too.
 
 **No `If-Match` is sent** when the data had no `ETag` (rows of a list or collection, `resourceData={{}}`),
 when the form saves to another path, and by requests outside the form (`authorizedFetch`, or a mutation

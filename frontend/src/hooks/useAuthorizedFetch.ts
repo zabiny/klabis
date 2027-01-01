@@ -135,6 +135,10 @@ export interface UseAuthorizedMutationOptions {
      * (per-call mutate callbacks are skipped in that case). Runs before those callbacks.
      */
     onResponse?: (result: MutationResult) => void;
+    /**
+     * Takes over the reload after the server refused an outdated change. Default: reload at once.
+     */
+    onOutdatedData?: () => void;
 }
 
 /**
@@ -164,7 +168,7 @@ export interface UseAuthorizedMutationVariables {
  * - Authorization headers (via authorizedFetch)
  * - Loading/error states
  * - Request serialization (JSON by default)
- * - Reloading of the authorized queries when the server refuses an outdated change
+ * - Reloading of the authorized queries when the server refuses an outdated change (see onOutdatedData)
  * - Refetching of active authorized queries after a successful response. The refetch is
  *   started but not awaited: the per-call onSuccess runs while it is in flight, so it can
  *   navigate away or close a dialog before a refetch that finds the resource gone (404/403)
@@ -208,7 +212,11 @@ export function useAuthorizedMutation(
                 response = await authorizedFetch(url, fetchOptions, true);
             } catch (error) {
                 if (error instanceof ApiError && isOutdatedDataError(error)) {
-                    void invalidateAuthorizedQueries(queryClient).catch(() => undefined);
+                    if (options.onOutdatedData) {
+                        options.onOutdatedData();
+                    } else {
+                        void invalidateAuthorizedQueries(queryClient).catch(() => undefined);
+                    }
                 }
                 throw error;
             }

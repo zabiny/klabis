@@ -1,9 +1,9 @@
 package com.klabis.events.infrastructure.restapi;
 
-import com.klabis.common.concurrency.EntityTag;
-import com.klabis.common.mvc.EditStateETag;
 import com.klabis.common.authorization.AuthorizationEvaluator;
 import com.klabis.common.authorization.TargetRef;
+import com.klabis.common.concurrency.EntityTag;
+import com.klabis.common.mvc.EditStateETag;
 import com.klabis.common.mvc.MvcComponent;
 import com.klabis.common.security.KlabisJwtAuthenticationToken;
 import com.klabis.common.tagging.TagId;

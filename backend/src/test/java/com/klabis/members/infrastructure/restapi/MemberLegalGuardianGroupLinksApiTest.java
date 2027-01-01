@@ -5,6 +5,7 @@ import com.klabis.common.users.Authority;
 import com.klabis.common.users.UserId;
 import com.klabis.members.MemberId;
 import com.klabis.members.MemberTestDataBuilder;
+import com.klabis.members.MemberViewStubs;
 import com.klabis.members.MembersWebMvcTest;
 import com.klabis.members.application.EffectiveContact;
 import com.klabis.members.application.MemberDetail;
@@ -48,7 +49,7 @@ class MemberLegalGuardianGroupLinksApiTest extends MemberApiTestBase {
     private void givenMember(LocalDate dateOfBirth, LegalGuardianGroup group) {
         Member member = MemberTestDataBuilder.aMemberWithId(CHILD.uuid()).withDateOfBirth(dateOfBirth).build();
         when(memberViewPort.getMemberDetail(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class)))
-                .thenReturn(new MemberDetail(member, group, Set.of(), EffectiveContact.EMPTY));
+                .thenReturn(new MemberDetail(MemberViewStubs.stored(member), group, Set.of(), EffectiveContact.EMPTY));
     }
 
     private ResultActions getChild() throws Exception {

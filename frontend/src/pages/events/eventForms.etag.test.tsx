@@ -1,9 +1,9 @@
 import '@testing-library/jest-dom';
-import {render, screen, waitFor, within} from '@testing-library/react';
+import {act, render, screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {MemoryRouter, Route, Routes} from 'react-router-dom';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
-import {vi} from 'vitest';
+import {type MockInstance, vi} from 'vitest';
 import {EventDetailPage} from './EventDetailPage';
 import {EventsPage} from './EventsPage';
 import {HalRouteProvider} from '../../contexts/HalRouteContext.tsx';
@@ -29,6 +29,9 @@ const createServer = () => {
     const state = {name: 'Jarní závod', eventEtag: '"e1"', siCardNumber: '1111111', registrationEtag: '"r1"'};
     const saves: Array<{method: string; path: string; ifMatch: string | undefined}> = [];
     let eventReadGate: Promise<void> = Promise.resolve();
+    const reads: string[] = [];
+    // what the server answers once the edit is no longer possible
+    const closed = {editing: false, reads: false};
 
     const updateEvent = {method: 'PATCH', target: `${ORIGIN}${EVENT_PATH}`, properties: [{name: 'name', type: 'text'}]};
     const editRegistration = {
@@ -43,6 +46,8 @@ const createServer = () => {
     });
 
     const read = async (path: string): Promise<Response> => {
+        reads.push(path);
+        if (closed.reads) return createMockResponse({}, 500);
         if (path === '/api/events') {
             return createMockResponse(page('eventSummaryDtoList', [{
                 name: state.name,
@@ -62,7 +67,7 @@ const createServer = () => {
                     registrations: link(`${EVENT_PATH}/registrations`),
                     transport: link(`${EVENT_PATH}/transport`),
                 },
-                _templates: {updateEvent},
+                _templates: closed.editing ? {} : {updateEvent},
             }, 200, {ETag: state.eventEtag});
         }
         if (path === `${EVENT_PATH}/registrations`) {
@@ -79,7 +84,7 @@ const createServer = () => {
                 lastName: 'Nováková',
                 siCardNumber: state.siCardNumber,
                 _links: {self: link(REGISTRATION_PATH), event: link(EVENT_PATH)},
-                _templates: {editRegistration},
+                _templates: closed.editing ? {} : {editRegistration},
             }, 200, {ETag: state.registrationEtag});
         }
         if (path === `${EVENT_PATH}/transport`) {
@@ -118,6 +123,8 @@ const createServer = () => {
 
     return {
         state,
+        closed,
+        readsOf: (path: string) => reads.filter(read => read === path).length,
         savesOf: (path: string) => saves.filter(save => save.path === path).map(save => save.ifMatch),
         holdEventReads: () => {
             let release: () => void = () => {};
@@ -140,7 +147,14 @@ describe('event and registration forms with ETag', () => {
     afterEach(() => {
         queryClient.clear();
         vi.unstubAllGlobals();
+        clock?.mockRestore();
     });
+
+    let clock: MockInstance<() => number> | undefined;
+    const aMinutePasses = () => {
+        clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 60_000);
+    };
+    const settle = () => act(() => new Promise(resolve => setTimeout(resolve, 50)));
 
     const renderApp = (path: string) => render(
         <QueryClientProvider client={queryClient}>
@@ -190,6 +204,30 @@ describe('event and registration forms with ETag', () => {
             await waitFor(() => expect(second.dialog.queryByText(/Data mezitím změnil někdo jiný/)).not.toBeInTheDocument());
         });
 
+        it.each([
+            ['the registration can no longer be edited', 'editing'],
+            ['the data cannot be loaded', 'reads'],
+        ] as const)('refused stays open with its message and values when %s', async (_case, what) => {
+            const server = createServer();
+            renderApp('/events/1');
+            const {dialog, siCard} = await openDialog();
+            await userEvent.clear(siCard);
+            await userEvent.type(siCard, '3333333');
+            server.state.registrationEtag = '"r2"';
+            server.closed[what] = true;
+            const readsBefore = server.readsOf(REGISTRATION_PATH);
+
+            await confirm(dialog);
+            await dialog.findByText(/Data mezitím změnil někdo jiný/);
+            await settle();
+
+            expect(dialog.getByText(/Data mezitím změnil někdo jiný/)).toBeInTheDocument();
+            expect(dialog.getByLabelText(/SI čip/)).toHaveValue('3333333');
+            expect(server.readsOf(REGISTRATION_PATH)).toBe(readsBefore);
+
+            await close();
+        });
+
         it('opened after a car was offered on the transport tab uses the current registration', async () => {
             const server = createServer();
             renderApp('/events/1');
@@ -222,6 +260,67 @@ describe('event and registration forms with ETag', () => {
             await save();
 
             await waitFor(() => expect(server.savesOf(EVENT_PATH)).toEqual(['"e1"']));
+        });
+
+        it.each([
+            ['the event can no longer be edited', 'editing'],
+            ['the data cannot be loaded', 'reads'],
+        ] as const)('refused stays open with its message and values when %s', async (_case, what) => {
+            const server = createServer();
+            renderApp('/events/1');
+            await userEvent.click(await editButton());
+            const name = await screen.findByDisplayValue('Jarní závod');
+            await userEvent.type(name, ' 2');
+            server.state.eventEtag = '"e2"';
+            server.closed[what] = true;
+
+            await save();
+            await screen.findByText(/Data mezitím změnil někdo jiný/);
+            await settle();
+
+            expect(screen.getByText(/Data mezitím změnil někdo jiný/)).toBeInTheDocument();
+            expect(screen.getByDisplayValue('Jarní závod 2')).toBeInTheDocument();
+            expect(server.readsOf(EVENT_PATH)).toBe(1);
+
+            await userEvent.click(screen.getByRole('button', {name: labels.buttons.cancel}));
+            await waitFor(() => expect(server.readsOf(EVENT_PATH)).toBe(2));
+        });
+
+        it('started on a page loaded a while ago waits for the current data', async () => {
+            const server = createServer();
+            renderApp('/events/1');
+            const edit = await editButton();
+            Object.assign(server.state, {name: 'Nový název', eventEtag: '"e2"'});
+            aMinutePasses();
+
+            await userEvent.click(edit);
+
+            expect(await screen.findByDisplayValue('Nový název')).toBeInTheDocument();
+            expect(server.readsOf(EVENT_PATH)).toBe(2);
+            await save();
+            await waitFor(() => expect(server.savesOf(EVENT_PATH)).toEqual(['"e2"']));
+        });
+
+        it('started on a page just loaded does not load the data again', async () => {
+            const server = createServer();
+            renderApp('/events/1');
+
+            await userEvent.click(await editButton());
+
+            expect(await screen.findByDisplayValue('Jarní závod')).toBeInTheDocument();
+            expect(server.readsOf(EVENT_PATH)).toBe(1);
+        });
+
+        it('shows the error instead of waiting when the current data cannot be loaded', async () => {
+            const server = createServer();
+            renderApp('/events/1');
+            const edit = await editButton();
+            server.closed.reads = true;
+            aMinutePasses();
+
+            await userEvent.click(edit);
+
+            expect(await screen.findByText('Něco se pokazilo')).toBeInTheDocument();
         });
 
         it('sends If-Match when opened from the events list', async () => {
@@ -265,6 +364,7 @@ describe('event and registration forms with ETag', () => {
             release();
 
             expect(await screen.findByDisplayValue('Nový název')).toBeInTheDocument();
+            expect(server.readsOf(EVENT_PATH)).toBe(2);
             await save();
             await waitFor(() => expect(server.savesOf(EVENT_PATH)).toEqual(['"e2"']));
         });

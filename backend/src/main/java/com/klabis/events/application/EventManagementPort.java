@@ -20,11 +20,10 @@ public interface EventManagementPort {
     Event createEvent(Event.CreateEvent command);
 
     /**
-     * @param openedWith tag of the values the edit form was opened with, {@code null} when the change does not come
-     *                   from an edit form
+     * @param openedWith tag of the values the edit form was opened with
      * @throws com.klabis.common.concurrency.OutdatedFormException when the values of the event changed since then
      */
-    void updateEvent(EventId eventId, Event.UpdateEvent command, @Nullable EntityTag openedWith);
+    void updateEvent(EventId eventId, Event.UpdateEvent command, EntityTag openedWith);
 
     void publishEvent(EventId eventId);
 

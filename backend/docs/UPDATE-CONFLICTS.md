@@ -16,8 +16,14 @@ Counter `klabis.concurrency.conflicts`, in Prometheus `klabis_concurrency_confli
 
 - Every counter is registered with zero at the start, for each aggregate with a version and each form area.
 - Registrations are part of the event aggregate: two registrations colliding have the area `event`.
-- A repeated change (a listener with retry) counts every refused attempt, although the user sees nothing.
-  Bulk creation of members, for example the example data at the start, raises `group` this way.
+- **Some counted conflicts no user saw.** A listener with retry repeats the refused change itself, and every
+  refused attempt is counted:
+  - the sanction for a missed fee selection, after a fee campaign closes: area `event`,
+  - the placement of new members into training groups: area `group`. Bulk creation of members, for example
+    the example data at the start, raises it.
+
+  `operation` in the log record tells them apart from conflicts of users: it is a thread name instead of a
+  request.
 - The counters are exported only with the `metrics` profile. The log record is written always.
 
 ## Log record
@@ -27,10 +33,15 @@ Level WARN, no names or other personal data:
 ```
 Update conflict: area=event, kind=same-moment, operation=POST /events/<id>/registrations/<id>, id=<id>, version=3
 Update conflict: area=member, kind=outdated-form, operation=PATCH /members/<id>, id=<id>, formVersion="2", currentVersion="3"
+Update conflict: area=registration, kind=outdated-form, operation=PUT /events/<id>/registrations/<id>, id=<id>/<id>, formVersion="9f86d081", currentVersion="60303ae2"
 ```
 
 `operation` is the request. For a background change it is the name of the thread; find the listener or job by the
 other records of that thread.
+
+`formVersion` and `currentVersion` are the version of a member, or the first 8 characters of the fingerprint of
+an event or a registration. The whole fingerprint is not logged, because the values it is made from, such as an SI
+card number, could be found by trying them.
 
 ## Dashboard "Klabis"
 

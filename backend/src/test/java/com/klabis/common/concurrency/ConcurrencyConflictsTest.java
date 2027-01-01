@@ -56,7 +56,9 @@ class ConcurrencyConflictsTest {
         UUID id = UUID.randomUUID();
         MDC.put("requestContext", "PATCH /members/" + id);
         try {
-            conflicts.outdatedForm(OutdatedFormArea.MEMBER, id, 2L, 3L);
+            assertThatThrownBy(() -> conflicts.requireCurrentForm(OutdatedFormArea.MEMBER, id,
+                    EntityTag.of(2L), EntityTag.of(3L)))
+                    .isInstanceOf(OutdatedFormException.class);
         } finally {
             MDC.remove("requestContext");
         }
@@ -64,7 +66,7 @@ class ConcurrencyConflictsTest {
         assertThat(count("member", "outdated-form")).isEqualTo(1);
         assertThat(output).contains("WARN").contains(
                 "area=member, kind=outdated-form, operation=PATCH /members/" + id
-                        + ", id=" + id + ", formVersion=2, currentVersion=3");
+                        + ", id=" + id + ", formVersion=\"2\", currentVersion=\"3\"");
     }
 
     @Test
@@ -90,14 +92,17 @@ class ConcurrencyConflictsTest {
     }
 
     @Test
-    @DisplayName("logs the version or fingerprint the form was opened with")
-    void shouldLogFormVersion(CapturedOutput output) {
-        String fingerprint = "0f".repeat(32);
+    @DisplayName("logs only the start of a fingerprint, from which the values cannot be guessed")
+    void shouldShortenFingerprints(CapturedOutput output) {
+        String opened = "0123456789abcdef".repeat(4);
+        String current = "fedcba9876543210".repeat(4);
 
         assertThatThrownBy(() -> conflicts.requireCurrentForm(OutdatedFormArea.REGISTRATION, "id-1",
-                EntityTag.of(fingerprint), EntityTag.of("abc123")))
+                EntityTag.of(opened), EntityTag.of(current)))
                 .isInstanceOf(OutdatedFormException.class);
 
-        assertThat(output).contains("formVersion=\"" + fingerprint + "\"");
+        assertThat(output).contains("formVersion=\"01234567\", currentVersion=\"fedcba98\"")
+                .doesNotContain("012345678")
+                .doesNotContain("fedcba987");
     }
 }

@@ -20,11 +20,14 @@ export interface HalRouteContextValue {
     /** Any fetch of the resource is running, also a reload of data already shown */
     isFetching?: boolean;
 
+    /** When the data were last loaded */
+    dataUpdatedAt?: number;
+
     /** Error state if fetch failed */
     error: Error | null;
 
-    /** Manual refetch function for updating data after form submissions */
-    refetch: () => Promise<void>;
+    /** Manual refetch function for updating data after form submissions; `cancelRefetch: false` joins a running fetch */
+    refetch: (options?: {cancelRefetch?: boolean}) => Promise<void>;
 
     /** Current pathname being displayed */
     pathname: string;

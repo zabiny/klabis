@@ -32,7 +32,7 @@ const problem = (status: number, type: string): Response =>
 const createServer = (resources: Record<string, Stored>) => {
     const reads: string[] = [];
     const saves: Array<{url: string; ifMatch: string | undefined}> = [];
-    let refusal: Response | undefined;
+    let refusal: Response | Promise<Response> | undefined;
 
     const fetchSpy = vi.fn(async (url: string, init?: RequestInit) => {
         const path = url.split('?')[0];
@@ -62,7 +62,7 @@ const createServer = (resources: Record<string, Stored>) => {
         change: (path: string, stored: Stored) => {
             resources[path] = stored;
         },
-        refuseWith: (response: Response | undefined) => {
+        refuseWith: (response: Response | Promise<Response> | undefined) => {
             refusal = response;
         },
     };
@@ -76,6 +76,8 @@ const Harness = ({url, target}: {url: string; target?: string}) => {
     return (
         <>
             <span data-testid="page-name">{String((data as Record<string, unknown>).name)}</span>
+            {/* a dialog can be closed while the form is submitting */}
+            <button onClick={() => setIsOpen(false)}>Zavřít</button>
             <HalFormDisplay
                 template={{method: 'PATCH', target, properties: [{name: 'name', prompt: 'Jméno', type: 'text'}]}}
                 templateName="updateMember"
@@ -180,7 +182,7 @@ describe('HalFormDisplay ETag', () => {
         await waitFor(() => expect(server.saves.map(s => s.ifMatch)).toEqual(['"7"']));
     });
 
-    it.each([412, 409])('after %s concurrent-update reloads the data and keeps the typed values until reopened', async (status) => {
+    it.each([412, 409])('after %s concurrent-update keeps the typed values and reloads the data only when the form closes', async (status) => {
         const server = createServer({'/api/members/1': {name: 'Jan', etag: '"1"'}});
         renderForm();
         const input = await nameInput();
@@ -192,20 +194,39 @@ describe('HalFormDisplay ETag', () => {
         await save();
 
         expect(await screen.findByText(CONCURRENT_UPDATE_TEXT)).toBeInTheDocument();
-        await waitFor(() => expect(screen.getByTestId('page-name')).toHaveTextContent('Petr'));
         expect(await nameInput()).toHaveValue('Karel');
+        expect(server.reads).toHaveLength(1);
 
         await save();
         await waitFor(() => expect(server.saves.map(s => s.ifMatch)).toEqual(['"1"', '"1"']));
 
         server.refuseWith(undefined);
         await userEvent.click(screen.getByRole('button', {name: 'Zrušit'}));
+        await waitFor(() => expect(server.reads).toHaveLength(2));
         await userEvent.click(screen.getByRole('button', {name: 'Otevřít'}));
         expect(await nameInput()).toHaveValue('Petr');
         await save();
 
         expect(await screen.findByRole('button', {name: 'Otevřít'})).toBeInTheDocument();
         expect(server.saves.at(-1)?.ifMatch).toBe('"2"');
+    });
+
+    it('reloads the data at once when the refusal arrives after the form was closed', async () => {
+        const server = createServer({'/api/members/1': {name: 'Jan', etag: '"1"'}});
+        renderForm();
+        await nameInput();
+        let refuse: () => void = () => {};
+        server.refuseWith(new Promise<Response>(resolve => {
+            refuse = () => resolve(problem(412, '/errors/concurrent-update'));
+        }));
+        await save();
+        await waitFor(() => expect(server.saves).toHaveLength(1));
+
+        await userEvent.click(screen.getByRole('button', {name: 'Zavřít'}));
+        expect(server.reads).toHaveLength(1);
+        refuse();
+
+        await waitFor(() => expect(server.reads).toHaveLength(2));
     });
 
     it('does not reload the data after another conflict', async () => {

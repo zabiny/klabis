@@ -1,10 +1,10 @@
 package com.klabis.events.application;
 
+import com.klabis.common.authorization.AuthorizationEvaluator;
+import com.klabis.common.authorization.TargetType;
 import com.klabis.common.concurrency.ConcurrencyConflicts;
 import com.klabis.common.concurrency.EntityTag;
 import com.klabis.common.concurrency.OutdatedFormArea;
-import com.klabis.common.authorization.AuthorizationEvaluator;
-import com.klabis.common.authorization.TargetType;
 import com.klabis.common.tagging.TagId;
 import com.klabis.common.tagging.TaggableRef;
 import com.klabis.common.tagging.TaggableType;
@@ -18,7 +18,6 @@ import com.klabis.events.domain.EventStatus;
 import com.klabis.events.domain.SharedServices;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
-import org.jspecify.annotations.Nullable;
 import org.jmolecules.ddd.annotation.Service;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -69,13 +68,11 @@ public class EventManagementService implements EventManagementPort {
 
     @Transactional
     @Override
-    public void updateEvent(EventId eventId, Event.UpdateEvent command, @Nullable EntityTag openedWith) {
+    public void updateEvent(EventId eventId, Event.UpdateEvent command, EntityTag openedWith) {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new EventNotFoundException(eventId));
-        if (openedWith != null) {
-            concurrencyConflicts.requireCurrentForm(OutdatedFormArea.EVENT, eventId.value(), openedWith,
-                    EntityTag.of(Event.UpdateEvent.from(event).fingerprint()));
-        }
+        concurrencyConflicts.requireCurrentForm(OutdatedFormArea.EVENT, eventId.value(), openedWith,
+                EntityTag.of(Event.UpdateEvent.from(event).fingerprint()));
 
         validateCoordinatorsExist(command.coordinators());
         event.update(command);

@@ -1,6 +1,7 @@
 package com.klabis.events.application;
 
 import com.klabis.common.concurrency.ConcurrencyConflicts;
+import com.klabis.common.concurrency.EntityTag;
 import com.klabis.common.ApplicationClock;
 import com.klabis.common.FixedApplicationClock;
 import com.klabis.common.SecurityContextAuthorizationEvaluator;
@@ -250,6 +251,10 @@ class EventManagementServiceTest {
         }
     }
 
+    private static EntityTag currentTagOf(Event event) {
+        return EntityTag.of(Event.UpdateEvent.from(event).fingerprint());
+    }
+
     @Nested
     @DisplayName("updateEvent() method")
     class UpdateEventMethod {
@@ -271,7 +276,7 @@ class EventManagementServiceTest {
             when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
 
             // When
-            service.updateEvent(eventId, command, null);
+            service.updateEvent(eventId, command, currentTagOf(event));
 
             // Then
             Event saved = savedEvent();
@@ -294,7 +299,7 @@ class EventManagementServiceTest {
             when(eventRepository.findById(any(EventId.class))).thenReturn(Optional.empty());
 
             // When & Then
-            assertThatThrownBy(() -> service.updateEvent(new EventId(eventId), command, null))
+            assertThatThrownBy(() -> service.updateEvent(new EventId(eventId), command, EntityTag.of("any")))
                     .isInstanceOf(EventNotFoundException.class);
         }
     }
@@ -962,7 +967,7 @@ class EventManagementServiceTest {
             when(members.findByIds(any(Collection.class))).thenReturn(Map.of());
 
             // When & Then
-            assertThatThrownBy(() -> service.updateEvent(eventId, command, null))
+            assertThatThrownBy(() -> service.updateEvent(eventId, command, currentTagOf(event)))
                     .isInstanceOf(CoordinatorNotFoundException.class);
             verify(eventRepository, never()).save(any(Event.class));
         }
