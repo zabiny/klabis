@@ -6,7 +6,6 @@ import com.klabis.events.EventTestDataBuilder;
 import com.klabis.events.EventsWebMvcTest;
 import com.klabis.events.application.EventManagementPort;
 import com.klabis.events.application.EventNotFoundException;
-import com.klabis.events.application.EventRegistrationPort;
 import com.klabis.events.application.EventTransportPort;
 import com.klabis.events.application.TransportOverview;
 import com.klabis.events.domain.Capacity;
@@ -64,8 +63,6 @@ class EventTransportControllerTest {
     private MockMvc mockMvc;
     @Autowired
     private EventManagementPort eventManagement;
-    @Autowired
-    private EventRegistrationPort registrationService;
     @Autowired
     private EventTransportPort transportPort;
     @Autowired

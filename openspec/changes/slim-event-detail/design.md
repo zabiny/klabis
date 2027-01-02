@@ -51,7 +51,7 @@ The block is shown when all of this holds, which is the same as the rule on the 
 | The user is the event coordinator or the registrations manager | link `registeredList` |
 | The offer is turned on | link `transport` or `accommodation` |
 
-Each sentence appears when its overview is loaded. The block itself appears with the first loaded sentence. An overview which cannot be loaded leaves out its sentence and does not break the page.
+Each sentence appears when its overview is loaded. The block itself appears with the first loaded sentence. An overview which cannot be loaded leaves out its sentence and does not break the page. When only a later reload fails, the last known numbers stay, the same as on the tab.
 
 This rule only decides what is displayed. The numbers are not secret: all members see them on the tabs.
 

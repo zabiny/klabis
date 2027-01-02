@@ -9,7 +9,6 @@ import com.klabis.events.application.AccommodationOverview;
 import com.klabis.events.application.EventAccommodationPort;
 import com.klabis.events.application.EventManagementPort;
 import com.klabis.events.application.EventNotFoundException;
-import com.klabis.events.application.EventRegistrationPort;
 import com.klabis.events.domain.Capacity;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.Substitutes;
@@ -50,8 +49,6 @@ class EventAccommodationControllerTest {
     private MockMvc mockMvc;
     @Autowired
     private EventManagementPort eventManagement;
-    @Autowired
-    private EventRegistrationPort registrationService;
     @Autowired
     private EventAccommodationPort accommodationPort;
     @Autowired

@@ -2964,6 +2964,7 @@ components:
         siRentalAllowed:
           type: boolean
           description: Whether participants may rent an SI card from the organiser. Always false when SI is not used.
+
     SharedServiceSummaryDto:
       type: object
       description: |
@@ -2995,7 +2996,6 @@ components:
           format: int32
           description: |
             Places still free (all places minus those taken, never below 0); absent with an unlimited capacity.
-            Present in the transport and accommodation overviews.
         missing:
           type: integer
           format: int32

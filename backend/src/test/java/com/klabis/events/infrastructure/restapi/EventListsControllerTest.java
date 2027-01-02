@@ -9,7 +9,6 @@ import com.klabis.events.EventId;
 import com.klabis.events.EventTestDataBuilder;
 import com.klabis.events.EventsWebMvcTest;
 import com.klabis.events.application.EventManagementPort;
-import com.klabis.events.application.EventRegistrationPort;
 import com.klabis.events.application.RegisteredList;
 import com.klabis.events.application.RegisteredListPort;
 import com.klabis.events.application.TransportList;
@@ -60,8 +59,6 @@ class EventListsControllerTest {
     private MockMvc mockMvc;
     @Autowired
     private EventManagementPort eventManagement;
-    @Autowired
-    private EventRegistrationPort registrationService;
     @Autowired
     private RegisteredListPort registeredListPort;
     @Autowired

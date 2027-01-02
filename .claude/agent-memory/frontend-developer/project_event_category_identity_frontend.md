@@ -11,8 +11,9 @@ requests use `categoryId` (UUID via `EventCategoryId {value}`), responses carry 
 
 **Key discovery: there is no dedicated "Moje přihláška" component.** The admin-facing
 `RegistrationsTable` inside `frontend/src/pages/events/EventDetailPage.tsx` is the single shared
-table both admins and the registered member see (member sees their own row via the same
-`_embedded.registrationDtoList`, other rows/columns hidden per-field by backend authorization).
+table both admins and the registered member see (member sees their own row in the same
+list, other rows/columns hidden per-field by backend authorization). Registrations are no longer
+embedded in the event detail: the table and the edit form load them through the link `registrations`.
 Don't build a separate "own registration" component — extend this one.
 
 **HAL-FORMS `register`/`editRegistration` needed zero custom field code** — the affordance's

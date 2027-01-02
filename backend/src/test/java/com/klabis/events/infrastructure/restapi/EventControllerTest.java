@@ -4281,7 +4281,8 @@ class EventControllerTest {
             mockMvc.perform(get("/api/events/{id}", COORDINATED_EVENT_ID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._templates.updateEvent").doesNotExist())
-                    .andExpect(jsonPath("$._links['accommodation-list']").doesNotExist());
+                    .andExpect(jsonPath("$._links['accommodation-list']").doesNotExist())
+                    .andExpect(jsonPath("$._links.registeredList").doesNotExist());
         }
 
         @Test
@@ -4300,7 +4301,7 @@ class EventControllerTest {
         }
 
         @Test
-        @DisplayName("detail offers no update, no accommodation list, no summary and no registrationTime")
+        @DisplayName("detail offers no update, no accommodation list and no registered list")
         @WithKlabisMockUser(username = ADMIN_USERNAME, memberId = DOMAIN_COORDINATOR_ID, authorities = {Authority.EVENTS_READ})
         void detailOffersNothing() throws Exception {
             when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(eventCoordinatedInDomain());

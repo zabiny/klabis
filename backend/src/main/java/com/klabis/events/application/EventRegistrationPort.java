@@ -3,14 +3,12 @@ package com.klabis.events.application;
 import com.klabis.common.users.UserId;
 import com.klabis.events.EventId;
 import com.klabis.events.domain.Event;
-import com.klabis.events.domain.EventRegistration;
 import com.klabis.events.domain.ExcuseReason;
 import com.klabis.members.MemberId;
 import org.jmolecules.architecture.hexagonal.PrimaryPort;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
-import java.util.List;
 import java.util.function.Function;
 
 @PrimaryPort

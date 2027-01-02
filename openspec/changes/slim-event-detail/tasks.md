@@ -18,5 +18,5 @@
 
 ## 3. Final checks
 
-- [ ] 3.1 Run all backend and frontend tests, lint and type check, and the E2E tests against an instance with example data; verify all pass
-- [ ] 3.2 Check in the running application as the coordinator and as a member: the block, the category warning and saving an event edit; verify the block and the tab show the same numbers
+- [x] 3.1 Run all backend and frontend tests, lint and type check, and the E2E tests against an instance with example data; verify all pass
+- [x] 3.2 Check in the running application as the coordinator and as a member: the block, the category warning and saving an event edit; verify the block and the tab show the same numbers
