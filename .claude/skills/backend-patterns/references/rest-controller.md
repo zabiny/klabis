@@ -110,7 +110,20 @@ A PATCH request has three states per field: **undefined** (absent → leave alon
 
 3. **Apply** — the domain method applies the full snapshot unconditionally (`this.email = command.email()`), with no per-field "was it set?" branching. Validation runs over the resolved end-state values.
 
-**Edit forms with `If-Match` (member, event, registration).** The port takes `Function<Aggregate, Command>` instead of a command; the service applies it to the aggregate it loads for saving. The function first compares with `OutdatedForms.requireCurrent(...)`, then prefills (`Command.from(current)`), overlays and returns the command. Comparing first means an outdated form gets 412 even when building the command would fail validation or need a remote call:
+**Edit forms with `If-Match` (member, event, registration).** The `GET` of the resource hands the tag to the request-scoped `EditStateETag` bean (`editStateETag.send(tag)`), never to `ResponseEntity.eTag()`. Which of the two kinds to choose is decided in ADR-026 point 4; the `GET` description in the spec names it.
+
+- **Edit request `ETag`** (event, registration): `EntityTag.fingerprintOf(Command.from(current))`.
+  - The operation is the update of the same resource: `PATCH` on the path of the `GET`, or `PUT` when there is no `PATCH`. Never the request of another operation (`publishEvent`, `cancelEvent`, ...).
+  - Fingerprint the command that request body maps to, filled with current values, not the request: a `PATCH` body may carry only some fields.
+  - Every field of the request must be covered; `EditRequestFingerprintCoverageTest` checks it.
+- **Version `ETag`** (member): `EntityTag.of(current.getVersion())`, or the same of the aggregate's "last updated at".
+- **"Last updated at" of an entity inside an aggregate** (not used today):
+  - It is not maintained automatically. Auditing fills the aggregate root but never entities held in a collection, and saving the aggregate writes all its entities again. The domain must set it in every operation which changes a value offered by the form, also when that value lives elsewhere (e.g. the car a member offers), and in no other one (seating, excuse, presence). Otherwise a change is lost silently or a form is refused needlessly. Test each operation.
+  - Make the tag only from the value loaded from the database, never from the one just set in memory: the database precision differs.
+  - The time comes from `ApplicationClock`, which can stand still or go back (tests with a fixed clock, time-travel reset), so two changes may get the same time. It therefore never replaces the aggregate `version`, which guards changes at the same moment.
+  - The time must not reveal what the reader may not see (e.g. a hidden registration time).
+
+The port takes `Function<Aggregate, Command>` instead of a command; the service applies it to the aggregate it loads for saving. The function first compares with `OutdatedForms.requireCurrent(...)`, then prefills (`Command.from(current)`), overlays and returns the command. Comparing first means an outdated form gets 412 even when building the command would fail validation or need a remote call:
 
 ```java
 EntityTag openedWith = EntityTag.required(ifMatch);   // 428 without the header

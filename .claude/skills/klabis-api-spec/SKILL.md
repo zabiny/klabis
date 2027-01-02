@@ -141,6 +141,14 @@ Two flavours: `@ActingUser` + `CurrentUserData`
 for any authenticated user, `@ActingMember` + `MemberId` to require a member profile
 (fails with `MemberProfileRequiredException` otherwise).
 
+## Refusing outdated edit forms (`ETag`, `If-Match`)
+
+Reference the shared parts of `_shared/conditional-requests.yaml`: the `ETag` response header on the `GET`, the
+`IfMatchHeader` parameter and the `PreconditionFailed` response on the update of the same path, plus
+`PreconditionRequired` when the header is mandatory. The `GET` description says which kind of `ETag` it is and, for
+the edit request kind, from which operation. The two kinds and their rules are in the `backend-patterns` skill
+(`references/rest-controller.md`).
+
 ## Anti-patterns
 
 Each line names the trap; the linked reference carries the reasoning.
