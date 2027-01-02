@@ -4,7 +4,6 @@ import com.dpolach.api.orisclient.OrisApiClient;
 import com.dpolach.api.orisclient.OrisWebUrls;
 import com.dpolach.api.orisclient.dto.ClubMember;
 import com.dpolach.api.orisclient.dto.ClubMemberBuilder;
-import com.klabis.common.concurrency.EntityTag;
 import com.klabis.CrossModuleTest;
 import com.klabis.common.email.EmailMessage;
 import com.klabis.common.email.EmailService;
@@ -12,6 +11,7 @@ import com.klabis.common.email.LoggingEmailService;
 import com.klabis.common.settings.OrisClubKeyPort;
 import com.klabis.common.users.UserService;
 import com.klabis.common.users.domain.AccountStatus;
+import com.klabis.members.domain.Member;
 import com.klabis.members.MemberId;
 import com.klabis.members.application.ManagementPort;
 import com.klabis.members.application.MemberDiscoveryPort;
@@ -141,10 +141,10 @@ class MemberOrisSyncScenarioIntegrationTest {
         memberDiscoveryPort.discoverNewMembers();
         SyncRecord enrolled = enrolledRecord(orisId);
         MemberId memberId = memberIdOf(enrolled);
-        managementPort.updateMember(memberId, MemberUpdateMemberBuilder
-                .builder(managementPort.prefilledUpdateCommand(memberId))
+        managementPort.updateMember(memberId, current -> MemberUpdateMemberBuilder
+                .builder(Member.UpdateMember.from(current))
                 .chipNumber("998877")
-                .build(), EntityTag.of(managementPort.getMember(memberId).getVersion()));
+                .build());
 
         SyncRecord afterPass = synchronizationPort.synchronizeNow(enrolled.getId(), "test-user");
 

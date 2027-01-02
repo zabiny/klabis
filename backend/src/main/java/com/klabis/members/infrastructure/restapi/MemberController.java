@@ -2,9 +2,12 @@ package com.klabis.members.infrastructure.restapi;
 
 import com.klabis.common.authorization.AuthorizationEvaluator;
 import com.klabis.common.authorization.TargetRef;
-import com.klabis.common.concurrency.EntityTag;
-import com.klabis.common.mvc.EditStateETag;
+import com.klabis.common.concurrency.ConcurrencyConflicts;
+import com.klabis.common.concurrency.OutdatedFormArea;
 import com.klabis.common.mvc.MvcComponent;
+import com.klabis.common.mvc.etag.EditStateETag;
+import com.klabis.common.mvc.etag.EntityTag;
+import com.klabis.common.mvc.etag.OutdatedForms;
 import com.klabis.common.ui.HalFormsCustomization;
 import com.klabis.common.ui.HalResponseContext;
 import com.klabis.common.ui.ModelWithDomainPostprocessor;
@@ -72,6 +75,7 @@ public class MemberController implements MembersApi {
     private final AuthorizationEvaluator authorizationEvaluator;
     private final MemberViewPort memberViewPort;
     private final Members members;
+    private final ConcurrencyConflicts concurrencyConflicts;
 
     public MemberController(
             ManagementPort managementService,
@@ -79,7 +83,9 @@ public class MemberController implements MembersApi {
             Optional<MemberDiscoveryPort> memberDiscoveryPort,
             AuthorizationEvaluator authorizationEvaluator,
             MemberViewPort memberViewPort,
-            Members members) {
+            Members members,
+            ConcurrencyConflicts concurrencyConflicts) {
+        this.concurrencyConflicts = concurrencyConflicts;
         this.managementService = managementService;
         this.conversionService = conversionService;
         this.memberDiscoveryPort = memberDiscoveryPort;
@@ -116,9 +122,13 @@ public class MemberController implements MembersApi {
 
         EntityTag openedWith = EntityTag.required(ifMatch);
         MemberId memberId = new MemberId(id);
-        var prefilled = managementService.prefilledUpdateCommand(memberId);
-        var command = UpdateMemberRequestMapper.toCommand(request, prefilled, currentUser.userId());
-        Member updatedMember = managementService.updateMember(memberId, command, openedWith);
+        Member updatedMember = managementService.updateMember(memberId, current -> {
+            var command = UpdateMemberRequestMapper.toCommand(request, Member.UpdateMember.from(current),
+                    currentUser.userId());
+            OutdatedForms.requireCurrent(concurrencyConflicts, OutdatedFormArea.MEMBER, memberId.uuid(),
+                    openedWith, EntityTag.of(current.getVersion()));
+            return command;
+        });
 
         List<String> warnings = updatedMember.birthNumberConsistencyWarnings();
         if (!warnings.isEmpty()) {

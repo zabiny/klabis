@@ -1,4 +1,4 @@
-package com.klabis.common.concurrency;
+package com.klabis.common.mvc.etag;
 
 public class OutdatedFormException extends RuntimeException {
 

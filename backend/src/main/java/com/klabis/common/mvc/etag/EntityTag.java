@@ -1,4 +1,4 @@
-package com.klabis.common.concurrency;
+package com.klabis.common.mvc.etag;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.util.Assert;

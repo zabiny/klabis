@@ -1,6 +1,5 @@
 package com.klabis.members.application;
 
-import com.klabis.common.concurrency.ConcurrencyConflicts;
 import com.klabis.common.domain.Money;
 import com.klabis.common.authorization.AuthorizationEvaluator;
 import com.klabis.common.authorization.TargetRef;
@@ -69,7 +68,7 @@ class ManagementServiceSuspensionTest {
 
     @BeforeEach
     void setUp() {
-        testedSubject = new ManagementService(memberRepository, userService, eventPublisher, Optional.of(memberFinancialStatePort), List.of(memberOwnedGroupsPort), memberCompletenessPort, legalGuardianCascadePort, authorizationEvaluator, new ConcurrencyConflicts());
+        testedSubject = new ManagementService(memberRepository, userService, eventPublisher, Optional.of(memberFinancialStatePort), List.of(memberOwnedGroupsPort), memberCompletenessPort, legalGuardianCascadePort, authorizationEvaluator);
         testMemberId = UUID.randomUUID();
     }
 

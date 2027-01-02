@@ -1,6 +1,5 @@
 package com.klabis.events.application;
 
-import com.klabis.common.concurrency.EntityTag;
 import com.klabis.common.tagging.TagId;
 import com.klabis.events.EventId;
 import com.klabis.events.domain.Event;
@@ -13,6 +12,7 @@ import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 import java.util.Set;
+import java.util.function.Function;
 
 @PrimaryPort
 public interface EventManagementPort {
@@ -20,10 +20,10 @@ public interface EventManagementPort {
     Event createEvent(Event.CreateEvent command);
 
     /**
-     * @param openedWith tag of the values the edit form was opened with
-     * @throws com.klabis.common.concurrency.OutdatedFormException when the values of the event changed since then
+     * @param change builds the command from the event loaded for saving, so what it checks there is what gets
+     *               overwritten; when it throws, nothing is saved
      */
-    void updateEvent(EventId eventId, Event.UpdateEvent command, EntityTag openedWith);
+    void updateEvent(EventId eventId, Function<Event, Event.UpdateEvent> change);
 
     void publishEvent(EventId eventId);
 

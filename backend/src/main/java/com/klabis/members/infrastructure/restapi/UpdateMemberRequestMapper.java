@@ -12,7 +12,7 @@ import static com.klabis.common.patch.PatchOverlay.overlayNonNull;
 
 /**
  * Applies a PATCH {@link UpdateMemberRequest} onto a fully pre-filled {@link Member.UpdateMember}
- * baseline (from {@link com.klabis.members.application.ManagementPort#prefilledUpdateCommand}).
+ * baseline ({@link Member.UpdateMember#from}).
  * <p>
  * This is where the three PATCH states are resolved, so the domain never sees {@link JsonNullable}:
  * an <em>undefined</em> field leaves the baseline value in place, a <em>present-null</em> field

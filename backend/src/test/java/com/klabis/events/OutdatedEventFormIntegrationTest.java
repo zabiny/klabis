@@ -15,6 +15,7 @@ import com.klabis.events.domain.SiUsage;
 import com.klabis.events.domain.Substitutes;
 import com.klabis.events.domain.TransportMode;
 import com.klabis.events.domain.TransportOffer;
+import com.klabis.events.infrastructure.restapi.EventFormTag;
 import com.klabis.members.AccessTestFixture;
 import com.klabis.members.domain.Member;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -161,8 +162,8 @@ class OutdatedEventFormIntegrationTest {
                 .build());
 
         assertThat(List.of(full, blank)).allSatisfy(saved ->
-                assertThat(Event.UpdateEvent.from(eventManagement.getEvent(saved.getId(), true)).fingerprint())
-                        .isEqualTo(Event.UpdateEvent.from(saved).fingerprint()));
+                assertThat(EventFormTag.of(eventManagement.getEvent(saved.getId(), true)))
+                        .isEqualTo(EventFormTag.of(saved)));
     }
 
     @Test

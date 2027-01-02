@@ -1,10 +1,14 @@
-package com.klabis.events.domain;
+package com.klabis.events.infrastructure.restapi;
 
 import com.klabis.common.FixedApplicationClock;
 import com.klabis.common.users.UserId;
 import com.klabis.events.EventCategory;
 import com.klabis.events.EventCategoryId;
 import com.klabis.events.EventId;
+import com.klabis.events.domain.*;
+import com.klabis.events.domain.EventStatus;
+import com.klabis.events.domain.TransportChoice;
+import com.klabis.events.domain.TransportMode;
 import com.klabis.members.MemberId;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -62,7 +66,7 @@ class RegistrationFormValuesTest {
     }
 
     private String fingerprint() {
-        return event.registrationFormValues(member).orElseThrow().fingerprint();
+        return RegistrationFormValues.of(event, member).orElseThrow().entityTag().headerValue();
     }
 
     static Stream<Arguments> editedValues() {
@@ -176,6 +180,6 @@ class RegistrationFormValuesTest {
     @Test
     @DisplayName("there is none for a member who is not registered")
     void noneWithoutRegistration() {
-        assertThat(event.registrationFormValues(member)).isEmpty();
+        assertThat(RegistrationFormValues.of(event, member)).isEmpty();
     }
 }

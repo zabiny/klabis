@@ -52,6 +52,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.Objects;
 import java.util.stream.Stream;
 
 import static com.klabis.events.EventTestDataBuilder.aRegistration;
@@ -113,6 +115,17 @@ class EventRegistrationControllerTest {
         return java.util.stream.Stream.of(
                 Arguments.of("WANTS_TRANSPORT", new com.klabis.events.domain.TransportChoice.WantsTransport()),
                 Arguments.of("NONE", new com.klabis.events.domain.TransportChoice.NoTransport()));
+    }
+
+    // Applies the change as the service does; without If-Match the adapter has no reason to read the event
+    private Event.EditRegistrationCommand submittedCommand(EventId eventId, MemberId memberId) {
+        ArgumentCaptor<Function<Event, Event.EditRegistrationCommand>> change = ArgumentCaptor.captor();
+        verify(registrationServiceMock).editRegistration(eq(eventId), eq(memberId), change.capture(),
+                argThat(Objects::nonNull));
+        Event loaded = mock(Event.class);
+        Event.EditRegistrationCommand command = change.getValue().apply(loaded);
+        verifyNoInteractions(loaded);
+        return command;
     }
 
     @Nested
@@ -809,10 +822,7 @@ class EventRegistrationControllerTest {
                     )
                     .andExpect(status().isNoContent());
 
-            verify(registrationServiceMock).editRegistration(
-                    eq(new EventId(eventId)),
-                    eq(new MemberId(UUID.fromString(MEMBER_1_ID))),
-                    any(Event.EditRegistrationCommand.class), any(), isNull());
+            submittedCommand(new EventId(eventId), new MemberId(UUID.fromString(MEMBER_1_ID)));
         }
 
         @Test
@@ -833,14 +843,10 @@ class EventRegistrationControllerTest {
                     )
                     .andExpect(status().isNoContent());
 
-            ArgumentCaptor<Event.EditRegistrationCommand> captor =
-                    ArgumentCaptor.forClass(Event.EditRegistrationCommand.class);
-            verify(registrationServiceMock).editRegistration(
-                    eq(new EventId(eventId)),
-                    eq(new MemberId(UUID.fromString(MEMBER_1_ID))),
-                    captor.capture(), any(), isNull());
-            assertThat(captor.getValue().siCardNumber()).isEqualTo(SiCardNumber.of("111222"));
-            assertThat(captor.getValue().categoryId()).isEqualTo(categoryId);
+            Event.EditRegistrationCommand command = submittedCommand(new EventId(eventId),
+                    new MemberId(UUID.fromString(MEMBER_1_ID)));
+            assertThat(command.siCardNumber()).isEqualTo(SiCardNumber.of("111222"));
+            assertThat(command.categoryId()).isEqualTo(categoryId);
         }
 
         @ParameterizedTest(name = "transportChoice {0}")
@@ -862,12 +868,10 @@ class EventRegistrationControllerTest {
                     )
                     .andExpect(status().isNoContent());
 
-            ArgumentCaptor<Event.EditRegistrationCommand> captor =
-                    ArgumentCaptor.forClass(Event.EditRegistrationCommand.class);
-            verify(registrationServiceMock).editRegistration(eq(new EventId(eventId)),
-                    eq(new MemberId(UUID.fromString(MEMBER_1_ID))), captor.capture(), any(), isNull());
-            assertThat(captor.getValue().transport()).isEqualTo(expected);
-            assertThat(captor.getValue().wantsSharedAccommodation()).isFalse();
+            Event.EditRegistrationCommand command = submittedCommand(new EventId(eventId),
+                    new MemberId(UUID.fromString(MEMBER_1_ID)));
+            assertThat(command.transport()).isEqualTo(expected);
+            assertThat(command.wantsSharedAccommodation()).isFalse();
         }
 
         @Test
@@ -885,12 +889,10 @@ class EventRegistrationControllerTest {
                             .content(body))
                     .andExpect(status().isNoContent());
 
-            ArgumentCaptor<Event.EditRegistrationCommand> captor =
-                    ArgumentCaptor.forClass(Event.EditRegistrationCommand.class);
-            verify(registrationServiceMock).editRegistration(eq(new EventId(eventId)),
-                    eq(new MemberId(UUID.fromString(MEMBER_1_ID))), captor.capture(), any(), isNull());
-            assertThat(captor.getValue().internalNote().text()).isEqualTo("club note");
-            assertThat(captor.getValue().orisNote().text()).isEqualTo("oris note");
+            Event.EditRegistrationCommand command = submittedCommand(new EventId(eventId),
+                    new MemberId(UUID.fromString(MEMBER_1_ID)));
+            assertThat(command.internalNote().text()).isEqualTo("club note");
+            assertThat(command.orisNote().text()).isEqualTo("oris note");
         }
 
         @Test
@@ -908,12 +910,10 @@ class EventRegistrationControllerTest {
                             .content(body))
                     .andExpect(status().isNoContent());
 
-            ArgumentCaptor<Event.EditRegistrationCommand> captor =
-                    ArgumentCaptor.forClass(Event.EditRegistrationCommand.class);
-            verify(registrationServiceMock).editRegistration(eq(new EventId(eventId)),
-                    eq(new MemberId(UUID.fromString(MEMBER_1_ID))), captor.capture(), any(), isNull());
-            assertThat(captor.getValue().internalNote()).isNull();
-            assertThat(captor.getValue().orisNote()).isNull();
+            Event.EditRegistrationCommand command = submittedCommand(new EventId(eventId),
+                    new MemberId(UUID.fromString(MEMBER_1_ID)));
+            assertThat(command.internalNote()).isNull();
+            assertThat(command.orisNote()).isNull();
         }
 
         @Test
@@ -931,11 +931,9 @@ class EventRegistrationControllerTest {
                             .content(body))
                     .andExpect(status().isNoContent());
 
-            ArgumentCaptor<Event.EditRegistrationCommand> captor =
-                    ArgumentCaptor.forClass(Event.EditRegistrationCommand.class);
-            verify(registrationServiceMock).editRegistration(eq(new EventId(eventId)),
-                    eq(new MemberId(UUID.fromString(MEMBER_1_ID))), captor.capture(), any(), isNull());
-            assertThat(captor.getValue().internalNote().text()).isEqualTo("by manager");
+            Event.EditRegistrationCommand command = submittedCommand(new EventId(eventId),
+                    new MemberId(UUID.fromString(MEMBER_1_ID)));
+            assertThat(command.internalNote().text()).isEqualTo("by manager");
         }
 
         @Test
@@ -1673,11 +1671,10 @@ class EventRegistrationControllerTest {
                             .content("{\"wantsToRentSi\":true}"))
                     .andExpect(status().isNoContent());
 
-            ArgumentCaptor<Event.EditRegistrationCommand> captor = ArgumentCaptor.forClass(Event.EditRegistrationCommand.class);
-            verify(registrationServiceMock).editRegistration(eq(new EventId(eventId)),
-                    eq(new MemberId(UUID.fromString(MEMBER_1_ID))), captor.capture(), any(), isNull());
-            assertThat(captor.getValue().siCardNumber()).isNull();
-            assertThat(captor.getValue().wantsToRentSi()).isTrue();
+            Event.EditRegistrationCommand command = submittedCommand(new EventId(eventId),
+                    new MemberId(UUID.fromString(MEMBER_1_ID)));
+            assertThat(command.siCardNumber()).isNull();
+            assertThat(command.wantsToRentSi()).isTrue();
         }
 
         @Test
@@ -1686,7 +1683,7 @@ class EventRegistrationControllerTest {
         void editReturnsRequiredError() throws Exception {
             doThrow(new com.klabis.common.exceptions.BusinessRuleViolationException("SI card number is required") {})
                     .when(registrationServiceMock)
-                    .editRegistration(any(), any(), any(), any(), any());
+                    .editRegistration(any(), any(), any(), any());
 
             mockMvc.perform(put("/api/events/{eventId}/registrations/{memberId}", UUID.randomUUID(), MEMBER_1_ID)
                             .contentType("application/json")
@@ -2781,11 +2778,8 @@ class EventRegistrationControllerTest {
                                     """))
                     .andExpect(status().isNoContent());
 
-            ArgumentCaptor<Event.EditRegistrationCommand> captor =
-                    ArgumentCaptor.forClass(Event.EditRegistrationCommand.class);
-            verify(registrationServiceMock).editRegistration(eq(new EventId(eventId)), eq(caller), captor.capture(),
-                    argThat(user -> user != null), isNull());
-            assertThat(captor.getValue().transport()).isEqualTo(
+            Event.EditRegistrationCommand command = submittedCommand(new EventId(eventId), caller);
+            assertThat(command.transport()).isEqualTo(
                     new com.klabis.events.domain.TransportChoice.OffersCar(new com.klabis.events.domain.CarSeats(3)));
         }
 

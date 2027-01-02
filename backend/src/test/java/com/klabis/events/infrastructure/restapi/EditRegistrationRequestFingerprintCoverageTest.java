@@ -1,6 +1,5 @@
 package com.klabis.events.infrastructure.restapi;
 
-import com.klabis.events.domain.RegistrationFormValues;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

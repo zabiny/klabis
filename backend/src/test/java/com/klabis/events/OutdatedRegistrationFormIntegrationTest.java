@@ -3,7 +3,6 @@ package com.klabis.events;
 import com.klabis.CleanupTestData;
 import com.klabis.TestApplicationConfiguration;
 import com.klabis.common.concurrency.ConcurrencyConflicts;
-import com.klabis.common.concurrency.EntityTag;
 import com.klabis.events.application.EventManagementPort;
 import com.klabis.events.application.EventRegistrationPort;
 import com.klabis.events.application.EventTransportPort;
@@ -196,10 +195,8 @@ class OutdatedRegistrationFormIntegrationTest {
 
     // An excuse is possible only from the event day or after the deadlines
     private void moveEventToToday() {
-        Event.UpdateEvent current = Event.UpdateEvent.from(eventManagement.getEvent(event.getId(), true));
-        eventManagement.updateEvent(event.getId(),
-                EventUpdateEventBuilder.builder(current).eventDate(LocalDate.now()).build(),
-                EntityTag.of(current.fingerprint()));
+        eventManagement.updateEvent(event.getId(), current ->
+                EventUpdateEventBuilder.builder(Event.UpdateEvent.from(current)).eventDate(LocalDate.now()).build());
     }
 
     @Test

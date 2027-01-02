@@ -67,33 +67,31 @@ Field-level write authorization on the request DTO is enforced before the contro
 
 ```java
 @Override
-public ResponseEntity<Void> updateMember(UUID id,
-                                         UpdateMemberRequest request,
-                                         @ActingUser CurrentUserData currentUser) {
-    MemberId memberId = new MemberId(id);  // Convert UUID → type-safe ID at boundary
-    var prefilled = managementService.prefilledUpdateCommand(memberId);
-    var command = UpdateMemberRequestMapper.toCommand(request, prefilled, currentUser.userId());
-    managementService.updateMember(memberId, command);
+public ResponseEntity<Void> updateTrainingGroup(UUID id, UpdateTrainingGroupRequest request) {
+    TrainingGroupId groupId = new TrainingGroupId(id);  // Convert UUID → type-safe ID at boundary
+    var prefilled = trainingGroupManagementService.prefilledUpdateCommand(groupId);
+    var command = UpdateTrainingGroupRequestMapper.toCommand(request, prefilled);
+    trainingGroupManagementService.updateTrainingGroup(groupId, command);
     return ResponseEntity.noContent().build();
 }
 ```
 
-The override carries no `@PathVariable` or `@RequestBody` — see "Which annotations belong on the override". The prefill + overlay step is the PATCH pattern below.
+The override carries no `@PathVariable` or `@RequestBody` — see "Which annotations belong on the override". The prefill + overlay step is the PATCH pattern below. An endpoint with `If-Match` has no `prefilledUpdateCommand` — see "Edit forms with `If-Match`" there.
 
 ## PATCH endpoints — `JsonNullable` stays in the adapter, never reaches the domain
 
 A PATCH request has three states per field: **undefined** (absent → leave alone), **present-null** (`"x": null` → clear), **present-value** (set). The generated request DTO carries every field as `org.openapitools.jackson.nullable.JsonNullable<T>` to preserve that distinction on the wire (see the `PatchRequestWrapperArchitectureTest` guard, and `field-security.md` for why the wrapper also gates field-level auth).
 
-**That `JsonNullable` must not leak past the mapper.** The domain update command (`Member.UpdateMember`, `UpdateTrainingGroupCommand`, …) holds plain domain types only — no `JsonNullable`, no framework import. The three-state merge is resolved in `infrastructure/restapi` by the **prefill + overlay** pattern:
+**That `JsonNullable` must not leak past the mapper.** The update command (`Member.UpdateMember`, `UpdateTrainingGroupCommand`, …) holds plain domain types only — no `JsonNullable`, no framework import. The three-state merge is resolved in `infrastructure/restapi` by the **prefill + overlay** pattern:
 
-1. **Prefill** — the application port exposes a baseline command built from current aggregate state:
+1. **Prefill** — the application port exposes a baseline command built from current aggregate state (with `If-Match` the controller builds it itself, see below):
 
    ```java
-   // ManagementPort
-   Member.UpdateMember prefilledUpdateCommand(MemberId memberId);   // = Member.UpdateMember.from(load(id))
+   // TrainingGroupManagementPort
+   UpdateTrainingGroupCommand prefilledUpdateCommand(TrainingGroupId id);   // = UpdateTrainingGroupCommand.from(load(id))
    ```
 
-   The aggregate owns the `from(aggregate)` factory: every field set to its current value, so applying the command unchanged is a no-op.
+   The command owns the `from(aggregate)` factory: every field set to its current value, so applying the command unchanged is a no-op.
 
 2. **Overlay** — the mapper takes the prefilled command as the baseline and writes only the fields the request actually carries, via the `@RecordBuilder` copy-builder:
 
@@ -112,11 +110,25 @@ A PATCH request has three states per field: **undefined** (absent → leave alon
 
 3. **Apply** — the domain method applies the full snapshot unconditionally (`this.email = command.email()`), with no per-field "was it set?" branching. Validation runs over the resolved end-state values.
 
+**Edit forms with `If-Match` (member, event, registration).** The port takes `Function<Aggregate, Command>` instead of a command; the service applies it to the aggregate it loads for saving. The controller prefills (`Command.from(current)`), overlays, compares with `OutdatedForms.requireCurrent(...)` and returns the command:
+
+```java
+EntityTag openedWith = EntityTag.required(ifMatch);   // 428 without the header
+managementService.updateMember(memberId, current -> {
+    var command = UpdateMemberRequestMapper.toCommand(request, Member.UpdateMember.from(current), currentUser.userId());
+    OutdatedForms.requireCurrent(concurrencyConflicts, OutdatedFormArea.MEMBER, memberId.uuid(),
+            openedWith, EntityTag.of(current.getVersion()));
+    return command;
+});
+```
+
+A registration is edited by PUT with all values, so it has no prefill and overlay, and it compares only when `If-Match` was sent. Nothing about ETags goes into `application` or `domain` (`LayerArchitectureTest`). Controller tests stub the port with `doAnswer` which applies the function to a stored aggregate (`StoredMember`).
+
 **Consequences:**
 - This mapper is **not** a `Converter<S,T>` — it is two inputs (request + prefilled baseline) plus merge semantics. Keep it a hand-written package-private class with static `toCommand`; the controller calls it directly, not through `ConversionService`.
 - An empty PATCH body (`{}`) is a legitimate no-op that returns 204 — there is no "must contain at least one field" rule in the domain any more.
 - `RequestBodyFieldAuthorizationAdvice` is unaffected — it inspects the `JsonNullable` components of the **request DTO**, before the mapper runs.
-- `@WebMvcTest` for a PATCH controller must stub **both** `prefilledUpdateCommand(...)` (return `Aggregate.UpdateCmd.from(stubAggregate())`) and the update method; without the first, the mapper hits `builder(null)` → NPE before the endpoint logic runs.
+- `@WebMvcTest` for a PATCH controller without `If-Match` must stub **both** `prefilledUpdateCommand(...)` (return `Aggregate.UpdateCmd.from(stubAggregate())`) and the update method; without the first, the mapper hits `builder(null)` → NPE before the endpoint logic runs.
 - Domain unit tests build the command from the baseline too: `MemberUpdateMemberBuilder.builder(Member.UpdateMember.from(member)).email(newValue).build()` — never the bare `builder()`, which would leave required fields null.
 
 ## Which annotations belong on the override

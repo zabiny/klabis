@@ -1,4 +1,4 @@
-package com.klabis.common.concurrency;
+package com.klabis.common.mvc.etag;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

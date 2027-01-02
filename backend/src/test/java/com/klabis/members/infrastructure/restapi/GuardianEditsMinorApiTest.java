@@ -1,6 +1,6 @@
 package com.klabis.members.infrastructure.restapi;
 
-import com.klabis.common.concurrency.EntityTag;
+import com.klabis.common.domain.AuditMetadata;
 import com.klabis.common.TargetGrant;
 import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.authorization.TargetType;
@@ -26,15 +26,17 @@ import org.springframework.hateoas.MediaTypes;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.endsWith;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -67,6 +69,8 @@ class GuardianEditsMinorApiTest {
                 new LegalGuardianGroup.Minor(new MemberId(UUID.fromString(childId)), LocalDate.now().minusYears(9)));
     }
 
+    private List<Member.UpdateMember> saved;
+
     private Member givenMinor(String childId) {
         Member child = MemberTestDataBuilder.aMemberWithId(UUID.fromString(childId))
                 .withDateOfBirth(LocalDate.now().minusYears(9))
@@ -74,14 +78,11 @@ class GuardianEditsMinorApiTest {
                 .withBirthNumber("900101/1234")
                 .withDietaryRestrictions("no nuts")
                 .withActive(true)
+                .withAuditMetadata(new AuditMetadata(Instant.EPOCH, "test", Instant.EPOCH, "test", 0L))
                 .build();
         when(memberViewPort.getMemberDetail(eq(new MemberId(UUID.fromString(childId))), any(UserId.class), any(MemberViewAccess.class)))
                 .thenReturn(new MemberDetail(MemberViewStubs.stored(child), groupOf(childId), Set.of(), EffectiveContact.EMPTY));
-        when(managementService.prefilledUpdateCommand(new MemberId(UUID.fromString(childId))))
-                .thenReturn(Member.UpdateMember.from(child));
-        when(managementService.updateMember(eq(new MemberId(UUID.fromString(childId))), any(Member.UpdateMember.class),
-                any(EntityTag.class)))
-                .thenReturn(child);
+        saved = StoredMember.givenStored(managementService, child);
         return child;
     }
 
@@ -121,8 +122,8 @@ class GuardianEditsMinorApiTest {
                         .content("{\"phone\": \"+420777123456\"}"))
                 .andExpect(status().isNoContent());
 
-        verify(managementService).updateMember(eq(new MemberId(UUID.fromString(CHILD_ID))), any(Member.UpdateMember.class),
-                any(EntityTag.class));
+        assertThat(saved).singleElement()
+                .satisfies(command -> assertThat(command.phone().value()).isEqualTo("+420777123456"));
     }
 
     @Test

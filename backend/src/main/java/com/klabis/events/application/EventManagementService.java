@@ -2,9 +2,6 @@ package com.klabis.events.application;
 
 import com.klabis.common.authorization.AuthorizationEvaluator;
 import com.klabis.common.authorization.TargetType;
-import com.klabis.common.concurrency.ConcurrencyConflicts;
-import com.klabis.common.concurrency.EntityTag;
-import com.klabis.common.concurrency.OutdatedFormArea;
 import com.klabis.common.tagging.TagId;
 import com.klabis.common.tagging.TaggableRef;
 import com.klabis.common.tagging.TaggableType;
@@ -31,6 +28,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -44,18 +42,16 @@ public class EventManagementService implements EventManagementPort {
     private final AuthorizationEvaluator authorizationEvaluator;
     private final Clock clock;
     private final EventActingCapacity actingCapacity;
-    private final ConcurrencyConflicts concurrencyConflicts;
 
     EventManagementService(EventRepository eventRepository, Members members, TaggingPort taggingPort,
                            AuthorizationEvaluator authorizationEvaluator, Clock clock,
-                           EventActingCapacity actingCapacity, ConcurrencyConflicts concurrencyConflicts) {
+                           EventActingCapacity actingCapacity) {
         this.eventRepository = eventRepository;
         this.members = members;
         this.taggingPort = taggingPort;
         this.authorizationEvaluator = authorizationEvaluator;
         this.clock = clock;
         this.actingCapacity = actingCapacity;
-        this.concurrencyConflicts = concurrencyConflicts;
     }
 
     @Transactional
@@ -68,11 +64,10 @@ public class EventManagementService implements EventManagementPort {
 
     @Transactional
     @Override
-    public void updateEvent(EventId eventId, Event.UpdateEvent command, EntityTag openedWith) {
+    public void updateEvent(EventId eventId, Function<Event, Event.UpdateEvent> change) {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new EventNotFoundException(eventId));
-        concurrencyConflicts.requireCurrentForm(OutdatedFormArea.EVENT, eventId.value(), openedWith,
-                EntityTag.of(Event.UpdateEvent.from(event).fingerprint()));
+        Event.UpdateEvent command = change.apply(event);
 
         validateCoordinatorsExist(command.coordinators());
         event.update(command);

@@ -180,6 +180,7 @@ Alternative: a version in the response body and a hidden form field. It follows 
 
 **Backend:**
 
+- `ETag` and `If-Match` belong to the REST adapter only, including the fingerprint and the comparison. The application service takes a function of the change and applies it to the data it loaded in the saving transaction; the adapter compares there. An architecture test keeps the application and domain layers independent of it.
 - The value is sent in quotes, for example `"3"`. A reverse proxy that compresses responses may change it to `W/"3"`; both forms are accepted.
 - Member and event: without `If-Match` the request is refused with 428, so a forgotten header cannot switch the check off. Registration: without it nothing is compared, because "Správa přihlášek" uses the same address.
 - A registration detail of a member who is not registered has no `ETag`.
@@ -301,7 +302,7 @@ No visual change, so there are no wireframes.
 - [A proxy removes the `ETag`] → Edits of members and events would be refused with 428, so it shows immediately; checked after the deployment.
 - [One collision stops the daily completion of all past events] → The next run completes them; it runs at night.
 - [A member's edit is refused after a change that is not in the form, for example an ORIS synchronisation] → Rare; the message tells the user what to do.
-- [Partial edit of an event or a member: missing fields are filled from data loaded just before the change, in another transaction] → `If-Match` is compared in the saving transaction, so a change saved in that gap is refused.
+- [Partial edit of an event or a member: a change saved between loading the data for missing fields and saving would be overwritten] → Missing fields are filled and `If-Match` is compared on the data loaded in the saving transaction.
 - [Prometheus keeps less history than a season] → Retention is set in the monitoring repository and has to be checked before the evaluation; an interim number can be noted from the dashboard.
 
 ## Migration Plan

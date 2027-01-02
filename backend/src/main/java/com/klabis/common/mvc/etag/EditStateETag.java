@@ -1,6 +1,5 @@
-package com.klabis.common.mvc;
+package com.klabis.common.mvc.etag;
 
-import com.klabis.common.concurrency.EntityTag;
 import org.jspecify.annotations.Nullable;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.MediaType;

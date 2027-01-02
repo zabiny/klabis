@@ -2,9 +2,12 @@ package com.klabis.events.infrastructure.restapi;
 
 import com.klabis.common.authorization.AuthorizationEvaluator;
 import com.klabis.common.authorization.TargetRef;
-import com.klabis.common.concurrency.EntityTag;
-import com.klabis.common.mvc.EditStateETag;
+import com.klabis.common.concurrency.ConcurrencyConflicts;
+import com.klabis.common.concurrency.OutdatedFormArea;
 import com.klabis.common.mvc.MvcComponent;
+import com.klabis.common.mvc.etag.EditStateETag;
+import com.klabis.common.mvc.etag.EntityTag;
+import com.klabis.common.mvc.etag.OutdatedForms;
 import com.klabis.common.security.KlabisJwtAuthenticationToken;
 import com.klabis.common.tagging.TagId;
 import com.klabis.common.tagging.TaggableType;
@@ -85,6 +88,7 @@ public class EventController implements EventsApi {
     private final AuthorizationEvaluator authorizationEvaluator;
     private final EventRankings eventRankings;
     private final EventActingCapacity actingCapacity;
+    private final ConcurrencyConflicts concurrencyConflicts;
 
     public EventController(
             EventManagementPort eventManagementService,
@@ -100,7 +104,9 @@ public class EventController implements EventsApi {
             ConversionService conversionService,
             AuthorizationEvaluator authorizationEvaluator,
             EventRankings eventRankings,
-            EventActingCapacity actingCapacity) {
+            EventActingCapacity actingCapacity,
+            ConcurrencyConflicts concurrencyConflicts) {
+        this.concurrencyConflicts = concurrencyConflicts;
         this.eventManagementService = eventManagementService;
         this.eventRegistrationService = eventRegistrationService;
         this.members = members;
@@ -146,16 +152,22 @@ public class EventController implements EventsApi {
 
         EntityTag openedWith = EntityTag.required(ifMatch);
         EventId eventId = new EventId(id);
-        Event existingEvent = eventManagementService.getEvent(eventId, true);
+        eventManagementService.updateEvent(eventId, current -> {
+            Event.UpdateEvent command = patched(current, request);
+            OutdatedForms.requireCurrent(concurrencyConflicts, OutdatedFormArea.EVENT, eventId.value(),
+                    openedWith, EventFormTag.of(current));
+            return command;
+        });
+        return ResponseEntity.noContent().build();
+    }
 
-        Event.UpdateEvent prefilled = Event.UpdateEvent.from(existingEvent);
+    private Event.UpdateEvent patched(Event current, UpdateEventRequest request) {
+        Event.UpdateEvent prefilled = Event.UpdateEvent.from(current);
         String rankingShortName = request.ranking().isPresent() ? request.ranking().get() : null;
         EventRanking ranking = rankingShortName == null
                 ? null
                 : eventRankings.rankingFor(rankingShortName, prefilled.ranking());
-        Event.UpdateEvent command = UpdateEventRequestMapper.toCommand(request, prefilled, ranking);
-        eventManagementService.updateEvent(eventId, command, openedWith);
-        return ResponseEntity.noContent().build();
+        return UpdateEventRequestMapper.toCommand(request, prefilled, ranking);
     }
 
     @Override
@@ -167,7 +179,7 @@ public class EventController implements EventsApi {
                 authorizationEvaluator.isAllowed(List.of(Authority.EVENTS_MANAGE, Authority.EVENTS_EDIT),
                         TargetRef.event(id)));
         Event event = detail.event();
-        EditStateETag.send(EntityTag.of(Event.UpdateEvent.from(event).fingerprint()));
+        EditStateETag.send(EventFormTag.of(event));
 
         EventDto dto = conversionService.convert(event, EventDto.class);
         dto = EventDtoBuilder.builder(dto)

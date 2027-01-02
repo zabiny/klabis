@@ -1,7 +1,5 @@
 package com.klabis.events.application;
 
-import com.klabis.common.concurrency.ConcurrencyConflicts;
-import com.klabis.common.concurrency.EntityTag;
 import com.klabis.common.ApplicationClock;
 import com.klabis.common.FixedApplicationClock;
 import com.klabis.common.SecurityContextAuthorizationEvaluator;
@@ -36,6 +34,7 @@ import org.springframework.data.domain.Pageable;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -74,7 +73,7 @@ class EventManagementServiceTest {
 
     private EventManagementPort serviceDecidingOver(AuthorizationEvaluator evaluator) {
         return new EventManagementService(eventRepository, members, taggingPort, evaluator, ApplicationClock.asClock(),
-                new EventActingCapacity(evaluator), mock(ConcurrencyConflicts.class));
+                new EventActingCapacity(evaluator));
     }
 
     @Nested
@@ -251,10 +250,6 @@ class EventManagementServiceTest {
         }
     }
 
-    private static EntityTag currentTagOf(Event event) {
-        return EntityTag.of(Event.UpdateEvent.from(event).fingerprint());
-    }
-
     @Nested
     @DisplayName("updateEvent() method")
     class UpdateEventMethod {
@@ -276,9 +271,15 @@ class EventManagementServiceTest {
             when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
 
             // When
-            service.updateEvent(eventId, command, currentTagOf(event));
+            var passed = new AtomicReference<Event>();
+
+            service.updateEvent(eventId, current -> {
+                passed.set(current);
+                return command;
+            });
 
             // Then
+            assertThat(passed.get()).isSameAs(event);
             Event saved = savedEvent();
             assertThat(saved.getName()).isEqualTo("Updated Name");
             assertThat(saved.getEventDate()).isEqualTo(LocalDate.of(2026, 5, 15));
@@ -299,8 +300,24 @@ class EventManagementServiceTest {
             when(eventRepository.findById(any(EventId.class))).thenReturn(Optional.empty());
 
             // When & Then
-            assertThatThrownBy(() -> service.updateEvent(new EventId(eventId), command, EntityTag.of("any")))
+            assertThatThrownBy(() -> service.updateEvent(new EventId(eventId), current -> command))
                     .isInstanceOf(EventNotFoundException.class);
+        }
+
+        @Test
+        @DisplayName("should save nothing when the change function throws and let the exception through")
+        void shouldSaveNothingWhenTheChangeThrows() {
+            EventId eventId = EventId.generate();
+            Event event = Event.create(EventCreateEventBuilder.builder()
+                    .name("Old Name").eventDate(LocalDate.of(2026, 5, 1)).organizer("OOB").build());
+            when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
+            var refusal = new IllegalStateException("refused");
+
+            assertThatThrownBy(() -> service.updateEvent(eventId, current -> {
+                throw refusal;
+            })).isSameAs(refusal);
+
+            verify(eventRepository, never()).save(any(Event.class));
         }
     }
 
@@ -967,7 +984,7 @@ class EventManagementServiceTest {
             when(members.findByIds(any(Collection.class))).thenReturn(Map.of());
 
             // When & Then
-            assertThatThrownBy(() -> service.updateEvent(eventId, command, currentTagOf(event)))
+            assertThatThrownBy(() -> service.updateEvent(eventId, current -> command))
                     .isInstanceOf(CoordinatorNotFoundException.class);
             verify(eventRepository, never()).save(any(Event.class));
         }

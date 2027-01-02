@@ -1,13 +1,19 @@
-package com.klabis.events.domain;
+package com.klabis.events.infrastructure.restapi;
 
 import com.klabis.common.FixedApplicationClock;
 import com.klabis.common.domain.Money;
+import com.klabis.common.mvc.etag.EntityTag;
+import com.klabis.common.mvc.etag.Fingerprint;
 import com.klabis.events.EventCategory;
 import com.klabis.events.EventCategoryId;
 import com.klabis.events.EventCategoryUpdate;
 import com.klabis.events.EventId;
 import com.klabis.events.EventTypeId;
 import com.klabis.events.WebsiteUrl;
+import com.klabis.events.domain.*;
+import com.klabis.events.domain.EventStatus;
+import com.klabis.events.domain.TransportChoice;
+import com.klabis.events.domain.TransportMode;
 import com.klabis.members.MemberId;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -31,7 +37,7 @@ import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
 @DisplayName("Fingerprint of the values of the event edit form")
 @FixedApplicationClock("2026-06-10T10:00:00Z")
-class EventEditFingerprintTest {
+class EventFormTagTest {
 
     private static final LocalDate EVENT_DATE = LocalDate.of(2026, 7, 1);
     private static final EventCategory MEN = new EventCategory(new EventCategoryId(UUID.randomUUID()), "1", "H21",
@@ -52,7 +58,7 @@ class EventEditFingerprintTest {
     }
 
     private static String fingerprint(Event event) {
-        return Event.UpdateEvent.from(event).fingerprint();
+        return EventFormTag.of(event).headerValue();
     }
 
     static Stream<Arguments> formValues() {
@@ -103,7 +109,7 @@ class EventEditFingerprintTest {
     void changesWithEachValue(String field, UnaryOperator<EventUpdateEventBuilder> change) {
         var changed = change.apply(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))).build();
 
-        assertThat(changed.fingerprint()).isNotEqualTo(fingerprint(event));
+        assertThat(EventFormTag.of(changed).headerValue()).as(field).isNotEqualTo(fingerprint(event));
     }
 
     @Test
@@ -119,8 +125,33 @@ class EventEditFingerprintTest {
     @DisplayName("does not depend on the order of coordinators and categories")
     void orderDoesNotMatter() {
         assertThat(fingerprint(anEvent(List.of(WOMEN, MEN), List.of(SECOND, FIRST))))
-                .matches("[0-9a-f]{64}")
+                .matches("\"[0-9a-f]{64}\"")
                 .isEqualTo(fingerprint(event));
+    }
+
+    @Test
+    @DisplayName("does not depend on the ids of categories when ordering those with different names")
+    void categoriesAreOrderedByName() {
+        var first = new EventCategory(new EventCategoryId(new UUID(0, 1)), null, "H21", null);
+        var last = new EventCategory(new EventCategoryId(new UUID(0, 2)), null, "D21", null);
+        var values = Event.UpdateEvent.from(event);
+        var byName = EventUpdateEventBuilder.builder(values)
+                .categoryChanges(List.of(category(last, "D21", null), category(first, "H21", null))).build();
+        var byId = EventUpdateEventBuilder.builder(values)
+                .categoryChanges(List.of(category(first, "H21", null), category(last, "D21", null))).build();
+
+        assertThat(EventFormTag.of(byName)).isEqualTo(EventFormTag.of(byId))
+                .isEqualTo(EntityTag.of(Fingerprint.of(byName)));
+    }
+
+    @Test
+    @DisplayName("does not depend on the order of categories of the same name")
+    void categoriesOfTheSameNameHaveAStableOrder() {
+        var synced = new EventCategory(new EventCategoryId(UUID.randomUUID()), "7", "H21", null);
+        var manual = new EventCategory(new EventCategoryId(UUID.randomUUID()), null, "H21", null);
+
+        assertThat(fingerprint(anEvent(List.of(synced, manual), List.of())))
+                .isEqualTo(fingerprint(anEvent(List.of(manual, synced), List.of())));
     }
 
     static Stream<Arguments> orisValues() {

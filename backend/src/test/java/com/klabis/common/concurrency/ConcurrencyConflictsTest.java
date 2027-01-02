@@ -15,7 +15,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DisplayName("Concurrency conflicts")
 @ExtendWith(OutputCaptureExtension.class)
@@ -56,9 +55,7 @@ class ConcurrencyConflictsTest {
         UUID id = UUID.randomUUID();
         MDC.put("requestContext", "PATCH /members/" + id);
         try {
-            assertThatThrownBy(() -> conflicts.requireCurrentForm(OutdatedFormArea.MEMBER, id,
-                    EntityTag.of(2L), EntityTag.of(3L)))
-                    .isInstanceOf(OutdatedFormException.class);
+            conflicts.outdatedForm(OutdatedFormArea.MEMBER, id, "\"2\"", "\"3\"");
         } finally {
             MDC.remove("requestContext");
         }
@@ -84,9 +81,7 @@ class ConcurrencyConflictsTest {
     @ValueSource(strings = {"*", "John Smith", "\"John\"", "\"ABC\"", "3"})
     @DisplayName("does not copy an If-Match which is no version or fingerprint into the log")
     void shouldNotLogArbitraryIfMatch(String ifMatch, CapturedOutput output) {
-        assertThatThrownBy(() -> conflicts.requireCurrentForm(OutdatedFormArea.REGISTRATION, "id-1",
-                EntityTag.fromIfMatch(ifMatch), EntityTag.of("abc123")))
-                .isInstanceOf(OutdatedFormException.class);
+        conflicts.outdatedForm(OutdatedFormArea.REGISTRATION, "id-1", ifMatch, "\"abc123\"");
 
         assertThat(output).contains("formVersion=malformed, currentVersion=\"abc123\"");
     }
@@ -97,9 +92,7 @@ class ConcurrencyConflictsTest {
         String opened = "0123456789abcdef".repeat(4);
         String current = "fedcba9876543210".repeat(4);
 
-        assertThatThrownBy(() -> conflicts.requireCurrentForm(OutdatedFormArea.REGISTRATION, "id-1",
-                EntityTag.of(opened), EntityTag.of(current)))
-                .isInstanceOf(OutdatedFormException.class);
+        conflicts.outdatedForm(OutdatedFormArea.REGISTRATION, "id-1", "\"" + opened + "\"", "\"" + current + "\"");
 
         assertThat(output).contains("formVersion=\"01234567\", currentVersion=\"fedcba98\"")
                 .doesNotContain("012345678")

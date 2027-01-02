@@ -22,7 +22,7 @@ Walk the layers in order when adding a new aggregate or Spring Modulith module. 
 
 - [ ] `@PrimaryPort` interface (+ nested command record when the operation spans aggregates/modules)
 - [ ] `@Service` implementation, `@Transactional` methods
-- [ ] PATCH: `prefilledUpdateCommand(<Aggregate>Id)` on the port
+- [ ] PATCH without `If-Match`: `prefilledUpdateCommand(<Aggregate>Id)` on the port; with `If-Match` the update method takes `Function<Aggregate, Command>` instead (`rest-controller.md`)
 - [ ] Port consumed by another module → `<module>.application` named interface (`SKILL.md`)
 
 ## 3. OpenAPI Spec — `klabis-api-spec` skill

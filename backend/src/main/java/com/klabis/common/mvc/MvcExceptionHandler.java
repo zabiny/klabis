@@ -1,7 +1,7 @@
 package com.klabis.common.mvc;
 
-import com.klabis.common.concurrency.MissingIfMatchException;
-import com.klabis.common.concurrency.OutdatedFormException;
+import com.klabis.common.mvc.etag.MissingIfMatchException;
+import com.klabis.common.mvc.etag.OutdatedFormException;
 import com.klabis.common.exceptions.AuthorizationException;
 import com.klabis.common.exceptions.BusinessRuleViolationException;
 import com.klabis.common.exceptions.CommonErrorTypes;

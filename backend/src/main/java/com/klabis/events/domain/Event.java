@@ -1,10 +1,9 @@
 package com.klabis.events.domain;
 
+import com.klabis.common.domain.Money;
 import com.klabis.common.ApplicationClock;
-import com.klabis.common.concurrency.Fingerprint;
 import com.klabis.common.domain.AuditMetadata;
 import com.klabis.common.domain.KlabisAggregateRoot;
-import com.klabis.common.domain.Money;
 import com.klabis.common.exceptions.BusinessRuleViolationException;
 import com.klabis.common.users.UserId;
 import org.jspecify.annotations.Nullable;
@@ -23,7 +22,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -171,9 +169,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
                     new LinkedHashSet<>(event.coordinators),
                     event.eventTypeId,
                     event.registrationDeadlines,
-                    // Categories have no stored order, sorted so that the same event gives the same command
                     event.categories.stream()
-                            .sorted(Comparator.comparing(c -> c.id().value()))
                             .map(c -> new EventCategoryUpdate(c.id(), c.name(), c.feeOverride()))
                             .toList(),
                     event.ranking,
@@ -184,13 +180,6 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
                     event.siPolicy,
                     event.memberInfo
             );
-        }
-
-        /**
-         * Identifies the values offered in the edit form; the same for the same values of {@link #from}.
-         */
-        public String fingerprint() {
-            return Fingerprint.of(this);
         }
     }
 
@@ -1204,11 +1193,6 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
         return registrations.stream()
                 .filter(r -> r.memberId().equals(memberId))
                 .findFirst();
-    }
-
-    public Optional<RegistrationFormValues> registrationFormValues(MemberId memberId) {
-        return findRegistration(memberId).map(registration ->
-                RegistrationFormValues.of(registration, transport.carOf(memberId.toUserId())));
     }
 
     /**

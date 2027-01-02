@@ -19,6 +19,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
  * <ul>
  *   <li>Domain layer must not depend on application or infrastructure layers</li>
  *   <li>Application layer must not depend on infrastructure layer</li>
+ *   <li>Domain and application layers know nothing about ETags and outdated forms</li>
  *   <li>Only the JobRunr adapter depends on JobRunr</li>
  * </ul>
  */
@@ -87,6 +88,18 @@ class LayerArchitectureTest {
                 .should().dependOnClassesThat()
                 .resideInAnyPackage("com.fasterxml.jackson..", "tools.jackson..", "org.json..", "jakarta.json..")
                 .because("Application layer must not depend on serialization frameworks — serialization belongs to infrastructure layer")
+                .check(classes);
+    }
+
+    @Test
+    @DisplayName("Domain and application layers should not depend on the handling of ETags")
+    void domainAndApplicationLayersShouldNotDependOnETags() {
+        noClasses()
+                .that().resideInAnyPackage("..domain..", "..application..")
+                .should().dependOnClassesThat()
+                .resideInAnyPackage("com.klabis.common.mvc.etag..", "com.klabis.common.concurrency..")
+                .because("ETag and If-Match are a concern of the REST adapter: pass the application service "
+                        + "a function of the change and compare there")
                 .check(classes);
     }
 

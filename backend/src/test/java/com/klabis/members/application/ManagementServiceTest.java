@@ -1,7 +1,5 @@
 package com.klabis.members.application;
 
-import com.klabis.common.concurrency.ConcurrencyConflicts;
-import com.klabis.common.concurrency.EntityTag;
 import com.klabis.common.domain.AuditMetadata;
 import com.klabis.common.users.UserId;
 import com.klabis.common.users.UserService;
@@ -23,6 +21,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -51,8 +50,7 @@ class ManagementServiceTest {
 
     @BeforeEach
     void setUp() {
-        testedSubject = new ManagementService(memberRepository, null, eventPublisher, Optional.empty(), List.of(), memberCompletenessPort, null, null,
-                new ConcurrencyConflicts());
+        testedSubject = new ManagementService(memberRepository, null, eventPublisher, Optional.empty(), List.of(), memberCompletenessPort, null, null);
 
         testMemberId = UUID.randomUUID();
         testMember = MemberTestDataBuilder.aMember()
@@ -91,9 +89,28 @@ class ManagementServiceTest {
             when(memberCompletenessPort.guardianContactsOf(minor)).thenReturn(new GuardianContacts(true, true, true));
             when(memberRepository.save(any(Member.class))).thenAnswer(inv -> inv.getArgument(0));
 
-            testedSubject.updateMember(new MemberId(testMemberId), command, EntityTag.of(2));
+            var passed = new AtomicReference<Member>();
 
+            testedSubject.updateMember(new MemberId(testMemberId), current -> {
+                passed.set(current);
+                return command;
+            });
+
+            assertThat(passed.get()).isSameAs(minor);
             verify(memberRepository).save(minor);
+        }
+
+        @Test
+        @DisplayName("should save nothing when the change function throws and let the exception through")
+        void shouldSaveNothingWhenTheChangeThrows() {
+            var refusal = new IllegalStateException("refused");
+            when(memberRepository.findById(new MemberId(testMemberId))).thenReturn(Optional.of(testMember));
+
+            assertThatThrownBy(() -> testedSubject.updateMember(new MemberId(testMemberId), current -> {
+                throw refusal;
+            })).isSameAs(refusal);
+
+            verify(memberRepository, never()).save(any(Member.class));
         }
     }
 
