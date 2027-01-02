@@ -20,6 +20,13 @@ public record EntityTag(String headerValue) {
     }
 
     /**
+     * @see Fingerprint#of(Record)
+     */
+    public static EntityTag fingerprintOf(Record values) {
+        return of(Fingerprint.of(values));
+    }
+
+    /**
      * The weak form is accepted, because a proxy compressing responses may turn {@code "3"} into {@code W/"3"}.
      */
     public static EntityTag fromIfMatch(String header) {

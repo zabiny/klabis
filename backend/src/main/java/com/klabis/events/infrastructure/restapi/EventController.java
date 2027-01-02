@@ -89,6 +89,7 @@ public class EventController implements EventsApi {
     private final EventRankings eventRankings;
     private final EventActingCapacity actingCapacity;
     private final ConcurrencyConflicts concurrencyConflicts;
+    private final EditStateETag editStateETag;
 
     public EventController(
             EventManagementPort eventManagementService,
@@ -105,8 +106,10 @@ public class EventController implements EventsApi {
             AuthorizationEvaluator authorizationEvaluator,
             EventRankings eventRankings,
             EventActingCapacity actingCapacity,
-            ConcurrencyConflicts concurrencyConflicts) {
+            ConcurrencyConflicts concurrencyConflicts,
+            EditStateETag editStateETag) {
         this.concurrencyConflicts = concurrencyConflicts;
+        this.editStateETag = editStateETag;
         this.eventManagementService = eventManagementService;
         this.eventRegistrationService = eventRegistrationService;
         this.members = members;
@@ -155,7 +158,7 @@ public class EventController implements EventsApi {
         eventManagementService.updateEvent(eventId, current -> {
             // Compared first: an outdated form is reported as such even when its values can no longer be processed
             OutdatedForms.requireCurrent(concurrencyConflicts, OutdatedFormArea.EVENT, eventId.value(),
-                    openedWith, EventFormTag.of(current));
+                    openedWith, EntityTag.fingerprintOf(Event.UpdateEvent.from(current)));
             return patched(current, request);
         });
         return ResponseEntity.noContent().build();
@@ -179,7 +182,7 @@ public class EventController implements EventsApi {
                 authorizationEvaluator.isAllowed(List.of(Authority.EVENTS_MANAGE, Authority.EVENTS_EDIT),
                         TargetRef.event(id)));
         Event event = detail.event();
-        EditStateETag.send(EventFormTag.of(event));
+        editStateETag.send(EntityTag.fingerprintOf(Event.UpdateEvent.from(event)));
 
         EventDto dto = conversionService.convert(event, EventDto.class);
         dto = EventDtoBuilder.builder(dto)

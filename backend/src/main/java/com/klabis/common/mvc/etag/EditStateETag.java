@@ -1,46 +1,29 @@
 package com.klabis.common.mvc.etag;
 
+import com.klabis.common.mvc.MvcComponent;
 import org.jspecify.annotations.Nullable;
-import org.springframework.core.MethodParameter;
-import org.springframework.http.MediaType;
-import org.springframework.http.converter.HttpMessageConverter;
-import org.springframework.http.server.ServerHttpRequest;
-import org.springframework.http.server.ServerHttpResponse;
-import org.springframework.web.bind.annotation.ControllerAdvice;
-import org.springframework.web.context.request.RequestAttributes;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
+import org.springframework.web.context.annotation.RequestScope;
+
+import java.util.Optional;
 
 /**
- * Sends the {@code ETag} of the data an edit form is filled with.
+ * Holds the {@code ETag} of the data an edit form is filled with, until the response of the current request is written.
  * <p>
  * Use this instead of {@code ResponseEntity.eTag()}: with that Spring answers a conditional read by 304 or 412 on its
- * own, although the response carries more than the tag covers (links, permissions, related data). The header written
- * here is added after that check, so the tag serves only for {@code If-Match}.
+ * own, although the response carries more than the tag covers (links, permissions, related data). The header is added
+ * by {@link EditStateETagAdvice} after that check, so the tag serves only for {@code If-Match}.
  */
-@ControllerAdvice
-public class EditStateETag implements ResponseBodyAdvice<Object> {
+@MvcComponent
+@RequestScope
+public class EditStateETag {
 
-    private static final String ATTRIBUTE = EditStateETag.class.getName();
+    private @Nullable EntityTag tag;
 
-    public static void send(EntityTag tag) {
-        RequestContextHolder.currentRequestAttributes().setAttribute(ATTRIBUTE, tag, RequestAttributes.SCOPE_REQUEST);
+    public void send(EntityTag tag) {
+        this.tag = tag;
     }
 
-    @Override
-    public boolean supports(MethodParameter returnType, Class<? extends HttpMessageConverter<?>> converterType) {
-        return true;
-    }
-
-    @Override
-    public @Nullable Object beforeBodyWrite(@Nullable Object body, MethodParameter returnType, MediaType contentType,
-                                            Class<? extends HttpMessageConverter<?>> converterType,
-                                            ServerHttpRequest request, ServerHttpResponse response) {
-        var tag = (EntityTag) RequestContextHolder.currentRequestAttributes()
-                .getAttribute(ATTRIBUTE, RequestAttributes.SCOPE_REQUEST);
-        if (tag != null) {
-            response.getHeaders().setETag(tag.headerValue());
-        }
-        return body;
+    public Optional<EntityTag> tag() {
+        return Optional.ofNullable(tag);
     }
 }
