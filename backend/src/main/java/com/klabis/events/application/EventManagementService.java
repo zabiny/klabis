@@ -12,7 +12,6 @@ import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventFilter;
 import com.klabis.events.domain.EventRepository;
 import com.klabis.events.domain.EventStatus;
-import com.klabis.events.domain.SharedServices;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
 import org.jmolecules.ddd.annotation.Service;
@@ -41,17 +40,14 @@ public class EventManagementService implements EventManagementPort {
     private final TaggingPort taggingPort;
     private final AuthorizationEvaluator authorizationEvaluator;
     private final Clock clock;
-    private final EventActingCapacity actingCapacity;
 
     EventManagementService(EventRepository eventRepository, Members members, TaggingPort taggingPort,
-                           AuthorizationEvaluator authorizationEvaluator, Clock clock,
-                           EventActingCapacity actingCapacity) {
+                           AuthorizationEvaluator authorizationEvaluator, Clock clock) {
         this.eventRepository = eventRepository;
         this.members = members;
         this.taggingPort = taggingPort;
         this.authorizationEvaluator = authorizationEvaluator;
         this.clock = clock;
-        this.actingCapacity = actingCapacity;
     }
 
     @Transactional
@@ -153,26 +149,6 @@ public class EventManagementService implements EventManagementPort {
             throw new EventNotFoundException(eventId);
         }
         return event;
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public EventDetail getEventDetail(EventId eventId, boolean mayViewDraft) {
-        Event event = getEvent(eventId, mayViewDraft);
-        return new EventDetail(event, sharedServicesSummary(event));
-    }
-
-    private EventDetail.SharedServicesSummary sharedServicesSummary(Event event) {
-        boolean anyOfferEnabled = event.getTransportOffer().offersTransport() || event.isSharedAccommodationEnabled();
-        if (event.getStatus() != EventStatus.ACTIVE
-                || !anyOfferEnabled
-                || !actingCapacity.actsForEveryoneAt(event.getId())) {
-            return null;
-        }
-        SharedServices services = event.sharedServices();
-        return new EventDetail.SharedServicesSummary(
-                services.transport().offered() ? services.transport().totals() : null,
-                services.accommodation().offered() ? services.accommodation().totals() : null);
     }
 
     @Override

@@ -76,9 +76,7 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                             <EventDeadlinesCard deadlines={event.deadlines}/>
                         )}
 
-                        {event.sharedServicesSummary && (
-                            <EventSharedServicesCard summary={event.sharedServicesSummary}/>
-                        )}
+                        <EventSharedServicesCard event={event}/>
                     </div>
                     {showOwnRegistration && ownRegistrationLink && (
                         <OwnRegistrationColumn

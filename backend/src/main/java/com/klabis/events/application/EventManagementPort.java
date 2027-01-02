@@ -6,7 +6,6 @@ import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventFilter;
 import com.klabis.members.MemberId;
 import org.jmolecules.architecture.hexagonal.PrimaryPort;
-import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -36,11 +35,6 @@ public interface EventManagementPort {
     Set<TagId> assignedTagSelection(EventId eventId);
 
     Event getEvent(EventId eventId, boolean mayViewDraft);
-
-    /**
-     * The event plus the shared-services summary when the calling user may see it.
-     */
-    EventDetail getEventDetail(EventId eventId, boolean mayViewDraft);
 
     /**
      * Lists the events the caller may see.

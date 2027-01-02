@@ -38,7 +38,7 @@ public ResponseEntity<Page<MemberSummaryResponse>> listMembers(..., @ParameterOb
 }
 ```
 
-**A second, independently-shaped collection alongside a single-item payload** goes through `HalResponseContext.embedDeferred(() -> collection, ItemType.class)`, which renders it under `_embedded` next to the item's `_links`/`_templates`. The supplier is resolved lazily, only when the advice wraps a HAL response, so a plain-JSON request never runs the lookup. It lives on the controller rather than in a postprocessor because the payload's postprocessor is often shared with a *list* endpoint that has no such collection. One collection per response — a second call replaces the first. Current callers: `EventController` (registrations on an event) and `MembershipFeeGroupController` (members in a group).
+**A second, independently-shaped collection alongside a single-item payload** goes through `HalResponseContext.embedDeferred(() -> collection, ItemType.class)`, which renders it under `_embedded` next to the item's `_links`/`_templates`. The supplier is resolved lazily, only when the advice wraps a HAL response, so a plain-JSON request never runs the lookup. It lives on the controller rather than in a postprocessor because the payload's postprocessor is often shared with a *list* endpoint that has no such collection. One collection per response — a second call replaces the first. Current caller: `MembershipFeeGroupController` (members in a group, `getFeeGroup`).
 
 ```java
 HalResponseContext.setDomain(group);

@@ -2,11 +2,8 @@ package com.klabis.events.application;
 
 import com.klabis.common.ApplicationClock;
 import com.klabis.common.FixedApplicationClock;
-import com.klabis.common.SecurityContextAuthorizationEvaluator;
 import com.klabis.common.authorization.AuthorizationEvaluator;
-import com.klabis.common.authorization.TargetRef;
 import com.klabis.common.authorization.TargetType;
-import com.klabis.common.authorization.TestSnapshots;
 import com.klabis.common.tagging.TagId;
 import com.klabis.common.tagging.TaggableRef;
 import com.klabis.common.tagging.TaggableType;
@@ -68,120 +65,8 @@ class EventManagementServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = serviceDecidingOver(authorizationEvaluator);
-    }
-
-    private EventManagementPort serviceDecidingOver(AuthorizationEvaluator evaluator) {
-        return new EventManagementService(eventRepository, members, taggingPort, evaluator, ApplicationClock.asClock(),
-                new EventActingCapacity(evaluator));
-    }
-
-    @Nested
-    @DisplayName("getEventDetail() method")
-    class GetEventDetailMethod {
-
-        @BeforeEach
-        void decideOverTheSecurityContext() {
-            service = serviceDecidingOver(SecurityContextAuthorizationEvaluator.create());
-        }
-
-        private Event publishedEvent(boolean transport, boolean accommodation, int transportTakers, int accommodationTakers) {
-            List<EventRegistration> registrations = new java.util.ArrayList<>();
-            for (int i = 0; i < transportTakers; i++) {
-                registrations.add(com.klabis.events.EventTestDataBuilder.aRegistrationWithSharedServices(
-                        new MemberId(UUID.randomUUID()), SiCardNumber.of("123456"), true, false));
-            }
-            for (int i = 0; i < accommodationTakers; i++) {
-                registrations.add(com.klabis.events.EventTestDataBuilder.aRegistrationWithSharedServices(
-                        new MemberId(UUID.randomUUID()), SiCardNumber.of("123456"), false, true));
-            }
-            return com.klabis.events.EventTestDataBuilder.anEvent()
-                    .withDate(LocalDate.now().plusDays(30))
-                    .withSharedTransportEnabled(transport)
-                    .withSharedAccommodationEnabled(accommodation)
-                    .addRegistrations(registrations)
-                    .buildPublished();
-        }
-
-        private void allowRegistrationOverview(Event event, boolean allowed) {
-            when(eventRepository.findById(event.getId())).thenReturn(Optional.of(event));
-            UUID coordinatedEvent = allowed ? event.getId().value() : UUID.randomUUID();
-            TestSnapshots.authenticate(new MemberId(UUID.randomUUID()), Set.of(), Map.of(
-                    Authority.EVENTS_MANAGE_REGISTRATIONS, Set.of(TargetRef.event(coordinatedEvent))));
-        }
-
-        @Test
-        @DisplayName("allowed viewer gets the tally of each enabled offer")
-        void allowedViewerGetsBothCounts() {
-            Event event = publishedEvent(true, true, 2, 1);
-            allowRegistrationOverview(event, true);
-
-            EventDetail detail = service.getEventDetail(event.getId(), false);
-
-            assertThat(detail.event()).isSameAs(event);
-            assertThat(detail.sharedServicesSummary())
-                    .isEqualTo(new EventDetail.SharedServicesSummary(new ServiceTotals(2, null, 0, 2, null, 0),
-                            new ServiceTotals(1, null, 0, 1, null, 0)));
-        }
-
-        @Test
-        @DisplayName("an offer that is not enabled has no count")
-        void disabledOfferHasNoCount() {
-            Event event = publishedEvent(true, false, 1, 0);
-            allowRegistrationOverview(event, true);
-
-            assertThat(service.getEventDetail(event.getId(), false).sharedServicesSummary())
-                    .isEqualTo(new EventDetail.SharedServicesSummary(new ServiceTotals(1, null, 0, 1, null, 0), null));
-        }
-
-        @Test
-        @DisplayName("an event offering only accommodation has no transport tally")
-        void accommodationOnly() {
-            Event event = publishedEvent(false, true, 0, 2);
-            allowRegistrationOverview(event, true);
-
-            assertThat(service.getEventDetail(event.getId(), false).sharedServicesSummary())
-                    .isEqualTo(new EventDetail.SharedServicesSummary(null, new ServiceTotals(2, null, 0, 2, null, 0)));
-        }
-
-        @Test
-        @DisplayName("viewer who may not overview registrations gets no summary")
-        void deniedViewerGetsNoSummary() {
-            Event event = publishedEvent(true, true, 1, 1);
-            allowRegistrationOverview(event, false);
-
-            assertThat(service.getEventDetail(event.getId(), false).sharedServicesSummary()).isNull();
-        }
-
-        @Test
-        @DisplayName("event without any enabled offer has no summary")
-        void noOfferNoSummary() {
-            Event event = publishedEvent(false, false, 0, 0);
-            when(eventRepository.findById(event.getId())).thenReturn(Optional.of(event));
-
-            assertThat(service.getEventDetail(event.getId(), false).sharedServicesSummary()).isNull();
-        }
-
-        @Test
-        @DisplayName("DRAFT event has no summary")
-        void draftHasNoSummary() {
-            Event draft = com.klabis.events.EventTestDataBuilder.anEvent()
-                    .withSharedTransportEnabled(true)
-                    .build();
-            when(eventRepository.findById(draft.getId())).thenReturn(Optional.of(draft));
-
-            assertThat(service.getEventDetail(draft.getId(), true).sharedServicesSummary()).isNull();
-        }
-
-        @Test
-        @DisplayName("hides a DRAFT event from a viewer who may not see drafts")
-        void hidesDraft() {
-            Event draft = com.klabis.events.EventTestDataBuilder.anEvent().build();
-            when(eventRepository.findById(draft.getId())).thenReturn(Optional.of(draft));
-
-            assertThatThrownBy(() -> service.getEventDetail(draft.getId(), false))
-                    .isInstanceOf(EventNotFoundException.class);
-        }
+        service = new EventManagementService(eventRepository, members, taggingPort, authorizationEvaluator,
+                ApplicationClock.asClock());
     }
 
     @Nested

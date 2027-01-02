@@ -160,7 +160,7 @@ schema describes the maximal variant. Conditions are not expressible here — pu
 
 | placement | rows described |
 |---|---|
-| a **response** with an array payload **or** `x-hal-embedded` | each row in `_embedded` (`listMembers`; event registrations in `getEvent`) |
+| a **response** with an array payload **or** `x-hal-embedded` | each row in `_embedded` (`listMembers`; group members in `getFeeGroup`) |
 | an array **property** next to `x-hal-entity-items: true` | each item of that array (`owners`, `members` of `getGroup`) |
 
 ```yaml

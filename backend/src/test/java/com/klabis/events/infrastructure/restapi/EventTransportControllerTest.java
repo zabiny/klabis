@@ -1,13 +1,11 @@
 package com.klabis.events.infrastructure.restapi;
 
 import com.klabis.common.WithKlabisMockUser;
-import com.klabis.events.EventDetailStubs;
 import com.klabis.events.EventId;
 import com.klabis.events.EventTestDataBuilder;
 import com.klabis.events.EventsWebMvcTest;
 import com.klabis.events.application.EventManagementPort;
 import com.klabis.events.application.EventNotFoundException;
-import com.klabis.events.application.EventRegistrationPort;
 import com.klabis.events.application.EventTransportPort;
 import com.klabis.events.application.TransportOverview;
 import com.klabis.events.domain.Capacity;
@@ -66,8 +64,6 @@ class EventTransportControllerTest {
     @Autowired
     private EventManagementPort eventManagement;
     @Autowired
-    private EventRegistrationPort registrationService;
-    @Autowired
     private EventTransportPort transportPort;
     @Autowired
     private SyncPairingLookup pairingLookup;
@@ -78,9 +74,7 @@ class EventTransportControllerTest {
 
     @BeforeEach
     void setUp() {
-        EventDetailStubs.delegateToGetEvent(eventManagement);
         when(pairingLookup.pairingOf(any())).thenReturn(SyncPairing.NONE);
-        when(registrationService.listRegistrations(any())).thenReturn(List.of());
     }
 
     private Event stubEvent(TransportMode mode, Capacity capacity, boolean published) {
@@ -163,7 +157,9 @@ class EventTransportControllerTest {
                     .andExpect(jsonPath("$.totals.count").value(2))
                     .andExpect(jsonPath("$.totals.capacity").doesNotExist())
                     .andExpect(jsonPath("$.totals.free").doesNotExist())
-                    .andExpect(jsonPath("$.totals.missing").value(0));
+                    .andExpect(jsonPath("$.totals.missing").value(0))
+                    .andExpect(jsonPath("$.totals.interested").value(2))
+                    .andExpect(jsonPath("$.totals.substitutesWaiting").value(0));
         }
 
         @Test

@@ -10,14 +10,12 @@ import com.klabis.events.application.BulkSyncResult;
 import com.klabis.events.application.EventManagementPort;
 import com.klabis.events.application.EventNotFoundException;
 import com.klabis.events.application.EventSyncNeedsResolutionException;
-import com.klabis.events.application.EventRegistrationPort;
 import com.klabis.events.application.OrisBulkSyncPort;
 import com.klabis.events.application.OrisEventBulkImportPort;
 import com.klabis.events.application.OrisEventImportPort;
 import com.klabis.events.application.OrisEventRegistrationDiscoveryPort;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventFilter;
-import com.klabis.members.Members;
 import com.klabis.sync.domain.SyncPairing;
 import com.klabis.sync.application.SyncPairingLookup;
 import org.junit.jupiter.api.BeforeEach;
@@ -68,12 +66,6 @@ class OrisEventControllerTest {
     private EventManagementPort eventManagementService;
 
     @Autowired
-    private EventRegistrationPort eventRegistrationService;
-
-    @Autowired
-    private Members members;
-
-    @Autowired
     private OrisEventImportPort orisEventImportPort;
 
     @Autowired
@@ -90,7 +82,6 @@ class OrisEventControllerTest {
 
     @BeforeEach
     void stubPairingNoneByDefault() {
-        com.klabis.events.EventDetailStubs.delegateToGetEvent(eventManagementService);
         when(pairingLookup.pairingOf(any())).thenReturn(SyncPairing.NONE);
     }
 

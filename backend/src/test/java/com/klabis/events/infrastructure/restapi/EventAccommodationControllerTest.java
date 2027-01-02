@@ -2,7 +2,6 @@ package com.klabis.events.infrastructure.restapi;
 
 import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.users.Authority;
-import com.klabis.events.EventDetailStubs;
 import com.klabis.events.EventId;
 import com.klabis.events.EventTestDataBuilder;
 import com.klabis.events.EventsWebMvcTest;
@@ -10,7 +9,6 @@ import com.klabis.events.application.AccommodationOverview;
 import com.klabis.events.application.EventAccommodationPort;
 import com.klabis.events.application.EventManagementPort;
 import com.klabis.events.application.EventNotFoundException;
-import com.klabis.events.application.EventRegistrationPort;
 import com.klabis.events.domain.Capacity;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.Substitutes;
@@ -52,8 +50,6 @@ class EventAccommodationControllerTest {
     @Autowired
     private EventManagementPort eventManagement;
     @Autowired
-    private EventRegistrationPort registrationService;
-    @Autowired
     private EventAccommodationPort accommodationPort;
     @Autowired
     private SyncPairingLookup pairingLookup;
@@ -65,9 +61,7 @@ class EventAccommodationControllerTest {
 
     @BeforeEach
     void setUp() {
-        EventDetailStubs.delegateToGetEvent(eventManagement);
         when(pairingLookup.pairingOf(any())).thenReturn(SyncPairing.NONE);
-        when(registrationService.listRegistrations(any())).thenReturn(List.of());
     }
 
     private Event stubEvent(boolean offered, Capacity capacity, boolean published) {
@@ -129,7 +123,8 @@ class EventAccommodationControllerTest {
                     .andExpect(jsonPath("$.totals.capacity").doesNotExist())
                     .andExpect(jsonPath("$.totals.interested").value(3))
                     .andExpect(jsonPath("$.totals.free").doesNotExist())
-                    .andExpect(jsonPath("$.totals.missing").value(0));
+                    .andExpect(jsonPath("$.totals.missing").value(0))
+                    .andExpect(jsonPath("$.totals.substitutesWaiting").value(0));
         }
 
         @Test
@@ -140,8 +135,11 @@ class EventAccommodationControllerTest {
 
             getAccommodation()
                     .andExpect(jsonPath("$.totals.count").value(3))
+                    .andExpect(jsonPath("$.totals.capacity").value(5))
                     .andExpect(jsonPath("$.totals.free").value(2))
-                    .andExpect(jsonPath("$.totals.missing").value(0));
+                    .andExpect(jsonPath("$.totals.missing").value(0))
+                    .andExpect(jsonPath("$.totals.interested").value(3))
+                    .andExpect(jsonPath("$.totals.substitutesWaiting").value(0));
         }
 
         @Test

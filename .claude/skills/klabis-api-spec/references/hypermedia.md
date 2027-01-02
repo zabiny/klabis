@@ -182,21 +182,21 @@ different serialisation of the payload: the controller assembles it at runtime v
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/EventDto'
+                $ref: '#/components/schemas/MembershipFeeGroupResponse'
           x-hal-embedded:
-            items: RegistrationSummaryDto
-            suffix: WithRegistrations
+            items: MemberInGroupResponse
+            suffix: WithMembers
 ```
 
 - `items` names the **row payload**. The `_embedded` key comes from that schema's own
   `x-klabis-relation.collectionRelation` (or the default), never restated here — one value, so spec
   and runtime cannot drift.
-- `suffix` (PascalCase) disambiguates the derived name — here `EntityModelEventDtoWithRegistrations`
-  — from the plain `EntityModelEventDto` the same payload would get if returned bare elsewhere.
-  `MembershipFeeGroupResponse` is exactly that case: `listGroupsForYear` returns it bare while
-  `getFeeGroup` embeds its members.
+- `suffix` (PascalCase) disambiguates the derived name — here
+  `EntityModelMembershipFeeGroupResponseWithMembers` — from the plain
+  `EntityModelMembershipFeeGroupResponse` the same payload gets where it is returned bare:
+  `listGroupsForYear` returns it bare while `getFeeGroup` embeds its members.
 
-Two operations use it: `getEvent` and `getFeeGroup`.
+One operation uses it: `getFeeGroup`.
 
 ## `mappings` is now only for hand-written overrides the generator cannot derive from spec structure
 
@@ -435,7 +435,7 @@ Rows carry their own relations. The item keys use the same map as `x-hal-links` 
 `x-hal-templates` (rel -> `{operation?, description}`) and have two placements:
 
 1. **On a response with an array payload or `x-hal-embedded`**: describes each row in `_embedded`
-   (`listMembers`, `listEvents`; event registrations in `getEvent`).
+   (`listMembers`, `listEvents`; group members in `getFeeGroup`).
 2. **On an array property next to `x-hal-entity-items: true`**: describes each item of the array
    (`owners`, `members`, `pendingInvitations` of `getGroup`; `members`, `trainers` of
    `getTrainingGroup`).

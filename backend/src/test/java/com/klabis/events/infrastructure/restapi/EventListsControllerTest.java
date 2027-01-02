@@ -9,7 +9,6 @@ import com.klabis.events.EventId;
 import com.klabis.events.EventTestDataBuilder;
 import com.klabis.events.EventsWebMvcTest;
 import com.klabis.events.application.EventManagementPort;
-import com.klabis.events.application.EventRegistrationPort;
 import com.klabis.events.application.RegisteredList;
 import com.klabis.events.application.RegisteredListPort;
 import com.klabis.events.application.TransportList;
@@ -61,8 +60,6 @@ class EventListsControllerTest {
     @Autowired
     private EventManagementPort eventManagement;
     @Autowired
-    private EventRegistrationPort registrationService;
-    @Autowired
     private RegisteredListPort registeredListPort;
     @Autowired
     private TransportListPort transportListPort;
@@ -73,7 +70,6 @@ class EventListsControllerTest {
 
     @BeforeEach
     void stubPairingNone() {
-        com.klabis.events.EventDetailStubs.delegateToGetEvent(eventManagement);
         when(pairingLookup.pairingOf(any())).thenReturn(SyncPairing.NONE);
     }
 
@@ -83,7 +79,6 @@ class EventListsControllerTest {
                 .withSharedTransportEnabled(sharedTransport)
                 .buildPublished();
         when(eventManagement.getEvent(eq(eventId), anyBoolean())).thenReturn(event);
-        when(registrationService.listRegistrations(any())).thenReturn(List.of());
     }
 
     private void stubRegisteredList() {
@@ -299,7 +294,6 @@ class EventListsControllerTest {
                     .withTransportMode(com.klabis.events.domain.TransportMode.CARPOOL)
                     .buildPublished();
             when(eventManagement.getEvent(eq(eventId), anyBoolean())).thenReturn(event);
-            when(registrationService.listRegistrations(any())).thenReturn(List.of());
 
             mockMvc.perform(get("/api/events/{id}", EVENT_ID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())

@@ -36,9 +36,6 @@ interface EventDtoConverter extends Converter<Event, EventDto>, EntryFeeDtoMappi
     @Mapping(target = "cancellationReason", source = "cancellationReason")
     @Mapping(target = "deadlines", source = "registrationDeadlines")
     @Mapping(target = "baseEntryFee", source = "baseEntryFee")
-    // Assembled by EventController.getEvent after conversion — it carries the auth/status gating
-    // that decides whether the summary is shown at all.
-    @Mapping(target = "sharedServicesSummary", ignore = true)
     @Mapping(target = "transportMode", source = "transportOffer.mode")
     @Mapping(target = "busCapacity", source = "transportOffer.busCapacity", qualifiedByName = "busPlaces")
     @Mapping(target = "busSubstitutes", source = "transportOffer.busCapacity", qualifiedByName = "busSubstitutes")

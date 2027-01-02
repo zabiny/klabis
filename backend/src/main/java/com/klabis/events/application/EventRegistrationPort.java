@@ -3,14 +3,12 @@ package com.klabis.events.application;
 import com.klabis.common.users.UserId;
 import com.klabis.events.EventId;
 import com.klabis.events.domain.Event;
-import com.klabis.events.domain.EventRegistration;
 import com.klabis.events.domain.ExcuseReason;
 import com.klabis.members.MemberId;
 import org.jmolecules.architecture.hexagonal.PrimaryPort;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
-import java.util.List;
 import java.util.function.Function;
 
 @PrimaryPort
@@ -34,8 +32,6 @@ public interface EventRegistrationPort {
     void withdrawExcuse(@NonNull EventId eventId, @NonNull MemberId memberId);
 
     void markPresence(@NonNull EventId eventId, @NonNull MemberId memberId, boolean present);
-
-    List<EventRegistration> listRegistrations(@NonNull EventId eventId);
 
     /**
      * Registrations of a non-draft event sorted by {@code sort} ({@code field[,desc]}). Sorting by

@@ -777,18 +777,14 @@ paths:
           $ref: './_shared/responses.yaml#/components/responses/UnprocessableEntity'
 
   /api/events/{id}:
-    # getEvent returns the plain EventDto payload. The second, independently-shaped collection
-    # (registrationDtoList) is declared by the controller via HalResponseContext.embed(...) and
-    # rendered under _embedded by HalResponseBodyAdvice — the same deferred-assembly path as _links
-    # and _templates, so it stays out of the generated return type.
     get:
       operationId: getEvent
       tags: [Events]
       summary: Get event by ID
       description: |
-        Retrieves detailed event information by ID. Returns HATEOAS links based on event status and
-        includes embedded registrations. A DRAFT event is returned only to callers with EVENTS:MANAGE
-        and to the coordinators of that event; for anyone else it is answered as not found.
+        Retrieves detailed event information by ID. Returns HATEOAS links based on event status.
+        A DRAFT event is returned only to callers with EVENTS:MANAGE and to the coordinators of that
+        event; for anyone else it is answered as not found.
 
         ETag: edit request kind, made from the current values of all fields of updateEvent.
       security:
@@ -808,12 +804,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/EventDto'
-          # The event's registrations ride along in _embedded, assembled at runtime by
-          # HalResponseContext.embed (EventController). The suffix keeps this envelope distinct from
-          # a plain EntityModelEventDto should the payload ever be returned bare elsewhere.
-          x-hal-embedded:
-            items: RegistrationSummaryDto
-            suffix: WithRegistrations
           x-hal-links:
             self:
               description: This event
@@ -925,39 +915,6 @@ paths:
                 Present for ACTIVE events when the caller may assign at least one tag to events. The
                 tagIds property offers those tags (listTagOptions with assignable=true) and is prefilled
                 from getEventTagSelection.
-          x-hal-item-links:
-            self:
-              operation: getRegistration
-              description: |
-                Present for callers with EVENTS:REGISTER_MEMBER over the row's member or
-                EVENTS:MANAGE_REGISTRATIONS over the event
-            recordTransaction:
-              operation: getAccount
-              description: Present only for callers with FINANCE:MANAGE
-            sync:
-              operation: getSyncState
-              description: Present when the registration is paired with a synchronised counterpart
-            transportDriver:
-              operation: getUserSummary
-              description: |
-                Present on the registration of a passenger seated in a car: the driver's name; resolve it to
-                show the driver
-          x-hal-item-templates:
-            editRegistration:
-              operation: editRegistration
-              description: |
-                Present while registrations are open, on rows the caller may read. The categoryId
-                property carries the event's categories as inline options.
-            excuseRegistration:
-              operation: excuseRegistration
-              description: |
-                Present within the excuse window, on rows of registrations that are not excused,
-                for callers allowed to excuse the member
-            withdrawExcuse:
-              operation: withdrawExcuse
-              description: |
-                Present within the excuse window, on rows of excused registrations, for callers
-                allowed to excuse the member
         '400':
           $ref: './_shared/responses.yaml#/components/responses/BadRequest'
         '401':
@@ -1835,11 +1792,38 @@ paths:
               operation: getEvent
               description: The event these registrations belong to
           x-hal-item-links:
+            self:
+              operation: getRegistration
+              description: |
+                Present for callers with EVENTS:REGISTER_MEMBER over the row's member or
+                EVENTS:MANAGE_REGISTRATIONS over the event
+            recordTransaction:
+              operation: getAccount
+              description: Present only for callers with FINANCE:MANAGE
+            sync:
+              operation: getSyncState
+              description: Present when the registration is paired with a synchronised counterpart
             transportDriver:
               operation: getUserSummary
               description: |
                 Present on the registration of a passenger seated in a car: the driver's name; resolve it to
                 show the driver
+          x-hal-item-templates:
+            editRegistration:
+              operation: editRegistration
+              description: |
+                Present while registrations are open, on rows the caller may read. The categoryId
+                property carries the event's categories as inline options.
+            excuseRegistration:
+              operation: excuseRegistration
+              description: |
+                Present within the excuse window, on rows of registrations that are not excused,
+                for callers allowed to excuse the member
+            withdrawExcuse:
+              operation: withdrawExcuse
+              description: |
+                Present within the excuse window, on rows of excused registrations, for callers
+                allowed to excuse the member
         '400':
           $ref: './_shared/responses.yaml#/components/responses/BadRequest'
         '401':
@@ -2980,23 +2964,6 @@ components:
         siRentalAllowed:
           type: boolean
           description: Whether participants may rent an SI card from the organiser. Always false when SI is not used.
-        sharedServicesSummary:
-          allOf:
-            - $ref: '#/components/schemas/SharedServicesSummaryDto'
-          x-klabis-halforms-access: READ_ONLY
-
-    SharedServicesSummaryDto:
-      type: object
-      description: |
-        Per-offer counts of registered members who opted into a shared service. Populated by the
-        server only for the event coordinator or callers with EVENTS:REGISTER_MEMBER, only for ACTIVE
-        events, and only while at least one offer is enabled; omitted entirely otherwise. Each
-        sub-object is present only when the corresponding offer is enabled.
-      properties:
-        sharedTransport:
-          $ref: '#/components/schemas/SharedServiceSummaryDto'
-        sharedAccommodation:
-          $ref: '#/components/schemas/SharedServiceSummaryDto'
 
     SharedServiceSummaryDto:
       type: object
@@ -3029,7 +2996,6 @@ components:
           format: int32
           description: |
             Places still free (all places minus those taken, never below 0); absent with an unlimited capacity.
-            Present in the event's summary and in the transport and accommodation overviews.
         missing:
           type: integer
           format: int32
@@ -3717,9 +3683,8 @@ components:
           format: date-time
       required: [wantsToRentSi, registeredAt]
 
-    # A named schema, not an inline array: the item payload needs a stable wire-contract name. Two
-    # operations derive from it — getEvent's x-hal-embedded builds the
-    # EntityModel<RegistrationSummaryDto> row, listRegistrations the collection envelope.
+    # A named schema, not an inline array: the item payload needs a stable wire-contract name, from
+    # which listRegistrations derives the collection envelope and its EntityModel rows.
     RegistrationSummaryDto:
       type: object
       description: |

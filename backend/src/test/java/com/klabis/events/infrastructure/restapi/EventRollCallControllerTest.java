@@ -70,7 +70,6 @@ class EventRollCallControllerTest {
 
     @BeforeEach
     void stubPairingNone() {
-        com.klabis.events.EventDetailStubs.delegateToGetEvent(eventManagementServiceMock);
         when(pairingLookup.pairingOf(any())).thenReturn(SyncPairing.NONE);
     }
 
@@ -216,7 +215,6 @@ class EventRollCallControllerTest {
 
         private org.springframework.test.web.servlet.ResultActions getDetail(Event event) throws Exception {
             when(eventManagementServiceMock.getEvent(eq(eventId), anyBoolean())).thenReturn(event);
-            when(registrationServiceMock.listRegistrations(any())).thenReturn(List.of());
             return mockMvc.perform(get("/api/events/{id}", EVENT_ID).accept(MediaTypes.HAL_FORMS_JSON_VALUE));
         }
 
