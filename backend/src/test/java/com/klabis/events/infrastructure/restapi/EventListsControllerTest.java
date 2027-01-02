@@ -83,7 +83,6 @@ class EventListsControllerTest {
                 .withSharedTransportEnabled(sharedTransport)
                 .buildPublished();
         when(eventManagement.getEvent(eq(eventId), anyBoolean())).thenReturn(event);
-        when(registrationService.listRegistrations(any())).thenReturn(List.of());
     }
 
     private void stubRegisteredList() {
@@ -299,7 +298,6 @@ class EventListsControllerTest {
                     .withTransportMode(com.klabis.events.domain.TransportMode.CARPOOL)
                     .buildPublished();
             when(eventManagement.getEvent(eq(eventId), anyBoolean())).thenReturn(event);
-            when(registrationService.listRegistrations(any())).thenReturn(List.of());
 
             mockMvc.perform(get("/api/events/{id}", EVENT_ID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())

@@ -67,7 +67,6 @@ class EventAccommodationControllerTest {
     void setUp() {
         EventDetailStubs.delegateToGetEvent(eventManagement);
         when(pairingLookup.pairingOf(any())).thenReturn(SyncPairing.NONE);
-        when(registrationService.listRegistrations(any())).thenReturn(List.of());
     }
 
     private Event stubEvent(boolean offered, Capacity capacity, boolean published) {

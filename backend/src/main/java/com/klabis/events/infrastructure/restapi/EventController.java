@@ -23,13 +23,11 @@ import com.klabis.events.application.*;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventFilter;
 import com.klabis.events.domain.EventRanking;
-import com.klabis.events.domain.EventRegistration;
 import com.klabis.events.domain.ServiceTotals;
 import com.klabis.members.CurrentUserData;
 import com.klabis.members.MemberAccommodationDto;
 import com.klabis.members.MemberId;
 import com.klabis.members.MemberLinks;
-import com.klabis.members.Members;
 import com.klabis.sync.application.SyncPairingLookup;
 import com.klabis.sync.domain.SyncEntityType;
 import com.klabis.sync.domain.SyncPairing;
@@ -76,8 +74,6 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 public class EventController implements EventsApi {
 
     private final EventManagementPort eventManagementService;
-    private final EventRegistrationPort eventRegistrationService;
-    private final Members members;
     private final AccommodationListPort accommodationListService;
     private final AccommodationListCsvRenderer csvRenderer;
     private final RegisteredListPort registeredListService;
@@ -93,8 +89,6 @@ public class EventController implements EventsApi {
 
     public EventController(
             EventManagementPort eventManagementService,
-            EventRegistrationPort eventRegistrationService,
-            Members members,
             AccommodationListPort accommodationListService,
             java.util.Optional<OrisEventImportPort> orisEventImportPort,
             AccommodationListCsvRenderer csvRenderer,
@@ -111,8 +105,6 @@ public class EventController implements EventsApi {
         this.concurrencyConflicts = concurrencyConflicts;
         this.editStateETag = editStateETag;
         this.eventManagementService = eventManagementService;
-        this.eventRegistrationService = eventRegistrationService;
-        this.members = members;
         this.accommodationListService = accommodationListService;
         this.csvRenderer = csvRenderer;
         this.registeredListService = registeredListService;
@@ -189,10 +181,7 @@ public class EventController implements EventsApi {
                 .sharedServicesSummary(toDto(detail.sharedServicesSummary()))
                 .build();
 
-        // Deferred: building the registrations needs the registration port and Members, which
-        // @MvcComponent beans should not inject, and must not run for a non-HAL response.
         HalResponseContext.setDomain(event);
-        HalResponseContext.embedDeferred(() -> buildRegistrationDtos(event), RegistrationSummaryDto.class);
 
         return ResponseEntity.ok(dto);
     }
@@ -221,11 +210,6 @@ public class EventController implements EventsApi {
                 .free(summary.free())
                 .missing(summary.missing())
                 .build();
-    }
-
-    private List<RegistrationSummaryDto> buildRegistrationDtos(Event event) {
-        List<EventRegistration> registrations = eventRegistrationService.listRegistrations(event.getId());
-        return RegistrationDtoMapper.toDtoList(registrations, members, event);
     }
 
     @Override

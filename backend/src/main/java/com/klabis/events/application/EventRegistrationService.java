@@ -122,15 +122,6 @@ public class EventRegistrationService implements EventRegistrationPort {
 
     @Override
     @Transactional(readOnly = true)
-    public List<EventRegistration> listRegistrations(@NonNull EventId eventId) {
-        Event event = eventRepository.findById(eventId)
-                .orElseThrow(() -> new EventNotFoundException(eventId));
-
-        return event.getRegistrations();
-    }
-
-    @Override
-    @Transactional(readOnly = true)
     public RegistrationList listRegistrations(@NonNull EventId eventId, @Nullable String sort) {
         Event event = eventManagement.getEvent(eventId, false);
         List<EventRegistration> registrations = event.getRegistrations();

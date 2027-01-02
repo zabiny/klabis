@@ -35,8 +35,6 @@ public interface EventRegistrationPort {
 
     void markPresence(@NonNull EventId eventId, @NonNull MemberId memberId, boolean present);
 
-    List<EventRegistration> listRegistrations(@NonNull EventId eventId);
-
     /**
      * Registrations of a non-draft event sorted by {@code sort} ({@code field[,desc]}). Sorting by
      * {@code registrationTime} needs registrations-overview access to the event; without it, and for a missing or

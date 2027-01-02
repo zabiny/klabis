@@ -608,6 +608,106 @@ class EventRegistrationControllerTest {
     }
 
     @Nested
+    @DisplayName("GET /api/events/{id}/registrations — empty list and shared-service choices")
+    class RegistrationListContentTests {
+
+        private static final String VIEWER_ID = "00000000-0000-0000-0000-0000000000d1";
+        private static final String REGISTERED_MEMBER_ID = "00000000-0000-0000-0000-0000000000d2";
+
+        private final MemberId registered = new MemberId(UUID.fromString(REGISTERED_MEMBER_ID));
+
+        private EventRegistration registration(boolean wantsTransport, boolean wantsAccommodation) {
+            return aRegistrationWithSharedServices(registered, SiCardNumber.of("123456"), wantsTransport, wantsAccommodation);
+        }
+
+        private org.springframework.test.web.servlet.ResultActions list(boolean transport, boolean accommodation,
+                                                                        EventRegistration... registrations) throws Exception {
+            UUID eventId = UUID.randomUUID();
+            Event event = EventTestDataBuilder.anEvent()
+                    .withDate(LocalDate.now().plusDays(30))
+                    .withSharedTransportEnabled(transport)
+                    .withSharedAccommodationEnabled(accommodation)
+                    .addRegistrations(List.of(registrations))
+                    .buildPublished();
+            when(eventManagementServiceMock.getEvent(new EventId(eventId), false)).thenReturn(event);
+            when(membersMock.findByIds(any())).thenReturn(Map.of(registered,
+                    new MemberDto(registered.value(), "Petr", "Zeleny", null, null, LocalDateTime.now(), null)));
+
+            return mockMvc.perform(get("/api/events/{eventId}/registrations", eventId)
+                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk());
+        }
+
+        @Test
+        @DisplayName("no registrations give an empty list")
+        @WithKlabisMockUser(memberId = VIEWER_ID, authorities = {Authority.EVENTS_READ})
+        void emptyList() throws Exception {
+            list(false, false)
+                    .andExpect(jsonPath("$._links.self.href").exists())
+                    .andExpect(jsonPath("$._embedded").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("both offers on - every row carries both choices with real values")
+        @WithKlabisMockUser(memberId = VIEWER_ID, authorities = {Authority.EVENTS_READ})
+        void bothOffersCarryBothChoices() throws Exception {
+            list(true, true, registration(true, false), registration(false, true))
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].transportChoice").value("WANTS_TRANSPORT"))
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].accommodationChoice").value("NONE"))
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[1].transportChoice").value("NONE"))
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[1].accommodationChoice").value("WANTS_ACCOMMODATION"));
+        }
+
+        @Test
+        @DisplayName("transport offer only - accommodation property absent")
+        @WithKlabisMockUser(memberId = VIEWER_ID, authorities = {Authority.EVENTS_READ})
+        void transportOnlyOmitsAccommodation() throws Exception {
+            list(true, false, registration(false, false))
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].transportChoice").value("NONE"))
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].accommodationChoice").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("accommodation offer only - transport property absent")
+        @WithKlabisMockUser(memberId = VIEWER_ID, authorities = {Authority.EVENTS_READ})
+        void accommodationOnlyOmitsTransport() throws Exception {
+            list(false, true, registration(false, true))
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].accommodationChoice").value("WANTS_ACCOMMODATION"))
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].transportChoice").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("no offers - neither property present even with stored choices")
+        @WithKlabisMockUser(memberId = VIEWER_ID, authorities = {Authority.EVENTS_READ})
+        void noOffersHideBothChoices() throws Exception {
+            list(false, false, registration(true, true))
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].transportChoice").doesNotExist())
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].accommodationChoice").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("coordinator listed in the domain but without the grant does not see registrationTime")
+        @WithKlabisMockUser(memberId = VIEWER_ID, authorities = {Authority.EVENTS_READ})
+        void listedCoordinatorWithoutGrantDoesNotSeeRegistrationTime() throws Exception {
+            UUID eventId = UUID.randomUUID();
+            Event event = EventTestDataBuilder.anEvent()
+                    .withDate(LocalDate.now().plusDays(30))
+                    .withCoordinator(new MemberId(UUID.fromString(VIEWER_ID)))
+                    .addRegistrations(List.of(registration(false, false)))
+                    .buildPublished();
+            when(eventManagementServiceMock.getEvent(new EventId(eventId), false)).thenReturn(event);
+            when(membersMock.findByIds(any())).thenReturn(Map.of(registered,
+                    new MemberDto(registered.value(), "Petr", "Zeleny", null, null, LocalDateTime.now(), null)));
+
+            mockMvc.perform(get("/api/events/{eventId}/registrations", eventId)
+                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].firstName").value("Petr"))
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].registrationTime").doesNotExist());
+        }
+    }
+
+    @Nested
     @DisplayName("GET /api/events/{id}/registrations — registrationTime privacy (N9)")
     class RegistrationTimePrivacyTests {
 

@@ -10,7 +10,6 @@
 # getFeeGroup (MembershipFeeGroupController) declares x-hal-embedded: the group's members ride
 # along in the response's _embedded block, assembled at runtime by HalResponseContext.embed. The
 # deriver reads that marker to build the envelope; the generated Java returns the bare payload.
-# Same precedent as events.yaml's getEvent.
 #
 # MemberFeeChoice and MemberFeeSummary operations: getFeeSummary and getFeeHistory
 # admit FINANCE:MANAGE and MEMBERS:SELECT_MEMBERSHIP_FEE_TYPE held over the member. chooseFeeType
@@ -712,7 +711,7 @@ paths:
     # getFeeGroup returns the plain MembershipFeeGroupResponse payload. The group-members collection is
     # declared by the controller via HalResponseContext.embed(...) and rendered under _embedded
     # by HalResponseBodyAdvice — the same deferred-assembly path as _links and _templates, so it
-    # stays out of the generated return type — same as events.yaml's getEvent.
+    # stays out of the generated return type.
     # Note the _embedded key below is "members" per MembershipFeeGroupResponse's
     # @Relation(collectionRelation = "members") — NOT the class-name-derived default.
     get:

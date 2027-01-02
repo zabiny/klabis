@@ -123,13 +123,4 @@ class RegistrationDtoMapper {
                         .build())
                 .orElse(null);
     }
-
-    static List<RegistrationSummaryDto> toDtoList(List<EventRegistration> registrations, Members members, Event event) {
-        List<MemberId> memberIds = registrations.stream().map(EventRegistration::memberId).toList();
-        Map<MemberId, MemberDto> memberIndex = members.findByIds(memberIds);
-        SharedServices services = event.sharedServices();
-        return registrations.stream()
-                .map(r -> toDto(r, memberIndex, members, event, services))
-                .toList();
-    }
 }

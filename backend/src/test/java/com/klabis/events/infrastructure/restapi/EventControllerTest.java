@@ -13,9 +13,7 @@ import com.klabis.events.application.*;
 import com.klabis.events.domain.*;
 import com.klabis.events.domain.EventStatus;
 import com.klabis.members.MemberAccommodationDto;
-import com.klabis.members.MemberDto;
 import com.klabis.members.MemberId;
-import com.klabis.members.Members;
 import com.klabis.sync.application.SyncPairingLookup;
 import com.klabis.sync.domain.SyncPairing;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,7 +34,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.function.Function;
 import java.util.LinkedHashSet;
@@ -45,6 +42,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
 
+import static com.klabis.events.EventTestDataBuilder.aRegistration;
 import static com.klabis.events.EventTestDataBuilder.aRegistrationWithSharedServices;
 import static org.hamcrest.Matchers.*;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -77,12 +75,6 @@ class EventControllerTest {
 
     @Autowired
     private EventManagementPort eventManagementService;
-
-    @Autowired
-    private EventRegistrationPort eventRegistrationService;
-
-    @Autowired
-    private Members members;
 
     @Autowired
     private AccommodationListPort accommodationListService;
@@ -2007,7 +1999,6 @@ class EventControllerTest {
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ, Authority.EVENTS_MANAGE})
         void updateTemplateExposesSiPolicyForManager() throws Exception {
             when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(EventTestDataBuilder.anEvent().build());
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
 
             mockMvc.perform(
                             get("/api/events/{id}", UUID.randomUUID())
@@ -2026,7 +2017,6 @@ class EventControllerTest {
         @AsEventCoordinator
         void updateTemplateExposesSiPolicyForCoordinator() throws Exception {
             when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(aCoordinatedEvent().build());
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
 
             mockMvc.perform(
                             get("/api/events/{id}", COORDINATED_EVENT_ID)
@@ -2379,7 +2369,6 @@ class EventControllerTest {
                     .buildPublished();
 
             when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(activeEvent);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
 
             mockMvc.perform(
                             get("/api/events/{id}", eventId)
@@ -2390,30 +2379,21 @@ class EventControllerTest {
         }
 
         @Test
-        @DisplayName("should embed registrationDtoList in response")
+        @DisplayName("event detail contains no registrations and offers the registrations link")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
-        void shouldEmbedRegistrationsInEventResponse() throws Exception {
+        void shouldLinkRegistrationsInsteadOfEmbeddingThem() throws Exception {
             UUID eventId = UUID.randomUUID();
-            MemberId memberId = new MemberId(UUID.randomUUID());
-            Event event = EventTestDataBuilder.anEvent().buildPublished();
-
-            EventRegistration registration = EventRegistration.create(
-                    EventRegistrationCreateEventRegistrationBuilder.builder()
-                            .memberId(memberId).siCardNumber(new SiCardNumber("12345")).build());
-            MemberDto memberDto = new MemberDto(memberId.value(), "Jan", "Novak", "jan@example.com", null, LocalDateTime.now(), null);
+            Event event = EventTestDataBuilder.anEventWithId(new EventId(eventId))
+                    .addRegistration(aRegistration(new MemberId(UUID.randomUUID()), SiCardNumber.of("12345")))
+                    .buildPublished();
 
             when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of(registration));
-            when(members.findByIds(any())).thenReturn(Map.of(memberId, memberDto));
 
-            mockMvc.perform(
-                            get("/api/events/{id}", eventId)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
+            mockMvc.perform(get("/api/events/{id}", eventId).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._embedded.registrationDtoList").isArray())
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].firstName").value("Jan"))
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].lastName").value("Novak"));
+                    .andExpect(jsonPath("$._embedded").doesNotExist())
+                    .andExpect(jsonPath("$._links.registrations.href").value(
+                            containsString("/api/events/" + eventId + "/registrations")));
         }
 
         @Test
@@ -2427,7 +2407,6 @@ class EventControllerTest {
                     .buildPublished();
 
             when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
 
             mockMvc.perform(
                             get("/api/events/{id}", eventId)
@@ -2450,7 +2429,6 @@ class EventControllerTest {
                     .buildPublished();
 
             when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
 
             mockMvc.perform(
                             get("/api/events/{id}", eventId)
@@ -2475,7 +2453,6 @@ class EventControllerTest {
             Event event = EventTestDataBuilder.anEvent().buildPublished();
 
             when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
 
             mockMvc.perform(
                             get("/api/events/{id}", eventId)
@@ -2493,7 +2470,6 @@ class EventControllerTest {
             Event event = EventTestDataBuilder.anEvent().withSharedAccommodationEnabled(true).buildPublished();
 
             when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
 
             mockMvc.perform(
                             get("/api/events/{id}", eventId)
@@ -2513,7 +2489,6 @@ class EventControllerTest {
                     .buildPublished();
 
             when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
 
             mockMvc.perform(
                             get("/api/events/{id}", eventId)
@@ -2521,26 +2496,6 @@ class EventControllerTest {
                     )
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._links['accommodation-list'].href").exists());
-        }
-
-        @Test
-        @DisplayName("should return empty embedded registrationDtoList when no registrations")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
-        void shouldEmbedEmptyRegistrationsListWhenNoRegistrations() throws Exception {
-            UUID eventId = UUID.randomUUID();
-            Event event = EventTestDataBuilder.anEvent().buildPublished();
-
-            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
-            when(members.findByIds(any())).thenReturn(Map.of());
-
-            mockMvc.perform(
-                            get("/api/events/{id}", eventId)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._embedded.registrationDtoList").isArray())
-                    .andExpect(jsonPath("$._embedded.registrationDtoList").isEmpty());
         }
 
         @Test
@@ -2554,7 +2509,6 @@ class EventControllerTest {
                     .build();
 
             when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
 
             mockMvc.perform(
                             get("/api/events/{id}", eventId)
@@ -2578,7 +2532,6 @@ class EventControllerTest {
                     .build();
 
             when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
 
             mockMvc.perform(
                             get("/api/events/{id}", eventId)
@@ -2603,7 +2556,6 @@ class EventControllerTest {
             List<EventCategory> categories = activeEvent.getCategories();
 
             when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(activeEvent);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
 
             mockMvc.perform(
                             get("/api/events/{id}", eventId)
@@ -2627,7 +2579,6 @@ class EventControllerTest {
                     .withTransportMode(com.klabis.events.domain.TransportMode.CARPOOL)
                     .buildPublished();
             when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(carpoolEvent);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
 
             mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
@@ -2646,7 +2597,6 @@ class EventControllerTest {
             activeEvent.publish();
 
             when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(activeEvent);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
 
             mockMvc.perform(
                             get("/api/events/{id}", eventId)
@@ -2669,7 +2619,6 @@ class EventControllerTest {
                     .build();
 
             when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
 
             mockMvc.perform(
                             get("/api/events/{id}", eventId)
@@ -2692,7 +2641,6 @@ class EventControllerTest {
                     .build();
 
             when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
 
             mockMvc.perform(
                             get("/api/events/{id}", eventId)
@@ -2711,7 +2659,6 @@ class EventControllerTest {
             Event event = EventTestDataBuilder.anEvent().build();
 
             when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
 
             mockMvc.perform(
                             get("/api/events/{id}", eventId)
@@ -2730,7 +2677,6 @@ class EventControllerTest {
             Event draftEvent = EventTestDataBuilder.anEvent().build();
 
             when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(draftEvent);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
 
             mockMvc.perform(
                             get("/api/events/{id}", eventId)
@@ -2748,7 +2694,6 @@ class EventControllerTest {
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ, Authority.EVENTS_MANAGE})
         void updateEventTemplateShouldMarkFormRequiredFields() throws Exception {
             when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(EventTestDataBuilder.anEvent().build());
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
 
             mockMvc.perform(
                             get("/api/events/{id}", UUID.randomUUID())
@@ -2770,7 +2715,6 @@ class EventControllerTest {
                     .build();
 
             when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(draftEvent);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
 
             mockMvc.perform(
                             get("/api/events/{id}", eventId)
@@ -2786,7 +2730,6 @@ class EventControllerTest {
         void updateTemplateMarksCoordinatorsReadOnlyForCoordinator() throws Exception {
             Event draftEvent = aCoordinatedEvent().build();
             when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(draftEvent);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
 
             mockMvc.perform(
                             get("/api/events/{id}", COORDINATED_EVENT_ID)
@@ -2803,7 +2746,6 @@ class EventControllerTest {
         void publishAndCancelOfferedToCoordinator() throws Exception {
             Event draftEvent = aCoordinatedEvent().build();
             when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(draftEvent);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
 
             mockMvc.perform(
                             get("/api/events/{id}", COORDINATED_EVENT_ID)
@@ -2823,7 +2765,6 @@ class EventControllerTest {
             Event draftEvent = EventTestDataBuilder.anEvent().build();
 
             when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(draftEvent);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
 
             mockMvc.perform(
                             get("/api/events/{id}", eventId)
@@ -2831,34 +2772,6 @@ class EventControllerTest {
                     )
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._templates.updateEvent").doesNotExist());
-        }
-
-        @Test
-        @DisplayName("registrationTime visible for the event coordinator")
-        @AsEventCoordinator
-        void registrationTimeVisibleForCoordinator() throws Exception {
-            UUID eventId = UUID.fromString(COORDINATED_EVENT_ID);
-            MemberId registeredMember = new MemberId(UUID.randomUUID());
-            Event activeEvent = aCoordinatedEvent()
-                    .withDate(LocalDate.now().plusDays(30))
-                    .buildPublished();
-
-            EventRegistration registration = EventRegistration.create(
-                    EventRegistrationCreateEventRegistrationBuilder.builder()
-                            .memberId(registeredMember)
-                            .siCardNumber(new SiCardNumber("99001"))
-                            .build());
-
-            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(activeEvent);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of(registration));
-            when(members.findByIds(any())).thenReturn(Map.of(registeredMember, new MemberDto(registeredMember.value(), "Jan", "Novak", null, null, LocalDateTime.now(), null)));
-
-            mockMvc.perform(
-                            get("/api/events/{id}", eventId)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].registrationTime").exists());
         }
     }
 
@@ -2871,7 +2784,6 @@ class EventControllerTest {
         private void stubDetailWithSummary(EventDetail.SharedServicesSummary summary) {
             Event event = aCoordinatedEvent().buildPublished();
             doReturn(new EventDetail(event, summary)).when(eventManagementService).getEventDetail(any(), anyBoolean());
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
         }
 
         @Test
@@ -2982,108 +2894,6 @@ class EventControllerTest {
             mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.sharedServicesSummary").doesNotExist());
-        }
-    }
-
-    @Nested
-    @DisplayName("GET /api/events/{id} — registrationDtoList shared-service choices")
-    class RegistrationListSharedChoicesTests {
-
-        private static final String VIEWER_ID = "00000000-0000-0000-0000-0000000000d1";
-        private static final String REGISTERED_MEMBER_ID = "00000000-0000-0000-0000-0000000000d2";
-
-        private EventRegistration registration(boolean wantsTransport, boolean wantsAccommodation) {
-            return aRegistrationWithSharedServices(new MemberId(UUID.fromString(REGISTERED_MEMBER_ID)), SiCardNumber.of("123456"), wantsTransport, wantsAccommodation);
-        }
-
-        private void mockRegisteredMember() {
-            MemberId memberId = new MemberId(UUID.fromString(REGISTERED_MEMBER_ID));
-            when(members.findByIds(any())).thenReturn(Map.of(memberId,
-                    new MemberDto(memberId.value(), "Petr", "Zeleny", null, null, LocalDateTime.now(), null)));
-        }
-
-        @Test
-        @DisplayName("(a) both offers on → every row carries both choices with real values")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, memberId = VIEWER_ID, authorities = {Authority.EVENTS_READ})
-        void bothOffersCarryBothChoices() throws Exception {
-            Event event = EventTestDataBuilder.anEvent()
-                    .withCoordinator(new MemberId(UUID.randomUUID()))
-                    .withDate(LocalDate.now().plusDays(30))
-                    .withSharedTransportEnabled(true)
-                    .withSharedAccommodationEnabled(true)
-                    .buildPublished();
-            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of(
-                    registration(true, false),
-                    registration(false, true)));
-            mockRegisteredMember();
-
-            mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].transportChoice").value("WANTS_TRANSPORT"))
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].accommodationChoice").value("NONE"))
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[1].transportChoice").value("NONE"))
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[1].accommodationChoice").value("WANTS_ACCOMMODATION"));
-        }
-
-        @Test
-        @DisplayName("(b) transport offer only → transport shown, accommodation property absent")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, memberId = VIEWER_ID, authorities = {Authority.EVENTS_READ})
-        void transportOnlyOmitsAccommodation() throws Exception {
-            Event event = EventTestDataBuilder.anEvent()
-                    .withCoordinator(new MemberId(UUID.randomUUID()))
-                    .withDate(LocalDate.now().plusDays(30))
-                    .withSharedTransportEnabled(true)
-                    .withSharedAccommodationEnabled(false)
-                    .buildPublished();
-            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of(registration(false, false)));
-            mockRegisteredMember();
-
-            mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].transportChoice").value("NONE"))
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].accommodationChoice").doesNotExist());
-        }
-
-        @Test
-        @DisplayName("(c) accommodation offer only → accommodation shown, transport property absent")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, memberId = VIEWER_ID, authorities = {Authority.EVENTS_READ})
-        void accommodationOnlyOmitsTransport() throws Exception {
-            Event event = EventTestDataBuilder.anEvent()
-                    .withCoordinator(new MemberId(UUID.randomUUID()))
-                    .withDate(LocalDate.now().plusDays(30))
-                    .withSharedTransportEnabled(false)
-                    .withSharedAccommodationEnabled(true)
-                    .buildPublished();
-            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of(registration(false, true)));
-            mockRegisteredMember();
-
-            mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].accommodationChoice").value("WANTS_ACCOMMODATION"))
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].transportChoice").doesNotExist());
-        }
-
-        @Test
-        @DisplayName("(d) no offers → neither property present even with stored choices")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, memberId = VIEWER_ID, authorities = {Authority.EVENTS_READ})
-        void noOffersHideBothChoices() throws Exception {
-            Event event = EventTestDataBuilder.anEvent()
-                    .withCoordinator(new MemberId(UUID.randomUUID()))
-                    .withDate(LocalDate.now().plusDays(30))
-                    .withSharedTransportEnabled(false)
-                    .withSharedAccommodationEnabled(false)
-                    .buildPublished();
-            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of(registration(true, true)));
-            mockRegisteredMember();
-
-            mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].transportChoice").doesNotExist())
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].accommodationChoice").doesNotExist());
         }
     }
 
@@ -3261,7 +3071,6 @@ class EventControllerTest {
             event.cancel(new Event.CancelEvent("Organizer is ill"));
 
             when(eventManagementService.getEvent(any(EventId.class), anyBoolean())).thenReturn(event);
-            when(eventRegistrationService.listRegistrations(any(EventId.class))).thenReturn(List.of());
 
             mockMvc.perform(
                             get("/api/events/{id}", event.getId().value())
@@ -3279,7 +3088,6 @@ class EventControllerTest {
             Event draftEvent = EventTestDataBuilder.anEvent().build();
 
             when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(draftEvent);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
 
             mockMvc.perform(
                             get("/api/events/{id}", eventId)
@@ -4351,7 +4159,6 @@ class EventControllerTest {
                     .buildPublished();
 
             when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
 
             mockMvc.perform(
                             get("/api/events/{id}", eventId)
@@ -4374,7 +4181,6 @@ class EventControllerTest {
                     .buildPublished();
 
             when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
 
             mockMvc.perform(
                             get("/api/events/{id}", eventId)
@@ -4393,7 +4199,6 @@ class EventControllerTest {
                     .buildPublished();
 
             when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
 
             mockMvc.perform(
                             get("/api/events/{id}", UUID.randomUUID())
@@ -4419,7 +4224,6 @@ class EventControllerTest {
                     .buildPublished();
 
             when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(activeEvent);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
             when(memberRegistrationSanctionPort.isMemberBlocked(memberId)).thenReturn(true);
 
             mockMvc.perform(
@@ -4441,7 +4245,6 @@ class EventControllerTest {
                     .buildPublished();
 
             when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(activeEvent);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
 
             mockMvc.perform(
                             get("/api/events/{id}", eventId)
@@ -4576,27 +4379,12 @@ class EventControllerTest {
                     .buildPublished();
         }
 
-        private void stubEventAndRegistration(Event event) {
-            MemberId registeredMember = new MemberId(UUID.randomUUID());
-            EventRegistration registration = EventRegistration.create(
-                    EventRegistrationCreateEventRegistrationBuilder.builder()
-                            .memberId(registeredMember)
-                            .siCardNumber(new SiCardNumber("99001"))
-                            .build());
-            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of(registration));
-            when(members.findByIds(any())).thenReturn(
-                    Map.of(registeredMember, new MemberDto(registeredMember.value(), "Jan", "Novak", null, null, LocalDateTime.now(), null)));
-        }
-
         private void assertNothingOfferedOnDetail() throws Exception {
             mockMvc.perform(get("/api/events/{id}", COORDINATED_EVENT_ID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._templates.updateEvent").doesNotExist())
                     .andExpect(jsonPath("$._links['accommodation-list']").doesNotExist())
-                    .andExpect(jsonPath("$.sharedServicesSummary").doesNotExist())
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].firstName").value("Jan"))
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].registrationTime").doesNotExist());
+                    .andExpect(jsonPath("$.sharedServicesSummary").doesNotExist());
         }
 
         @Test
@@ -4618,7 +4406,7 @@ class EventControllerTest {
         @DisplayName("detail offers no update, no accommodation list, no summary and no registrationTime")
         @WithKlabisMockUser(username = ADMIN_USERNAME, memberId = DOMAIN_COORDINATOR_ID, authorities = {Authority.EVENTS_READ})
         void detailOffersNothing() throws Exception {
-            stubEventAndRegistration(eventCoordinatedInDomain());
+            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(eventCoordinatedInDomain());
 
             assertNothingOfferedOnDetail();
         }
@@ -4653,7 +4441,7 @@ class EventControllerTest {
         @DisplayName("a grant over another event does not help — detail offers nothing")
         @WithKlabisMockUser(username = ADMIN_USERNAME, memberId = DOMAIN_COORDINATOR_ID, authorities = {Authority.EVENTS_READ}, targetGrants = {@TargetGrant(authority = Authority.EVENTS_EDIT, type = TargetType.EVENT, ids = OTHER_EVENT_ID), @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = OTHER_EVENT_ID)})
         void grantOverOtherEventDoesNotOfferAnything() throws Exception {
-            stubEventAndRegistration(eventCoordinatedInDomain());
+            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(eventCoordinatedInDomain());
 
             assertNothingOfferedOnDetail();
         }

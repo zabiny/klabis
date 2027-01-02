@@ -4,7 +4,9 @@ import {BackLink} from '../../components/navigation/BackLink.tsx';
 import {EventFormLayout} from '../../components/events/EventFormLayout.tsx';
 import {EventCategoryRemovalWarning} from '../../components/events/EventCategoryRemovalWarning.tsx';
 import type {InlineFormHelpers} from '../../hooks/useInlineEditing.tsx';
-import type {GetEventResource} from '../../api';
+import type {GetEventResource, ListRegistrationsItemResource} from '../../api';
+import {toHref} from '../../api/hateoas.ts';
+import {useHalCollection} from '../../hooks/useHalCollection.ts';
 import {labels, getEnumLabel} from '../../localization';
 
 type EventDetailEditFormProps = InlineFormHelpers & {event: GetEventResource};
@@ -12,6 +14,11 @@ type EventDetailEditFormProps = InlineFormHelpers & {event: GetEventResource};
 export const EventDetailEditForm = ({event, ...helpers}: EventDetailEditFormProps): ReactElement => {
     // Present for every event paired with ORIS and visible to every signed-in user.
     const orisImported = !!event._links?.sync;
+    const registrationsLink = event._links?.registrations;
+    // No rows while loading, after a failure and for a DRAFT event: the warning is only advisory.
+    const {items: registrations} = useHalCollection<ListRegistrationsItemResource>(
+        registrationsLink && toHref(registrationsLink),
+    );
 
     return (
         <div className="flex flex-col gap-4">
@@ -31,7 +38,7 @@ export const EventDetailEditForm = ({event, ...helpers}: EventDetailEditFormProp
                 categoriesWarning={
                     <EventCategoryRemovalWarning
                         originalCategories={event.categories ?? []}
-                        registrations={event._embedded?.registrationDtoList ?? []}
+                        registrations={registrations}
                     />
                 }
             />

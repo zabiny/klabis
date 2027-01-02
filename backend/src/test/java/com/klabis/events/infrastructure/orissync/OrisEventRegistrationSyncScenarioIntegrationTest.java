@@ -150,7 +150,7 @@ class OrisEventRegistrationSyncScenarioIntegrationTest {
 
         registrationDiscovery.discoverForAllEvents();
 
-        List<EventRegistration> registrations = eventRegistrationPort.listRegistrations(eventId);
+        List<EventRegistration> registrations = eventRegistrationPort.listRegistrations(eventId, null).registrations();
         assertThat(registrations).singleElement().satisfies(registration -> {
             assertThat(registration.memberId()).isEqualTo(memberId);
             Event event = eventRepository.findById(eventId).orElseThrow();
@@ -178,7 +178,7 @@ class OrisEventRegistrationSyncScenarioIntegrationTest {
         assertThat(second.getLastSuccessfulSyncAt()).isAfterOrEqualTo(first.getLastSuccessfulSyncAt());
         assertThat(second.getLocal().hash()).isEqualTo(second.getExternal().hash());
         assertThat(second.getBaseline().local().hash()).isEqualTo(first.getBaseline().local().hash());
-        EventRegistration registration = eventRegistrationPort.listRegistrations(eventId).get(0);
+        EventRegistration registration = eventRegistrationPort.listRegistrations(eventId, null).registrations().get(0);
         assertThat(registration.siCardNumber()).isNull();
         assertThat(registration.wantsToRentSi()).isFalse();
         assertThat(registration.orisNote().text()).hasSize(255);
@@ -189,7 +189,7 @@ class OrisEventRegistrationSyncScenarioIntegrationTest {
     void unknownCategoryIsRetriedByNextRun() {
         stubEntries(entry(clubUserId).classId(999).build());
         registrationDiscovery.discoverForAllEvents();
-        assertThat(eventRegistrationPort.listRegistrations(eventId)).isEmpty();
+        assertThat(eventRegistrationPort.listRegistrations(eventId, null).registrations()).isEmpty();
 
         Event event = eventRepository.findById(eventId).orElseThrow();
         event.syncFromOris(com.klabis.events.domain.EventSyncFromOrisBuilder.builder()
@@ -203,7 +203,7 @@ class OrisEventRegistrationSyncScenarioIntegrationTest {
 
         registrationDiscovery.discoverForAllEvents();
 
-        assertThat(eventRegistrationPort.listRegistrations(eventId)).hasSize(1);
+        assertThat(eventRegistrationPort.listRegistrations(eventId, null).registrations()).hasSize(1);
     }
 
     @Test
@@ -281,7 +281,7 @@ class OrisEventRegistrationSyncScenarioIntegrationTest {
         SyncRecord after = synchronizationPort.synchronizeNow(record.getId(), "test-user");
 
         assertThat(after.getStatus()).isEqualTo(SyncStatus.IN_SYNC);
-        assertThat(eventRegistrationPort.listRegistrations(eventId)).singleElement()
+        assertThat(eventRegistrationPort.listRegistrations(eventId, null).registrations()).singleElement()
                 .satisfies(registration -> assertThat(registration.missingInOris()).isTrue());
         assertThat(synchronizeAgain(record).getLocal().hash()).isEqualTo(after.getLocal().hash());
     }
@@ -333,7 +333,7 @@ class OrisEventRegistrationSyncScenarioIntegrationTest {
         SyncRecord after = scheduledFullPass();
 
         assertThat(after.getStatus()).isEqualTo(SyncStatus.IN_SYNC);
-        assertThat(eventRegistrationPort.listRegistrations(eventId)).isEmpty();
+        assertThat(eventRegistrationPort.listRegistrations(eventId, null).registrations()).isEmpty();
     }
 
     @Test

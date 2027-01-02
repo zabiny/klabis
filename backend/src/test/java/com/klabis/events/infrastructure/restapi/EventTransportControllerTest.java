@@ -80,7 +80,6 @@ class EventTransportControllerTest {
     void setUp() {
         EventDetailStubs.delegateToGetEvent(eventManagement);
         when(pairingLookup.pairingOf(any())).thenReturn(SyncPairing.NONE);
-        when(registrationService.listRegistrations(any())).thenReturn(List.of());
     }
 
     private Event stubEvent(TransportMode mode, Capacity capacity, boolean published) {

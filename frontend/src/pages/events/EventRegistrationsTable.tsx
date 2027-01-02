@@ -7,14 +7,14 @@ import {TableCell} from '../../components/KlabisTable';
 import type {TableCellRenderProps} from '../../components/KlabisTable/types.ts';
 import {SyncStatusIndicator} from '../../components/sync/SyncStatusIndicator.tsx';
 import {formatDateTime} from '../../utils/dateUtils.ts';
-import type {GetEventItemResource, GetEventResource, Link as HalLink} from '../../api';
+import type {GetEventResource, Link as HalLink, ListRegistrationsItemResource} from '../../api';
 import type {components} from '../../api/klabisApi';
 import {halResource} from '../../api/halResource.ts';
 import {labels} from '../../localization';
 
 type EventCategory = components['schemas']['EventCategoryDto'];
 
-type RegistrationData = GetEventItemResource;
+type RegistrationData = ListRegistrationsItemResource;
 
 interface EventRegistrationsTableProps {
     event: GetEventResource;

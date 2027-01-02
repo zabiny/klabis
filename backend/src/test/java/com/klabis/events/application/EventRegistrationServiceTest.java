@@ -430,57 +430,6 @@ class EventRegistrationServiceTest {
     }
 
     @Nested
-    @DisplayName("listRegistrations() method")
-    class ListRegistrationsMethod {
-
-        @Test
-        @DisplayName("should return list of EventRegistration domain objects")
-        void shouldReturnListOfEventRegistrations() {
-            // Given
-            EventId eventId = EventId.generate();
-            UUID member1Id = UUID.randomUUID();
-            UUID member2Id = UUID.randomUUID();
-
-            Event event = Event.create(EventCreateEventBuilder.builder()
-                    .name("Test Event").eventDate(LocalDate.now().plusDays(30))
-                    .location("Test Location").organizer("OOB").build());
-            event.publish();
-            register(event, new MemberId(member1Id), SiCardNumber.of("111111"), null);
-            register(event, new MemberId(member2Id), SiCardNumber.of("222222"), null);
-
-            when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
-
-            // When
-            List<EventRegistration> registrations = service.listRegistrations(eventId);
-
-            // Then
-            assertThat(registrations).hasSize(2);
-            assertThat(registrations).extracting(r -> r.memberId().uuid())
-                    .containsExactlyInAnyOrder(member1Id, member2Id);
-        }
-
-        @Test
-        @DisplayName("should return empty list when no registrations")
-        void shouldReturnEmptyListWhenNoRegistrations() {
-            // Given
-            EventId eventId = EventId.generate();
-            Event event = Event.create(EventCreateEventBuilder.builder()
-                    .name("Test Event").eventDate(LocalDate.now().plusDays(30))
-                    .location("Test Location").organizer("OOB").build());
-            event.publish();
-
-            when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
-
-            // When
-            List<EventRegistration> registrations = service.listRegistrations(eventId);
-
-            // Then
-            assertThat(registrations).isEmpty();
-        }
-    }
-
-
-    @Nested
     @DisplayName("listRegistrations(eventId, sort) method")
     class ListSortedRegistrationsMethod {
 

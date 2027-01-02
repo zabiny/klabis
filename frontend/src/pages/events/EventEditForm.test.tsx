@@ -38,7 +38,11 @@ const updateProperties = [
     {name: 'memberInfo', type: 'textarea'},
 ];
 
+const REGISTRATIONS_HREF = '/api/events/1/registrations';
 const registration = (categoryId: string) => ({firstName: 'A', category: {id: categoryId, name: categoryId}});
+const registrationList = {
+    _embedded: {registrationDtoList: [registration('c1'), registration('c1'), registration('c1'), registration('c2')]},
+};
 
 const event = (overrides: Record<string, unknown> = {}, properties: object[] = updateProperties): HalResponse => ({
     name: 'Jarní závod',
@@ -54,8 +58,7 @@ const event = (overrides: Record<string, unknown> = {}, properties: object[] = u
     categories: [{id: 'c1', name: 'D21'}, {id: 'c2', name: 'H21'}],
     transportMode: 'NONE',
     siUsage: 'OPTIONAL',
-    _embedded: {registrationDtoList: [registration('c1'), registration('c1'), registration('c1'), registration('c2')]},
-    _links: {self: {href: '/api/events/1'}},
+    _links: {self: {href: '/api/events/1'}, registrations: {href: REGISTRATIONS_HREF}},
     _templates: {updateEvent: mockHalFormsTemplate({method: 'PATCH', target: '/api/events/1', title: 'Upravit', properties: properties as never})},
     ...overrides,
 } as HalResponse);
@@ -87,6 +90,9 @@ const fieldBox = (name: string) => screen.getByTestId(`event-field-${name}`);
 
 const save = (user: ReturnType<typeof userEvent.setup>) => submittedData(user, 'Uložit změny', submit);
 
+const removeFirstCategory = async (user: ReturnType<typeof userEvent.setup>) =>
+    user.click(within(section('Kategorie')).getAllByRole('button', {name: 'Odebrat kategorii'})[0]);
+
 const ranking = () => screen.getByRole('combobox', {name: 'Žebříček'});
 
 describe('Event edit form', () => {
@@ -96,6 +102,7 @@ describe('Event edit form', () => {
         vi.mocked(useAuthorizedQuery).mockImplementation(eventFormQueries(() => ({
             '/api/member-options': [{value: '42', prompt: 'Petr Novák'}],
             '/api/ranking-options': rankingOptions,
+            [REGISTRATIONS_HREF]: registrationList,
         })) as unknown as typeof useAuthorizedQuery);
         vi.mocked(useAuthorizedMutation).mockReturnValue({mutate: submit, isPending: false, error: null} as unknown as ReturnType<typeof useAuthorizedMutation>);
     });
@@ -186,9 +193,34 @@ describe('Event edit form', () => {
         const categories = within(section('Kategorie'));
         expect(categories.queryByRole('alert')).not.toBeInTheDocument();
 
-        await user.click(categories.getAllByRole('button', {name: 'Odebrat kategorii'})[0]);
+        await removeFirstCategory(user);
 
         expect(categories.getByRole('alert')).toHaveTextContent('3 přihlášky bez kategorie');
+        expect((await save(user)).categories).toEqual([{id: 'c2', name: 'H21'}]);
+    });
+
+    it.each([
+        {state: 'are loading', isLoading: true, error: null},
+        {state: 'fail to load', isLoading: false, error: new ApiError(500, {})},
+    ])('shows no warning and still saves while the registrations $state', async ({isLoading, error}) => {
+        const answer = vi.mocked(useAuthorizedQuery).getMockImplementation()!;
+        vi.mocked(useAuthorizedQuery).mockImplementation(((url: string | undefined, options?: never) =>
+            url === REGISTRATIONS_HREF ? {data: undefined, isLoading, error} : answer(url as string, options)
+        ) as unknown as typeof useAuthorizedQuery);
+        const user = await openForm();
+
+        await removeFirstCategory(user);
+
+        expect(within(section('Kategorie')).queryByRole('alert')).not.toBeInTheDocument();
+        expect((await save(user)).categories).toEqual([{id: 'c2', name: 'H21'}]);
+    });
+
+    it('shows no warning and still saves a DRAFT event without the registrations link', async () => {
+        const user = await openForm(event({status: 'DRAFT', _links: {self: {href: '/api/events/1'}}}));
+
+        await removeFirstCategory(user);
+
+        expect(within(section('Kategorie')).queryByRole('alert')).not.toBeInTheDocument();
         expect((await save(user)).categories).toEqual([{id: 'c2', name: 'H21'}]);
     });
 
