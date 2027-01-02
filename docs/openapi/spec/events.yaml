@@ -789,6 +789,8 @@ paths:
         Retrieves detailed event information by ID. Returns HATEOAS links based on event status and
         includes embedded registrations. A DRAFT event is returned only to callers with EVENTS:MANAGE
         and to the coordinators of that event; for anyone else it is answered as not found.
+
+        ETag: edit request kind, made from the current values of all fields of updateEvent.
       security:
         - KlabisAuth: [EVENTS]
       x-klabis-authority: EVENTS_READ
@@ -2015,6 +2017,9 @@ paths:
         EVENTS:REGISTER_MEMBER over that member, or EVENTS:MANAGE_REGISTRATIONS over the event
         (the event coordinators). When new=true, returns prefilled defaults (siCardNumber from the
         member's profile) for a not-yet-existing registration, under the same rule.
+
+        ETag (existing registration only): edit request kind, made from the current values of all fields of
+        editRegistration.
       security:
         - KlabisAuth: [EVENTS]
       # memberId (MEMBER) and eventId (EVENT) are both identified targets: each authority is

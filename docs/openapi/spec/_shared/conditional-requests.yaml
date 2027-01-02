@@ -3,8 +3,8 @@ components:
   headers:
     ETag:
       description: |
-        Identifies the state of the values offered by the edit form, in quotes. Opaque: send it back unchanged
-        in If-Match. Not for caching, the response carries more than those values.
+        Identifies the state the edit form was opened with, in quotes; the operation says what it is made from.
+        Opaque: send it back unchanged in If-Match. Not for caching, the response carries more than that state.
       schema:
         type: string
         example: '"3"'

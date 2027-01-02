@@ -256,6 +256,9 @@ paths:
         Detailed member information. Which fields are present depends on the caller: fields marked
         with x-klabis-authority are omitted unless the caller holds MEMBERS:MANAGE, MEMBERS:EDIT_PROFILE
         or MEMBERS:VIEW_PROFILE over this member (every user holds the last one over themself).
+
+        ETag: version kind, made from the version of the member, so any change of the member refuses an
+        open updateMember form.
       security:
         - KlabisAuth: [MEMBERS]
       x-klabis-authority: MEMBERS_READ
