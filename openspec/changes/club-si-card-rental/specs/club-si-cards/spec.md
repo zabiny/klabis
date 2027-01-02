@@ -285,3 +285,9 @@ For an ACTIVE event, the coordinators SHALL get the notification "Docházejí kl
 - **GIVEN** the coordinators were told that cards are exhausted
 - **WHEN** a member unregisters and then another member gets the freed card
 - **THEN** the coordinators get "Klubové čipy vyčerpány" again
+
+#### Scenario: Club SI card notifications follow the coordinator category
+
+- **GIVEN** a coordinator switched off e-mail for the category "Vedoucí akce"
+- **WHEN** the coordinator gets "Docházejí klubové čipy"
+- **THEN** no e-mail is sent and the notification is shown in the application

@@ -19,9 +19,3 @@ The "Nastavení notifikací" tab SHALL offer one row per notification category w
 - **WHEN** the user opens the "Nastavení notifikací" tab
 - **THEN** each category from the list above is shown as its own row with its name
 - **AND** no row is shown for an individual notification type
-
-#### Scenario: Club SI card notifications follow the coordinator category
-
-- **GIVEN** a coordinator switched off e-mail for the category "Vedoucí akce"
-- **WHEN** the coordinator gets "Docházejí klubové čipy"
-- **THEN** no e-mail is sent and the notification is shown in the application
