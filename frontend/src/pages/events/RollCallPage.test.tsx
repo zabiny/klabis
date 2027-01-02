@@ -6,6 +6,7 @@ import {vi} from 'vitest';
 import {RollCallPage} from './RollCallPage';
 import {authorizedFetch} from '../../api/authorizedFetch';
 import {ApiError} from '../../api/apiError';
+import {withEtag} from '../../api/etag';
 import {ToastProvider} from '../../contexts/ToastContext';
 import {useToast} from '../../contexts/toastContext';
 import {useAuthorizedQuery} from '../../hooks/useAuthorizedFetch';
@@ -45,17 +46,14 @@ const buildItem = (memberId: string, overrides?: Record<string, unknown>) => ({
     ...overrides,
 });
 
-/** Where a loaded resource carries its ETag, see `api/etag.ts`. */
-const taggedFrom = (path: string) => ({_etag: {value: '"v1"', path}});
-
 const setupQueries = (
     items: unknown[],
     eventLinks: Record<string, unknown> = {rollCall: {href: ROLL_CALL_URL}},
-    rollCallExtras: Record<string, unknown> = {},
+    rollCallEtag: string | null = null,
 ) => {
     vi.mocked(useAuthorizedQuery).mockImplementation(((url: string | undefined) => ({
         data: url === ROLL_CALL_URL
-            ? {_embedded: {rollCallItems: items}, _links: {self: {href: ROLL_CALL_URL}}, ...rollCallExtras}
+            ? withEtag({_embedded: {rollCallItems: items}, _links: {self: {href: ROLL_CALL_URL}}}, rollCallEtag, ROLL_CALL_URL)
             : url === '/api/events/42'
                 ? {name: 'Jarní závod', _links: {self: {href: '/api/events/42'}, ...eventLinks}}
                 : undefined,
@@ -134,9 +132,9 @@ describe('RollCallPage', () => {
 
     it('saves several ticks, none of them compared by If-Match', async () => {
         setupQueries([
-            buildItem('m1', taggedFrom(`${ROLL_CALL_URL}/m1`)),
-            buildItem('m2', {firstName: 'Petr', lastName: 'Novák', ...taggedFrom(`${ROLL_CALL_URL}/m2`)}),
-        ], undefined, taggedFrom(ROLL_CALL_URL));
+            withEtag(buildItem('m1'), '"v1"', `${ROLL_CALL_URL}/m1`),
+            withEtag(buildItem('m2', {firstName: 'Petr', lastName: 'Novák'}), '"v1"', `${ROLL_CALL_URL}/m2`),
+        ], undefined, '"v1"');
         vi.mocked(authorizedFetch).mockResolvedValue(new Response(null, {status: 204}));
         renderPage();
 

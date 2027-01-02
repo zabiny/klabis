@@ -8,6 +8,7 @@ import {useHalPageData} from '../../hooks/useHalPageData';
 import {makePageData} from '../../__mocks__/pageData';
 import {authorizedFetch} from '../../api/authorizedFetch';
 import {ApiError} from '../../api/apiError';
+import {withEtag} from '../../api/etag';
 import {ToastProvider} from '../../contexts/ToastContext';
 import type {HalResponse} from '../../api';
 
@@ -102,9 +103,6 @@ const buildPage = (rows: unknown[], overrides: Record<string, unknown> = {}): Ha
     ...overrides,
 }) as unknown as HalResponse;
 
-/** Where a loaded resource carries its ETag, see `api/etag.ts`. */
-const taggedFrom = (path: string) => ({_etag: {value: '"v1"', path}});
-
 const refetch = vi.fn();
 
 const renderPage = (resource: HalResponse) => {
@@ -156,10 +154,11 @@ describe('RegistrationManagementPage', () => {
 
     describe('changes made meanwhile', () => {
         it('saves several changed rows, none of them compared by If-Match', async () => {
-            renderPage(buildPage([
-                registeredRow('m-1', 'Dvořák', taggedFrom(rowUrl('m-1'))),
-                registeredRow('m-2', 'Novák', taggedFrom(rowUrl('m-2'))),
-            ], taggedFrom('/api/events/1/registration-management')));
+            const page = buildPage([
+                withEtag(registeredRow('m-1', 'Dvořák'), '"v1"', rowUrl('m-1')),
+                withEtag(registeredRow('m-2', 'Novák'), '"v1"', rowUrl('m-2')),
+            ]);
+            renderPage(withEtag(page, '"v1"', '/api/events/1/registration-management') as HalResponse);
             fireEvent.change(within(rowOf('Dvořák')).getByLabelText('Kategorie'), {target: {value: 'cat-h14'}});
             fireEvent.change(within(rowOf('Novák')).getByLabelText('Kategorie'), {target: {value: 'cat-h14'}});
 
