@@ -7,6 +7,12 @@
 | Backend | 6286 (verified by a full run before the change) |
 | Frontend | 3669 |
 
+## Counts after the change
+
+| Side | Tests |
+|---|---|
+| Backend | 6272 (full run with the skipping of unaffected modules switched off) |
+
 ## Backend
 
 | Removed test method | Finding | Replacement |
