@@ -47,7 +47,7 @@ On the tab "Čipy" of "Nastavení akcí", a user with EVENTS:MANAGE SHALL be abl
 #### Scenario: Invalid card number
 
 - **WHEN** the manager adds a card with the number "12AB"
-- **THEN** the form shows an error that the SI card number must contain 4 to 8 digits
+- **THEN** the form shows a validation error at the card number
 
 #### Scenario: Group needs a name
 
@@ -60,8 +60,8 @@ The tab "Čipy" of "Nastavení akcí" SHALL be available only to users with EVEN
 
 #### Scenario: Member without EVENTS:MANAGE has no inventory
 
-- **WHEN** a user without EVENTS:MANAGE opens "Nastavení akcí" or its address of the tab "Čipy"
-- **THEN** the tab "Čipy" is not shown and its address is denied
+- **WHEN** a user without EVENTS:MANAGE views the main menu
+- **THEN** the club SI card inventory is not offered to them
 
 #### Scenario: Coordinator chooses a group without managing the inventory
 
@@ -81,7 +81,7 @@ On the tab "Čipy" of "Nastavení akcí", a user with EVENTS:MANAGE SHALL be abl
 #### Scenario: Negative threshold is refused
 
 - **WHEN** a manager enters -1 as the threshold and saves
-- **THEN** the form shows an error that the threshold must be 0 or more
+- **THEN** the form shows a validation error at the threshold
 
 ### Requirement: SI Cards Of An Event
 
@@ -136,7 +136,7 @@ Everyone who can edit an event SHALL be able to give a DRAFT or ACTIVE event its
 
 ### Requirement: Club SI Card Is Lent On Registration
 
-Before the registration deadline, a member who registers, or edits a registration, asking to rent an SI card SHALL get a free card of the event, the lowest free number. That number becomes the SI card number of the registration. When no card is free, the registration stays without an SI card number and the card is rented from the organiser. A lent card stays with its registration.
+Before the registration deadline, a member who registers, or edits a registration, asking to rent an SI card SHALL get the lowest free card of the event as the SI card number of the registration. A card is free when no registration of the event carries its number, excused ones included. With no free card the card is rented from the organiser. A lent card stays with its registration.
 
 #### Scenario: Member gets a club card
 
@@ -163,9 +163,37 @@ Before the registration deadline, a member who registers, or edits a registratio
 - **WHEN** the member edits the registration, ticks "Chci si půjčit čip" and saves
 - **THEN** the registration shows the SI card "1002 (klubový čip)"
 
+#### Scenario: Card of an excused member is not lent again
+
+- **GIVEN** member A holds the card 1001 and is excused, and a manager moved the registration deadline later so that registrations are open again
+- **WHEN** another member asks to rent an SI card
+- **THEN** the other member does not get the card 1001
+
+#### Scenario: Card typed as an own number is not lent
+
+- **GIVEN** member A registered without renting with the own SI card 1001, which is also a card of the event
+- **WHEN** another member asks to rent an SI card
+- **THEN** the other member does not get the card 1001
+
+### Requirement: Registration Deadline For Club SI Cards
+
+Wherever club SI cards depend on the registration deadline, the deadline SHALL be the last registration deadline set on the event; an event without a registration deadline counts as before the deadline until the event date.
+
+#### Scenario: Event with several deadlines
+
+- **GIVEN** an event with the registration deadlines 1 May and 10 May and free club cards
+- **WHEN** a member asks to rent an SI card on 5 May
+- **THEN** the member gets a club card
+
+#### Scenario: Event without a deadline
+
+- **GIVEN** an ACTIVE event without a registration deadline, with free club cards, before the event date
+- **WHEN** a member asks to rent an SI card
+- **THEN** the member gets a club card
+
 ### Requirement: No Club SI Cards After The Registration Deadline
 
-After the registration deadline, no club card SHALL be lent, neither on a new registration nor on an edit, even when cards are free. A rental request then means a card rented from the organiser. It is refused when the organiser does not rent SI cards.
+After the registration deadline, no club card SHALL be lent, neither on a new registration nor on an edit, even when cards are free. A rental request then means a card rented from the organiser. When the organiser does not rent SI cards, rental is no longer offered, except to untick an existing rental request.
 
 #### Scenario: Late registration gets an organiser card
 
@@ -173,11 +201,17 @@ After the registration deadline, no club card SHALL be lent, neither on a new re
 - **WHEN** the coordinator registers a member asking to rent an SI card
 - **THEN** the registration shows no SI card number and "Čip půjčí pořadatel"
 
-#### Scenario: Late rental without organiser rental is refused
+#### Scenario: No rental after the deadline without organiser rental
 
-- **GIVEN** the registration deadline has passed and the organiser does not rent SI cards
-- **WHEN** the coordinator registers a member asking to rent an SI card
-- **THEN** the form shows an error that club cards are not lent after the registration deadline and the organiser does not rent SI cards
+- **GIVEN** the registration deadline has passed, the event has club cards and the organiser does not rent SI cards
+- **WHEN** the coordinator opens the registration form for a member
+- **THEN** no "Chci si půjčit čip" tick box is offered
+
+#### Scenario: Existing rental request can be unticked after the deadline
+
+- **GIVEN** the registration deadline has passed, the organiser does not rent SI cards and member A holds the card 1001
+- **WHEN** the coordinator edits A's registration, unticks "Chci si půjčit čip", enters the own card 5555 and saves
+- **THEN** A's registration shows the SI card 5555 and the card 1001 is free
 
 ### Requirement: Club SI Card Is Freed
 
@@ -203,12 +237,42 @@ A lent card SHALL become free when its member unregisters, or stops asking to re
 - **WHEN** A unticks "Chci si půjčit čip", ticks it again and saves, and then a card is freed before the deadline
 - **THEN** the card goes to B
 
+#### Scenario: Registration with an own number is not given a card
+
+- **GIVEN** before the deadline, member A asks to rent but the registration carries the own SI card 5555 (for example as brought in from ORIS), member B waits for a card from the organiser, and member C holds the card 1001
+- **WHEN** C unregisters
+- **THEN** B gets the card 1001
+- **AND** A's registration still shows the SI card 5555
+
 #### Scenario: Freed card after the deadline stays free
 
 - **GIVEN** the registration deadline has passed, member A holds the card 1001 and member B waits for a card from the organiser
 - **WHEN** the coordinator unregisters A
 - **THEN** the card 1001 is free
 - **AND** B still shows "Čip půjčí pořadatel"
+
+### Requirement: Cards Added While Members Wait
+
+Before the registration deadline, cards added to an event while members wait for a card from the organiser SHALL go at once to the waiting members in the order they asked. Registrations brought in from ORIS with a rental wait in the order of their registration time in ORIS.
+
+#### Scenario: Added group serves the waiting members
+
+- **GIVEN** an ACTIVE event before the deadline whose cards are all lent, where members B and C wait for a card from the organiser, B having asked first
+- **WHEN** the coordinator adds the card 7777 to the event and saves
+- **THEN** B's registration shows the SI card "7777 (klubový čip)"
+- **AND** C still waits with "Čip půjčí pořadatel"
+
+#### Scenario: Registration from ORIS waits in the order of its ORIS registration time
+
+- **GIVEN** a registration brought in from ORIS with a rental, registered in ORIS on 2 May, and a member who asked to rent in Klabis on 3 May, both waiting for a card from the organiser
+- **WHEN** a card is freed before the deadline
+- **THEN** the registration from ORIS gets the card
+
+#### Scenario: Cards added after the deadline are not lent
+
+- **GIVEN** the registration deadline has passed and member B waits for a card from the organiser
+- **WHEN** the coordinator adds the card 7777 to the event
+- **THEN** B still waits with "Čip půjčí pořadatel"
 
 ### Requirement: Excused Member Keeps The Lent Card
 
@@ -229,7 +293,7 @@ An excused member SHALL keep the SI card number of the lent card on the registra
 
 ### Requirement: Tab "Čipy" On The Event
 
-For an event with at least one SI card that is not DRAFT, the event page SHALL show the tab "Čipy" to the event's coordinator and the registrations manager. It lists every card of the event in number order, with its note, the group it came from and the member holding it or "volný". Below the cards it lists the members waiting for a card from the organiser, in the order they asked. It shows the number of lent, free and all cards. The tab is read-only.
+For an event that uses SI cards, has at least one club SI card and is not DRAFT, the event page SHALL show the tab "Čipy" to the event's coordinator and the registrations manager. It lists every card of the event in number order, with its note, the group it came from and the member holding it or "volný". Below the cards it lists the members waiting for a card from the organiser, in the order they asked. It shows the number of lent, free and all cards. The tab is read-only.
 
 #### Scenario: Coordinator sees who holds which card
 
@@ -243,6 +307,13 @@ For an event with at least one SI card that is not DRAFT, the event page SHALL s
 
 - **WHEN** a member who is neither the coordinator nor the registrations manager opens the event
 - **THEN** no tab "Čipy" is shown
+
+#### Scenario: Event that stops using SI cards
+
+- **GIVEN** member A holds the card 1001 of an ACTIVE event
+- **WHEN** a manager changes the SI usage of the event to "Nepoužívá se"
+- **THEN** no tab "Čipy" and no club SI cards sentence is shown and rental is not offered
+- **AND** A's registration keeps the SI card number 1001 and the event keeps its cards
 
 #### Scenario: Event without cards has no tab
 
@@ -270,8 +341,8 @@ For an ACTIVE event, the coordinators SHALL get the notification "Docházejí kl
 
 #### Scenario: Drop straight to zero sends one notification
 
-- **GIVEN** the threshold is 2 and an ACTIVE event has 3 free cards
-- **WHEN** the coordinator removes 3 free cards from the event
+- **GIVEN** the threshold is 2 and an ACTIVE event has 5 cards, 2 of them lent and 3 free
+- **WHEN** the coordinator removes the 3 free cards from the event
 - **THEN** the coordinators get only "Klubové čipy vyčerpány"
 
 #### Scenario: Threshold zero
@@ -282,7 +353,7 @@ For an ACTIVE event, the coordinators SHALL get the notification "Docházejí kl
 
 #### Scenario: Notification again after cards were freed
 
-- **GIVEN** the coordinators were told that cards are exhausted
+- **GIVEN** the coordinators were told that cards are exhausted and nobody waits for a card from the organiser
 - **WHEN** a member unregisters and then another member gets the freed card
 - **THEN** the coordinators get "Klubové čipy vyčerpány" again
 

@@ -29,6 +29,7 @@ The current state that shapes the approach:
 - No detection of a card lent on two overlapping events.
 - No outbound ORIS synchronisation (#370).
 - No manual moving or locking of lent cards.
+- No notification to a member who gets a freed or newly added card; the member sees it on the registration.
 
 ## Domain Model (chosen variant B: lending as a third shared service)
 
@@ -45,7 +46,6 @@ classDiagram
         changeGroup(groupId, name, note, cards)
         removeGroup(groupId)
         changeThreshold(threshold)
-        snapshotOf(groupId) GroupSnapshot
     }
     note for ClubSiCardInventory "Invariant: SI card number unique across the whole inventory"
 
@@ -169,7 +169,6 @@ classDiagram
 | `ClubSiCardInventory` | aggregate | **added** | The club's only inventory of SI card groups and the notification threshold. It guards that a card number is unique across all groups. |
 | `SiCardGroup` / `SiCardGroupId` | entity in the inventory | **added** | A named box of cards ("Modrá krabička") with a note. It is edited as a whole, like a category preset. |
 | `ClubSiCard` | value object | **added** | A card number with a note. |
-| `GroupSnapshot` | value object | **added** | Group name and cards as values. The event form reads it to copy a group into an event. |
 | `EventSiCards` / `EventSiCard` | value objects in `Event` | **added** | The event's own card list: number, note and origin group name (empty for a card added by hand). |
 | `SiCardRequest` | value object, `ServiceRequest` | **added** | Replaces `EventRegistration.wantsToRentSi`. It records when the member asked to rent. |
 | `SiCardLending` | derived view, `SharedServiceView` | **added** | Who holds which card, the queue of members waiting with an organiser rental, free cards, the form hint and totals. |
@@ -178,7 +177,7 @@ classDiagram
 | `SharedServices` | value object | **changed** | Adds `siCards`. |
 | `CapacityState` | value object | **changed** | Adds `freeClubSiCards` (empty while the event has no club cards). |
 | `EventCapacityReached.Kind` | enumeration | **changed** | Adds `CLUB_SI_CARDS_LOW` and `CLUB_SI_CARDS_EXHAUSTED`. |
-| `SiPolicy` | value object | **changed** | Rental is offered when `rentalAllowed` is set or the event has club cards. Validation asks `SiCardLending` whether a request can be served. |
+| `SiPolicy` | value object | **changed** | Validation takes plain inputs: whether rental is offered and whether a rental request may stand without a number. `Event` decides both from `siPolicy`, `siCards`, the deadline and `SiCardLending`; `SiPolicy` does not depend on `SiCardLending`. |
 | `EventRegistration.wantsToRentSi` | attribute | **removed** | Replaced by `siCardRequest`. The REST field `wantsToRentSi` stays. |
 | `EventRegistration.siCardNumber` | attribute | unchanged structure | The card the member races with. It is filled by the system with a lent club card. |
 
@@ -196,12 +195,12 @@ A registration **holds** club card X when it has a `SiCardRequest` and its `siCa
 flowchart TD
     subgraph Request["Register / edit with 'Chci si půjčit čip'"]
         R0["SiCardRequest(now)<br/>an edit keeps the original requestedAt;<br/>unticking and ticking again goes to the end"] --> D{"registration deadline passed?"}
-        D -- "no" --> R1{"free club card?"}
+        D -- "no" --> R1{"free club card?<br/>(no registration carries it)"}
         D -- "yes" --> R5{"organiser rents?"}
         R1 -- "yes" --> R2["siCardNumber := lowest free number<br/>LENT"]
         R1 -- "no" --> R5
         R5 -- "yes" --> R3["siCardNumber := empty<br/>ORGANISER, in queue"]
-        R5 -- "no" --> R4["refused: SI card rental not available"]
+        R5 -- "no" --> R4["refused: rental not available<br/>reason CLUB_CARDS_EXHAUSTED or DEADLINE_PASSED"]
     end
 
     subgraph Release["Unregister / rental unticked"]
@@ -214,12 +213,18 @@ flowchart TD
 ```
 
 - **Lowest free number.** The lowest free number in numeric order is chosen, which makes the result deterministic and easy to test.
+- **Free card.** A card is free for lending only when no registration of the event carries its number, excused registrations and own numbers typed without rental included. The totals ("volné") count an excused holder's card as free, as the other shared services leave excused members out; only lending uses the stricter rule, so a card is never lent twice, even when a manager moves the deadline later.
+- **Registration deadline.** The last registration deadline set on the event. Without a deadline, lending is open until the event date.
+- **Queue.** Non-excused registrations with a `SiCardRequest` and no `siCardNumber`, ordered by `requestedAt`. A registration with a `SiCardRequest` and an own number that is not a card of the event (after rental stopped being offered, or brought in from ORIS) is neither a holder nor in the queue, and its number is never overwritten. Registrations brought in from ORIS get `requestedAt` = their ORIS registration time.
+- **Cards added while members wait.** Before the deadline, `changeSiCards` passes every newly free card to the queue in order, as a freed card is passed on.
 - **Only before the deadline.** Club cards are lent and passed on only before the registration deadline. After it, new registrations and edits by the coordinator get an organiser rental or are refused, and a freed card stays free. After the deadline the ORIS entries are already sent, and a card given out then could clash with the number an excused member is still entered with.
-- **Excuses.** An excused registration is left out of `SiCardLending`, as in the other shared services, so its card counts as free. It keeps its `siCardNumber`. Excuses exist only after the deadline, when no card is given out, so withdrawing an excuse always finds the number unused and the member is `LENT` again.
+- **Excuses.** An excused registration is left out of the totals of `SiCardLending`, as in the other shared services. It keeps its `siCardNumber`, and the number is never lent to anybody else (see "Free card"), so withdrawing an excuse always finds the number unused and the member is `LENT` again.
 - **Removing a card.** Removing a card from the event is refused while any registration with a `SiCardRequest` carries its number, excused registrations included, so no member loses a card without notice.
-- **No own number while renting.** While a `SiCardRequest` exists, a `siCardNumber` sent by the client is ignored. The domain sets the number.
+- **No own number while renting.** While rental is offered and the request asks for it, a `siCardNumber` sent by the client is ignored and the domain sets the number. When rental is no longer offered, a kept `SiCardRequest` does not stop the member from entering an own number (main scenario "Registration with a rental request after rental was disallowed").
 - **Who may rent.** `isRentalOffered()` is true when `siPolicy.rentalAllowed` is set or `siCards` is not empty, and SI is used.
 - **Rental tick after the deadline.** After the deadline, when the organiser does not rent, the tick is offered only to a registration that already has a rental request, so that it can be unticked. A new request could never be served.
+- **SI not used.** When the SI usage is "Nepoužívá se", rental is not offered, the tab "Čipy" and the club cards sentence are hidden, and the event's cards and the numbers on registrations are kept, as recorded SI numbers are kept today.
+- **Errors.** The existing rental-not-allowed error stays for a rental request where rental is not offered. A new error `si-card-rental-not-available` with the parameter `reason` (`CLUB_CARDS_EXHAUSTED`, `DEADLINE_PASSED`) covers a request that is offered but cannot be served, so the frontend words the two cases differently (ADR-012).
 
 ### D3: Copying groups into an event works like category presets
 
@@ -253,17 +258,25 @@ sequenceDiagram
     N->>N: notify coordinators
 ```
 
-*Alternative:* copying the threshold into every event. It was rejected because the threshold is club-wide by decision, and a copy would go stale.
+*Alternatives:* copying the threshold into every event was rejected because the threshold is club-wide by decision, and a copy would go stale. Letting the notifications module read the threshold through a port (ADR-023) would save the extra event, but it would spread the threshold rule over two modules. Keeping the rule next to the inventory was preferred.
+
+The notifications module gets, for each new kind, a notification type with its handler in the category "Vedoucí akce", a mapper, a link builder to the event detail (like "Naplněná kapacita akce") and its push and e-mail templates (ADR-014). `CapacityReachedService` routes the new kinds to the new types instead of "Naplněná kapacita akce".
 
 ### D5: One inventory aggregate
 
-All groups live in one `ClubSiCardInventory` (expected size: a few groups, at most hundreds of cards), so card uniqueness across groups is a real invariant and not a repository check. The REST API still exposes groups as resources.
+All groups live in one `ClubSiCardInventory` (expected size: a few groups, at most hundreds of cards), so card uniqueness across groups is a real invariant and not a repository check. Its root row (`si_card_inventory`: threshold and version for optimistic locking) is created by bootstrap. The REST API still exposes groups as resources.
 
 ### D6: ORIS inbound synchronisation keeps a lent card
 
-When a registration holds club card X, an incoming ORIS entry keeps the `SiCardRequest` and X if it brings the SI card number X (with or without rental), or it brings a rental without a number. The second case covers an entry the coordinator has not yet updated in ORIS. Any other SI values from ORIS are taken as today, and the card is freed. Inbound synchronisation never lends or passes on a card by itself, so it cannot reassign cards on every run.
+When a registration holds club card X, an incoming ORIS entry keeps the `SiCardRequest` and X if it brings the SI card number X without a rental, or a rental without a number. The second case covers an entry the coordinator has not yet updated in ORIS. Any other SI values from ORIS are taken as today, and the card is freed. Inbound synchronisation never lends or passes on a card by itself, so it cannot reassign cards on every run.
 
-### D7: REST field `wantsToRentSi` is kept
+### D7: Synchronisation sees a lent card as an organiser rental
+
+The synchronisation compares what Klabis holds with what ORIS holds and asks for a decision when Klabis changed a synchronised registration (no outbound synchronisation yet). Lending or passing on a card would change the SI card number in Klabis and would ask for such a decision every time. So the Klabis side of a registration holding a club card is seen by the synchronisation as "rental without a number", which is what ORIS holds until the registrar updates the entry. Lending causes no difference, and the registrar entering the card as an own card in ORIS comes in as an ORIS change, where D6 keeps the card. When #370 adds outbound synchronisation, the lent card is sent as an own card instead.
+
+*Alternative:* excluding the SI values from synchronisation while a card is lent. It was rejected because it would hide real ORIS changes, for example another own card.
+
+### D8: REST field `wantsToRentSi` is kept
 
 Only the domain and persistence change (`SiCardRequest`). The REST request and response keep `wantsToRentSi: boolean`, so the frontend forms and the generated types change only where new information is added.
 
@@ -306,7 +319,7 @@ Errors: `/errors/duplicate-si-card` with `{ number, groupName }` (the number is 
 - `EventDto` gains `siCards: [{ number, note, originGroupName }]`, visible to EVENTS:MANAGE and the event coordinators (field security like the other form-only fields). It also gains link `siCardGroups` → `listSiCardGroups`, offered where the event form is, like `categoryPresets`.
 - `CreateEventRequest` / `UpdateEventRequest` gain `siCards` (array of `{ number, note, originGroupName }`). Absent in an update means no change, and a value replaces the whole list.
 - Errors: `/errors/duplicate-si-card` `{ number }` (repeated within the event), `/errors/si-card-in-use` `{ number, memberName }`.
-- `SharedServicesSummaryDto` gains `clubSiCards: SharedServiceSummaryDto`: `count` = lent, `capacity` = cards of the event, `substitutesWaiting` = waiting with an organiser rental, `interested` = all non-excused rental requests. It is present only when the event has club cards.
+- `SharedServicesSummaryDto` gains `clubSiCards: SharedServiceSummaryDto`: `count` = lent, `capacity` = cards of the event, `substitutesWaiting` = waiting with an organiser rental, `interested` = all non-excused rental requests. The meaning of `substitutesWaiting` for club cards is documented in `events.yaml`. It is present only when the event uses SI cards and has club cards.
 - Link `siCards` → `getEventSiCards` on the event, under the same conditions as the tab: the event has club cards, is not DRAFT, and the caller is a coordinator or has EVENTS:REGISTER_MEMBER.
 
 ### Tab "Čipy"
@@ -331,7 +344,7 @@ links: self, event
 
 - `RegisterEventRequest` / edit request: `wantsToRentSi` is offered in the template when `isRentalOffered()`. `siCardNumber` is ignored while `wantsToRentSi` is true.
 - The registration representation gains `siCardRentalStatus: LENT | ORGANISER`, present with a non-excused rental request, and `siCardRentalHint: CLUB_CARD | ORGANISER | NOT_AVAILABLE` for a new registration and for an edit without a rental request (like `transportHint`).
-- Error `/errors/si-card-rental-not-available` when rental is asked for but no club card can be lent and the organiser does not rent.
+- Error `/errors/si-card-rental-not-available` with `{ reason: CLUB_CARDS_EXHAUSTED | DEADLINE_PASSED }` when rental is offered and asked for but no club card can be lent and the organiser does not rent. A rental request where rental is not offered keeps the existing rental-not-allowed field error.
 - Registration management rows: the same `siCardRentalStatus` and `siCardRentalHint`.
 - `RegisteredListItemDto` gains `siCardSource: OWN | CLUB | ORGANISER`. The CSV writes the SI column as `1001 (klubový)`, `půjčí pořadatel` or the number.
 
@@ -341,7 +354,7 @@ Changes in `V001__initial_schema.sql`:
 
 - `events.event_registrations.wants_to_rent_si BOOLEAN` is replaced by `si_rental_requested_at TIMESTAMP NULL`.
 - New `events.event_si_cards (event_id, number VARCHAR(8), note, origin_group_name, PRIMARY KEY (event_id, number))`.
-- New `events.si_card_groups (id, name, note)`, `events.si_card_group_cards (group_id, number VARCHAR(8) UNIQUE, note)` and `events.si_card_settings (low_cards_threshold INT NOT NULL)`, with one row created by bootstrap (threshold 0).
+- New `events.si_card_groups (id, name, note)`, `events.si_card_group_cards (group_id, number VARCHAR(8) UNIQUE, note)` and `events.si_card_inventory (id, low_cards_threshold INT NOT NULL, version)` as the root of the inventory aggregate, with one row created by bootstrap (threshold 0).
 
 No ADR-020 foreign keys between the aggregate tables.
 
@@ -362,7 +375,7 @@ In the inventory, editing a card changes only its note. To change the number, th
 - [A coordinator removes a card by adding the same number by hand under another note] → Numbers are unique within the event, so the edit only changes the note. Held cards are kept.
 - [The inventory is renamed or reorganised after a group was copied] → The event keeps the old origin group name. This is intended: a copy, not a link.
 - [A chip lost between the copy and the race] → It is solved on site with the organiser, without a change in Klabis (user decision).
-- [Registrations brought in from ORIS with a rental wait in the queue and can be given a card before the deadline, while ORIS still says organiser rental] → This is accepted. Rentals entered directly in ORIS are out of scope, and D6 keeps the card on the next synchronisation.
+- [Registrations brought in from ORIS with a rental wait in the queue and can be given a card before the deadline, while ORIS still says organiser rental] → This is accepted. D7 keeps it from asking for a synchronisation decision, and D6 keeps the card when the registrar updates ORIS.
 - [Replacing `wantsToRentSi` touches synchronisation, registered list, CSV and registration management] → The REST field is kept (D7), and existing tests cover these paths.
 
 ## Migration Plan

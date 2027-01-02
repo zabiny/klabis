@@ -43,7 +43,7 @@ The club SI cards sentence in "Společné služby" SHALL tell how many cards of 
 
 ### Requirement: Event Page Tabs
 
-Under the overview the event page SHALL show a tab bar of the available tabs: "Přihlášky" (for everyone who can see the registrations, not for DRAFT events), "Doprava" (with transport), "Ubytování" (with shared accommodation) and "Čipy" (with club SI cards, for the event's coordinator and the registrations manager, see `club-si-cards`). "Přihlášky" is the default; the selected tab survives a reload. With a single tab no bar is shown. The bar is hidden during inline editing.
+Under the overview the event page SHALL show a tab bar of the available tabs: "Přihlášky" (for everyone who can see the registrations, not for DRAFT events), "Doprava" (with transport), "Ubytování" (with shared accommodation) and "Čipy" (see `club-si-cards`). "Přihlášky" is the default; the selected tab survives a reload. With a single tab no bar is shown. The bar is hidden during inline editing.
 
 #### Scenario: Member opens the transport tab
 
@@ -115,7 +115,7 @@ The "Informace o akci" section of the event detail page SHALL NOT show the event
 
 ### Requirement: Shared Services Block On The Event Detail Page
 
-On the detail page of an ACTIVE event, the event coordinator and users with the EVENTS:REGISTER_MEMBER authority SHALL see the block "Společné služby" with one status sentence per turned-on offer (any transport mode except "Bez dopravy", shared accommodation, club SI cards when the event has at least one). Other members do not see the block. It is not shown for DRAFT, FINISHED or CANCELLED events, and no sentence is shown for an offer that is turned off.
+On the detail page of an ACTIVE event, the event coordinator and users with the EVENTS:REGISTER_MEMBER authority SHALL see the block "Společné služby" with one status sentence per turned-on offer (any transport mode except "Bez dopravy", shared accommodation, club SI cards when the event uses SI cards and has at least one). Other members do not see the block. It is not shown for DRAFT, FINISHED or CANCELLED events, and no sentence is shown for an offer that is turned off.
 
 #### Scenario: User with EVENTS:REGISTER_MEMBER sees the block
 
@@ -147,3 +147,55 @@ On the detail page of an ACTIVE event, the event coordinator and users with the 
 - **GIVEN** an ACTIVE event with the transport mode "Bez dopravy", the shared accommodation offer off and club SI cards
 - **WHEN** the event coordinator opens the event detail page
 - **THEN** the block "Společné služby" shows the club SI cards sentence
+
+### Requirement: Shared Service Status Sentence
+
+Each transport and accommodation sentence SHALL tell how many interested members (registered, not excused, asked for the offer) have a place and how many physical places are missing (interested minus all places, never below zero). Members without a place while places are free are reported as "zatím neusazeno", never as missing. The forms are shown in the scenarios below; <služba> is "Doprava" or "Ubytování".
+
+#### Scenario: Places are missing on the bus
+
+- **GIVEN** an ACTIVE event in the "Společná" mode with bus capacity 2 where 3 members asked for transport
+- **WHEN** the event coordinator opens the event detail page
+- **THEN** the block shows "⚠ Doprava: zajištěno 2 z 3 zájemců, chybí 1 místo"
+
+#### Scenario: Everybody has a bus seat
+
+- **GIVEN** an ACTIVE event in the "Společná" mode with bus capacity 15 where 12 members asked for transport
+- **WHEN** the event coordinator opens the event detail page
+- **THEN** the block shows "✔ Doprava: zajištěni všichni (12 z 12 zájemců, volných míst 3)"
+
+#### Scenario: Unlimited bus
+
+- **GIVEN** an ACTIVE event in the "Společná" mode without capacity where 8 members asked for transport
+- **WHEN** the event coordinator opens the event detail page
+- **THEN** the block shows "✔ Doprava: zajištěno všech 8 zájemců (bez omezení)"
+
+#### Scenario: Sentence is shown even when nobody is interested
+
+- **GIVEN** an ACTIVE event in the "Společná" mode without capacity where no member asked for transport
+- **WHEN** the event coordinator opens the event detail page
+- **THEN** the block shows the transport sentence with 0 interested members
+
+#### Scenario: Excused members are not counted
+
+- **GIVEN** an ACTIVE event with both offers on where one member who asked for transport and accommodation is excused
+- **WHEN** the event coordinator opens the event detail page
+- **THEN** the excused member is counted neither in the transport sentence nor in the accommodation sentence
+
+#### Scenario: Members not yet seated are not reported as missing places
+
+- **GIVEN** an ACTIVE event in the "Sdílená" mode with two cars offering 3 and 2 seats, 4 passengers seated in them and 1 more member who wants transport but sits in no car
+- **WHEN** the event coordinator opens the event detail page
+- **THEN** the block shows "ℹ Doprava: zajištěno 4 z 5 zájemců, zatím neusazeno 1 (volných míst 1)"
+
+#### Scenario: Accommodation with missing beds
+
+- **GIVEN** an ACTIVE event with the shared accommodation offer on, accommodation capacity 4 and 5 members who asked for accommodation
+- **WHEN** the event coordinator opens the event detail page
+- **THEN** the block shows "⚠ Ubytování: zajištěno 4 z 5 zájemců, chybí 1 místo"
+
+#### Scenario: Accommodation without a limit
+
+- **GIVEN** an ACTIVE event with the shared accommodation offer on, no accommodation capacity and 5 members who asked for accommodation
+- **WHEN** the event coordinator opens the event detail page
+- **THEN** the block shows "✔ Ubytování: zajištěno všech 5 zájemců (bez omezení)"
