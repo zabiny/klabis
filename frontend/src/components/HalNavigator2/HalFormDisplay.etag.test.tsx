@@ -18,7 +18,10 @@ vi.mock('../../contexts/toastContext', () => ({
     useToast: () => ({addToast: vi.fn()}),
 }));
 
-const CONCURRENT_UPDATE_TEXT = 'Data mezitím změnil někdo jiný. Načtěte stránku znovu a zopakujte změnu.';
+const CONCURRENT_UPDATE_TEXT: Record<number, string> = {
+    412: 'Data mezitím změnil někdo jiný. Zavřete formulář, otevřete ho znovu a zopakujte změnu.',
+    409: 'Data mezitím změnil někdo jiný. Zkuste to znovu.',
+};
 
 interface Stored {
     name: string;
@@ -193,7 +196,7 @@ describe('HalFormDisplay ETag', () => {
 
         await save();
 
-        expect(await screen.findByText(CONCURRENT_UPDATE_TEXT)).toBeInTheDocument();
+        expect(await screen.findByText(CONCURRENT_UPDATE_TEXT[status])).toBeInTheDocument();
         expect(await nameInput()).toHaveValue('Karel');
         expect(server.reads).toHaveLength(1);
 

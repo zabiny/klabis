@@ -20,7 +20,7 @@ export function describeError(error: unknown): string {
         return labels.errors.unexpectedError;
     }
     if (isKnownType(error.type)) {
-        return labels.errorTypes[error.type](error.params);
+        return labels.errorTypes[error.type](error.params, error.status);
     }
     const generic = genericTypeForStatus(error.status);
     return generic ? labels.errorTypes[generic]({}) : labels.errors.unexpectedError;
