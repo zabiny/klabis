@@ -20,7 +20,7 @@
 | `events/infrastructure/restapi/UpdateEventFingerprintTest#orderDoesNotMatter` | E | `events/domain/EventEditCommandsTest#categoriesAreOrderedByName`, `common/mvc/etag/FingerprintTest#collections`, `#equalValuesGiveTheSameValue` |
 | `events/OutdatedEventFormIntegrationTest#detailCarriesFingerprint` | A | `events/infrastructure/restapi/EventControllerTest` `GetEventTests#shouldSendFingerprintAsETag` |
 | `events/OutdatedEventFormIntegrationTest#sameAfterReload` | C | `events/infrastructure/jdbc/EventJdbcRepositoryTest` `FingerprintAfterReload#eventFormIsStable` |
-| `events/OutdatedEventFormIntegrationTest#outdatedFormIsRefused` | A | `EventControllerTest` `UpdateEventTests#shouldRefuseOutdatedForm`, `#shouldUpdateEventSuccessfully`; counting and log: `ConcurrencyConflictRecordingIntegrationTest`, `common/mvc/etag/OutdatedFormsTest` |
+| `events/OutdatedEventFormIntegrationTest#outdatedFormIsRefused` | A | `EventControllerTest` `UpdateEventTests#shouldRefuseOutdatedForm` (also the recorded conflict: area, id, once), `#shouldUpdateEventSuccessfully` |
 | `events/OutdatedEventFormIntegrationTest#outdatedFormIsRefusedBeforeTheRankingLookup` | A | `EventControllerTest` `UpdateEventTests#shouldRefuseOutdatedFormBeforeTheRankingLookup` |
 | `events/OutdatedEventFormIntegrationTest#changeFromOrisRefusesTheForm` | B | `UpdateEventFingerprintTest#changesWithValuesFromOris` |
 | `events/OutdatedEventFormIntegrationTest#registrationsAndPublishingDoNotRefuse` | B | `UpdateEventFingerprintTest#changesOutsideOfTheFormDoNotMatter` |
@@ -28,7 +28,7 @@
 | `events/infrastructure/restapi/EventControllerTest` `SharedServicesTests#carriesNoSharedServicesSummary` | F | none: the field no longer exists; the links stay covered by `EventTransportControllerTest` (`presentPerMode`) and `EventAccommodationControllerTest` (`present`) |
 | `events/OutdatedRegistrationFormIntegrationTest#detailCarriesFingerprint` | A, C | `events/infrastructure/restapi/EventRegistrationControllerTest` `OutdatedRegistrationFormTests#sendsFingerprintAsETag`, `EventJdbcRepositoryTest` `FingerprintAfterReload#registrationFormIsStable` |
 | `events/OutdatedRegistrationFormIntegrationTest#noEtagWithoutRegistration` | A | `OutdatedRegistrationFormTests#sendsNoETagWithoutRegistration` |
-| `events/OutdatedRegistrationFormIntegrationTest#outdatedFormIsRefused` | A | `OutdatedRegistrationFormTests#refusesOutdatedForm` |
+| `events/OutdatedRegistrationFormIntegrationTest#outdatedFormIsRefused` | A | `OutdatedRegistrationFormTests#refusesOutdatedForm` (also the recorded conflict: area, id, once) |
 | `events/OutdatedRegistrationFormIntegrationTest#outdatedFormWinsOverInvalidValue` | A | `OutdatedRegistrationFormTests#outdatedFormWinsOverInvalidValue` |
 | `events/OutdatedRegistrationFormIntegrationTest#carOfferedElsewhereRefusesTheForm` | B | `ChangeSavedBeforeTheEditLoadsIntegrationTest#registrationEditIsRefused` |
 | `events/OutdatedRegistrationFormIntegrationTest#excuseOfDriverRefusesTheForm` | B | `EventTransportChoiceTest` `ThroughTheEvent#driverExcusedAndWithdrawn`, `EditRegistrationFingerprintTest#changesWithTheCarOfTheMember` |
@@ -43,7 +43,7 @@
 | `members/OutdatedMemberFormIntegrationTest#detailCarriesVersion` | A | `members/infrastructure/restapi/MemberDetailApiTest#versionIsSentOnlyAsHeader` |
 | `members/OutdatedMemberFormIntegrationTest#conditionalReadIsAnsweredWithTheDetail` | A | `common/mvc/etag/EditStateETagTest#conditionalReadIsAnsweredWithTheBody` |
 | `members/OutdatedMemberFormIntegrationTest#weakVersionIsAccepted` | B | `common/mvc/etag/EntityTagTest#acceptsStrongAndWeak` |
-| `members/OutdatedMemberFormIntegrationTest#outdatedFormIsRefused` | A | `members/infrastructure/restapi/UpdateMemberApiTest` `OutdatedMemberFormTests#refusesOutdatedForm`; counting: `common/mvc/etag/OutdatedFormsTest` |
+| `members/OutdatedMemberFormIntegrationTest#outdatedFormIsRefused` | A | `members/infrastructure/restapi/UpdateMemberApiTest` `OutdatedMemberFormTests#refusesOutdatedForm` (also the recorded conflict: area, id, once) |
 | `members/OutdatedMemberFormIntegrationTest#outdatedFormWinsOverInvalidValue` | A | `UpdateMemberApiTest` `OutdatedMemberFormTests#outdatedFormWinsOverInvalidValue` |
 | `members/OutdatedMemberFormIntegrationTest#unsupportedIfMatchIsRefused` | B | `common/mvc/etag/EntityTagTest#matchesNothingElse` (`*`, unquoted, list, `"`, `W/`) |
 | `members/OutdatedMemberFormIntegrationTest#missingIfMatchIsRefused` | A | `UpdateMemberApiTest` `OutdatedMemberFormTests#refusesEditWithoutIfMatch` |

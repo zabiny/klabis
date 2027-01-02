@@ -1,5 +1,7 @@
 package com.klabis.events.infrastructure.restapi;
 
+import com.klabis.common.concurrency.RecordedConflicts;
+import com.klabis.common.concurrency.ConcurrencyConflicts;
 import com.klabis.common.domain.Money;
 import com.klabis.common.mvc.etag.EntityTag;
 import com.klabis.common.SelfGrants;
@@ -16,6 +18,9 @@ import com.klabis.members.MemberAccommodationDto;
 import com.klabis.members.MemberId;
 import com.klabis.sync.application.SyncPairingLookup;
 import com.klabis.sync.domain.SyncPairing;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -54,6 +59,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @DisplayName("EventController API tests")
 @EventsWebMvcTest
+@ExtendWith(OutputCaptureExtension.class)
 class EventControllerTest {
 
     private static final com.klabis.events.domain.TransportMode DOMAIN_CLUB_BUS = com.klabis.events.domain.TransportMode.CLUB_BUS;
@@ -652,6 +658,16 @@ class EventControllerTest {
     @DisplayName("PATCH /api/events/{id}")
     class UpdateEventTests {
 
+        @Autowired
+        private ConcurrencyConflicts concurrencyConflicts;
+
+        private RecordedConflicts recordedConflicts;
+
+        @org.junit.jupiter.api.BeforeEach
+        void recordConflicts() {
+            recordedConflicts = new RecordedConflicts(concurrencyConflicts);
+        }
+
         private Event defaultExistingEvent;
         private Event storedEvent;
         private final List<Event.UpdateEvent> savedCommands = new ArrayList<>();
@@ -719,34 +735,47 @@ class EventControllerTest {
         @Test
         @DisplayName("refuses an outdated form with 412 and saves nothing")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
-        void shouldRefuseOutdatedForm() throws Exception {
+        void shouldRefuseOutdatedForm(CapturedOutput output) throws Exception {
             patchWithIfMatch(outdatedTag(), "{\"name\":\"Renamed\"}")
                     .andExpect(status().isPreconditionFailed())
                     .andExpect(jsonPath("$.type").value("/errors/concurrent-update"));
 
             assertThat(savedCommands).isEmpty();
+
+            assertThat(recordedConflicts.outdatedForms("event")).isEqualTo(1);
+            assertThat(recordedConflicts.total()).isEqualTo(1);
+            assertThat(RecordedConflicts.logLines(output)).singleElement().asString()
+                    .contains("area=event, kind=outdated-form", "id=" + storedEvent.getId().value());
         }
 
         @Test
         @DisplayName("refuses an outdated form with a new ranking without asking for the ranking levels")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
-        void shouldRefuseOutdatedFormBeforeTheRankingLookup() throws Exception {
+        void shouldRefuseOutdatedFormBeforeTheRankingLookup(CapturedOutput output) throws Exception {
             patchWithIfMatch(outdatedTag(), "{\"ranking\":\"XX\"}")
                     .andExpect(status().isPreconditionFailed());
 
             verify(rankingLevelSource, never()).listLevels();
             assertThat(savedCommands).isEmpty();
+
+            assertThat(recordedConflicts.outdatedForms("event")).isEqualTo(1);
+            assertThat(recordedConflicts.total()).isEqualTo(1);
+            assertThat(RecordedConflicts.logLines(output)).singleElement().asString()
+                    .contains("area=event, kind=outdated-form", "id=" + storedEvent.getId().value());
         }
 
         @Test
         @DisplayName("refuses an edit without If-Match with 428 and saves nothing")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
-        void shouldRefuseEditWithoutIfMatch() throws Exception {
+        void shouldRefuseEditWithoutIfMatch(CapturedOutput output) throws Exception {
             patchWithIfMatch(null, "{\"name\":\"Renamed\"}")
                     .andExpect(status().isPreconditionRequired())
                     .andExpect(jsonPath("$.type").value("/errors/invalid-request"));
 
             assertThat(savedCommands).isEmpty();
+
+            assertThat(recordedConflicts.total()).isZero();
+            assertThat(RecordedConflicts.logLines(output)).isEmpty();
         }
 
         @Test

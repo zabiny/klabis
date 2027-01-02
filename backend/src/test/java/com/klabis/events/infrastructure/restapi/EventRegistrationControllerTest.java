@@ -1,5 +1,7 @@
 package com.klabis.events.infrastructure.restapi;
 
+import com.klabis.common.concurrency.RecordedConflicts;
+import com.klabis.common.concurrency.ConcurrencyConflicts;
 import java.time.LocalDateTime;
 import com.klabis.common.TargetGrant;
 import com.klabis.common.authorization.TargetType;
@@ -26,6 +28,9 @@ import com.klabis.events.domain.*;
 import com.klabis.members.MemberDto;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -80,6 +85,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @DisplayName("Event Registration Controller API Tests")
 @EventsWebMvcTest
+@ExtendWith(OutputCaptureExtension.class)
 class EventRegistrationControllerTest {
 
     @Autowired
@@ -1084,6 +1090,16 @@ class EventRegistrationControllerTest {
     @DisplayName("Saving a registration edit form opened before the registration changed")
     class OutdatedRegistrationFormTests {
 
+        @Autowired
+        private ConcurrencyConflicts concurrencyConflicts;
+
+        private RecordedConflicts recordedConflicts;
+
+        @org.junit.jupiter.api.BeforeEach
+        void recordConflicts() {
+            recordedConflicts = new RecordedConflicts(concurrencyConflicts);
+        }
+
         private static final String URL = "/api/events/{eventId}/registrations/{memberId}";
 
         private final MemberId member = new MemberId(UUID.fromString(MEMBER_1_ID));
@@ -1156,7 +1172,7 @@ class EventRegistrationControllerTest {
         @Test
         @DisplayName("refuses an outdated form with 412 and saves nothing")
         @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
-        void refusesOutdatedForm() throws Exception {
+        void refusesOutdatedForm(CapturedOutput output) throws Exception {
             Event event = storedWithRegistration();
 
             edit(event, outdatedTag(event), """
@@ -1168,12 +1184,17 @@ class EventRegistrationControllerTest {
             assertThat(savedCommands).isEmpty();
             assertThat(event.findRegistration(member).orElseThrow().siCardNumber())
                     .isEqualTo(SiCardNumber.of("222222"));
+
+            assertThat(recordedConflicts.outdatedForms("registration")).isEqualTo(1);
+            assertThat(recordedConflicts.total()).isEqualTo(1);
+            assertThat(RecordedConflicts.logLines(output)).singleElement().asString()
+                    .contains("area=registration, kind=outdated-form", "id=" + event.getId().value() + "/" + MEMBER_1_ID);
         }
 
         @Test
         @DisplayName("refuses an outdated form as outdated even when a value of it is invalid")
         @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
-        void outdatedFormWinsOverInvalidValue() throws Exception {
+        void outdatedFormWinsOverInvalidValue(CapturedOutput output) throws Exception {
             Event event = storedWithRegistration();
             String opened = outdatedTag(event);
 
@@ -1182,12 +1203,17 @@ class EventRegistrationControllerTest {
             offerCarWithoutSeats(event, null).andExpect(status().isBadRequest());
 
             assertThat(savedCommands).isEmpty();
+
+            assertThat(recordedConflicts.outdatedForms("registration")).isEqualTo(1);
+            assertThat(recordedConflicts.total()).isEqualTo(1);
+            assertThat(RecordedConflicts.logLines(output)).singleElement().asString()
+                    .contains("area=registration, kind=outdated-form", "id=" + event.getId().value() + "/" + MEMBER_1_ID);
         }
 
         @Test
         @DisplayName("keeps an edit of a missing registration not found, whatever If-Match says")
         @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
-        void missingRegistrationIsNotFound() throws Exception {
+        void missingRegistrationIsNotFound(CapturedOutput output) throws Exception {
             Event event = stored(anOpenEvent().buildPublished());
 
             edit(event, "\"abc\"", """
@@ -1196,6 +1222,9 @@ class EventRegistrationControllerTest {
                     .andExpect(status().isNotFound());
 
             assertThat(savedCommands).isEmpty();
+
+            assertThat(recordedConflicts.total()).isZero();
+            assertThat(RecordedConflicts.logLines(output)).isEmpty();
         }
 
         @Test

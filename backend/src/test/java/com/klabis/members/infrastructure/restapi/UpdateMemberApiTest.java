@@ -1,5 +1,7 @@
 package com.klabis.members.infrastructure.restapi;
 
+import com.klabis.common.concurrency.RecordedConflicts;
+import com.klabis.common.concurrency.ConcurrencyConflicts;
 import com.klabis.members.MembersWebMvcTest;
 import com.klabis.common.TargetGrant;
 import com.klabis.common.WithKlabisMockUser;
@@ -12,6 +14,9 @@ import com.klabis.members.application.ManagementPort;
 import com.klabis.members.domain.*;
 import com.klabis.sync.domain.SyncPairing;
 import com.klabis.sync.application.SyncPairingLookup;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -65,6 +70,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @DisplayName("Update Member Controller API Tests")
 @MembersWebMvcTest
+@ExtendWith(OutputCaptureExtension.class)
 class UpdateMemberApiTest {
 
     @Autowired
@@ -130,6 +136,16 @@ class UpdateMemberApiTest {
     @DisplayName("PATCH /api/members/{id} with a form of another version than the stored one")
     class OutdatedMemberFormTests {
 
+        @Autowired
+        private ConcurrencyConflicts concurrencyConflicts;
+
+        private RecordedConflicts recordedConflicts;
+
+        @BeforeEach
+        void recordConflicts() {
+            recordedConflicts = new RecordedConflicts(concurrencyConflicts);
+        }
+
         private ResultActions patchPhone(String phone, String ifMatch) throws Exception {
             var request = patch("/api/members/{id}", testMemberId)
                     .contentType("application/json")
@@ -143,7 +159,7 @@ class UpdateMemberApiTest {
         @Test
         @DisplayName("refuses an outdated form with 412 and saves nothing")
         @WithKlabisMockUser(userId = ADMIN_ID, authorities = {Authority.MEMBERS_MANAGE})
-        void refusesOutdatedForm() throws Exception {
+        void refusesOutdatedForm(CapturedOutput output) throws Exception {
             var saved = givenBaseline();
 
             patchPhone("+420777000004", "\"2\"")
@@ -151,24 +167,36 @@ class UpdateMemberApiTest {
                     .andExpect(jsonPath("$.type").value("/errors/concurrent-update"));
 
             assertThat(saved).isEmpty();
+
+            assertThat(recordedConflicts.outdatedForms("member")).isEqualTo(1);
+            assertThat(recordedConflicts.total()).isEqualTo(1);
+            assertThat(RecordedConflicts.logLines(output)).singleElement().asString()
+                    .contains("area=member, kind=outdated-form",
+                            "id=" + testMemberId + ", formVersion=\"2\", currentVersion=\"3\"");
         }
 
         @Test
         @DisplayName("refuses an outdated form as outdated even when a value of it is invalid")
         @WithKlabisMockUser(userId = ADMIN_ID, authorities = {Authority.MEMBERS_MANAGE})
-        void outdatedFormWinsOverInvalidValue() throws Exception {
+        void outdatedFormWinsOverInvalidValue(CapturedOutput output) throws Exception {
             var saved = givenBaseline();
 
             patchPhone("123", "\"2\"").andExpect(status().isPreconditionFailed());
             patchPhone("123", "\"3\"").andExpect(status().isBadRequest());
 
             assertThat(saved).isEmpty();
+
+            assertThat(recordedConflicts.outdatedForms("member")).isEqualTo(1);
+            assertThat(recordedConflicts.total()).isEqualTo(1);
+            assertThat(RecordedConflicts.logLines(output)).singleElement().asString()
+                    .contains("area=member, kind=outdated-form",
+                            "id=" + testMemberId + ", formVersion=\"2\", currentVersion=\"3\"");
         }
 
         @Test
         @DisplayName("refuses an edit without If-Match with 428 and saves nothing")
         @WithKlabisMockUser(userId = ADMIN_ID, authorities = {Authority.MEMBERS_MANAGE})
-        void refusesEditWithoutIfMatch() throws Exception {
+        void refusesEditWithoutIfMatch(CapturedOutput output) throws Exception {
             var saved = givenBaseline();
 
             patchPhone("+420777000006", null)
@@ -176,6 +204,9 @@ class UpdateMemberApiTest {
                     .andExpect(jsonPath("$.type").value("/errors/invalid-request"));
 
             assertThat(saved).isEmpty();
+
+            assertThat(recordedConflicts.total()).isZero();
+            assertThat(RecordedConflicts.logLines(output)).isEmpty();
         }
     }
 
