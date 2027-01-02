@@ -5,6 +5,8 @@ import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.mvc.MvcComponent;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.HttpHeaders;
@@ -15,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(controllers = EditStateETagTest.TaggedController.class)
@@ -56,6 +59,16 @@ class EditStateETagTest {
         mockMvc.perform(get("/api/etag-test/tagged"))
                 .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.ETAG, "\"3\""));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {"If-None-Match | '\"3\"'", "If-Match | '\"999\"'"})
+    @WithKlabisMockUser
+    @DisplayName("does not make a conditional header on reading replace the response by 304 or 412")
+    void conditionalReadIsAnsweredWithTheBody(String header, String value) throws Exception {
+        mockMvc.perform(get("/api/etag-test/tagged").header(header, value))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.value").value("tagged"));
     }
 
     @Test

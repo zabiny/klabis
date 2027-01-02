@@ -26,6 +26,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -120,9 +121,62 @@ class UpdateMemberApiTest {
         return StoredMember.givenStored(memberService, stubMember(id));
     }
 
-    private org.springframework.test.web.servlet.ResultActions patchJson(UUID id, String json) throws Exception {
+    private ResultActions patchJson(UUID id, String json) throws Exception {
         return mockMvc.perform(patch("/api/members/{id}", id).header(HttpHeaders.IF_MATCH, "\"3\"")
                 .contentType("application/json").content(json));
+    }
+
+    @Nested
+    @DisplayName("PATCH /api/members/{id} with a form of another version than the stored one")
+    class OutdatedMemberFormTests {
+
+        private ResultActions patchPhone(String phone, String ifMatch) throws Exception {
+            var request = patch("/api/members/{id}", testMemberId)
+                    .contentType("application/json")
+                    .content("{\"phone\": \"" + phone + "\"}");
+            if (ifMatch != null) {
+                request.header(HttpHeaders.IF_MATCH, ifMatch);
+            }
+            return mockMvc.perform(request);
+        }
+
+        @Test
+        @DisplayName("refuses an outdated form with 412 and saves nothing")
+        @WithKlabisMockUser(userId = ADMIN_ID, authorities = {Authority.MEMBERS_MANAGE})
+        void refusesOutdatedForm() throws Exception {
+            var saved = givenBaseline();
+
+            patchPhone("+420777000004", "\"2\"")
+                    .andExpect(status().isPreconditionFailed())
+                    .andExpect(jsonPath("$.type").value("/errors/concurrent-update"));
+
+            assertThat(saved).isEmpty();
+        }
+
+        @Test
+        @DisplayName("refuses an outdated form as outdated even when a value of it is invalid")
+        @WithKlabisMockUser(userId = ADMIN_ID, authorities = {Authority.MEMBERS_MANAGE})
+        void outdatedFormWinsOverInvalidValue() throws Exception {
+            var saved = givenBaseline();
+
+            patchPhone("123", "\"2\"").andExpect(status().isPreconditionFailed());
+            patchPhone("123", "\"3\"").andExpect(status().isBadRequest());
+
+            assertThat(saved).isEmpty();
+        }
+
+        @Test
+        @DisplayName("refuses an edit without If-Match with 428 and saves nothing")
+        @WithKlabisMockUser(userId = ADMIN_ID, authorities = {Authority.MEMBERS_MANAGE})
+        void refusesEditWithoutIfMatch() throws Exception {
+            var saved = givenBaseline();
+
+            patchPhone("+420777000006", null)
+                    .andExpect(status().isPreconditionRequired())
+                    .andExpect(jsonPath("$.type").value("/errors/invalid-request"));
+
+            assertThat(saved).isEmpty();
+        }
     }
 
     @Nested

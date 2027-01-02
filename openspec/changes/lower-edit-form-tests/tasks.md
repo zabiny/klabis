@@ -29,13 +29,13 @@ Rules for every task:
 
 ## 3. Member edit form and the shared part
 
-- [ ] 3.1 **A** `members/infrastructure/restapi/UpdateMemberApiTest`: 412 `/errors/concurrent-update` with nothing saved; an outdated form with an invalid value gives 412 and a current one 400; 428 `/errors/invalid-request` with nothing saved
-- [ ] 3.2 **A** `members/infrastructure/restapi/MemberDetailApiTest#versionIsSentOnlyAsHeader`: also `Cache-Control: no-store`; when the slice does not send it, keep that check in the integration test and report it
-- [ ] 3.3 **A** `common/mvc/etag/EditStateETagTest`: `If-None-Match` with the current tag and a foreign `If-Match` on reading still give 200 with the body
-- [ ] 3.4 **B** `common/mvc/etag/EntityTagTest#matchesNothingElse`: add the input `W/`
-- [ ] 3.5 **A, B** `members/OutdatedMemberFormIntegrationTest`: keep only `etagIsExposedToTheFrontendOrigin` and `currentVersionIsAccepted`; `weakVersionIsAccepted` and `unsupportedIfMatchIsRefused` are duplicates of `EntityTagTest`
-- [ ] 3.6 **K** `common/mvc/etag/OutdatedFormsTest`: a real `ConcurrencyConflicts` with `SimpleMeterRegistry`; assert the counter; drop the row `W/"3"`
-- [ ] 3.7 Run the tests of `members` and `common` and commit
+- [x] 3.1 **A** `members/infrastructure/restapi/UpdateMemberApiTest`: 412 `/errors/concurrent-update` with nothing saved; an outdated form with an invalid value gives 412 and a current one 400; 428 `/errors/invalid-request` with nothing saved
+- [x] 3.2 **A** `members/infrastructure/restapi/MemberDetailApiTest#versionIsSentOnlyAsHeader`: also `Cache-Control: no-store`; when the slice does not send it, keep that check in the integration test and report it
+- [x] 3.3 **A** `common/mvc/etag/EditStateETagTest`: `If-None-Match` with the current tag and a foreign `If-Match` on reading still give 200 with the body
+- [x] 3.4 **B** `common/mvc/etag/EntityTagTest#matchesNothingElse`: add the input `W/`
+- [x] 3.5 **A, B** `members/OutdatedMemberFormIntegrationTest`: keep only `etagIsExposedToTheFrontendOrigin` and `currentVersionIsAccepted`; `weakVersionIsAccepted` and `unsupportedIfMatchIsRefused` are duplicates of `EntityTagTest`
+- [x] 3.6 **K** `common/mvc/etag/OutdatedFormsTest`: a real `ConcurrencyConflicts` with `SimpleMeterRegistry`; assert the counter; drop the row `W/"3"`
+- [x] 3.7 Run the tests of `members` and `common` and commit
 
 ## 4. Saves refused at the same moment
 

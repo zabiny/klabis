@@ -116,7 +116,7 @@ class MemberDetailApiTest extends MemberApiTestBase {
     }
 
     @Test
-    @DisplayName("ETag carries the version and the conditional header does not appear in any template")
+    @DisplayName("ETag carries the version, the detail is not cached and no template offers the conditional header")
     @WithKlabisMockUser(userId = "729d897a-5676-431f-b22f-ad935af525ce",
             authorities = {Authority.MEMBERS_MANAGE, Authority.MEMBERS_READ})
     void versionIsSentOnlyAsHeader() throws Exception {
@@ -130,6 +130,7 @@ class MemberDetailApiTest extends MemberApiTestBase {
         mockMvc.perform(getMemberById(memberId))
                 .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.ETAG, "\"7\""))
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, Matchers.containsString("no-store")))
                 .andExpect(jsonPath("$._templates.updateMember.method").value("PATCH"))
                 .andExpect(jsonPath("$._templates.updateMember.target").doesNotExist())
                 .andExpect(jsonPath("$._templates..properties[?(@.name =~ /(?i)if-?match/)]").isEmpty());

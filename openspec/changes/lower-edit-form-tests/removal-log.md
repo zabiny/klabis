@@ -34,5 +34,13 @@
 | `events/infrastructure/restapi/EventRegistrationControllerTest` `RegistrationListContentTests#transportOnlyOmitsAccommodation` | N | `RegistrationListContentTests#rowsCarryChoicesOfOfferedServices` (one row of the parameterized test) |
 | `events/infrastructure/restapi/EventRegistrationControllerTest` `RegistrationListContentTests#accommodationOnlyOmitsTransport` | N | `RegistrationListContentTests#rowsCarryChoicesOfOfferedServices` (one row of the parameterized test) |
 | `events/infrastructure/restapi/EventRegistrationControllerTest` `RegistrationListContentTests#noOffersHideBothChoices` | N | `RegistrationListContentTests#rowsCarryChoicesOfOfferedServices` (one row of the parameterized test) |
+| `members/OutdatedMemberFormIntegrationTest#detailCarriesVersion` | A | `members/infrastructure/restapi/MemberDetailApiTest#versionIsSentOnlyAsHeader` |
+| `members/OutdatedMemberFormIntegrationTest#conditionalReadIsAnsweredWithTheDetail` | A | `common/mvc/etag/EditStateETagTest#conditionalReadIsAnsweredWithTheBody` |
+| `members/OutdatedMemberFormIntegrationTest#weakVersionIsAccepted` | B | `common/mvc/etag/EntityTagTest#acceptsStrongAndWeak` |
+| `members/OutdatedMemberFormIntegrationTest#outdatedFormIsRefused` | A | `members/infrastructure/restapi/UpdateMemberApiTest` `OutdatedMemberFormTests#refusesOutdatedForm`; counting: `common/mvc/etag/OutdatedFormsTest` |
+| `members/OutdatedMemberFormIntegrationTest#outdatedFormWinsOverInvalidValue` | A | `UpdateMemberApiTest` `OutdatedMemberFormTests#outdatedFormWinsOverInvalidValue` |
+| `members/OutdatedMemberFormIntegrationTest#unsupportedIfMatchIsRefused` | B | `common/mvc/etag/EntityTagTest#matchesNothingElse` (`*`, unquoted, list, `"`, `W/`) |
+| `members/OutdatedMemberFormIntegrationTest#missingIfMatchIsRefused` | A | `UpdateMemberApiTest` `OutdatedMemberFormTests#refusesEditWithoutIfMatch` |
+| `common/mvc/etag/OutdatedFormsTest#acceptsCurrentForm` (row `W/"3"`) | K | `common/mvc/etag/EntityTagTest#acceptsStrongAndWeak` |
 
 ## Frontend
