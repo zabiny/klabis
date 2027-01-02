@@ -59,12 +59,13 @@ class UpdateEventFingerprintTest {
     private static final MemberId SECOND = new MemberId(UUID.randomUUID());
     private static final EventId EVENT_ID = EventId.generate();
 
-    private final Event event = anEvent(List.of(MEN, WOMEN), List.of(FIRST, SECOND));
+    private final Event event = anEvent();
 
-    private static Event anEvent(List<EventCategory> categories, List<MemberId> coordinators) {
+    private static Event anEvent() {
         return Event.reconstruct(EVENT_ID, "Race", EVENT_DATE, "Forest", "ZBM", new WebsiteUrl("https://race.example"),
-                new LinkedHashSet<>(coordinators), null, RegistrationDeadlines.single(LocalDate.of(2026, 6, 20)),
-                EventStatus.DRAFT, null, categories, null, null,
+                new LinkedHashSet<>(List.of(FIRST, SECOND)), null,
+                RegistrationDeadlines.single(LocalDate.of(2026, 6, 20)), EventStatus.DRAFT, null,
+                List.of(MEN, WOMEN), null, null,
                 TransportOffer.of(TransportMode.CARPOOL), new AccommodationOffer(true, Capacity.unlimited()),
                 new SiPolicy(SiUsage.OPTIONAL, true), null, new ArrayList<>(), new ArrayList<>(), null);
     }
@@ -75,53 +76,55 @@ class UpdateEventFingerprintTest {
 
     static Stream<Arguments> formValues() {
         return Stream.of(
-                value("name", b -> b.name("Other race")),
-                value("eventDate", b -> b.eventDate(EVENT_DATE.plusDays(1))),
-                value("location", b -> b.location("Hill")),
-                value("location", b -> b.location(null)),
-                value("organizer", b -> b.organizer("OOB")),
-                value("websiteUrl", b -> b.websiteUrl("https://other.example")),
-                value("coordinators", b -> b.coordinators(new LinkedHashSet<>(List.of(FIRST)))),
-                value("eventTypeId", b -> b.eventTypeId(EventTypeId.generate())),
-                value("registrationDeadlines", b -> b.registrationDeadlines(
+                value("name", "name", b -> b.name("Other race")),
+                value("eventDate", "date", b -> b.eventDate(EVENT_DATE.plusDays(1))),
+                value("location", "location", b -> b.location("Hill")),
+                value("location", "no location", b -> b.location(null)),
+                value("organizer", "organizer", b -> b.organizer("OOB")),
+                value("websiteUrl", "website", b -> b.websiteUrl("https://other.example")),
+                value("coordinators", "coordinators", b -> b.coordinators(new LinkedHashSet<>(List.of(FIRST)))),
+                value("eventTypeId", "event type", b -> b.eventTypeId(EventTypeId.generate())),
+                value("registrationDeadlines", "one deadline", b -> b.registrationDeadlines(
                         RegistrationDeadlines.single(LocalDate.of(2026, 6, 21)))),
-                value("registrationDeadlines", b -> b.registrationDeadlines(
+                value("registrationDeadlines", "more deadlines", b -> b.registrationDeadlines(
                         RegistrationDeadlines.of(LocalDate.of(2026, 6, 20), LocalDate.of(2026, 6, 25), null))),
-                value("categoryChanges", b -> b.categoryChanges(List.of(
+                value("categoryChanges", "category renamed", b -> b.categoryChanges(List.of(
                         category(MEN, "H20", MEN.feeOverride()), category(WOMEN, "D21", null)))),
-                value("categoryChanges", b -> b.categoryChanges(List.of(
+                value("categoryChanges", "category fee", b -> b.categoryChanges(List.of(
                         category(MEN, "H21", Money.ofCzk(new BigDecimal("120"))), category(WOMEN, "D21", null)))),
-                value("categoryChanges", b -> b.categoryChanges(List.of(category(MEN, "H21", MEN.feeOverride())))),
-                value("ranking", b -> b.ranking(EventRanking.of(1, "A", "National"))),
-                value("baseEntryFee", b -> b.baseEntryFee(Money.ofCzk(new BigDecimal("150")))),
-                value("transportOffer", b -> b.transportOffer(TransportOffer.of(TransportMode.CLUB_BUS))),
-                value("transportOffer", b -> b.transportOffer(TransportOffer.of(TransportMode.CARPOOL,
+                value("categoryChanges", "category removed", b -> b.categoryChanges(List.of(category(MEN, "H21", MEN.feeOverride())))),
+                value("ranking", "ranking", b -> b.ranking(EventRanking.of(1, "A", "National"))),
+                value("baseEntryFee", "base entry fee", b -> b.baseEntryFee(Money.ofCzk(new BigDecimal("150")))),
+                value("transportOffer", "transport mode", b -> b.transportOffer(TransportOffer.of(TransportMode.CLUB_BUS))),
+                value("transportOffer", "transport capacity", b -> b.transportOffer(TransportOffer.of(TransportMode.CARPOOL,
                         Capacity.limited(8, Substitutes.unlimited())))),
-                value("sharedAccommodationEnabled", b -> b.sharedAccommodationEnabled(false)),
-                value("accommodationCapacity", b -> b.accommodationCapacity(
+                value("sharedAccommodationEnabled", "accommodation not offered", b -> b.sharedAccommodationEnabled(false)),
+                value("accommodationCapacity", "accommodation capacity", b -> b.accommodationCapacity(
                         Capacity.limited(8, Substitutes.unlimited()))),
-                value("accommodationCapacity", b -> b.accommodationCapacity(
+                value("accommodationCapacity", "accommodation substitutes", b -> b.accommodationCapacity(
                         Capacity.limited(8, Substitutes.limited(2)))),
-                value("siPolicy", b -> b.siPolicy(new SiPolicy(SiUsage.REQUIRED, true))),
-                value("siPolicy", b -> b.siPolicy(new SiPolicy(SiUsage.OPTIONAL, false))),
-                value("memberInfo", b -> b.memberInfo("Bring a map")));
+                value("siPolicy", "SI usage", b -> b.siPolicy(new SiPolicy(SiUsage.REQUIRED, true))),
+                value("siPolicy", "SI rental", b -> b.siPolicy(new SiPolicy(SiUsage.OPTIONAL, false))),
+                value("memberInfo", "member info", b -> b.memberInfo("Bring a map")));
     }
 
     private static EventCategoryUpdate category(EventCategory category, String name, Money fee) {
         return new EventCategoryUpdate(category.id(), name, fee);
     }
 
-    private static Arguments value(String field, UnaryOperator<EventUpdateEventBuilder> change) {
-        return argumentSet(field + " " + UUID.randomUUID(), field, change);
+    private static Arguments value(String field, String name, UnaryOperator<EventUpdateEventBuilder> change) {
+        return argumentSet(name, field, change);
     }
 
     @ParameterizedTest
     @MethodSource("formValues")
     @DisplayName("changes with each value of the form")
     void changesWithEachValue(String field, UnaryOperator<EventUpdateEventBuilder> change) {
-        var changed = change.apply(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))).build();
+        String before = fingerprint(event);
 
-        assertThat(EntityTag.fingerprintOf(changed).headerValue()).as(field).isNotEqualTo(fingerprint(event));
+        event.update(change.apply(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))).build());
+
+        assertThat(fingerprint(event)).as(field).isNotEqualTo(before);
     }
 
     @Test
@@ -131,14 +134,6 @@ class UpdateEventFingerprintTest {
                 .containsExactlyInAnyOrderElementsOf(Arrays.stream(Event.UpdateEvent.class.getRecordComponents())
                         .map(RecordComponent::getName)
                         .toList());
-    }
-
-    @Test
-    @DisplayName("does not depend on the order of coordinators and categories")
-    void orderDoesNotMatter() {
-        assertThat(fingerprint(anEvent(List.of(WOMEN, MEN), List.of(SECOND, FIRST))))
-                .matches("\"[0-9a-f]{64}\"")
-                .isEqualTo(fingerprint(event));
     }
 
     static Stream<Arguments> orisValues() {

@@ -25,7 +25,7 @@ class EntityTagTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"3", "*", "\"2\", \"3\"", "w/\"3\"", "\"", ""})
+    @ValueSource(strings = {"3", "*", "\"2\", \"3\"", "w/\"3\"", "\"", "", "W/"})
     @DisplayName("matches nothing with any other value")
     void matchesNothingElse(String ifMatch) {
         assertThat(EntityTag.required(ifMatch)).isNotEqualTo(EntityTag.of(3));

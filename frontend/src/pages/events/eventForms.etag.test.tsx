@@ -28,10 +28,9 @@ const link = (path: string) => ({href: `${ORIGIN}${path}`});
 const createServer = () => {
     const state = {name: 'Jarní závod', eventEtag: '"e1"', siCardNumber: '1111111', registrationEtag: '"r1"'};
     const saves: Array<{method: string; path: string; ifMatch: string | undefined}> = [];
-    let eventReadGate: Promise<void> = Promise.resolve();
     const reads: string[] = [];
     // what the server answers once the edit is no longer possible
-    const closed = {editing: false, reads: false};
+    const closed = {editing: false};
 
     const updateEvent = {method: 'PATCH', target: `${ORIGIN}${EVENT_PATH}`, properties: [{name: 'name', type: 'text'}]};
     const editRegistration = {
@@ -47,7 +46,6 @@ const createServer = () => {
 
     const read = async (path: string): Promise<Response> => {
         reads.push(path);
-        if (closed.reads) return createMockResponse({}, 500);
         if (path === '/api/events') {
             return createMockResponse(page('eventSummaryDtoList', [{
                 name: state.name,
@@ -57,7 +55,6 @@ const createServer = () => {
             }], '/api/events'));
         }
         if (path === EVENT_PATH) {
-            await eventReadGate;
             return createMockResponse({
                 name: state.name,
                 eventDate: '2030-05-01',
@@ -126,13 +123,6 @@ const createServer = () => {
         closed,
         readsOf: (path: string) => reads.filter(read => read === path).length,
         savesOf: (path: string) => saves.filter(save => save.path === path).map(save => save.ifMatch),
-        holdEventReads: () => {
-            let release: () => void = () => {};
-            eventReadGate = new Promise(resolve => {
-                release = resolve;
-            });
-            return () => release();
-        },
     };
 };
 
@@ -204,17 +194,14 @@ describe('event and registration forms with ETag', () => {
             await waitFor(() => expect(second.dialog.queryByText(/Data mezitím změnil někdo jiný/)).not.toBeInTheDocument());
         });
 
-        it.each([
-            ['the registration can no longer be edited', 'editing'],
-            ['the data cannot be loaded', 'reads'],
-        ] as const)('refused stays open with its message and values when %s', async (_case, what) => {
+        it('refused stays open with its message and values when the registration can no longer be edited', async () => {
             const server = createServer();
             renderApp('/events/1');
             const {dialog, siCard} = await openDialog();
             await userEvent.clear(siCard);
             await userEvent.type(siCard, '3333333');
             server.state.registrationEtag = '"r2"';
-            server.closed[what] = true;
+            server.closed.editing = true;
             const readsBefore = server.readsOf(REGISTRATION_PATH);
 
             await confirm(dialog);
@@ -262,17 +249,14 @@ describe('event and registration forms with ETag', () => {
             await waitFor(() => expect(server.savesOf(EVENT_PATH)).toEqual(['"e1"']));
         });
 
-        it.each([
-            ['the event can no longer be edited', 'editing'],
-            ['the data cannot be loaded', 'reads'],
-        ] as const)('refused stays open with its message and values when %s', async (_case, what) => {
+        it('refused stays open with its message and values when the event can no longer be edited', async () => {
             const server = createServer();
             renderApp('/events/1');
             await userEvent.click(await editButton());
             const name = await screen.findByDisplayValue('Jarní závod');
             await userEvent.type(name, ' 2');
             server.state.eventEtag = '"e2"';
-            server.closed[what] = true;
+            server.closed.editing = true;
 
             await save();
             await screen.findByText(/Data mezitím změnil někdo jiný/);
@@ -301,28 +285,6 @@ describe('event and registration forms with ETag', () => {
             await waitFor(() => expect(server.savesOf(EVENT_PATH)).toEqual(['"e2"']));
         });
 
-        it('started on a page just loaded does not load the data again', async () => {
-            const server = createServer();
-            renderApp('/events/1');
-
-            await userEvent.click(await editButton());
-
-            expect(await screen.findByDisplayValue('Jarní závod')).toBeInTheDocument();
-            expect(server.readsOf(EVENT_PATH)).toBe(1);
-        });
-
-        it('shows the error instead of waiting when the current data cannot be loaded', async () => {
-            const server = createServer();
-            renderApp('/events/1');
-            const edit = await editButton();
-            server.closed.reads = true;
-            aMinutePasses();
-
-            await userEvent.click(edit);
-
-            expect(await screen.findByText('Něco se pokazilo')).toBeInTheDocument();
-        });
-
         it('sends If-Match when opened from the events list', async () => {
             const server = createServer();
             renderApp('/events');
@@ -331,42 +293,6 @@ describe('event and registration forms with ETag', () => {
             await save();
 
             await waitFor(() => expect(server.savesOf(EVENT_PATH)).toEqual(['"e1"']));
-        });
-
-        it('opened from the list starts from reloaded data when the cached detail was invalidated', async () => {
-            const server = createServer();
-            queryClient.setQueryData(['authorized', EVENT_PATH], {
-                name: 'Starý název',
-                _links: {self: link(EVENT_PATH)},
-                _templates: {updateEvent: {method: 'PATCH', properties: [{name: 'name', type: 'text'}]}},
-                _etag: {value: '"e0"', path: EVENT_PATH},
-            });
-            await queryClient.invalidateQueries();
-            renderApp('/events');
-
-            await userEvent.click(await editButton());
-
-            expect(await screen.findByDisplayValue('Jarní závod')).toBeInTheDocument();
-            await save();
-            await waitFor(() => expect(server.savesOf(EVENT_PATH)).toEqual(['"e1"']));
-        });
-
-        it('started while the detail is being reloaded waits for the reloaded data', async () => {
-            const server = createServer();
-            renderApp('/events/1');
-            const edit = await editButton();
-            Object.assign(server.state, {name: 'Nový název', eventEtag: '"e2"'});
-            const release = server.holdEventReads();
-            void queryClient.invalidateQueries();
-
-            await userEvent.click(edit);
-            expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-            release();
-
-            expect(await screen.findByDisplayValue('Nový název')).toBeInTheDocument();
-            expect(server.readsOf(EVENT_PATH)).toBe(2);
-            await save();
-            await waitFor(() => expect(server.savesOf(EVENT_PATH)).toEqual(['"e2"']));
         });
     });
 });

@@ -4,6 +4,8 @@ import com.klabis.members.MembersWebMvcTest;
 import com.klabis.common.TargetGrant;
 import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.authorization.TargetType;
+import com.klabis.common.concurrency.ConcurrencyConflicts;
+import com.klabis.common.concurrency.RecordedConflicts;
 import com.klabis.common.domain.AuditMetadata;
 import com.klabis.common.users.Authority;
 import com.klabis.members.MemberId;
@@ -16,6 +18,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import com.klabis.common.users.UserId;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -24,8 +27,11 @@ import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpHeaders;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -64,6 +70,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @DisplayName("Update Member Controller API Tests")
 @MembersWebMvcTest
+@ExtendWith(OutputCaptureExtension.class)
 class UpdateMemberApiTest {
 
     @Autowired
@@ -120,9 +127,80 @@ class UpdateMemberApiTest {
         return StoredMember.givenStored(memberService, stubMember(id));
     }
 
-    private org.springframework.test.web.servlet.ResultActions patchJson(UUID id, String json) throws Exception {
+    private ResultActions patchJson(UUID id, String json) throws Exception {
         return mockMvc.perform(patch("/api/members/{id}", id).header(HttpHeaders.IF_MATCH, "\"3\"")
                 .contentType("application/json").content(json));
+    }
+
+    @Nested
+    @DisplayName("PATCH /api/members/{id} with a form of another version than the stored one")
+    class OutdatedMemberFormTests {
+
+        @Autowired
+        private ConcurrencyConflicts concurrencyConflicts;
+
+        private RecordedConflicts recordedConflicts;
+
+        @BeforeEach
+        void recordConflicts() {
+            recordedConflicts = new RecordedConflicts(concurrencyConflicts);
+        }
+
+        private ResultActions patchPhone(String phone, String ifMatch) throws Exception {
+            var request = patch("/api/members/{id}", testMemberId)
+                    .contentType("application/json")
+                    .content("{\"phone\": \"" + phone + "\"}");
+            if (ifMatch != null) {
+                request.header(HttpHeaders.IF_MATCH, ifMatch);
+            }
+            return mockMvc.perform(request);
+        }
+
+        @Test
+        @DisplayName("refuses an outdated form with 412 and saves nothing")
+        @WithKlabisMockUser(userId = ADMIN_ID, authorities = {Authority.MEMBERS_MANAGE})
+        void refusesOutdatedForm(CapturedOutput output) throws Exception {
+            var saved = givenBaseline();
+
+            patchPhone("+420777000004", "\"2\"")
+                    .andExpect(status().isPreconditionFailed())
+                    .andExpect(jsonPath("$.type").value("/errors/concurrent-update"));
+
+            assertThat(saved).isEmpty();
+
+            recordedConflicts.assertSingleOutdatedForm(output, "member", testMemberId)
+                    .endsWith("formVersion=\"2\", currentVersion=\"3\"");
+        }
+
+        @Test
+        @DisplayName("refuses an outdated form as outdated even when a value of it is invalid")
+        @WithKlabisMockUser(userId = ADMIN_ID, authorities = {Authority.MEMBERS_MANAGE})
+        void outdatedFormWinsOverInvalidValue(CapturedOutput output) throws Exception {
+            var saved = givenBaseline();
+
+            patchPhone("123", "\"2\"").andExpect(status().isPreconditionFailed());
+            patchPhone("123", "\"3\"").andExpect(status().isBadRequest());
+
+            assertThat(saved).isEmpty();
+
+            recordedConflicts.assertSingleOutdatedForm(output, "member", testMemberId)
+                    .endsWith("formVersion=\"2\", currentVersion=\"3\"");
+        }
+
+        @Test
+        @DisplayName("refuses an edit without If-Match with 428 and saves nothing")
+        @WithKlabisMockUser(userId = ADMIN_ID, authorities = {Authority.MEMBERS_MANAGE})
+        void refusesEditWithoutIfMatch(CapturedOutput output) throws Exception {
+            var saved = givenBaseline();
+
+            patchPhone("+420777000006", null)
+                    .andExpect(status().isPreconditionRequired())
+                    .andExpect(jsonPath("$.type").value("/errors/invalid-request"));
+
+            assertThat(saved).isEmpty();
+
+            recordedConflicts.assertNone(output);
+        }
     }
 
     @Nested

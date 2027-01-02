@@ -8,6 +8,7 @@ import {useHalPageData} from '../../hooks/useHalPageData';
 import {makePageData} from '../../__mocks__/pageData';
 import {authorizedFetch} from '../../api/authorizedFetch';
 import {ApiError} from '../../api/apiError';
+import {withEtag} from '../../api/etag';
 import {ToastProvider} from '../../contexts/ToastContext';
 import type {HalResponse} from '../../api';
 
@@ -153,7 +154,11 @@ describe('RegistrationManagementPage', () => {
 
     describe('changes made meanwhile', () => {
         it('saves several changed rows, none of them compared by If-Match', async () => {
-            renderPage(buildPage([registeredRow('m-1', 'Dvořák'), registeredRow('m-2', 'Novák')]));
+            const page = buildPage([
+                withEtag(registeredRow('m-1', 'Dvořák'), '"v1"', rowUrl('m-1')),
+                withEtag(registeredRow('m-2', 'Novák'), '"v1"', rowUrl('m-2')),
+            ]);
+            renderPage(withEtag(page, '"v1"', '/api/events/1/registration-management') as HalResponse);
             fireEvent.change(within(rowOf('Dvořák')).getByLabelText('Kategorie'), {target: {value: 'cat-h14'}});
             fireEvent.change(within(rowOf('Novák')).getByLabelText('Kategorie'), {target: {value: 'cat-h14'}});
 

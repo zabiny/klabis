@@ -3,8 +3,11 @@ package com.klabis.calendar.infrastructure.jdbc;
 import com.klabis.CleanupTestData;
 import com.klabis.calendar.domain.CalendarFeedToken;
 import com.klabis.calendar.domain.CalendarFeedTokenRepository;
+import com.klabis.common.concurrency.ConcurrencyConflicts;
+import com.klabis.common.concurrency.RecordedConflicts;
 import com.klabis.common.users.UserId;
 import org.jmolecules.ddd.annotation.Repository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -137,6 +140,17 @@ class CalendarFeedTokenRepositoryTest {
     @DisplayName("Optimistic locking")
     class OptimisticLocking {
 
+        @Autowired
+        private ConcurrencyConflicts concurrencyConflicts;
+
+        private RecordedConflicts recordedConflicts;
+
+        // the slice has no metrics auto-configuration, which would do the binding
+        @BeforeEach
+        void recordConflicts() {
+            recordedConflicts = new RecordedConflicts(concurrencyConflicts);
+        }
+
         @Test
         @DisplayName("should refuse saving an outdated copy of a token")
         void shouldRefuseSavingOutdatedCopy() {
@@ -163,6 +177,8 @@ class CalendarFeedTokenRepositoryTest {
 
             assertThatThrownBy(() -> tokenRepository.save(second))
                     .isInstanceOf(OptimisticLockingFailureException.class);
+
+            assertThat(recordedConflicts.sameMoment("calendar-feed-token")).isEqualTo(1);
         }
     }
 }

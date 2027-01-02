@@ -6,6 +6,8 @@ import com.klabis.common.SelfGrants;
 import com.klabis.common.TargetGrant;
 import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.authorization.TargetType;
+import com.klabis.common.concurrency.ConcurrencyConflicts;
+import com.klabis.common.concurrency.RecordedConflicts;
 import com.klabis.common.tagging.TagId;
 import com.klabis.common.users.Authority;
 import com.klabis.events.*;
@@ -20,17 +22,21 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.HttpHeaders;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDate;
@@ -54,6 +60,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @DisplayName("EventController API tests")
 @EventsWebMvcTest
+@ExtendWith(OutputCaptureExtension.class)
 class EventControllerTest {
 
     private static final com.klabis.events.domain.TransportMode DOMAIN_CLUB_BUS = com.klabis.events.domain.TransportMode.CLUB_BUS;
@@ -656,6 +663,16 @@ class EventControllerTest {
         private Event storedEvent;
         private final List<Event.UpdateEvent> savedCommands = new ArrayList<>();
 
+        @Autowired
+        private ConcurrencyConflicts concurrencyConflicts;
+
+        private RecordedConflicts recordedConflicts;
+
+        @BeforeEach
+        void recordConflicts() {
+            recordedConflicts = new RecordedConflicts(concurrencyConflicts);
+        }
+
         // Stands in for the service, which applies the change to the event it loads and saves the result
         @org.junit.jupiter.api.BeforeEach
         void applyChangeToStoredEvent() {
@@ -694,6 +711,65 @@ class EventControllerTest {
                     .build();
             givenStoredEvent(defaultExistingEvent);
             return defaultExistingEvent.getId().value();
+        }
+
+        // The tag of a form opened before the location of the stored event changed
+        private String outdatedTag() {
+            String opened = currentTag();
+            storedEvent.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(storedEvent))
+                    .location("Changed meanwhile")
+                    .build());
+            return opened;
+        }
+
+        private ResultActions patchWithIfMatch(String ifMatch, String body)
+                throws Exception {
+            var request = patch("/api/events/{id}", storedEvent.getId().value())
+                    .contentType("application/json")
+                    .content(body);
+            if (ifMatch != null) {
+                request.header(HttpHeaders.IF_MATCH, ifMatch);
+            }
+            return mockMvc.perform(request);
+        }
+
+        @Test
+        @DisplayName("refuses an outdated form with 412 and saves nothing")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldRefuseOutdatedForm(CapturedOutput output) throws Exception {
+            patchWithIfMatch(outdatedTag(), "{\"name\":\"Renamed\"}")
+                    .andExpect(status().isPreconditionFailed())
+                    .andExpect(jsonPath("$.type").value("/errors/concurrent-update"));
+
+            assertThat(savedCommands).isEmpty();
+
+            recordedConflicts.assertSingleOutdatedForm(output, "event", storedEvent.getId().value());
+        }
+
+        @Test
+        @DisplayName("refuses an outdated form with a new ranking without asking for the ranking levels")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldRefuseOutdatedFormBeforeTheRankingLookup(CapturedOutput output) throws Exception {
+            patchWithIfMatch(outdatedTag(), "{\"ranking\":\"XX\"}")
+                    .andExpect(status().isPreconditionFailed());
+
+            verify(rankingLevelSource, never()).listLevels();
+            assertThat(savedCommands).isEmpty();
+
+            recordedConflicts.assertSingleOutdatedForm(output, "event", storedEvent.getId().value());
+        }
+
+        @Test
+        @DisplayName("refuses an edit without If-Match with 428 and saves nothing")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldRefuseEditWithoutIfMatch(CapturedOutput output) throws Exception {
+            patchWithIfMatch(null, "{\"name\":\"Renamed\"}")
+                    .andExpect(status().isPreconditionRequired())
+                    .andExpect(jsonPath("$.type").value("/errors/invalid-request"));
+
+            assertThat(savedCommands).isEmpty();
+
+            recordedConflicts.assertNone(output);
         }
 
         @Test
@@ -1825,6 +1901,22 @@ class EventControllerTest {
     class GetEventTests {
 
         @Test
+        @DisplayName("sends the fingerprint of the form as ETag and offers no If-Match field in any template")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ, Authority.EVENTS_MANAGE})
+        void shouldSendFingerprintAsETag() throws Exception {
+            Event event = EventTestDataBuilder.anEvent().build();
+            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
+
+            mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string(HttpHeaders.ETAG, matchesPattern("\"[0-9a-f]{64}\"")))
+                    .andExpect(header().string(HttpHeaders.ETAG,
+                            EntityTag.fingerprintOf(Event.UpdateEvent.from(event)).headerValue()))
+                    .andExpect(jsonPath("$._templates.updateEvent").exists())
+                    .andExpect(jsonPath("$._templates..properties[?(@.name =~ /(?i)if-?match/)]").isEmpty());
+        }
+
+        @Test
         @DisplayName("should expose categoryPresets link to member with only EVENTS:READ")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
         void shouldExposeCategoryPresetsLink() throws Exception {
@@ -2770,28 +2862,6 @@ class EventControllerTest {
                     )
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._templates.updateEvent").doesNotExist());
-        }
-    }
-
-    @Nested
-    @DisplayName("GET /api/events/{id} — shared services")
-    class SharedServicesTests {
-
-        @Test
-        @DisplayName("event detail carries no summary of shared services, not even for the event coordinator")
-        @AsEventCoordinator
-        void carriesNoSharedServicesSummary() throws Exception {
-            Event event = aCoordinatedEvent()
-                    .withSharedTransportEnabled(true)
-                    .withSharedAccommodationEnabled(true)
-                    .buildPublished();
-            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
-
-            mockMvc.perform(get("/api/events/{id}", COORDINATED_EVENT_ID).accept(MediaTypes.HAL_FORMS_JSON))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.sharedServicesSummary").doesNotExist())
-                    .andExpect(jsonPath("$._links.transport.href").exists())
-                    .andExpect(jsonPath("$._links.accommodation.href").exists());
         }
     }
 

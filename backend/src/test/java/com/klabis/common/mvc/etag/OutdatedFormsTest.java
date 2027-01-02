@@ -2,38 +2,45 @@ package com.klabis.common.mvc.etag;
 
 import com.klabis.common.concurrency.ConcurrencyConflicts;
 import com.klabis.common.concurrency.OutdatedFormArea;
+import com.klabis.common.concurrency.RecordedConflicts;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 
 @DisplayName("Comparison of the edit form with the current data")
+@ExtendWith(OutputCaptureExtension.class)
 class OutdatedFormsTest {
 
-    private final ConcurrencyConflicts conflicts = mock(ConcurrencyConflicts.class);
+    private final ConcurrencyConflicts conflicts = new ConcurrencyConflicts();
+    private RecordedConflicts recordedConflicts;
 
-    @ParameterizedTest
-    @ValueSource(strings = {"\"3\"", "W/\"3\""})
+    @BeforeEach
+    void recordConflicts() {
+        recordedConflicts = new RecordedConflicts(conflicts);
+    }
+
+    @Test
     @DisplayName("lets through a form opened with the current state and records nothing")
-    void acceptsCurrentForm(String ifMatch) {
+    void acceptsCurrentForm(CapturedOutput output) {
         assertThatCode(() -> OutdatedForms.requireCurrent(conflicts, OutdatedFormArea.MEMBER, "id",
-                EntityTag.fromIfMatch(ifMatch), EntityTag.of(3L))).doesNotThrowAnyException();
+                EntityTag.of(3L), EntityTag.of(3L))).doesNotThrowAnyException();
 
-        verifyNoInteractions(conflicts);
+        recordedConflicts.assertNone(output);
     }
 
     @Test
     @DisplayName("refuses another state and records the conflict")
-    void refusesOutdatedForm() {
+    void refusesOutdatedForm(CapturedOutput output) {
         assertThatThrownBy(() -> OutdatedForms.requireCurrent(conflicts, OutdatedFormArea.MEMBER, "id",
                 EntityTag.of(2L), EntityTag.of(3L))).isInstanceOf(OutdatedFormException.class);
 
-        verify(conflicts).outdatedForm(OutdatedFormArea.MEMBER, "id", "\"2\"", "\"3\"");
+        recordedConflicts.assertSingleOutdatedForm(output, "member", "id")
+                .endsWith("id=id, formVersion=\"2\", currentVersion=\"3\"");
     }
 }
