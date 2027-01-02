@@ -1,6 +1,5 @@
 package com.klabis.members.infrastructure.restapi;
 
-import com.klabis.common.domain.AuditMetadata;
 import com.klabis.common.TargetGrant;
 import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.authorization.TargetType;
@@ -26,7 +25,6 @@ import org.springframework.hateoas.MediaTypes;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -78,7 +76,6 @@ class GuardianEditsMinorApiTest {
                 .withBirthNumber("900101/1234")
                 .withDietaryRestrictions("no nuts")
                 .withActive(true)
-                .withAuditMetadata(new AuditMetadata(Instant.EPOCH, "test", Instant.EPOCH, "test", 0L))
                 .build();
         when(memberViewPort.getMemberDetail(eq(new MemberId(UUID.fromString(childId))), any(UserId.class), any(MemberViewAccess.class)))
                 .thenReturn(new MemberDetail(MemberViewStubs.stored(child), groupOf(childId), Set.of(), EffectiveContact.EMPTY));

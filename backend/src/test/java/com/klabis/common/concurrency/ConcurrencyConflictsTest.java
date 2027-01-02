@@ -78,24 +78,26 @@ class ConcurrencyConflictsTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"*", "John Smith", "\"John\"", "\"ABC\"", "3"})
-    @DisplayName("does not copy an If-Match which is no version or fingerprint into the log")
+    @ValueSource(strings = {"*", "John Smith", "\"John\"", "\"ABC\"", "3", "\"9f86d081\""})
+    @DisplayName("does not copy an If-Match which is no version into the log")
     void shouldNotLogArbitraryIfMatch(String ifMatch, CapturedOutput output) {
-        conflicts.outdatedForm(OutdatedFormArea.REGISTRATION, "id-1", ifMatch, "\"abc123\"");
+        conflicts.outdatedForm(OutdatedFormArea.MEMBER, "id-1", ifMatch, "\"3\"");
 
-        assertThat(output).contains("formVersion=malformed, currentVersion=\"abc123\"");
+        assertThat(output).contains("id=id-1, formVersion=malformed, currentVersion=\"3\"");
     }
 
-    @Test
-    @DisplayName("logs only the start of a fingerprint, from which the values cannot be guessed")
-    void shouldShortenFingerprints(CapturedOutput output) {
-        String opened = "0123456789abcdef".repeat(4);
-        String current = "fedcba9876543210".repeat(4);
+    @ParameterizedTest
+    @ValueSource(strings = {"\"fedcba9876543210fedcba9876543210\"", "\"1234567\"", "John Smith"})
+    @DisplayName("leaves fingerprints, and whatever the client sent instead, out of the log")
+    void shouldNotLogFingerprints(String openedWith, CapturedOutput output) {
+        String current = "\"" + "0123456789abcdef".repeat(4) + "\"";
 
-        conflicts.outdatedForm(OutdatedFormArea.REGISTRATION, "id-1", "\"" + opened + "\"", "\"" + current + "\"");
+        conflicts.outdatedForm(OutdatedFormArea.REGISTRATION, "id-1", openedWith, current);
 
-        assertThat(output).contains("formVersion=\"01234567\", currentVersion=\"fedcba98\"")
-                .doesNotContain("012345678")
-                .doesNotContain("fedcba987");
+        assertThat(output).contains("area=registration, kind=outdated-form, operation=")
+                .contains("id=id-1" + System.lineSeparator())
+                .doesNotContain("Version=")
+                .doesNotContain("01234567")
+                .doesNotContain(openedWith.replace("\"", ""));
     }
 }

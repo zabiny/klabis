@@ -115,8 +115,12 @@ class OutdatedRegistrationFormIntegrationTest {
     }
 
     private ResultActions edit(String siCardNumber, String note, String ifMatch) throws Exception {
+        return edit(body(siCardNumber, note), ifMatch);
+    }
+
+    private ResultActions edit(String json, String ifMatch) throws Exception {
         var request = put(URL, event.getId().value(), member.getId().uuid())
-                .with(fixture.tokenFor(member)).contentType("application/json").content(body(siCardNumber, note));
+                .with(fixture.tokenFor(member)).contentType("application/json").content(json);
         if (ifMatch != null) {
             request.header(HttpHeaders.IF_MATCH, ifMatch);
         }
@@ -167,6 +171,27 @@ class OutdatedRegistrationFormIntegrationTest {
         assertThat(stored().internalNote().text()).isEqualTo("changed meanwhile");
         assertThat(outdatedForms()).isEqualTo(counted + 1);
         assertThat(output).contains("id=" + event.getId().value() + "/" + member.getId().uuid());
+    }
+
+    @Test
+    @DisplayName("an outdated form is refused as outdated even when a value of it is invalid")
+    void outdatedFormWinsOverInvalidValue() throws Exception {
+        String opened = etag();
+        edit("222222", "changed meanwhile", null).andExpect(status().isNoContent());
+        double counted = outdatedForms();
+
+        offerCarWithoutSeats(opened).andExpect(status().isPreconditionFailed());
+
+        assertThat(outdatedForms()).isEqualTo(counted + 1);
+        offerCarWithoutSeats(etag()).andExpect(status().isBadRequest());
+        offerCarWithoutSeats(null).andExpect(status().isBadRequest());
+    }
+
+    // Refused when the command is built from the request, not by the validation of the request itself
+    private ResultActions offerCarWithoutSeats(String ifMatch) throws Exception {
+        return edit("""
+                {"siCardNumber": "111111", "transportChoice": "OFFERS_CAR"}
+                """, ifMatch);
     }
 
     @Test

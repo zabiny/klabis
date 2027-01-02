@@ -110,15 +110,14 @@ A PATCH request has three states per field: **undefined** (absent → leave alon
 
 3. **Apply** — the domain method applies the full snapshot unconditionally (`this.email = command.email()`), with no per-field "was it set?" branching. Validation runs over the resolved end-state values.
 
-**Edit forms with `If-Match` (member, event, registration).** The port takes `Function<Aggregate, Command>` instead of a command; the service applies it to the aggregate it loads for saving. The controller prefills (`Command.from(current)`), overlays, compares with `OutdatedForms.requireCurrent(...)` and returns the command:
+**Edit forms with `If-Match` (member, event, registration).** The port takes `Function<Aggregate, Command>` instead of a command; the service applies it to the aggregate it loads for saving. The function first compares with `OutdatedForms.requireCurrent(...)`, then prefills (`Command.from(current)`), overlays and returns the command. Comparing first means an outdated form gets 412 even when building the command would fail validation or need a remote call:
 
 ```java
 EntityTag openedWith = EntityTag.required(ifMatch);   // 428 without the header
 managementService.updateMember(memberId, current -> {
-    var command = UpdateMemberRequestMapper.toCommand(request, Member.UpdateMember.from(current), currentUser.userId());
     OutdatedForms.requireCurrent(concurrencyConflicts, OutdatedFormArea.MEMBER, memberId.uuid(),
             openedWith, EntityTag.of(current.getVersion()));
-    return command;
+    return UpdateMemberRequestMapper.toCommand(request, Member.UpdateMember.from(current), currentUser.userId());
 });
 ```
 

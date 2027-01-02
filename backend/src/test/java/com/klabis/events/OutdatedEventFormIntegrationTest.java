@@ -6,6 +6,7 @@ import com.klabis.common.concurrency.ConcurrencyConflicts;
 import com.klabis.common.domain.Money;
 import com.klabis.events.application.EventManagementPort;
 import com.klabis.events.domain.Capacity;
+import com.klabis.events.application.RankingLevelSource;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventCreateEventBuilder;
 import com.klabis.events.domain.EventRepository;
@@ -32,6 +33,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.HttpHeaders;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -42,6 +44,10 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -69,6 +75,8 @@ class OutdatedEventFormIntegrationTest {
     private EventRepository eventRepository;
     @Autowired
     private MeterRegistry meterRegistry;
+    @MockitoSpyBean
+    private RankingLevelSource rankingLevelSource;
 
     private Member coordinator;
     private Event event;
@@ -185,6 +193,25 @@ class OutdatedEventFormIntegrationTest {
         assertThat(output).contains("id=" + event.getId().value());
         assertThat(etag()).isNotEqualTo(opened);
         rename(etag()).andExpect(status().isNoContent());
+    }
+
+    @Test
+    @DisplayName("an outdated form with a new ranking is refused without asking ORIS")
+    void outdatedFormIsRefusedBeforeTheRankingLookup() throws Exception {
+        String opened = etag();
+        edit(event.getId().value(), """
+                {"location": "Hill"}
+                """, opened).andExpect(status().isNoContent());
+        doReturn(List.of()).when(rankingLevelSource).listLevels();
+        clearInvocations(rankingLevelSource);
+        double counted = outdatedForms();
+
+        edit(event.getId().value(), """
+                {"ranking": "XX"}
+                """, opened).andExpect(status().isPreconditionFailed());
+
+        assertThat(outdatedForms()).isEqualTo(counted + 1);
+        verify(rankingLevelSource, never()).listLevels();
     }
 
     @Test

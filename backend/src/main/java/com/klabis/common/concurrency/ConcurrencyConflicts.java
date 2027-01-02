@@ -20,6 +20,7 @@ import java.util.regex.Pattern;
  * registry is not available in every context. Without one a conflict is only logged.
  * <p>
  * Callers pass identifiers and versions or fingerprints only, never values of the data, which may be personal.
+ * Fingerprints are not logged.
  */
 @Component
 public class ConcurrencyConflicts implements MeterBinder {
@@ -29,8 +30,7 @@ public class ConcurrencyConflicts implements MeterBinder {
     private static final Logger LOG = LoggerFactory.getLogger(ConcurrencyConflicts.class);
     private static final String SAME_MOMENT = "same-moment";
     private static final String OUTDATED_FORM = "outdated-form";
-    private static final Pattern VERSION_OR_FINGERPRINT = Pattern.compile("\"[0-9a-f]{1,64}\"");
-    private static final int LOGGED_FINGERPRINT_LENGTH = 8;
+    private static final Pattern VERSION = Pattern.compile("\"[0-9]{1,18}\"");
 
     private final Set<String> sameMomentAreas = ConcurrentHashMap.newKeySet();
     private volatile MeterRegistry registry;
@@ -64,23 +64,22 @@ public class ConcurrencyConflicts implements MeterBinder {
     }
 
     /**
-     * @param openedWith     the {@code If-Match} header as the client wrote it
-     * @param currentVersion the quoted version or fingerprint of the data now
+     * @param openedWith   the {@code If-Match} header as the client wrote it
+     * @param currentState the quoted version or fingerprint of the data now
      */
-    public void outdatedForm(OutdatedFormArea formArea, Object id, String openedWith, String currentVersion) {
+    public void outdatedForm(OutdatedFormArea formArea, Object id, String openedWith, String currentState) {
         String area = areaOf(formArea);
-        // The client writes the header, so only what can be a version or fingerprint goes to the log
-        String formVersion = VERSION_OR_FINGERPRINT.matcher(openedWith).matches() ? shortened(openedWith) : "malformed";
-        LOG.warn("Update conflict: area={}, kind={}, operation={}, id={}, formVersion={}, currentVersion={}",
-                area, OUTDATED_FORM, operation(), id, formVersion, shortened(currentVersion));
+        // A fingerprint, even its start, would let the values it was made from, e.g. an SI card number, be found by
+        // trying them, so only versions are logged
+        String versions = "";
+        if (VERSION.matcher(currentState).matches()) {
+            // The client writes the header, so nothing but a version goes to the log
+            String formVersion = VERSION.matcher(openedWith).matches() ? openedWith : "malformed";
+            versions = ", formVersion=" + formVersion + ", currentVersion=" + currentState;
+        }
+        LOG.warn("Update conflict: area={}, kind={}, operation={}, id={}{}",
+                area, OUTDATED_FORM, operation(), id, versions);
         count(area, OUTDATED_FORM);
-    }
-
-    // A whole fingerprint would let the values it was made from, e.g. an SI card number, be found by trying them
-    private static String shortened(String quoted) {
-        String value = quoted.replace("\"", "");
-        return value.length() <= LOGGED_FINGERPRINT_LENGTH
-                ? quoted : "\"" + value.substring(0, LOGGED_FINGERPRINT_LENGTH) + "\"";
     }
 
     private void count(String area, String kind) {

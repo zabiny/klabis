@@ -2787,6 +2787,13 @@ class EventRegistrationControllerTest {
         @DisplayName("OFFERS_CAR without seats is a bad request")
         @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
         void editRequiresSeats() throws Exception {
+            // The service builds the command by calling the function of the adapter
+            doAnswer(invocation -> {
+                Function<Event, Event.EditRegistrationCommand> change = invocation.getArgument(2);
+                change.apply(mock(Event.class));
+                return null;
+            }).when(registrationServiceMock).editRegistration(any(), any(), any(), any());
+
             mockMvc.perform(put("/api/events/{eventId}/registrations/{memberId}", UUID.randomUUID(), MEMBER_1_ID)
                             .contentType("application/json").accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                             .content("""

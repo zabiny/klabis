@@ -138,7 +138,21 @@ class EventRegistrationController implements EventRegistrationsApi {
             String ifMatch,
             @ActingUser CurrentUserData currentUser) {
 
-        Event.EditRegistrationCommand command = new Event.EditRegistrationCommand(
+        EventId editedEvent = new EventId(eventId);
+        MemberId editedMember = new MemberId(memberId);
+        EntityTag openedWith = ifMatch != null ? EntityTag.fromIfMatch(ifMatch) : null;
+        registrationService.editRegistration(editedEvent, editedMember, current -> {
+            if (openedWith != null) {
+                requireCurrentRegistrationForm(current, editedMember, openedWith);
+            }
+            return editCommand(request);
+        }, currentUser.userId());
+
+        return ResponseEntity.noContent().build();
+    }
+
+    private static Event.EditRegistrationCommand editCommand(EditRegistrationRequest request) {
+        return new Event.EditRegistrationCommand(
                 StringUtils.hasText(request.siCardNumber()) ? SiCardNumber.of(request.siCardNumber()) : null,
                 request.categoryId() != null ? new EventCategoryId(request.categoryId()) : null,
                 transportChoice(request.transportChoice(), request.offeredCarSeats()),
@@ -147,17 +161,6 @@ class EventRegistrationController implements EventRegistrationsApi {
                 RegistrationNote.ofNullable(request.orisNote()),
                 Boolean.TRUE.equals(request.wantsToRentSi())
         );
-        EventId editedEvent = new EventId(eventId);
-        MemberId editedMember = new MemberId(memberId);
-        EntityTag openedWith = ifMatch != null ? EntityTag.fromIfMatch(ifMatch) : null;
-        registrationService.editRegistration(editedEvent, editedMember, current -> {
-            if (openedWith != null) {
-                requireCurrentRegistrationForm(current, editedMember, openedWith);
-            }
-            return command;
-        }, currentUser.userId());
-
-        return ResponseEntity.noContent().build();
     }
 
     // Without a registration there is nothing to compare; the edit then reports that it is missing

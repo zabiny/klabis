@@ -123,11 +123,11 @@ public class MemberController implements MembersApi {
         EntityTag openedWith = EntityTag.required(ifMatch);
         MemberId memberId = new MemberId(id);
         Member updatedMember = managementService.updateMember(memberId, current -> {
-            var command = UpdateMemberRequestMapper.toCommand(request, Member.UpdateMember.from(current),
-                    currentUser.userId());
+            // Compared first: an outdated form is reported as such even when its values can no longer be processed
             OutdatedForms.requireCurrent(concurrencyConflicts, OutdatedFormArea.MEMBER, memberId.uuid(),
                     openedWith, EntityTag.of(current.getVersion()));
-            return command;
+            return UpdateMemberRequestMapper.toCommand(request, Member.UpdateMember.from(current),
+                    currentUser.userId());
         });
 
         List<String> warnings = updatedMember.birthNumberConsistencyWarnings();

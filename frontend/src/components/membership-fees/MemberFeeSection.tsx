@@ -86,6 +86,7 @@ const FeeSummary = ({summary}: {summary: GetFeeSummaryResource}): ReactElement =
                         href={chooseAction.href}
                         resourceData={{...summary, membershipFeeGroupId: summary.currentGroup?.id ?? summary.recommendedGroupId ?? ''}}
                         onClose={() => undefined}
+                        isAlwaysShown
                         navigateOnSuccess={false}
                         submitButtonLabel={summary.currentGroup ? l.changeTier : l.chooseTier}
                         customLayout={({renderField}) => (

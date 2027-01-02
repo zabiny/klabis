@@ -75,6 +75,8 @@ export interface HalFormDisplayProps {
      * onClose and navigation are not triggered then.
      */
     reportSuccessAfterClose?: boolean;
+    /** The form is part of the page and never closes, so a refused save reloads the data at once. */
+    isAlwaysShown?: boolean;
     /** Adds rules the HAL-FORMS template cannot express (e.g. cross-field requirements). Must be referentially stable. */
     refineValidationSchema?: (schema: Yup.ObjectSchema<Record<string, unknown>>) => Yup.ObjectSchema<Record<string, unknown>>;
 }
@@ -114,6 +116,7 @@ export const HalFormDisplay = ({
                                    navigateOnSuccess = true,
                                    refineValidationSchema,
                                    reportSuccessAfterClose = false,
+                                   isAlwaysShown = false,
                                }: HalFormDisplayProps): ReactElement => {
     const template = useMemo(() => withTemplateFieldPrompts(rawTemplate, templateName), [rawTemplate, templateName]);
 
@@ -126,10 +129,11 @@ export const HalFormDisplay = ({
         onSubmitSuccess?.(responseData);
     };
 
+    const reloadOnClose = useReloadOnFormClose();
     const {mutate: submitForm, isPending: isSubmitting, error: rawError} = useAuthorizedMutation({
         method: template.method || 'POST',
         onResponse: reportSuccessAfterClose ? ({data}) => reportSuccess(data) : undefined,
-        onOutdatedData: useReloadOnFormClose(),
+        onOutdatedData: isAlwaysShown ? undefined : reloadOnClose,
     });
 
     // The buttons can be at the very bottom of the screen, with the error under them out of sight

@@ -156,6 +156,19 @@ class OutdatedMemberFormIntegrationTest {
         assertThat(outdatedMemberForms()).isEqualTo(counted + 1);
     }
 
+    @Test
+    @DisplayName("an outdated form is refused as outdated even when a value of it is invalid")
+    void outdatedFormWinsOverInvalidValue() throws Exception {
+        String opened = etagOfDetail();
+        patchPhone("+420777000003", opened).andExpect(status().isNoContent());
+        double counted = outdatedMemberForms();
+
+        patchPhone("123", opened).andExpect(status().isPreconditionFailed());
+
+        assertThat(outdatedMemberForms()).isEqualTo(counted + 1);
+        patchPhone("123", etagOfDetail()).andExpect(status().isBadRequest());
+    }
+
     @ParameterizedTest(name = "If-Match: {0}")
     @ValueSource(strings = {"*", "{version}", "\"999\", {etag}", "\"", "W/"})
     @DisplayName("only one quoted version is understood, anything else is refused as outdated")

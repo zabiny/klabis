@@ -226,7 +226,8 @@ a cached target or registration which is being fetched again.
 **Refusal** (412, or `/errors/concurrent-update`). A `HalFormDisplay` form keeps the message and the
 typed values and the authorized queries are reloaded when it closes (`useReloadOnFormClose`), because
 the current data may no longer offer the edit. Opened again, it shows the current data. Mutations
-outside a form reload at once.
+outside a form reload at once. So must a form which is part of the page and never closes: pass
+`isAlwaysShown` to `HalFormDisplay` (`MemberFeeSection`), otherwise the reload never comes.
 
 **What a new form gets for free:** an inline edit (`useInlineEditing`) of a resource loaded by
 `useAuthorizedQuery` from the address it saves to has all of the above; protecting it is a backend

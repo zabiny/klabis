@@ -863,6 +863,7 @@ Two changes can collide when they are processed at the same moment, or when an e
 - A confirmed change is no longer lost because of another one made at the same moment.
 - A new field of an edit form has to be part of its fingerprint.
 - Rows of "Správa přihlášek" can still overwrite the same values changed meanwhile.
+- When an event edit changes the ranking, the levels are read from ORIS inside the saving transaction; accepted, because it is rare and the load is small.
 - The next step follows from the numbers, after the first season or on complaints: almost no conflicts, keep this; colliding event changes bother users, repeat them automatically; many outdated forms, show what changed or merge different fields; repeating does not help, split the aggregate (ADR-025, variant C).
 
 **Alternatives considered:**

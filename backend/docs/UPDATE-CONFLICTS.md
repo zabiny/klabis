@@ -33,15 +33,16 @@ Level WARN, no names or other personal data:
 ```
 Update conflict: area=event, kind=same-moment, operation=POST /events/<id>/registrations/<id>, id=<id>, version=3
 Update conflict: area=member, kind=outdated-form, operation=PATCH /members/<id>, id=<id>, formVersion="2", currentVersion="3"
-Update conflict: area=registration, kind=outdated-form, operation=PUT /events/<id>/registrations/<id>, id=<id>/<id>, formVersion="9f86d081", currentVersion="60303ae2"
+Update conflict: area=registration, kind=outdated-form, operation=PUT /events/<id>/registrations/<id>, id=<id>/<id>
 ```
 
 `operation` is the request. For a background change it is the name of the thread; find the listener or job by the
 other records of that thread.
 
-`formVersion` and `currentVersion` are the version of a member, or the first 8 characters of the fingerprint of
-an event or a registration. The whole fingerprint is not logged, because the values it is made from, such as an SI
-card number, could be found by trying them.
+`formVersion` and `currentVersion` are the versions of a member; `formVersion=malformed` means that the client
+sent something else. An event and a registration have no version to log, their forms are compared by a
+fingerprint. No part of a fingerprint is logged, because the values it is made from, such as an SI card number,
+could be found by trying them.
 
 ## Dashboard "Klabis"
 

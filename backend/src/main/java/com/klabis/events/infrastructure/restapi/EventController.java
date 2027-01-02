@@ -153,10 +153,10 @@ public class EventController implements EventsApi {
         EntityTag openedWith = EntityTag.required(ifMatch);
         EventId eventId = new EventId(id);
         eventManagementService.updateEvent(eventId, current -> {
-            Event.UpdateEvent command = patched(current, request);
+            // Compared first: an outdated form is reported as such even when its values can no longer be processed
             OutdatedForms.requireCurrent(concurrencyConflicts, OutdatedFormArea.EVENT, eventId.value(),
                     openedWith, EventFormTag.of(current));
-            return command;
+            return patched(current, request);
         });
         return ResponseEntity.noContent().build();
     }
