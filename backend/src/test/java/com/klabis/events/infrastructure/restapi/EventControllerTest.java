@@ -1,13 +1,13 @@
 package com.klabis.events.infrastructure.restapi;
 
-import com.klabis.common.concurrency.RecordedConflicts;
-import com.klabis.common.concurrency.ConcurrencyConflicts;
 import com.klabis.common.domain.Money;
 import com.klabis.common.mvc.etag.EntityTag;
 import com.klabis.common.SelfGrants;
 import com.klabis.common.TargetGrant;
 import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.authorization.TargetType;
+import com.klabis.common.concurrency.ConcurrencyConflicts;
+import com.klabis.common.concurrency.RecordedConflicts;
 import com.klabis.common.tagging.TagId;
 import com.klabis.common.users.Authority;
 import com.klabis.events.*;
@@ -18,24 +18,25 @@ import com.klabis.members.MemberAccommodationDto;
 import com.klabis.members.MemberId;
 import com.klabis.sync.application.SyncPairingLookup;
 import com.klabis.sync.domain.SyncPairing;
-import org.springframework.boot.test.system.OutputCaptureExtension;
-import org.springframework.boot.test.system.CapturedOutput;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.HttpHeaders;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDate;
@@ -658,19 +659,19 @@ class EventControllerTest {
     @DisplayName("PATCH /api/events/{id}")
     class UpdateEventTests {
 
+        private Event defaultExistingEvent;
+        private Event storedEvent;
+        private final List<Event.UpdateEvent> savedCommands = new ArrayList<>();
+
         @Autowired
         private ConcurrencyConflicts concurrencyConflicts;
 
         private RecordedConflicts recordedConflicts;
 
-        @org.junit.jupiter.api.BeforeEach
+        @BeforeEach
         void recordConflicts() {
             recordedConflicts = new RecordedConflicts(concurrencyConflicts);
         }
-
-        private Event defaultExistingEvent;
-        private Event storedEvent;
-        private final List<Event.UpdateEvent> savedCommands = new ArrayList<>();
 
         // Stands in for the service, which applies the change to the event it loads and saves the result
         @org.junit.jupiter.api.BeforeEach
@@ -721,7 +722,7 @@ class EventControllerTest {
             return opened;
         }
 
-        private org.springframework.test.web.servlet.ResultActions patchWithIfMatch(String ifMatch, String body)
+        private ResultActions patchWithIfMatch(String ifMatch, String body)
                 throws Exception {
             var request = patch("/api/events/{id}", storedEvent.getId().value())
                     .contentType("application/json")
@@ -742,10 +743,7 @@ class EventControllerTest {
 
             assertThat(savedCommands).isEmpty();
 
-            assertThat(recordedConflicts.outdatedForms("event")).isEqualTo(1);
-            assertThat(recordedConflicts.total()).isEqualTo(1);
-            assertThat(RecordedConflicts.logLines(output)).singleElement().asString()
-                    .contains("area=event, kind=outdated-form", "id=" + storedEvent.getId().value());
+            recordedConflicts.assertSingleOutdatedForm(output, "event", storedEvent.getId().value());
         }
 
         @Test
@@ -758,10 +756,7 @@ class EventControllerTest {
             verify(rankingLevelSource, never()).listLevels();
             assertThat(savedCommands).isEmpty();
 
-            assertThat(recordedConflicts.outdatedForms("event")).isEqualTo(1);
-            assertThat(recordedConflicts.total()).isEqualTo(1);
-            assertThat(RecordedConflicts.logLines(output)).singleElement().asString()
-                    .contains("area=event, kind=outdated-form", "id=" + storedEvent.getId().value());
+            recordedConflicts.assertSingleOutdatedForm(output, "event", storedEvent.getId().value());
         }
 
         @Test
@@ -774,8 +769,7 @@ class EventControllerTest {
 
             assertThat(savedCommands).isEmpty();
 
-            assertThat(recordedConflicts.total()).isZero();
-            assertThat(RecordedConflicts.logLines(output)).isEmpty();
+            recordedConflicts.assertNone(output);
         }
 
         @Test

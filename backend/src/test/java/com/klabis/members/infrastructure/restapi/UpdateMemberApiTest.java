@@ -1,11 +1,11 @@
 package com.klabis.members.infrastructure.restapi;
 
-import com.klabis.common.concurrency.RecordedConflicts;
-import com.klabis.common.concurrency.ConcurrencyConflicts;
 import com.klabis.members.MembersWebMvcTest;
 import com.klabis.common.TargetGrant;
 import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.authorization.TargetType;
+import com.klabis.common.concurrency.ConcurrencyConflicts;
+import com.klabis.common.concurrency.RecordedConflicts;
 import com.klabis.common.domain.AuditMetadata;
 import com.klabis.common.users.Authority;
 import com.klabis.members.MemberId;
@@ -14,13 +14,11 @@ import com.klabis.members.application.ManagementPort;
 import com.klabis.members.domain.*;
 import com.klabis.sync.domain.SyncPairing;
 import com.klabis.sync.application.SyncPairingLookup;
-import org.springframework.boot.test.system.OutputCaptureExtension;
-import org.springframework.boot.test.system.CapturedOutput;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import com.klabis.common.users.UserId;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -29,6 +27,8 @@ import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpHeaders;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -168,11 +168,8 @@ class UpdateMemberApiTest {
 
             assertThat(saved).isEmpty();
 
-            assertThat(recordedConflicts.outdatedForms("member")).isEqualTo(1);
-            assertThat(recordedConflicts.total()).isEqualTo(1);
-            assertThat(RecordedConflicts.logLines(output)).singleElement().asString()
-                    .contains("area=member, kind=outdated-form",
-                            "id=" + testMemberId + ", formVersion=\"2\", currentVersion=\"3\"");
+            recordedConflicts.assertSingleOutdatedForm(output, "member", testMemberId)
+                    .endsWith("formVersion=\"2\", currentVersion=\"3\"");
         }
 
         @Test
@@ -186,11 +183,8 @@ class UpdateMemberApiTest {
 
             assertThat(saved).isEmpty();
 
-            assertThat(recordedConflicts.outdatedForms("member")).isEqualTo(1);
-            assertThat(recordedConflicts.total()).isEqualTo(1);
-            assertThat(RecordedConflicts.logLines(output)).singleElement().asString()
-                    .contains("area=member, kind=outdated-form",
-                            "id=" + testMemberId + ", formVersion=\"2\", currentVersion=\"3\"");
+            recordedConflicts.assertSingleOutdatedForm(output, "member", testMemberId)
+                    .endsWith("formVersion=\"2\", currentVersion=\"3\"");
         }
 
         @Test
@@ -205,8 +199,7 @@ class UpdateMemberApiTest {
 
             assertThat(saved).isEmpty();
 
-            assertThat(recordedConflicts.total()).isZero();
-            assertThat(RecordedConflicts.logLines(output)).isEmpty();
+            recordedConflicts.assertNone(output);
         }
     }
 

@@ -4,10 +4,8 @@ import com.klabis.CleanupTestData;
 import com.klabis.calendar.domain.CalendarFeedToken;
 import com.klabis.calendar.domain.CalendarFeedTokenRepository;
 import com.klabis.common.concurrency.ConcurrencyConflicts;
+import com.klabis.common.concurrency.RecordedConflicts;
 import com.klabis.common.users.UserId;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.MeterRegistry;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.jmolecules.ddd.annotation.Repository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -50,24 +48,6 @@ class CalendarFeedTokenRepositoryTest {
 
     @Autowired
     private CalendarFeedTokenRepository tokenRepository;
-
-    @Autowired
-    private ConcurrencyConflicts conflicts;
-
-    private final MeterRegistry meterRegistry = new SimpleMeterRegistry();
-
-    // the slice has no metrics auto-configuration, which would do the binding
-    @BeforeEach
-    void bindMeters() {
-        conflicts.bindTo(meterRegistry);
-    }
-
-    private double sameMomentConflicts() {
-        Counter counter = meterRegistry.find(ConcurrencyConflicts.METRIC_NAME)
-                .tags("area", "calendar-feed-token", "kind", "same-moment")
-                .counter();
-        return counter == null ? 0 : counter.count();
-    }
 
     @Nested
     @DisplayName("save() and findByUserId()")
@@ -160,6 +140,17 @@ class CalendarFeedTokenRepositoryTest {
     @DisplayName("Optimistic locking")
     class OptimisticLocking {
 
+        @Autowired
+        private ConcurrencyConflicts concurrencyConflicts;
+
+        private RecordedConflicts recordedConflicts;
+
+        // the slice has no metrics auto-configuration, which would do the binding
+        @BeforeEach
+        void recordConflicts() {
+            recordedConflicts = new RecordedConflicts(concurrencyConflicts);
+        }
+
         @Test
         @DisplayName("should refuse saving an outdated copy of a token")
         void shouldRefuseSavingOutdatedCopy() {
@@ -183,12 +174,11 @@ class CalendarFeedTokenRepositoryTest {
             CalendarFeedToken first = CalendarFeedToken.generate(USER_A, PASSWORD_ENCODER).token();
             CalendarFeedToken second = CalendarFeedToken.generate(USER_A, PASSWORD_ENCODER).token();
             tokenRepository.save(first);
-            double before = sameMomentConflicts();
 
             assertThatThrownBy(() -> tokenRepository.save(second))
                     .isInstanceOf(OptimisticLockingFailureException.class);
 
-            assertThat(sameMomentConflicts()).isEqualTo(before + 1);
+            assertThat(recordedConflicts.sameMoment("calendar-feed-token")).isEqualTo(1);
         }
     }
 }

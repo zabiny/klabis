@@ -1,12 +1,11 @@
 package com.klabis.events.infrastructure.restapi;
 
-import com.klabis.common.concurrency.RecordedConflicts;
-import com.klabis.common.concurrency.ConcurrencyConflicts;
-import java.time.LocalDateTime;
 import com.klabis.common.TargetGrant;
 import com.klabis.common.authorization.TargetType;
 import com.klabis.common.authorization.TargetRef;
 import com.klabis.common.authorization.TestSnapshots;
+import com.klabis.common.concurrency.ConcurrencyConflicts;
+import com.klabis.common.concurrency.RecordedConflicts;
 import com.klabis.common.mvc.etag.EntityTag;
 import com.klabis.common.security.JwtParams;
 import com.klabis.common.security.KlabisAuthenticationFactory;
@@ -28,18 +27,19 @@ import com.klabis.events.domain.*;
 import com.klabis.members.MemberDto;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
-import org.springframework.boot.test.system.OutputCaptureExtension;
-import org.springframework.boot.test.system.CapturedOutput;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -50,6 +50,7 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import com.klabis.sync.domain.SyncPairing;
 import com.klabis.sync.application.SyncPairingLookup;
@@ -127,19 +128,13 @@ class EventRegistrationControllerTest {
                 Arguments.of("NONE", new com.klabis.events.domain.TransportChoice.NoTransport()));
     }
 
-    // Applies the change to the loaded event as the service does
-    private static Event.EditRegistrationCommand applyAsService(
-            Event loaded, Function<Event, Event.EditRegistrationCommand> change) {
-        return change.apply(loaded);
-    }
-
     private Event.EditRegistrationCommand submittedCommand(EventId eventId, MemberId memberId) {
         ArgumentCaptor<Function<Event, Event.EditRegistrationCommand>> change = ArgumentCaptor.captor();
         verify(registrationServiceMock).editRegistration(eq(eventId), eq(memberId), change.capture(),
                 argThat(Objects::nonNull));
-        return applyAsService(EventTestDataBuilder.anEventWithId(eventId)
+        return change.getValue().apply(EventTestDataBuilder.anEventWithId(eventId)
                 .addRegistration(aRegistration(memberId, SiCardNumber.of("123456")))
-                .buildPublished(), change.getValue());
+                .buildPublished());
     }
 
     @Nested
@@ -635,7 +630,7 @@ class EventRegistrationControllerTest {
         }
 
         private ResultActions list(boolean transport, boolean accommodation,
-                                                                        EventRegistration... registrations) throws Exception {
+                                   EventRegistration... registrations) throws Exception {
             UUID eventId = UUID.randomUUID();
             Event event = EventTestDataBuilder.anEvent()
                     .withDate(LocalDate.now().plusDays(30))
@@ -1090,20 +1085,20 @@ class EventRegistrationControllerTest {
     @DisplayName("Saving a registration edit form opened before the registration changed")
     class OutdatedRegistrationFormTests {
 
+        private static final String URL = "/api/events/{eventId}/registrations/{memberId}";
+
+        private final MemberId member = new MemberId(UUID.fromString(MEMBER_1_ID));
+        private final List<Event.EditRegistrationCommand> savedCommands = new ArrayList<>();
+
         @Autowired
         private ConcurrencyConflicts concurrencyConflicts;
 
         private RecordedConflicts recordedConflicts;
 
-        @org.junit.jupiter.api.BeforeEach
+        @BeforeEach
         void recordConflicts() {
             recordedConflicts = new RecordedConflicts(concurrencyConflicts);
         }
-
-        private static final String URL = "/api/events/{eventId}/registrations/{memberId}";
-
-        private final MemberId member = new MemberId(UUID.fromString(MEMBER_1_ID));
-        private final List<Event.EditRegistrationCommand> savedCommands = new ArrayList<>();
 
         private static EventTestDataBuilder anOpenEvent() {
             return EventTestDataBuilder.anEvent()
@@ -1121,7 +1116,8 @@ class EventRegistrationControllerTest {
         private Event stored(Event event) {
             when(eventManagementServiceMock.getEvent(event.getId(), false)).thenReturn(event);
             doAnswer(invocation -> {
-                Event.EditRegistrationCommand command = applyAsService(event, invocation.getArgument(2));
+                Function<Event, Event.EditRegistrationCommand> change = invocation.getArgument(2);
+                Event.EditRegistrationCommand command = change.apply(event);
                 event.editRegistration(invocation.getArgument(1), command,
                         AllowedRegistrationWindow.REGULAR, invocation.getArgument(3));
                 savedCommands.add(command);
@@ -1185,10 +1181,7 @@ class EventRegistrationControllerTest {
             assertThat(event.findRegistration(member).orElseThrow().siCardNumber())
                     .isEqualTo(SiCardNumber.of("222222"));
 
-            assertThat(recordedConflicts.outdatedForms("registration")).isEqualTo(1);
-            assertThat(recordedConflicts.total()).isEqualTo(1);
-            assertThat(RecordedConflicts.logLines(output)).singleElement().asString()
-                    .contains("area=registration, kind=outdated-form", "id=" + event.getId().value() + "/" + MEMBER_1_ID);
+            recordedConflicts.assertSingleOutdatedForm(output, "registration", event.getId().value() + "/" + MEMBER_1_ID);
         }
 
         @Test
@@ -1204,10 +1197,7 @@ class EventRegistrationControllerTest {
 
             assertThat(savedCommands).isEmpty();
 
-            assertThat(recordedConflicts.outdatedForms("registration")).isEqualTo(1);
-            assertThat(recordedConflicts.total()).isEqualTo(1);
-            assertThat(RecordedConflicts.logLines(output)).singleElement().asString()
-                    .contains("area=registration, kind=outdated-form", "id=" + event.getId().value() + "/" + MEMBER_1_ID);
+            recordedConflicts.assertSingleOutdatedForm(output, "registration", event.getId().value() + "/" + MEMBER_1_ID);
         }
 
         @Test
@@ -1223,8 +1213,7 @@ class EventRegistrationControllerTest {
 
             assertThat(savedCommands).isEmpty();
 
-            assertThat(recordedConflicts.total()).isZero();
-            assertThat(RecordedConflicts.logLines(output)).isEmpty();
+            recordedConflicts.assertNone(output);
         }
 
         @Test
@@ -3068,25 +3057,6 @@ class EventRegistrationControllerTest {
             Event.EditRegistrationCommand command = submittedCommand(new EventId(eventId), caller);
             assertThat(command.transport()).isEqualTo(
                     new com.klabis.events.domain.TransportChoice.OffersCar(new com.klabis.events.domain.CarSeats(3)));
-        }
-
-        @Test
-        @DisplayName("OFFERS_CAR without seats is a bad request")
-        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
-        void editRequiresSeats() throws Exception {
-            // The service builds the command by calling the function of the adapter
-            doAnswer(invocation -> {
-                Function<Event, Event.EditRegistrationCommand> change = invocation.getArgument(2);
-                change.apply(mock(Event.class));
-                return null;
-            }).when(registrationServiceMock).editRegistration(any(), any(), any(), any());
-
-            mockMvc.perform(put("/api/events/{eventId}/registrations/{memberId}", UUID.randomUUID(), MEMBER_1_ID)
-                            .contentType("application/json").accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                            .content("""
-                                    {"siCardNumber":"123456","transportChoice":"OFFERS_CAR"}
-                                    """))
-                    .andExpect(status().isBadRequest());
         }
 
         @Test

@@ -1,5 +1,7 @@
 package com.klabis.members.infrastructure.jdbc;
 
+import com.klabis.common.concurrency.ConcurrencyConflicts;
+import com.klabis.common.concurrency.RecordedConflicts;
 import com.klabis.common.users.UserId;
 import com.klabis.members.MemberId;
 import com.klabis.members.MemberSuspendedEvent;
@@ -140,6 +142,17 @@ class MemberRepositoryTest {
     @DisplayName("optimistic locking")
     class OptimisticLocking {
 
+        @Autowired
+        private ConcurrencyConflicts concurrencyConflicts;
+
+        private RecordedConflicts recordedConflicts;
+
+        // the slice has no metrics auto-configuration, which would do the binding
+        @BeforeEach
+        void recordConflicts() {
+            recordedConflicts = new RecordedConflicts(concurrencyConflicts);
+        }
+
         private Member changePhone(Member member, String phone) {
             member.update(MemberUpdateMemberBuilder.builder(Member.UpdateMember.from(member))
                     .phone(PhoneNumber.of(phone))
@@ -161,6 +174,7 @@ class MemberRepositoryTest {
                     .isInstanceOf(OptimisticLockingFailureException.class);
             assertThat(memberRepository.findById(id).orElseThrow().getPhone().value())
                     .isEqualTo("+420777000001");
+            assertThat(recordedConflicts.sameMoment("member")).isEqualTo(1);
         }
     }
 
