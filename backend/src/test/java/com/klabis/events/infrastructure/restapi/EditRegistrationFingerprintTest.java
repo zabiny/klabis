@@ -128,22 +128,6 @@ class EditRegistrationFingerprintTest {
     }
 
     @Test
-    @DisplayName("is the same after the event is loaded again")
-    void stableAfterReload() {
-        register(member, new TransportChoice.WantsTransport());
-        String before = fingerprint();
-
-        Event reloaded = Event.reconstruct(event.getId(), "Race", EVENT_DATE, "Forest", "Club", null,
-                new LinkedHashSet<>(), null, RegistrationDeadlines.none(), EventStatus.ACTIVE, null,
-                List.of(WOMEN, MEN), null, null, TransportOffer.of(TransportMode.CARPOOL),
-                new AccommodationOffer(true, Capacity.unlimited()), new SiPolicy(SiUsage.OPTIONAL, true), null,
-                new ArrayList<>(event.getRegistrations()), new ArrayList<>(event.getCars()), null);
-
-        assertThat(EntityTag.fingerprintOf(Event.EditRegistrationCommand.from(reloaded, member).orElseThrow())
-                .headerValue()).isEqualTo(before);
-    }
-
-    @Test
     @DisplayName("is the same again when the values return")
     void sameValuesGiveTheSameFingerprint() {
         register(member, new TransportChoice.NoTransport());

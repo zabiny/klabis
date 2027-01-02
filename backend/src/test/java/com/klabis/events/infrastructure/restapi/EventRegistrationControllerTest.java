@@ -5,6 +5,7 @@ import com.klabis.common.TargetGrant;
 import com.klabis.common.authorization.TargetType;
 import com.klabis.common.authorization.TargetRef;
 import com.klabis.common.authorization.TestSnapshots;
+import com.klabis.common.mvc.etag.EntityTag;
 import com.klabis.common.security.JwtParams;
 import com.klabis.common.security.KlabisAuthenticationFactory;
 import com.klabis.common.SelfGrants;
@@ -35,8 +36,10 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.MediaTypes;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import tools.jackson.databind.ObjectMapper;
 
@@ -47,6 +50,7 @@ import com.klabis.sync.domain.SyncPairing;
 import com.klabis.sync.application.SyncPairingLookup;
 import com.klabis.sync.domain.SyncTarget;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -65,6 +69,7 @@ import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
+import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -116,15 +121,19 @@ class EventRegistrationControllerTest {
                 Arguments.of("NONE", new com.klabis.events.domain.TransportChoice.NoTransport()));
     }
 
-    // Applies the change as the service does; without If-Match the adapter has no reason to read the event
+    // Applies the change to the loaded event as the service does
+    private static Event.EditRegistrationCommand applyAsService(
+            Event loaded, Function<Event, Event.EditRegistrationCommand> change) {
+        return change.apply(loaded);
+    }
+
     private Event.EditRegistrationCommand submittedCommand(EventId eventId, MemberId memberId) {
         ArgumentCaptor<Function<Event, Event.EditRegistrationCommand>> change = ArgumentCaptor.captor();
         verify(registrationServiceMock).editRegistration(eq(eventId), eq(memberId), change.capture(),
                 argThat(Objects::nonNull));
-        Event loaded = mock(Event.class);
-        Event.EditRegistrationCommand command = change.getValue().apply(loaded);
-        verifyNoInteractions(loaded);
-        return command;
+        return applyAsService(EventTestDataBuilder.anEventWithId(eventId)
+                .addRegistration(aRegistration(memberId, SiCardNumber.of("123456")))
+                .buildPublished(), change.getValue());
     }
 
     @Nested
@@ -619,7 +628,7 @@ class EventRegistrationControllerTest {
             return aRegistrationWithSharedServices(registered, SiCardNumber.of("123456"), wantsTransport, wantsAccommodation);
         }
 
-        private org.springframework.test.web.servlet.ResultActions list(boolean transport, boolean accommodation,
+        private ResultActions list(boolean transport, boolean accommodation,
                                                                         EventRegistration... registrations) throws Exception {
             UUID eventId = UUID.randomUUID();
             Event event = EventTestDataBuilder.anEvent()
@@ -646,42 +655,45 @@ class EventRegistrationControllerTest {
                     .andExpect(jsonPath("$._embedded").doesNotExist());
         }
 
-        @Test
-        @DisplayName("both offers on - every row carries both choices with real values")
-        @WithKlabisMockUser(memberId = VIEWER_ID, authorities = {Authority.EVENTS_READ})
-        void bothOffersCarryBothChoices() throws Exception {
-            list(true, true, registration(true, false), registration(false, true))
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].transportChoice").value("WANTS_TRANSPORT"))
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].accommodationChoice").value("NONE"))
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[1].transportChoice").value("NONE"))
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[1].accommodationChoice").value("WANTS_ACCOMMODATION"));
+        static Stream<Arguments> offers() {
+            return Stream.of(
+                    argumentSet("both offers on - every row carries both choices with real values", true, true,
+                            List.of(new Choices(true, false), new Choices(false, true)),
+                            List.of(new Expected("WANTS_TRANSPORT", "NONE"),
+                                    new Expected("NONE", "WANTS_ACCOMMODATION"))),
+                    argumentSet("transport offer only - accommodation property absent", true, false,
+                            List.of(new Choices(false, false)), List.of(new Expected("NONE", null))),
+                    argumentSet("accommodation offer only - transport property absent", false, true,
+                            List.of(new Choices(false, true)), List.of(new Expected(null, "WANTS_ACCOMMODATION"))),
+                    argumentSet("no offers - neither property present even with stored choices", false, false,
+                            List.of(new Choices(true, true)), List.of(new Expected(null, null))));
         }
 
-        @Test
-        @DisplayName("transport offer only - accommodation property absent")
+        @ParameterizedTest
+        @MethodSource("offers")
+        @DisplayName("rows carry the choices of the offered services")
         @WithKlabisMockUser(memberId = VIEWER_ID, authorities = {Authority.EVENTS_READ})
-        void transportOnlyOmitsAccommodation() throws Exception {
-            list(true, false, registration(false, false))
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].transportChoice").value("NONE"))
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].accommodationChoice").doesNotExist());
+        void rowsCarryChoicesOfOfferedServices(boolean transport, boolean accommodation, List<Choices> stored,
+                                               List<Expected> rows) throws Exception {
+            ResultActions response = list(transport, accommodation, stored.stream()
+                    .map(choices -> registration(choices.transport(), choices.accommodation()))
+                    .toArray(EventRegistration[]::new));
+
+            for (int i = 0; i < rows.size(); i++) {
+                String row = "$._embedded.registrationDtoList[" + i + "]";
+                expectValueOrAbsent(response, row + ".transportChoice", rows.get(i).transport());
+                expectValueOrAbsent(response, row + ".accommodationChoice", rows.get(i).accommodation());
+            }
         }
 
-        @Test
-        @DisplayName("accommodation offer only - transport property absent")
-        @WithKlabisMockUser(memberId = VIEWER_ID, authorities = {Authority.EVENTS_READ})
-        void accommodationOnlyOmitsTransport() throws Exception {
-            list(false, true, registration(false, true))
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].accommodationChoice").value("WANTS_ACCOMMODATION"))
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].transportChoice").doesNotExist());
+        private static void expectValueOrAbsent(ResultActions response, String path, String value) throws Exception {
+            response.andExpect(value != null ? jsonPath(path).value(value) : jsonPath(path).doesNotExist());
         }
 
-        @Test
-        @DisplayName("no offers - neither property present even with stored choices")
-        @WithKlabisMockUser(memberId = VIEWER_ID, authorities = {Authority.EVENTS_READ})
-        void noOffersHideBothChoices() throws Exception {
-            list(false, false, registration(true, true))
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].transportChoice").doesNotExist())
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].accommodationChoice").doesNotExist());
+        record Choices(boolean transport, boolean accommodation) {
+        }
+
+        record Expected(String transport, String accommodation) {
         }
 
         @Test
@@ -1065,6 +1077,153 @@ class EventRegistrationControllerTest {
                             .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                             .content(body))
                     .andExpect(status().isNoContent());
+        }
+    }
+
+    @Nested
+    @DisplayName("Saving a registration edit form opened before the registration changed")
+    class OutdatedRegistrationFormTests {
+
+        private static final String URL = "/api/events/{eventId}/registrations/{memberId}";
+
+        private final MemberId member = new MemberId(UUID.fromString(MEMBER_1_ID));
+        private final List<Event.EditRegistrationCommand> savedCommands = new ArrayList<>();
+
+        private static EventTestDataBuilder anOpenEvent() {
+            return EventTestDataBuilder.anEvent()
+                    .withDate(LocalDate.now().plusDays(30))
+                    .withTransportMode(com.klabis.events.domain.TransportMode.CARPOOL)
+                    .withSharedAccommodationEnabled(true);
+        }
+
+        private Event storedWithRegistration() {
+            return stored(anOpenEvent()
+                    .addRegistration(aRegistration(member, SiCardNumber.of("111111")))
+                    .buildPublished());
+        }
+
+        private Event stored(Event event) {
+            when(eventManagementServiceMock.getEvent(event.getId(), false)).thenReturn(event);
+            doAnswer(invocation -> {
+                Event.EditRegistrationCommand command = applyAsService(event, invocation.getArgument(2));
+                event.editRegistration(invocation.getArgument(1), command,
+                        AllowedRegistrationWindow.REGULAR, invocation.getArgument(3));
+                savedCommands.add(command);
+                return null;
+            }).when(registrationServiceMock).editRegistration(eq(event.getId()), any(), any(), any());
+            when(membersMock.findById(member)).thenReturn(Optional.of(
+                    new MemberDto(member.value(), "John", "Doe", null, null, LocalDateTime.now(), null)));
+            return event;
+        }
+
+        private String currentTag(Event event) {
+            return EntityTag.fingerprintOf(Event.EditRegistrationCommand.from(event, member).orElseThrow())
+                    .headerValue();
+        }
+
+        // The tag of a form opened before the stored registration changed
+        private String outdatedTag(Event event) {
+            String opened = currentTag(event);
+            event.editRegistration(member, new Event.EditRegistrationCommand(SiCardNumber.of("222222"), null,
+                    new com.klabis.events.domain.TransportChoice.WantsTransport(), false,
+                    RegistrationNote.ofNullable("changed meanwhile"), null, false));
+            return opened;
+        }
+
+        private ResultActions edit(Event event, String ifMatch, String body) throws Exception {
+            var request = put(URL, event.getId().value(), MEMBER_1_ID)
+                    .contentType("application/json")
+                    .content(body);
+            if (ifMatch != null) {
+                request.header(HttpHeaders.IF_MATCH, ifMatch);
+            }
+            return mockMvc.perform(request);
+        }
+
+        // Refused when the command is built from the request, not by the validation of the request itself
+        private ResultActions offerCarWithoutSeats(Event event, String ifMatch) throws Exception {
+            return edit(event, ifMatch, """
+                    {"siCardNumber": "111111", "transportChoice": "OFFERS_CAR"}
+                    """);
+        }
+
+        private ResultActions getRegistration(Event event, boolean defaults) throws Exception {
+            return mockMvc.perform(get(URL, event.getId().value(), MEMBER_1_ID)
+                    .param("newRegistration", String.valueOf(defaults))
+                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE));
+        }
+
+        @Test
+        @DisplayName("refuses an outdated form with 412 and saves nothing")
+        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
+        void refusesOutdatedForm() throws Exception {
+            Event event = storedWithRegistration();
+
+            edit(event, outdatedTag(event), """
+                    {"siCardNumber": "333333", "transportChoice": "WANTS_TRANSPORT", "internalNote": "outdated"}
+                    """)
+                    .andExpect(status().isPreconditionFailed())
+                    .andExpect(jsonPath("$.type").value("/errors/concurrent-update"));
+
+            assertThat(savedCommands).isEmpty();
+            assertThat(event.findRegistration(member).orElseThrow().siCardNumber())
+                    .isEqualTo(SiCardNumber.of("222222"));
+        }
+
+        @Test
+        @DisplayName("refuses an outdated form as outdated even when a value of it is invalid")
+        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
+        void outdatedFormWinsOverInvalidValue() throws Exception {
+            Event event = storedWithRegistration();
+            String opened = outdatedTag(event);
+
+            offerCarWithoutSeats(event, opened).andExpect(status().isPreconditionFailed());
+            offerCarWithoutSeats(event, currentTag(event)).andExpect(status().isBadRequest());
+            offerCarWithoutSeats(event, null).andExpect(status().isBadRequest());
+
+            assertThat(savedCommands).isEmpty();
+        }
+
+        @Test
+        @DisplayName("keeps an edit of a missing registration not found, whatever If-Match says")
+        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
+        void missingRegistrationIsNotFound() throws Exception {
+            Event event = stored(anOpenEvent().buildPublished());
+
+            edit(event, "\"abc\"", """
+                    {"siCardNumber": "111111", "transportChoice": "WANTS_TRANSPORT", "internalNote": "x"}
+                    """)
+                    .andExpect(status().isNotFound());
+
+            assertThat(savedCommands).isEmpty();
+        }
+
+        @Test
+        @DisplayName("sends the fingerprint of the form as ETag and offers no If-Match field in any template")
+        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
+        void sendsFingerprintAsETag() throws Exception {
+            Event event = storedWithRegistration();
+
+            getRegistration(event, false)
+                    .andExpect(status().isOk())
+                    .andExpect(header().string(HttpHeaders.ETAG, matchesPattern("\"[0-9a-f]{64}\"")))
+                    .andExpect(header().string(HttpHeaders.ETAG, currentTag(event)))
+                    .andExpect(jsonPath("$._templates.editRegistration").exists())
+                    .andExpect(jsonPath("$._templates..properties[?(@.name =~ /(?i)if-?match/)]").isEmpty());
+        }
+
+        @Test
+        @DisplayName("sends no ETag for a member without a registration")
+        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
+        void sendsNoETagWithoutRegistration() throws Exception {
+            Event event = stored(anOpenEvent().buildPublished());
+
+            getRegistration(event, true)
+                    .andExpect(status().isOk())
+                    .andExpect(header().doesNotExist(HttpHeaders.ETAG));
+            getRegistration(event, false)
+                    .andExpect(status().isNotFound())
+                    .andExpect(header().doesNotExist(HttpHeaders.ETAG));
         }
     }
 

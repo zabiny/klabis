@@ -20,5 +20,19 @@
 | `events/OutdatedEventFormIntegrationTest#registrationsAndPublishingDoNotRefuse` | B | `UpdateEventFingerprintTest#changesOutsideOfTheFormDoNotMatter` |
 | `events/OutdatedEventFormIntegrationTest#missingIfMatchIsRefused` | A | `EventControllerTest` `UpdateEventTests#shouldRefuseEditWithoutIfMatch` |
 | `events/infrastructure/restapi/EventControllerTest` `SharedServicesTests#carriesNoSharedServicesSummary` | F | none: the field no longer exists; the links stay covered by `EventTransportControllerTest` (`presentPerMode`) and `EventAccommodationControllerTest` (`present`) |
+| `events/OutdatedRegistrationFormIntegrationTest#detailCarriesFingerprint` | A, C | `events/infrastructure/restapi/EventRegistrationControllerTest` `OutdatedRegistrationFormTests#sendsFingerprintAsETag`, `EventJdbcRepositoryTest` `FingerprintAfterReload#registrationFormIsStable` |
+| `events/OutdatedRegistrationFormIntegrationTest#noEtagWithoutRegistration` | A | `OutdatedRegistrationFormTests#sendsNoETagWithoutRegistration` |
+| `events/OutdatedRegistrationFormIntegrationTest#outdatedFormIsRefused` | A | `OutdatedRegistrationFormTests#refusesOutdatedForm` |
+| `events/OutdatedRegistrationFormIntegrationTest#outdatedFormWinsOverInvalidValue` | A | `OutdatedRegistrationFormTests#outdatedFormWinsOverInvalidValue` |
+| `events/OutdatedRegistrationFormIntegrationTest#carOfferedElsewhereRefusesTheForm` | B | `ChangeSavedBeforeTheEditLoadsIntegrationTest#registrationEditIsRefused` |
+| `events/OutdatedRegistrationFormIntegrationTest#excuseOfDriverRefusesTheForm` | B | `EventTransportChoiceTest` `ThroughTheEvent#driverExcusedAndWithdrawn`, `EditRegistrationFingerprintTest#changesWithTheCarOfTheMember` |
+| `events/OutdatedRegistrationFormIntegrationTest#othersAndSeatingDoNotRefuse` | B | `EditRegistrationFingerprintTest#ignoresOthersAndSeating`, `EventTransportChoiceTest` `ThroughTheEvent#editingKeepsSeat` |
+| `events/OutdatedRegistrationFormIntegrationTest#editWithoutIfMatchIsAccepted` | B | `events/infrastructure/restapi/EventRegistrationControllerTest` `EditRegistrationTests#shouldAllowEditByEventsRegistrationsAuthorityForNonOwner` |
+| `events/OutdatedRegistrationFormIntegrationTest#missingRegistrationIsNotFound` | A | `OutdatedRegistrationFormTests#missingRegistrationIsNotFound` |
+| `events/infrastructure/restapi/EditRegistrationFingerprintTest#stableAfterReload` | C | `EventJdbcRepositoryTest` `FingerprintAfterReload#registrationFormIsStable` |
+| `events/infrastructure/restapi/EventRegistrationControllerTest` `RegistrationListContentTests#bothOffersCarryBothChoices` | N | `RegistrationListContentTests#rowsCarryChoicesOfOfferedServices` (one row of the parameterized test) |
+| `events/infrastructure/restapi/EventRegistrationControllerTest` `RegistrationListContentTests#transportOnlyOmitsAccommodation` | N | `RegistrationListContentTests#rowsCarryChoicesOfOfferedServices` (one row of the parameterized test) |
+| `events/infrastructure/restapi/EventRegistrationControllerTest` `RegistrationListContentTests#accommodationOnlyOmitsTransport` | N | `RegistrationListContentTests#rowsCarryChoicesOfOfferedServices` (one row of the parameterized test) |
+| `events/infrastructure/restapi/EventRegistrationControllerTest` `RegistrationListContentTests#noOffersHideBothChoices` | N | `RegistrationListContentTests#rowsCarryChoicesOfOfferedServices` (one row of the parameterized test) |
 
 ## Frontend

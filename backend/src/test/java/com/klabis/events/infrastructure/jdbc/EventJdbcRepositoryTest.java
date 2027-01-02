@@ -774,6 +774,33 @@ class EventJdbcRepositoryTest {
             Event loaded = eventRepository.findById(event.getId()).orElseThrow();
             assertThat(EntityTag.fingerprintOf(Event.UpdateEvent.from(loaded))).isEqualTo(opened);
         }
+
+        @Test
+        @DisplayName("of the registration edit form is the same, also with notes which get trimmed or dropped")
+        void registrationFormIsStable() {
+            MemberId member = new MemberId(TEST_MEMBER_1_ID);
+            Event event = Event.create(anEvent()
+                    .sharedAccommodationEnabled(true)
+                    .transportOffer(TransportOffer.of(TransportMode.CARPOOL))
+                    .build());
+            event.publish();
+            event.registerMember(member, EventRegisterCommandBuilder.builder()
+                    .siCardNumber("111111")
+                    .transport(new TransportChoice.WantsTransport())
+                    .internalNote(RegistrationNote.ofNullable("  first note  "))
+                    .orisNote(RegistrationNote.ofNullable("   "))
+                    .build());
+            EntityTag opened = registrationTag(event, member);
+
+            eventRepository.save(event);
+
+            Event loaded = eventRepository.findById(event.getId()).orElseThrow();
+            assertThat(registrationTag(loaded, member)).isEqualTo(opened);
+        }
+
+        private static EntityTag registrationTag(Event event, MemberId member) {
+            return EntityTag.fingerprintOf(Event.EditRegistrationCommand.from(event, member).orElseThrow());
+        }
     }
 
     @Nested

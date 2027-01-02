@@ -18,14 +18,14 @@ Rules for every task:
 
 ## 2. Registration edit form
 
-- [ ] 2.1 **J** `events/infrastructure/restapi/EventRegistrationControllerTest`: in `submittedCommand` and `editRequiresSeats` use a real event from `EventTestDataBuilder` instead of `mock(Event.class)` and drop `verifyNoInteractions`; one shared helper which applies the change as the service does, usable also in 2.2
-- [ ] 2.2 **A** the same file: 412 `/errors/concurrent-update` with nothing saved; an outdated form with an invalid value gives 412 and a current one 400; an edit of a missing registration with `If-Match` stays 404; the detail has a hexadecimal `ETag` and no `If-Match` property in any template; no `ETag` for a member without a registration, with and without the defaults of a new one
-- [ ] 2.3 **B** `events/domain/EventTransportChoiceTest`: an edit of the own registration which still wants transport keeps the seat in the car
-- [ ] 2.4 **C** `events/infrastructure/jdbc/EventJdbcRepositoryTest`: the fingerprint of `Event.EditRegistrationCommand` is the same after save and load, with a note with surrounding spaces and a blank note
-- [ ] 2.5 **A, B, C** Remove `events/OutdatedRegistrationFormIntegrationTest`; duplicates: `carOfferedElsewhereRefusesTheForm` of `ChangeSavedBeforeTheEditLoadsIntegrationTest#registrationEditIsRefused`, `excuseOfDriverRefusesTheForm` of `EventTransportChoiceTest#driverExcusedAndWithdrawn` and `EditRegistrationFingerprintTest#changesWithTheCarOfTheMember`, `othersAndSeatingDoNotRefuse` of `EditRegistrationFingerprintTest#ignoresOthersAndSeating` and 2.3, `editWithoutIfMatchIsAccepted` of `EventRegistrationControllerTest` (`shouldAllowEditByEventsRegistrationsAuthorityForNonOwner`)
-- [ ] 2.6 **C** `events/infrastructure/restapi/EditRegistrationFingerprintTest`: remove `stableAfterReload`, which loads nothing (replaced by 2.4)
-- [ ] 2.7 **N** `events/infrastructure/restapi/EventRegistrationControllerTest`: merge the four tests of offered transport and accommodation in `RegistrationListContentTests` into one parameterized test; keep all inputs
-- [ ] 2.8 Run the tests of the `events` module and commit
+- [x] 2.1 **J** `events/infrastructure/restapi/EventRegistrationControllerTest`: in `submittedCommand` and `editRequiresSeats` use a real event from `EventTestDataBuilder` instead of `mock(Event.class)` and drop `verifyNoInteractions`; one shared helper which applies the change as the service does, usable also in 2.2
+- [x] 2.2 **A** the same file: 412 `/errors/concurrent-update` with nothing saved; an outdated form with an invalid value gives 412 and a current one 400; an edit of a missing registration with `If-Match` stays 404; the detail has a hexadecimal `ETag` and no `If-Match` property in any template; no `ETag` for a member without a registration, with and without the defaults of a new one
+- [x] 2.3 **B** `events/domain/EventTransportChoiceTest`: an edit of the own registration which still wants transport keeps the seat in the car
+- [x] 2.4 **C** `events/infrastructure/jdbc/EventJdbcRepositoryTest`: the fingerprint of `Event.EditRegistrationCommand` is the same after save and load, with a note with surrounding spaces and a blank note
+- [x] 2.5 **A, B, C** Remove `events/OutdatedRegistrationFormIntegrationTest`; duplicates: `carOfferedElsewhereRefusesTheForm` of `ChangeSavedBeforeTheEditLoadsIntegrationTest#registrationEditIsRefused`, `excuseOfDriverRefusesTheForm` of `EventTransportChoiceTest#driverExcusedAndWithdrawn` and `EditRegistrationFingerprintTest#changesWithTheCarOfTheMember`, `othersAndSeatingDoNotRefuse` of `EditRegistrationFingerprintTest#ignoresOthersAndSeating` and 2.3, `editWithoutIfMatchIsAccepted` of `EventRegistrationControllerTest` (`shouldAllowEditByEventsRegistrationsAuthorityForNonOwner`)
+- [x] 2.6 **C** `events/infrastructure/restapi/EditRegistrationFingerprintTest`: remove `stableAfterReload`, which loads nothing (replaced by 2.4)
+- [x] 2.7 **N** `events/infrastructure/restapi/EventRegistrationControllerTest`: merge the four tests of offered transport and accommodation in `RegistrationListContentTests` into one parameterized test; keep all inputs
+- [x] 2.8 Run the tests of the `events` module and commit
 
 ## 3. Member edit form and the shared part
 

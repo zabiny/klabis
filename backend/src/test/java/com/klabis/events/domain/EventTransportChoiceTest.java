@@ -546,6 +546,20 @@ class EventTransportChoiceTest {
         }
 
         @Test
+        @DisplayName("editing the own registration which still wants transport keeps the seat in the car")
+        void editingKeepsSeat() {
+            Car car = carOf(driver, 2);
+            Event event = eventWith(TransportMode.CARPOOL, List.of(car), seated(member, car));
+
+            event.editRegistration(member, edit(WANTS_TRANSPORT), AllowedRegistrationWindow.REGULAR,
+                    member.toUserId());
+
+            EventRegistration edited = event.findRegistration(member).orElseThrow();
+            assertThat(edited.siCardNumber()).isEqualTo(SiCardNumber.of("654321"));
+            assertThat(edited.transportRequest().orElseThrow().carId()).isEqualTo(car.id());
+        }
+
+        @Test
         @DisplayName("editing by another user changes the other values and keeps the car")
         void editingByAnotherUser() {
             Car car = carOf(driver, 3);
