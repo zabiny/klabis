@@ -8,6 +8,8 @@ import org.jmolecules.ddd.annotation.Repository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jdbc.test.autoconfigure.DataJdbcTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
@@ -142,6 +144,27 @@ class CategoryPresetJdbcRepositoryTest {
             categoryPresetRepository.deleteById(preset.getId());
 
             assertThat(categoryPresetRepository.findById(preset.getId())).isEmpty();
+        }
+    }
+
+    @Nested
+    @DisplayName("Optimistic locking")
+    class OptimisticLocking {
+
+        @Test
+        @DisplayName("should refuse saving an outdated copy of a category preset")
+        void shouldRefuseSavingOutdatedCopy() {
+            CategoryPresetId id = categoryPresetRepository.save(CategoryPreset.create(
+                    new CategoryPreset.CreateCategoryPreset("Sprint", List.of("M21")))).getId();
+            CategoryPreset current = categoryPresetRepository.findById(id).orElseThrow();
+            CategoryPreset outdated = categoryPresetRepository.findById(id).orElseThrow();
+            current.update(new CategoryPreset.UpdateCategoryPreset("Sprint", List.of("M21", "W21")));
+            categoryPresetRepository.save(current);
+
+            outdated.update(new CategoryPreset.UpdateCategoryPreset("Middle", List.of("M21")));
+
+            assertThatThrownBy(() -> categoryPresetRepository.save(outdated))
+                    .isInstanceOf(OptimisticLockingFailureException.class);
         }
     }
 }

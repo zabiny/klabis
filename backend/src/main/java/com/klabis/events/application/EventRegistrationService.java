@@ -25,6 +25,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 @Service
 @Transactional
@@ -86,11 +87,12 @@ public class EventRegistrationService implements EventRegistrationPort {
     }
 
     @Override
-    public void editRegistration(@NonNull EventId eventId, @NonNull MemberId memberId, Event.EditRegistrationCommand command,
+    public void editRegistration(@NonNull EventId eventId, @NonNull MemberId memberId,
+                                 @NonNull Function<Event, Event.EditRegistrationCommand> change,
                                  @NonNull UserId actor) {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new EventNotFoundException(eventId));
-        event.editRegistration(memberId, command, eligibility.windowFor(event), actor);
+        event.editRegistration(memberId, change.apply(event), eligibility.windowFor(event), actor);
         eventRepository.save(event);
     }
 

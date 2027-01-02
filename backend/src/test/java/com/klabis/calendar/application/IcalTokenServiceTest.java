@@ -67,7 +67,7 @@ class IcalTokenServiceTest {
         @Test
         @DisplayName("should rotate token when one already exists")
         void shouldRotateExistingToken() {
-            CalendarFeedToken existing = CalendarFeedToken.reconstruct(USER_ID, "oldhash", "oldlook", Instant.now());
+            CalendarFeedToken existing = CalendarFeedToken.reconstruct(USER_ID, "oldhash", "oldlook", Instant.now(), 0L);
             when(tokenRepository.findByUserId(USER_ID)).thenReturn(Optional.of(existing));
             when(tokenRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -104,7 +104,7 @@ class IcalTokenServiceTest {
         void shouldReturnLookupAndLastSetAt() {
             Instant lastSetAt = Instant.parse("2026-03-01T10:00:00Z");
             when(tokenRepository.findByUserId(USER_ID))
-                    .thenReturn(Optional.of(CalendarFeedToken.reconstruct(USER_ID, "hash", "lookup12", lastSetAt)));
+                    .thenReturn(Optional.of(CalendarFeedToken.reconstruct(USER_ID, "hash", "lookup12", lastSetAt, 0L)));
 
             assertThat(service.getTokenState(USER_ID))
                     .contains(new IcalTokenPort.TokenState("lookup12", lastSetAt));

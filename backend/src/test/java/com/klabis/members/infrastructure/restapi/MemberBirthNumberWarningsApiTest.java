@@ -1,18 +1,20 @@
 package com.klabis.members.infrastructure.restapi;
 
+import com.klabis.common.domain.AuditMetadata;
 import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.users.Authority;
-import com.klabis.members.MemberId;
 import com.klabis.members.MemberTestDataBuilder;
 import com.klabis.members.MembersWebMvcTest;
 import com.klabis.members.application.RegistrationPort;
 import com.klabis.members.domain.Gender;
 import com.klabis.members.domain.Member;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
@@ -27,6 +29,9 @@ class MemberBirthNumberWarningsApiTest extends MemberApiTestBase {
 
     @Autowired
     private RegistrationPort registrationService;
+
+    private static final AuditMetadata VERSION_0 =
+            new AuditMetadata(Instant.EPOCH, "test", Instant.EPOCH, "test", 0L);
 
     private final String REGISTER_BODY = """
             {
@@ -100,12 +105,12 @@ class MemberBirthNumberWarningsApiTest extends MemberApiTestBase {
                 .withGender(Gender.MALE)
                 .withNationality("CZ")
                 .withBirthNumber("905101/1239")
+                .withAuditMetadata(VERSION_0)
                 .build();
-        when(managementService.prefilledUpdateCommand(any(MemberId.class)))
-                .thenReturn(Member.UpdateMember.from(member));
-        when(managementService.updateMember(any(MemberId.class), any(Member.UpdateMember.class))).thenReturn(member);
+        StoredMember.givenStored(managementService, member);
 
         mockMvc.perform(patch("/api/members/{id}", memberId)
+                        .header(HttpHeaders.IF_MATCH, "\"0\"")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -122,12 +127,12 @@ class MemberBirthNumberWarningsApiTest extends MemberApiTestBase {
     void shouldNotIncludeWarningsWhenNoBirthNumberOnUpdate() throws Exception {
         UUID memberId = UUID.randomUUID();
         Member member = MemberTestDataBuilder.aMemberWithId(memberId)
+                .withAuditMetadata(VERSION_0)
                 .build();
-        when(managementService.prefilledUpdateCommand(any(MemberId.class)))
-                .thenReturn(Member.UpdateMember.from(member));
-        when(managementService.updateMember(any(MemberId.class), any(Member.UpdateMember.class))).thenReturn(member);
+        StoredMember.givenStored(managementService, member);
 
         mockMvc.perform(patch("/api/members/{id}", memberId)
+                        .header(HttpHeaders.IF_MATCH, "\"0\"")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {

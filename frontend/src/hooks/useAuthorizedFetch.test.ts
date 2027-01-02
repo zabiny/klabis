@@ -59,6 +59,20 @@ describe('useAuthorizedQuery', () => {
         teardown();
     });
 
+    describe('ETag', () => {
+        it('updates the data when only the ETag differs', async () => {
+            fetchSpy.mockResolvedValueOnce(createMockResponse({id: 1}, 200, {ETag: '"1"'}));
+            fetchSpy.mockResolvedValueOnce(createMockResponse({id: 1}, 200, {ETag: '"2"'}));
+            const {result} = renderHook(() => useAuthorizedQuery('/api/members/1'), {wrapper: createWrapper()});
+            await waitFor(() => expect(result.current.isSuccess).toBe(true));
+            const first = result.current.data;
+
+            await result.current.refetch();
+
+            await waitFor(() => expect(result.current.data).not.toEqual(first));
+        });
+    });
+
     describe('Cache key normalisation', () => {
         it('shares one cache entry between a route path and an absolute HAL href', async () => {
             fetchSpy.mockResolvedValue(createMockResponse({id: 1}));

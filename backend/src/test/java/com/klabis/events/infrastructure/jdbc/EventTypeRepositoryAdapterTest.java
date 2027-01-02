@@ -11,6 +11,7 @@ import org.jmolecules.ddd.annotation.Repository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jdbc.test.autoconfigure.DataJdbcTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
@@ -297,6 +298,27 @@ class EventTypeRepositoryAdapterTest {
                     .isEqualTo(Set.of(disciplineId));
             assertThat(disciplineRepository.findById(disciplineId)).get()
                     .extracting(Discipline::isArchived).isEqualTo(true);
+        }
+    }
+
+    @Nested
+    @DisplayName("Optimistic locking")
+    class OptimisticLocking {
+
+        @Test
+        @DisplayName("should refuse saving an outdated copy of an event type")
+        void shouldRefuseSavingOutdatedCopy() {
+            EventTypeId id = eventTypeRepository.save(EventType.create(
+                    new EventType.CreateEventType("Trénink", null, 1, null), 1)).getId();
+            EventType current = eventTypeRepository.findById(id).orElseThrow();
+            EventType outdated = eventTypeRepository.findById(id).orElseThrow();
+            current.update(new EventType.UpdateEventType("Závod", null, 1, null));
+            eventTypeRepository.save(current);
+
+            outdated.update(new EventType.UpdateEventType("Soustředění", null, 1, null));
+
+            assertThatThrownBy(() -> eventTypeRepository.save(outdated))
+                    .isInstanceOf(OptimisticLockingFailureException.class);
         }
     }
 }

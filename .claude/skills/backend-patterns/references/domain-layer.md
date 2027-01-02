@@ -48,6 +48,16 @@ All aggregates inherit `AuditMetadata` from `KlabisAggregateRoot` — populated 
 
 In `reconstruct()`, pass the stored `AuditMetadata` and call `group.updateAuditMetadata(auditMetadata)`. For new aggregates (factory method), leave it null — the Memento sets it after the first save.
 
+### Every aggregate is versioned
+
+Two changes of one aggregate processed at the same moment must not overwrite each other, so every aggregate is stored with a version:
+
+- The aggregate carries `version` to and from persistence — through `AuditMetadata` for a `KlabisAggregateRoot`, as its own `Long version` field otherwise (`CalendarFeedToken`).
+- The stored form has a `@Version` field backed by a `version BIGINT NOT NULL DEFAULT 0` column, and its `from()` copies the version back (`jdbc-adapter.md`). The only exemption is the insert-only `SyncAttempt`.
+- `PersistenceArchitectureTest` fails for a stored form without `@Version`. A stored class of a repository that is not an aggregate is listed there explicitly.
+- A version that is not carried back fails on the first update: the template refuses it with `InvalidDataAccessApiUsageException` and an ERROR log. It is a programming error, not a user conflict.
+- A conflict raises `OptimisticLockingFailureException` (409 `/errors/concurrent-update`). After `save`, continue with the returned instance: the one passed in is outdated.
+
 Key rules:
 - No Spring annotations in domain classes (exception: `org.springframework.util.Assert` is allowed in command records for validation)
 - Commands are nested records in the aggregate, holding **plain domain types only** — never `JsonNullable` or any other adapter/wire type.

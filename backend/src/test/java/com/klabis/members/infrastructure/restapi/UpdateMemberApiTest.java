@@ -4,6 +4,7 @@ import com.klabis.members.MembersWebMvcTest;
 import com.klabis.common.TargetGrant;
 import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.authorization.TargetType;
+import com.klabis.common.domain.AuditMetadata;
 import com.klabis.common.users.Authority;
 import com.klabis.members.MemberId;
 import com.klabis.members.MemberTestDataBuilder;
@@ -23,17 +24,18 @@ import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDate;
+import java.util.List;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentCaptor.forClass;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -81,8 +83,13 @@ class UpdateMemberApiTest {
     private final UUID testMemberId = UUID.randomUUID();
 
     private Member stubMember() {
+        return stubMember(testMemberId);
+    }
+
+    private static Member stubMember(UUID id) {
         return MemberTestDataBuilder.aMember()
-                .withId(testMemberId)
+                .withId(id)
+                .withAuditMetadata(new AuditMetadata(Instant.EPOCH, "test", Instant.EPOCH, "test", 3L))
                 .withFirstName("Jan")
                 .withLastName("Novak")
                 .withRegistrationNumber("ZBM1234")
@@ -105,15 +112,17 @@ class UpdateMemberApiTest {
     private static final String OWNER_ID = "00000000-0000-0000-0000-000000000001";
     private static final String ADMIN_ID = "729d897a-5676-431f-b22f-ad935af525ce";
 
-    private void givenBaseline() {
-        when(memberService.prefilledUpdateCommand(any(MemberId.class)))
-                .thenReturn(Member.UpdateMember.from(stubMember()));
-        when(memberService.updateMember(any(MemberId.class), any(Member.UpdateMember.class)))
-                .thenReturn(stubMember());
+    private List<Member.UpdateMember> givenBaseline() {
+        return givenBaseline(testMemberId);
+    }
+
+    private List<Member.UpdateMember> givenBaseline(UUID id) {
+        return StoredMember.givenStored(memberService, stubMember(id));
     }
 
     private org.springframework.test.web.servlet.ResultActions patchJson(UUID id, String json) throws Exception {
-        return mockMvc.perform(patch("/api/members/{id}", id).contentType("application/json").content(json));
+        return mockMvc.perform(patch("/api/members/{id}", id).header(HttpHeaders.IF_MATCH, "\"3\"")
+                .contentType("application/json").content(json));
     }
 
     @Nested
@@ -124,7 +133,7 @@ class UpdateMemberApiTest {
         @DisplayName("administrator changes contact and reserved fields: 204, command is the baseline overlaid by the request and carries the editor")
         @WithKlabisMockUser(userId = ADMIN_ID, authorities = {Authority.MEMBERS_MANAGE})
         void shouldUpdateContactAndReservedFieldsWhenAdmin() throws Exception {
-            givenBaseline();
+            var saved = givenBaseline();
 
             patchJson(testMemberId, """
                     {"email": "new.email@example.com", "firstName": "Petr", "gender": "FEMALE",
@@ -133,9 +142,8 @@ class UpdateMemberApiTest {
                     """)
                     .andExpect(status().isNoContent());
 
-            var captor = forClass(Member.UpdateMember.class);
-            verify(memberService).updateMember(any(MemberId.class), captor.capture());
-            var command = captor.getValue();
+            assertThat(saved).hasSize(1);
+            var command = saved.getFirst();
             assertThat(command.email()).isEqualTo(EmailAddress.of("new.email@example.com"));
             assertThat(command.firstName()).isEqualTo("Petr");
             assertThat(command.gender()).isEqualTo(com.klabis.members.domain.Gender.FEMALE);
@@ -159,11 +167,10 @@ class UpdateMemberApiTest {
                 """;
 
         private Member.UpdateMember patchAndCaptureCommand(String json) throws Exception {
-            givenBaseline();
+            var saved = givenBaseline();
             patchJson(testMemberId, json).andExpect(status().isNoContent());
-            var captor = forClass(Member.UpdateMember.class);
-            verify(memberService).updateMember(any(MemberId.class), captor.capture());
-            return captor.getValue();
+            assertThat(saved).hasSize(1);
+            return saved.getFirst();
         }
 
         @Test
@@ -237,14 +244,13 @@ class UpdateMemberApiTest {
                         ids = OWNER_ID))
         void shouldAllowMemberToUpdateOwnEmail() throws Exception {
             UUID currentMemberId = UUID.fromString(OWNER_ID);
-            givenBaseline();
+            var saved = givenBaseline(currentMemberId);
 
             patchJson(currentMemberId, "{\"email\": \"my.new.email@example.com\"}")
                     .andExpect(status().isNoContent());
 
-            var captor = forClass(Member.UpdateMember.class);
-            verify(memberService).updateMember(eq(new MemberId(currentMemberId)), captor.capture());
-            assertThat(captor.getValue().email()).isEqualTo(EmailAddress.of("my.new.email@example.com"));
+            assertThat(saved).hasSize(1);
+            assertThat(saved.getFirst().email()).isEqualTo(EmailAddress.of("my.new.email@example.com"));
         }
 
         /**
@@ -270,12 +276,12 @@ class UpdateMemberApiTest {
                 targetGrants = @TargetGrant(authority = Authority.MEMBERS_EDIT_PROFILE, type = TargetType.MEMBER,
                         ids = OWNER_ID))
         void shouldRejectMemberUpdatingOwnReservedField(String field, String value) throws Exception {
-            givenBaseline();
+            givenBaseline(UUID.fromString(OWNER_ID));
 
             patchJson(UUID.fromString(OWNER_ID), "{\"%s\": \"%s\"}".formatted(field, value))
                     .andExpect(status().isForbidden());
 
-            verify(memberService, never()).updateMember(any(MemberId.class), any(Member.UpdateMember.class));
+            verify(memberService, never()).updateMember(any(), any());
         }
 
         static Stream<Arguments> unresolvableValues() {
@@ -297,7 +303,7 @@ class UpdateMemberApiTest {
         @WithKlabisMockUser(authorities = {Authority.MEMBERS_MANAGE})
         void shouldReturn400WithTypeAndFieldAndSaveNothingWhenValueInvalid(String body, String type, String field)
                 throws Exception {
-            givenBaseline();
+            var saved = givenBaseline();
 
             patchJson(testMemberId, body)
                     .andExpect(status().isBadRequest())
@@ -305,7 +311,7 @@ class UpdateMemberApiTest {
                     .andExpect(jsonPath("$.field").value(field))
                     .andExpect(jsonPath("$.title").value("Bad Request"));
 
-            verify(memberService, never()).updateMember(any(MemberId.class), any(Member.UpdateMember.class));
+            assertThat(saved).isEmpty();
         }
 
         static Stream<Arguments> lengthAndFormatViolations() {

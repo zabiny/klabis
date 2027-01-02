@@ -95,7 +95,7 @@ const syncEntityTypeNames = {
 
 const authorityName = (code: string): string | undefined => getPermissionInfo(code)?.label;
 
-const errorTypes: Record<ErrorType, (params: ErrorParams) => string> = {
+const errorTypes: Record<ErrorType, (params: ErrorParams, status?: number) => string> = {
     '/errors/validation-failed': () => 'Zadané údaje nejsou platné. Zkontrolujte formulář a zkuste to znovu.',
     '/errors/invalid-request': () => 'Požadavek se nepodařilo zpracovat. Zkontrolujte zadané údaje a zkuste to znovu.',
     '/errors/unauthorized': () => 'Platnost přihlášení vypršela. Přihlaste se prosím znovu.',
@@ -103,7 +103,9 @@ const errorTypes: Record<ErrorType, (params: ErrorParams) => string> = {
     '/errors/account-inactive': () => 'Váš účet je deaktivován. Kontaktujte prosím administrátora.',
     '/errors/not-found': () => NOT_FOUND_TEXT,
     '/errors/conflict': () => 'Akci nelze provést, protože je v rozporu s aktuálním stavem dat.',
-    '/errors/concurrent-update': () => 'Data mezitím změnil někdo jiný. Načtěte stránku znovu a zopakujte změnu.',
+    '/errors/concurrent-update': (_params, status) => status === 412
+        ? 'Data mezitím změnil někdo jiný. Zavřete formulář, otevřete ho znovu a zopakujte změnu.'
+        : 'Data mezitím změnil někdo jiný. Zkuste to znovu.',
     '/errors/unexpected': () => UNEXPECTED_ERROR_TEXT,
     '/errors/substitutes-without-capacity': () => 'Náhradníky lze zadat jen spolu s kapacitou.',
     '/errors/voting-deadline-not-in-future': () => 'Uzávěrka výběru musí být v budoucnosti.',

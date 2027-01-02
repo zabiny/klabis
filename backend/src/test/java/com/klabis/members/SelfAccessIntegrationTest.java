@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.hateoas.MediaTypes;
+import org.springframework.http.HttpHeaders;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -71,6 +72,7 @@ class SelfAccessIntegrationTest {
     @DisplayName("non-member guardian patching a member under their own user id gets 404")
     void guardianPatchingOwnIdAsMemberGetsNotFound() throws Exception {
         mockMvc.perform(patch("/api/members/{id}", extGuardian.id().uuid()).with(extGuardianToken())
+                        .header(HttpHeaders.IF_MATCH, "\"0\"")
                         .contentType("application/json").content("{\"phone\": \"+420777123456\"}"))
                 .andExpect(status().isNotFound());
     }
@@ -80,10 +82,12 @@ class SelfAccessIntegrationTest {
     void guardianOpensAndEditsChild() throws Exception {
         UUID childId = minor.getId().uuid();
 
-        mockMvc.perform(get("/api/members/{id}", childId).with(extGuardianToken()).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                .andExpect(status().isOk());
+        String etag = mockMvc.perform(get("/api/members/{id}", childId).with(extGuardianToken())
+                        .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getHeader(HttpHeaders.ETAG);
 
-        mockMvc.perform(patch("/api/members/{id}", childId).with(extGuardianToken())
+        mockMvc.perform(patch("/api/members/{id}", childId).with(extGuardianToken()).header(HttpHeaders.IF_MATCH, etag)
                         .contentType("application/json").content("{\"phone\": \"+420777123456\"}"))
                 .andExpect(status().isNoContent());
 

@@ -3,6 +3,8 @@ import {useQueryClient} from '@tanstack/react-query';
 import {invalidateAuthorizedQueries} from '../../hooks/useAuthorizedFetch.ts';
 import {useToast} from '../../contexts/toastContext.ts';
 import {authorizedFetch} from '../../api/authorizedFetch.ts';
+import {ApiError} from '../../api/apiError.ts';
+import {isOutdatedDataError} from '../../api/etag.ts';
 import {halResource, type HalTemplateAction} from '../../api/halResource.ts';
 import type {GetRegistrationManagementRowsItemResource} from '../../api';
 import {describeFormErrorInline, fieldPromptsOf, labels} from '../../localization';
@@ -103,6 +105,7 @@ export const useRegistrationDrafts = (rows: Row[], onSaved: () => void) => {
         setSaving(true);
         const errors: Record<string, string> = {};
         const succeeded: string[] = [];
+        let isOutdated = false;
         for (const row of rows) {
             const request = requestFor(row);
             if (request === null) continue;
@@ -123,6 +126,7 @@ export const useRegistrationDrafts = (rows: Row[], onSaved: () => void) => {
                 }, true);
                 succeeded.push(row.memberId);
             } catch (error) {
+                isOutdated ||= error instanceof ApiError && isOutdatedDataError(error);
                 errors[row.memberId] = describeFormErrorInline(error, fieldPromptsOf(request.action.template, request.action.name));
             }
         }
@@ -131,6 +135,8 @@ export const useRegistrationDrafts = (rows: Row[], onSaved: () => void) => {
         setSaving(false);
         if (succeeded.length > 0) {
             addToast(t.savedCount(succeeded.length), 'success');
+        }
+        if (succeeded.length > 0 || isOutdated) {
             void invalidateAuthorizedQueries(queryClient).catch(() => undefined);
             onSaved();
         }

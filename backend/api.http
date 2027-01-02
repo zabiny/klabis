@@ -54,6 +54,19 @@ Authorization: Bearer {{$auth.token("AuthorizationCode")}}
 
 ###
 
+### Update event
+PATCH {{host}}/api/events/{{eventId}}
+Authorization: Bearer {{$auth.token("AuthorizationCode")}}
+# The value of the ETag header returned by the event detail
+If-Match: "{{eventEtag}}"
+Content-Type: application/json
+
+{
+  "location": "Dubnany"
+}
+
+###
+
 ### Get all members compact (hal format)
 GET {{host}}/api/members?view=compact
 Authorization: Bearer {{$auth.token("AuthorizationCode")}}
@@ -69,6 +82,8 @@ Authorization: Bearer {{$auth.token("AuthorizationCode")}}
 ### Update Admin only for Eva Svobodova
 PATCH {{host}}/api/members/a8154bdb-89ca-4b9a-beb3-feec37f34a2f
 Authorization: Bearer {{$auth.token("AuthorizationCode")}}
+# The value of the ETag header returned by the member detail
+If-Match: "0"
 Content-Type: application/json
 
 {
@@ -78,6 +93,8 @@ Content-Type: application/json
 ### Update self-edit for Eva Svobodova
 PATCH {{host}}/api/members/a8154bdb-89ca-4b9a-beb3-feec37f34a2f
 Authorization: Bearer {{$auth.token("AuthorizationCode")}}
+# The value of the ETag header returned by the member detail
+If-Match: "0"
 Content-Type: application/json
 
 {

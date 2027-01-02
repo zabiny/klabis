@@ -7,6 +7,7 @@ import com.klabis.common.users.Authority;
 import com.klabis.common.users.UserId;
 import com.klabis.members.MemberId;
 import com.klabis.members.MemberTestDataBuilder;
+import com.klabis.members.MemberViewStubs;
 import com.klabis.members.MembersWebMvcTest;
 import com.klabis.members.application.EffectiveContact;
 import com.klabis.members.application.ManagementPort;
@@ -16,6 +17,7 @@ import com.klabis.members.application.MemberViewPort;
 import com.klabis.members.domain.Member;
 import com.klabis.members.legalguardiangroup.application.LegalGuardianGroupPort;
 import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroup;
+import org.springframework.http.HttpHeaders;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,14 +26,15 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.endsWith;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -64,6 +67,8 @@ class GuardianEditsMinorApiTest {
                 new LegalGuardianGroup.Minor(new MemberId(UUID.fromString(childId)), LocalDate.now().minusYears(9)));
     }
 
+    private List<Member.UpdateMember> saved;
+
     private Member givenMinor(String childId) {
         Member child = MemberTestDataBuilder.aMemberWithId(UUID.fromString(childId))
                 .withDateOfBirth(LocalDate.now().minusYears(9))
@@ -73,11 +78,8 @@ class GuardianEditsMinorApiTest {
                 .withActive(true)
                 .build();
         when(memberViewPort.getMemberDetail(eq(new MemberId(UUID.fromString(childId))), any(UserId.class), any(MemberViewAccess.class)))
-                .thenReturn(new MemberDetail(child, groupOf(childId), Set.of(), EffectiveContact.EMPTY));
-        when(managementService.prefilledUpdateCommand(new MemberId(UUID.fromString(childId))))
-                .thenReturn(Member.UpdateMember.from(child));
-        when(managementService.updateMember(eq(new MemberId(UUID.fromString(childId))), any(Member.UpdateMember.class)))
-                .thenReturn(child);
+                .thenReturn(new MemberDetail(MemberViewStubs.stored(child), groupOf(childId), Set.of(), EffectiveContact.EMPTY));
+        saved = StoredMember.givenStored(managementService, child);
         return child;
     }
 
@@ -112,11 +114,13 @@ class GuardianEditsMinorApiTest {
         givenMinor(CHILD_ID);
 
         mockMvc.perform(patch("/api/members/{id}", CHILD_ID)
+                        .header(HttpHeaders.IF_MATCH, "\"0\"")
                         .contentType("application/json")
                         .content("{\"phone\": \"+420777123456\"}"))
                 .andExpect(status().isNoContent());
 
-        verify(managementService).updateMember(eq(new MemberId(UUID.fromString(CHILD_ID))), any(Member.UpdateMember.class));
+        assertThat(saved).singleElement()
+                .satisfies(command -> assertThat(command.phone().value()).isEqualTo("+420777123456"));
     }
 
     @Test

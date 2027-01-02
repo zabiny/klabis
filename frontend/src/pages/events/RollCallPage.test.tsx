@@ -125,6 +125,19 @@ describe('RollCallPage', () => {
         expect(options).toMatchObject({method: 'PUT', body: JSON.stringify({present: true})});
     });
 
+    it('saves several ticks, none of them compared by If-Match', async () => {
+        setupQueries([buildItem('m1'), buildItem('m2', {firstName: 'Petr', lastName: 'Novák'})]);
+        vi.mocked(authorizedFetch).mockResolvedValue(new Response(null, {status: 204}));
+        renderPage();
+
+        screen.getAllByRole('checkbox').forEach(checkbox => fireEvent.click(checkbox));
+
+        await waitFor(() => expect(authorizedFetch).toHaveBeenCalledTimes(2));
+        for (const [, options] of vi.mocked(authorizedFetch).mock.calls) {
+            expect(options?.headers).not.toHaveProperty('If-Match');
+        }
+    });
+
     it('shows the server value again after a successful save once the data changes', async () => {
         let items = [buildItem('m1')];
         vi.mocked(useAuthorizedQuery).mockImplementation(((url: string | undefined) => ({

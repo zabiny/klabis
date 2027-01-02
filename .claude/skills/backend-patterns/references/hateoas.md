@@ -61,7 +61,7 @@ class MemberDetailsPostprocessor extends ModelWithDomainPostprocessor<MemberDeta
         klabisLinkTo(methodOn(MembersApi.class).getMember(member.getId().uuid(), null))
             .map(link -> {
                 var self = link.withSelfRel()
-                    .andAffordances(klabisAfford(methodOn(MembersApi.class).updateMember(member.getId().uuid(), null, null)));
+                    .andAffordances(klabisAfford(methodOn(MembersApi.class).updateMember(member.getId().uuid(), null, null, null)));
                 if (member.isActive()) {
                     self = self.andAffordances(klabisAfford(methodOn(MembersApi.class).suspendMember(member.getId().uuid(), null, null)));
                 } else {
@@ -83,7 +83,7 @@ class MemberListPostprocessor implements RepresentationModelProcessor<PagedModel
     @Override
     public PagedModel<EntityModel<MemberSummaryResponse>> process(PagedModel<EntityModel<MemberSummaryResponse>> pagedModel) {
         pagedModel.mapLink(IanaLinkRelations.SELF, selfLink -> (Link) selfLink
-                .andAffordances(klabisAfford(methodOn(MembersApi.class).updateMember(null, null, null)))
+                .andAffordances(klabisAfford(methodOn(MembersApi.class).updateMember(null, null, null, null)))
                 .andAffordances(klabisAfford(methodOn(RegistrationApi.class).registerMember(null, null))));
         return pagedModel;
     }

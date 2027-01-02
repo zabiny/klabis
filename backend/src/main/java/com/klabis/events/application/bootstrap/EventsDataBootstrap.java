@@ -20,6 +20,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Component
 @Profile("example-data & !oris")
@@ -399,7 +400,7 @@ class EventsDataBootstrap implements BootstrapDataInitializer {
 
         List<Event> openEvents = savedEvents.stream()
                 .filter(e -> e.getEventDate().isAfter(today) && e.areRegistrationsOpen())
-                .toList();
+                .collect(Collectors.toCollection(ArrayList::new));
 
         if (regularMember != null) {
             for (int i = 0; i < Math.min(5, openEvents.size()); i++) {
@@ -408,7 +409,7 @@ class EventsDataBootstrap implements BootstrapDataInitializer {
                         .siCardNumber("123456")
                         .categoryId(resolveFirstCategory(event))
                         .build());
-                eventRepository.save(event);
+                openEvents.set(i, eventRepository.save(event));
             }
         }
 
@@ -420,7 +421,7 @@ class EventsDataBootstrap implements BootstrapDataInitializer {
                         .siCardNumber("999001")
                         .categoryId(resolveFirstCategory(event))
                         .build());
-                    eventRepository.save(event);
+                    openEvents.set(i, eventRepository.save(event));
                 }
             }
         }

@@ -1,5 +1,6 @@
 package com.klabis.members.infrastructure.restapi;
 
+import com.klabis.common.domain.AuditMetadata;
 import com.klabis.common.TargetGrant;
 import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.authorization.TargetType;
@@ -31,11 +32,13 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mockito;
+import org.springframework.http.HttpHeaders;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -110,6 +113,26 @@ class MemberDetailApiTest extends MemberApiTestBase {
                 .andExpect(jsonPath("$._links.collection.href").exists())
                 .andExpect(jsonPath("$._links.collection.href").value(Matchers.containsString(
                         "/api/members")));
+    }
+
+    @Test
+    @DisplayName("ETag carries the version and the conditional header does not appear in any template")
+    @WithKlabisMockUser(userId = "729d897a-5676-431f-b22f-ad935af525ce",
+            authorities = {Authority.MEMBERS_MANAGE, Authority.MEMBERS_READ})
+    void versionIsSentOnlyAsHeader() throws Exception {
+        UUID memberId = UUID.randomUUID();
+        Member member = MemberTestDataBuilder.aMemberWithId(memberId)
+                .withAuditMetadata(new AuditMetadata(Instant.EPOCH, "test", Instant.EPOCH, "test", 7L))
+                .build();
+        when(memberViewPort.getMemberDetail(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class)))
+                .thenReturn(MemberViewStubs.detailOf(member));
+
+        mockMvc.perform(getMemberById(memberId))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.ETAG, "\"7\""))
+                .andExpect(jsonPath("$._templates.updateMember.method").value("PATCH"))
+                .andExpect(jsonPath("$._templates.updateMember.target").doesNotExist())
+                .andExpect(jsonPath("$._templates..properties[?(@.name =~ /(?i)if-?match/)]").isEmpty());
     }
 
     @Test
@@ -544,7 +567,7 @@ class MemberDetailApiTest extends MemberApiTestBase {
                 .build();
 
         when(memberViewPort.getMemberDetail(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class)))
-                .thenReturn(new MemberDetail(member, null, Set.of(MissingDataItem.ADDRESS), EffectiveContact.EMPTY));
+                .thenReturn(new MemberDetail(MemberViewStubs.stored(member), null, Set.of(MissingDataItem.ADDRESS), EffectiveContact.EMPTY));
 
         mockMvc.perform(getMemberById(memberId))
                 .andExpect(status().isOk())
@@ -559,7 +582,7 @@ class MemberDetailApiTest extends MemberApiTestBase {
                 .withPhone((PhoneNumber) null)
                 .build();
         when(memberViewPort.getMemberDetail(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class)))
-                .thenReturn(new MemberDetail(member, null, Set.of(), new EffectiveContact(
+                .thenReturn(new MemberDetail(MemberViewStubs.stored(member), null, Set.of(), new EffectiveContact(
                         new EffectiveContact.Value("jan@example.com", "Jan Novák"),
                         EffectiveContact.Value.EMPTY)));
         return member;
@@ -617,7 +640,7 @@ class MemberDetailApiTest extends MemberApiTestBase {
                 .withPhone((PhoneNumber) null)
                 .build();
         when(memberViewPort.getMemberDetail(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class)))
-                .thenReturn(new MemberDetail(member, null, Set.of(MissingDataItem.PHONE), EffectiveContact.EMPTY));
+                .thenReturn(new MemberDetail(MemberViewStubs.stored(member), null, Set.of(MissingDataItem.PHONE), EffectiveContact.EMPTY));
         JwtParams caller = JwtParams.jwtTokenParams(MEMBER_USERNAME, UUID.randomUUID())
                 .withMemberId(ownProfile ? memberId : UUID.randomUUID())
                 .withAuthorities(Authority.MEMBERS_READ, authority);

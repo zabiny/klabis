@@ -6,7 +6,9 @@ import com.klabis.membershipfees.MemberMissedFeeSelectionEvent;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.modulith.events.ApplicationModuleListener;
+import org.springframework.resilience.annotation.Retryable;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -21,6 +23,8 @@ class MembershipFeeEventListener {
         this.sanctionPort = sanctionPort;
     }
 
+    // nobody waits for the result, a failed attempt would leave the member without the sanction until a restart
+    @Retryable(includes = OptimisticLockingFailureException.class, maxRetries = 10, delay = 20, jitter = 100)
     @ApplicationModuleListener
     public void handle(MemberMissedFeeSelectionEvent event) {
         log.info("Received MemberMissedFeeSelectionEvent for member {} (year {})",

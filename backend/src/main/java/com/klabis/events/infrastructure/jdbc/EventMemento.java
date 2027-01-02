@@ -276,6 +276,7 @@ class EventMemento implements Persistable<UUID> {
         memento.createdBy = event.getCreatedBy();
         memento.lastModifiedAt = event.getLastModifiedAt();
         memento.lastModifiedBy = event.getLastModifiedBy();
+        memento.version = event.getVersion();
     }
 
     /**

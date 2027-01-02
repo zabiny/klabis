@@ -90,11 +90,12 @@ export function halResource(resource: object | null | undefined): HalResource {
     };
 }
 
-/** The resource's own attributes, without the HAL links, templates and embedded resources. */
+/** The resource's own attributes, without the HAL links, templates, embedded resources and ETag. */
 export const withoutHalEnvelope = (resource: object): Record<string, unknown> => {
     const attributes: Record<string, unknown> = {...resource};
     delete attributes._links;
     delete attributes._templates;
     delete attributes._embedded;
+    delete attributes._etag;
     return attributes;
 };

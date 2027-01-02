@@ -22,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -55,15 +56,11 @@ public class ManagementService implements ManagementPort {
         this.authorizationEvaluator = authorizationEvaluator;
     }
 
-    @Override
-    public Member.UpdateMember prefilledUpdateCommand(MemberId memberId) {
-        return Member.UpdateMember.from(loadMember(memberId));
-    }
-
     @Transactional
     @Override
-    public Member updateMember(MemberId memberId, Member.UpdateMember command) {
+    public Member updateMember(MemberId memberId, Function<Member, Member.UpdateMember> change) {
         Member member = loadMember(memberId);
+        Member.UpdateMember command = change.apply(member);
         member.update(command, memberCompletenessPort.guardianContactsOf(member));
         Member saved = memberRepository.save(member);
         log.info("Member updated: memberId={}", memberId);

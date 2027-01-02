@@ -3,7 +3,9 @@
 ## Purpose
 
 Captures technical API requirements shared across all bounded contexts: response format standards, serialization conventions, hypermedia link structure, pagination metadata, concurrent update handling, value object technical details, backward compatibility, and server infrastructure (HTTPS, TLS, SSL).
+
 ## Requirements
+
 ### Requirement: ISO-8601 Date and DateTime Serialization
 
 All API endpoints SHALL serialize date and datetime fields using ISO-8601 format.
@@ -171,7 +173,7 @@ Member list and event list endpoints SHALL return pagination metadata in the `pa
 
 ### Requirement: Concurrent Update Handling (Optimistic Locking)
 
-The system SHALL handle concurrent updates to member information safely using optimistic locking.
+The system SHALL handle concurrent updates of all its data safely using optimistic locking: when two updates of the same data are processed at the same moment, the one saved later is refused. An update confirmed to the user SHALL NOT disappear because of another update processed at the same moment.
 
 #### Scenario: First concurrent update wins
 
@@ -189,6 +191,18 @@ The system SHALL handle concurrent updates to member information safely using op
 - **WHEN** two users attempt to suspend the same member simultaneously
 - **THEN** the first suspension succeeds
 - **AND** the second suspension receives a conflict error indicating the member was already suspended
+
+#### Scenario: Concurrent updates of event settings
+
+- **WHEN** two users attempt to update the same event type, discipline or category preset simultaneously
+- **THEN** the first update succeeds
+- **AND** the second update receives a conflict error indicating the data was modified by another user
+
+#### Scenario: Calendar feed token generated twice at once
+
+- **WHEN** a user generates a new calendar feed token in two browser windows simultaneously
+- **THEN** only one window shows a new token, and that token works
+- **AND** the other window shows a conflict error
 
 ### Requirement: Value Object Technical Details
 
@@ -959,3 +973,41 @@ Buttons, text links and calendar entries SHALL visibly change their colour while
 
 - **WHEN** an administrator moves the mouse pointer over a member's name that links to the member's detail
 - **THEN** the colour of the link changes
+
+### Requirement: Update Conflicts Are Recorded
+
+The system SHALL log and count every refused concurrent update and every refused save of an outdated edit form of a member, an event or a registration. The record SHALL say which part of the application the conflict concerns and which of the two kinds it is. It SHALL NOT contain personal data.
+
+#### Scenario: Administrator looks up how often changes collide
+
+- **GIVEN** several updates of events and members collided in the last weeks
+- **WHEN** the administrator opens the "Klabis" dashboard for that period
+- **THEN** it shows the number of conflicts separately for each part of the application
+- **AND** it distinguishes updates processed at the same moment from outdated forms
+
+#### Scenario: Registration edited in an outdated form
+
+- **GIVEN** a member opened the edit form of their registration
+- **AND** the coordinator changed the same registration afterwards
+- **WHEN** the member saves the form and it is refused
+- **THEN** one outdated form of a registration is counted
+
+#### Scenario: Other registrations are not a conflict
+
+- **GIVEN** a member opened the edit form of their registration
+- **AND** other members registered for the event afterwards
+- **WHEN** the member saves the form
+- **THEN** no conflict is counted
+
+#### Scenario: Period without conflicts
+
+- **WHEN** the administrator opens the dashboard for a period without any conflict
+- **THEN** the numbers of conflicts are zero, not missing
+
+#### Scenario: Request refused for another reason than a conflict of changes
+
+- **GIVEN** an edit of a member was refused because the request did not say which version it was based on
+- **AND** a registration was refused because the member is already registered
+- **WHEN** the administrator opens the "Klabis" dashboard
+- **THEN** both refusals are shown among refused requests, by response status and address
+- **AND** they are not counted as conflicts

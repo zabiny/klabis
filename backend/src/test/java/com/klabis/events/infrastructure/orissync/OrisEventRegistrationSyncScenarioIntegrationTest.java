@@ -252,7 +252,7 @@ class OrisEventRegistrationSyncScenarioIntegrationTest {
                         : new com.klabis.events.domain.TransportChoice.NoTransport(),
                 registration.wantsSharedAccommodation(),
                 registration.internalNote(), registration.orisNote(), registration.wantsToRentSi());
-        eventRegistrationPort.editRegistration(eventId, memberId, change.apply(current),
+        eventRegistrationPort.editRegistration(eventId, memberId, stored -> change.apply(current),
                 new com.klabis.common.users.UserId(memberId.uuid()));
     }
 

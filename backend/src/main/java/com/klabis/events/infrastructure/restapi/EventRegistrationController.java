@@ -1,6 +1,11 @@
 package com.klabis.events.infrastructure.restapi;
 
+import com.klabis.common.concurrency.ConcurrencyConflicts;
+import com.klabis.common.concurrency.OutdatedFormArea;
 import com.klabis.common.mvc.MvcComponent;
+import com.klabis.common.mvc.etag.EditStateETag;
+import com.klabis.common.mvc.etag.EntityTag;
+import com.klabis.common.mvc.etag.OutdatedForms;
 import com.klabis.common.ui.HalResponseContext;
 import com.klabis.common.ui.ModelWithDomainPostprocessor;
 import com.klabis.common.users.ActingUser;
@@ -72,12 +77,18 @@ class EventRegistrationController implements EventRegistrationsApi {
     private final RollCallPort rollCallService;
     private final EventActingCapacity actingCapacity;
     private final RegistrationManagementQuery registrationManagementQuery;
+    private final ConcurrencyConflicts concurrencyConflicts;
+    private final EditStateETag editStateETag;
 
     private static final String MEMBERSHIP_FEE_SELECTION_MISSED = "MEMBERSHIP_FEE_SELECTION_MISSED";
 
     public EventRegistrationController(EventRegistrationPort registrationService, Members members,
                                        RollCallPort rollCallService, EventActingCapacity actingCapacity,
-                                       RegistrationManagementQuery registrationManagementQuery) {
+                                       RegistrationManagementQuery registrationManagementQuery,
+                                       ConcurrencyConflicts concurrencyConflicts,
+                                       EditStateETag editStateETag) {
+        this.concurrencyConflicts = concurrencyConflicts;
+        this.editStateETag = editStateETag;
         this.rollCallService = rollCallService;
         this.actingCapacity = actingCapacity;
         this.registrationManagementQuery = registrationManagementQuery;
@@ -127,9 +138,24 @@ class EventRegistrationController implements EventRegistrationsApi {
             @PathVariable UUID eventId,
             @PathVariable UUID memberId,
             EditRegistrationRequest request,
+            String ifMatch,
             @ActingUser CurrentUserData currentUser) {
 
-        Event.EditRegistrationCommand command = new Event.EditRegistrationCommand(
+        EventId editedEvent = new EventId(eventId);
+        MemberId editedMember = new MemberId(memberId);
+        EntityTag openedWith = ifMatch != null ? EntityTag.fromIfMatch(ifMatch) : null;
+        registrationService.editRegistration(editedEvent, editedMember, current -> {
+            if (openedWith != null) {
+                requireCurrentRegistrationForm(current, editedMember, openedWith);
+            }
+            return editCommand(request);
+        }, currentUser.userId());
+
+        return ResponseEntity.noContent().build();
+    }
+
+    private static Event.EditRegistrationCommand editCommand(EditRegistrationRequest request) {
+        return new Event.EditRegistrationCommand(
                 StringUtils.hasText(request.siCardNumber()) ? SiCardNumber.of(request.siCardNumber()) : null,
                 request.categoryId() != null ? new EventCategoryId(request.categoryId()) : null,
                 transportChoice(request.transportChoice(), request.offeredCarSeats()),
@@ -138,10 +164,13 @@ class EventRegistrationController implements EventRegistrationsApi {
                 RegistrationNote.ofNullable(request.orisNote()),
                 Boolean.TRUE.equals(request.wantsToRentSi())
         );
-        registrationService.editRegistration(new EventId(eventId), new MemberId(memberId), command,
-                currentUser.userId());
+    }
 
-        return ResponseEntity.noContent().build();
+    // Without a registration there is nothing to compare; the edit then reports that it is missing
+    private void requireCurrentRegistrationForm(Event current, MemberId memberId, EntityTag openedWith) {
+        Event.EditRegistrationCommand.from(current, memberId).ifPresent(stored -> OutdatedForms.requireCurrent(
+                concurrencyConflicts, OutdatedFormArea.REGISTRATION,
+                current.getId().value() + "/" + memberId.uuid(), openedWith, EntityTag.fingerprintOf(stored)));
     }
 
     private static TransportChoice transportChoice(@Nullable RegisterEventRequestTransportChoice choice,
@@ -282,6 +311,8 @@ class EventRegistrationController implements EventRegistrationsApi {
         RegistrationDetail detail = registrationService.getRegistration(new EventId(eventId), targetMember);
         RegistrationDto payload = toRegistrationDto(detail.registration(), detail.event(), detail.member());
         HalResponseContext.setDomain(new RegistrationView(detail.event(), targetMember, false));
+        Event.EditRegistrationCommand.from(detail.event(), targetMember)
+                .ifPresent(stored -> editStateETag.send(EntityTag.fingerprintOf(stored)));
         return ResponseEntity.ok(payload);
     }
 

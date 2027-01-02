@@ -197,11 +197,8 @@ class EventSynchronizationScenarioIntegrationTest {
         }
 
         private void editNameLocally(String name) {
-            Event event = eventManagementPort.getEvent(eventId, true);
-            Event.UpdateEvent corrected = EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
-                    .name(name)
-                    .build();
-            eventManagementPort.updateEvent(eventId, corrected);
+            eventManagementPort.updateEvent(eventId, current ->
+                    EventUpdateEventBuilder.builder(Event.UpdateEvent.from(current)).name(name).build());
         }
     }
 
@@ -267,11 +264,8 @@ class EventSynchronizationScenarioIntegrationTest {
         }
 
         private void editNameLocally(String name) {
-            Event event = eventManagementPort.getEvent(eventId, true);
-            Event.UpdateEvent corrected = EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
-                    .name(name)
-                    .build();
-            eventManagementPort.updateEvent(eventId, corrected);
+            eventManagementPort.updateEvent(eventId, current ->
+                    EventUpdateEventBuilder.builder(Event.UpdateEvent.from(current)).name(name).build());
         }
     }
 
@@ -348,11 +342,8 @@ class EventSynchronizationScenarioIntegrationTest {
         @Test
         @DisplayName("an ordinary manual update leaves the paired SyncRecord dirty")
         void manualUpdateLeavesRecordDirty() {
-            Event event = eventManagementPort.getEvent(eventId, true);
-            Event.UpdateEvent corrected = EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
-                    .name("Manager's Correction")
-                    .build();
-            eventManagementPort.updateEvent(eventId, corrected);
+            eventManagementPort.updateEvent(eventId, current ->
+                    EventUpdateEventBuilder.builder(Event.UpdateEvent.from(current)).name("Manager's Correction").build());
 
             SyncRecord afterEdit = synchronizationPort.state(enrolled.getId());
             assertThat(afterEdit.getDirtySince())

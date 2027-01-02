@@ -11,6 +11,7 @@ import com.klabis.common.email.LoggingEmailService;
 import com.klabis.common.settings.OrisClubKeyPort;
 import com.klabis.common.users.UserService;
 import com.klabis.common.users.domain.AccountStatus;
+import com.klabis.members.domain.Member;
 import com.klabis.members.MemberId;
 import com.klabis.members.application.ManagementPort;
 import com.klabis.members.application.MemberDiscoveryPort;
@@ -140,8 +141,8 @@ class MemberOrisSyncScenarioIntegrationTest {
         memberDiscoveryPort.discoverNewMembers();
         SyncRecord enrolled = enrolledRecord(orisId);
         MemberId memberId = memberIdOf(enrolled);
-        managementPort.updateMember(memberId, MemberUpdateMemberBuilder
-                .builder(managementPort.prefilledUpdateCommand(memberId))
+        managementPort.updateMember(memberId, current -> MemberUpdateMemberBuilder
+                .builder(Member.UpdateMember.from(current))
                 .chipNumber("998877")
                 .build());
 

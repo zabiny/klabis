@@ -54,7 +54,7 @@ Optional, feature-flag and profile-gated beans (`Optional<T>`, e.g. `MemberDisco
 - `Converter<S,T>` beans are always in the slice, so never `@Import` or mock one (see `dto-mapping.md`).
 - `EntityLinks` comes from the real context.
 - For 403 tests, stub the primary ports so a permitted request would succeed, then assert that the filter chain rejects the request.
-- PATCH controllers: stub both `prefilledUpdateCommand(...)` and the update method (see `rest-controller.md`).
+- PATCH controllers without `If-Match`: stub both `prefilledUpdateCommand(...)` and the update method. With `If-Match`: stub the update method with `doAnswer` which applies the passed function to a stored aggregate (see `rest-controller.md`).
 
 ## Gotchas
 

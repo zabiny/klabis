@@ -6,18 +6,24 @@ import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventFilter;
 import com.klabis.members.MemberId;
 import org.jmolecules.architecture.hexagonal.PrimaryPort;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 import java.util.Set;
+import java.util.function.Function;
 
 @PrimaryPort
 public interface EventManagementPort {
 
     Event createEvent(Event.CreateEvent command);
 
-    void updateEvent(EventId eventId, Event.UpdateEvent command);
+    /**
+     * @param change builds the command from the event loaded for saving, so what it checks there is what gets
+     *               overwritten; when it throws, nothing is saved
+     */
+    void updateEvent(EventId eventId, Function<Event, Event.UpdateEvent> change);
 
     void publishEvent(EventId eventId);
 

@@ -2,7 +2,8 @@ import type {UseMutationResult, UseQueryOptions, UseQueryResult} from '@tanstack
 import {type QueryClient, type QueryKey, skipToken, useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
 import {authorizedFetch} from '../api/authorizedFetch';
 import {toApiHref} from '../api/apiPath';
-import type {ApiError} from '../api/apiError';
+import {ApiError} from '../api/apiError';
+import {isOutdatedDataError, withEtag} from '../api/etag';
 
 /**
  * Options for useAuthorizedQuery hook
@@ -71,6 +72,7 @@ export function invalidateAuthorizedQueries(queryClient: QueryClient): Promise<v
  * - Loading/error states
  * - Caching and deduplication
  * - JSON parsing
+ * - Keeping the ETag of the response with the data (see api/etag)
  *
  * @param url - The URL to fetch; undefined means there is nothing to fetch
  * @param options - Configuration options
@@ -99,7 +101,7 @@ export function useAuthorizedQuery<T = unknown>(
                     options?.headers ? {headers: options.headers} : {},
                     true
                 );
-                return await response.json();
+                return withEtag(await response.json(), response.headers.get('ETag'), url);
             },
         select: options?.select,
         placeholderData: options?.keepPreviousDataOnSamePath ? keepDataOfSamePath(queryKey) : undefined,
@@ -133,6 +135,10 @@ export interface UseAuthorizedMutationOptions {
      * (per-call mutate callbacks are skipped in that case). Runs before those callbacks.
      */
     onResponse?: (result: MutationResult) => void;
+    /**
+     * Takes over the reload after the server refused an outdated change. Default: reload at once.
+     */
+    onOutdatedData?: () => void;
 }
 
 /**
@@ -148,6 +154,11 @@ export interface UseAuthorizedMutationVariables {
      * Data to send in request body (optional)
      */
     data?: unknown;
+
+    /**
+     * ETag of the data being changed, sent in the If-Match header (optional)
+     */
+    ifMatch?: string;
 }
 
 /**
@@ -157,6 +168,7 @@ export interface UseAuthorizedMutationVariables {
  * - Authorization headers (via authorizedFetch)
  * - Loading/error states
  * - Request serialization (JSON by default)
+ * - Reloading of the authorized queries when the server refuses an outdated change (see onOutdatedData)
  * - Refetching of active authorized queries after a successful response. The refetch is
  *   started but not awaited: the per-call onSuccess runs while it is in flight, so it can
  *   navigate away or close a dialog before a refetch that finds the resource gone (404/403)
@@ -180,9 +192,10 @@ export function useAuthorizedMutation(
     const queryClient = useQueryClient();
 
     return useMutation<MutationResult, ApiError, UseAuthorizedMutationVariables>({
-        mutationFn: async ({url, data}: UseAuthorizedMutationVariables): Promise<MutationResult> => {
+        mutationFn: async ({url, data, ifMatch}: UseAuthorizedMutationVariables): Promise<MutationResult> => {
             const headers: Record<string, string> = {
                 'Content-Type': 'application/json',
+                ...(ifMatch !== undefined && {'If-Match': ifMatch}),
             };
 
             const fetchOptions: RequestInit = {
@@ -194,7 +207,19 @@ export function useAuthorizedMutation(
                 fetchOptions.body = JSON.stringify(data);
             }
 
-            const response = await authorizedFetch(url, fetchOptions, true);
+            let response: Response;
+            try {
+                response = await authorizedFetch(url, fetchOptions, true);
+            } catch (error) {
+                if (error instanceof ApiError && isOutdatedDataError(error)) {
+                    if (options.onOutdatedData) {
+                        options.onOutdatedData();
+                    } else {
+                        void invalidateAuthorizedQueries(queryClient).catch(() => undefined);
+                    }
+                }
+                throw error;
+            }
 
             const location = response.headers.get('Location');
 

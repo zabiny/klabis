@@ -7,20 +7,18 @@ import com.klabis.members.legalguardiangroup.LegalGuardianGroupId;
 import org.jmolecules.architecture.hexagonal.PrimaryPort;
 
 import java.util.Set;
+import java.util.function.Function;
 
 @PrimaryPort
 public interface ManagementPort {
 
     /**
-     * The baseline {@link Member.UpdateMember} for a member: every field pre-filled with the current
-     * value. REST callers overlay only the fields their PATCH request changed, then pass the result
-     * to {@link #updateMember(MemberId, Member.UpdateMember)}.
-     *
+     * @param change builds the command from the member loaded for saving, so what it checks there is what gets
+     *               overwritten; when it throws, nothing is saved. {@link Member.UpdateMember#from} gives the
+     *               baseline for a partial change.
      * @throws MemberNotFoundException if no member with the given id exists
      */
-    Member.UpdateMember prefilledUpdateCommand(MemberId memberId);
-
-    Member updateMember(MemberId memberId, Member.UpdateMember command);
+    Member updateMember(MemberId memberId, Function<Member, Member.UpdateMember> change);
 
     /**
      * Applies an inward write from ORIS synchronisation to an existing member.

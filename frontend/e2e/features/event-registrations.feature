@@ -10,6 +10,9 @@
 #   combined roles, no personal groups) is covered by RegistrationManagementQueryTest, hiding and applying the filter by
 #   RegistrationManagementPage.test.tsx.
 # - "Registered-Only Filter On The Registration Management Page": covered by RegistrationManagementPage.test.tsx.
+# - "Outdated Registration Edit Is Refused": which other changes do and do not refuse the save (other registrations, seating
+#   in a car, a car offered elsewhere, an excuse) is covered by the backend tests of the registration fingerprint and of
+#   the registration edit; only "Form opened again after the refusal" runs here, including the refusal itself.
 Feature: Event registrations
   Members register for open events and cancel their registration again. Event registration managers
   can cancel the registration of any member. Eva is a club member, Jan a registration manager, Tomáš a club member who is registered by a coordinator,
@@ -25,6 +28,18 @@ Feature: Event registrations
       Given event "Open sprint" is open for registration
       When Eva registers for event "Open sprint" in category "M21"
       Then Eva is registered for event "Open sprint" in category "M21"
+
+  Rule: A registration edit made on outdated values is refused and nothing is overwritten
+
+    Scenario: Form opened again after the refusal
+      Given event "Two windows" using SI cards is open for registration in categories "M21, W21"
+      And Eva is registered for event "Two windows" in category "M21" with SI card number "7000001"
+      And Eva has the edit form of her registration for event "Two windows" open
+      And Jan has meanwhile changed the category of Eva's registration for event "Two windows" to "W21"
+      And saving SI card number "8000001" in the open form is refused because somebody else changed the data
+      When Eva opens the edit form again and saves SI card number "8000001"
+      Then the form opened again offered category "W21" and SI card number "7000001"
+      And Eva's registration for event "Two windows" has category "W21" and SI card number "8000001"
 
   Rule: A member can cancel their registration
 

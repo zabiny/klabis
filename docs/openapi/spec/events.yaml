@@ -789,6 +789,8 @@ paths:
         Retrieves detailed event information by ID. Returns HATEOAS links based on event status and
         includes embedded registrations. A DRAFT event is returned only to callers with EVENTS:MANAGE
         and to the coordinators of that event; for anyone else it is answered as not found.
+
+        ETag: edit request kind, made from the current values of all fields of updateEvent.
       security:
         - KlabisAuth: [EVENTS]
       x-klabis-authority: EVENTS_READ
@@ -799,6 +801,9 @@ paths:
       responses:
         '200':
           description: Event found
+          headers:
+            ETag:
+              $ref: './_shared/conditional-requests.yaml#/components/headers/ETag'
           content:
             application/json:
               schema:
@@ -973,6 +978,9 @@ paths:
       description: |
         Updates event information. Only allowed for DRAFT and ACTIVE events. Any subset of fields
         may be provided; absent fields are left unchanged.
+
+        If-Match with the ETag of the event detail is required. It is refused with 412 when a value of the edit
+        form changed since then; registrations, cars, tags and publishing do not change it.
       security:
         - KlabisAuth: [EVENTS]
       # EVENTS_EDIT is held over specific events by their coordinators (EventCoordinatorRelationshipSource);
@@ -983,6 +991,7 @@ paths:
       # rule of the edit form only, the request does not have to carry them.
       parameters:
         - $ref: '#/components/parameters/EventIdParam'
+        - $ref: './_shared/conditional-requests.yaml#/components/parameters/IfMatchHeader'
       requestBody:
         required: true
         x-codegen-request-body-name: request
@@ -1005,8 +1014,12 @@ paths:
           $ref: './_shared/responses.yaml#/components/responses/NotFound'
         '409':
           $ref: './_shared/responses.yaml#/components/responses/Conflict'
+        '412':
+          $ref: './_shared/conditional-requests.yaml#/components/responses/PreconditionFailed'
         '422':
           $ref: './_shared/responses.yaml#/components/responses/UnprocessableEntity'
+        '428':
+          $ref: './_shared/conditional-requests.yaml#/components/responses/PreconditionRequired'
 
   /api/events/{id}/tags:
     # No x-klabis-authority: whoever may attach a tag depends on the tag (TAGS:ASSIGN over all or over that
@@ -1385,6 +1398,8 @@ paths:
           $ref: './_shared/responses.yaml#/components/responses/Forbidden'
         '404':
           $ref: './_shared/responses.yaml#/components/responses/NotFound'
+        '409':
+          $ref: './_shared/responses.yaml#/components/responses/Conflict'
 
   /api/events/{eventId}/cars/{carId}:
     patch:
@@ -1424,6 +1439,8 @@ paths:
           $ref: './_shared/responses.yaml#/components/responses/Forbidden'
         '404':
           $ref: './_shared/responses.yaml#/components/responses/NotFound'
+        '409':
+          $ref: './_shared/responses.yaml#/components/responses/Conflict'
     delete:
       operationId: cancelCar
       tags: [EventTransport]
@@ -1452,6 +1469,8 @@ paths:
           $ref: './_shared/responses.yaml#/components/responses/Forbidden'
         '404':
           $ref: './_shared/responses.yaml#/components/responses/NotFound'
+        '409':
+          $ref: './_shared/responses.yaml#/components/responses/Conflict'
 
   /api/events/{eventId}/cars/{carId}/passengers:
     post:
@@ -1491,6 +1510,8 @@ paths:
           $ref: './_shared/responses.yaml#/components/responses/Forbidden'
         '404':
           $ref: './_shared/responses.yaml#/components/responses/NotFound'
+        '409':
+          $ref: './_shared/responses.yaml#/components/responses/Conflict'
 
   /api/events/{eventId}/cars/{carId}/passengers/{memberId}:
     delete:
@@ -1521,6 +1542,8 @@ paths:
           $ref: './_shared/responses.yaml#/components/responses/Forbidden'
         '404':
           $ref: './_shared/responses.yaml#/components/responses/NotFound'
+        '409':
+          $ref: './_shared/responses.yaml#/components/responses/Conflict'
 
   /api/events/{eventId}/transport-list:
     get:
@@ -1897,7 +1920,8 @@ paths:
         EVENTS:REGISTER_MEMBER over that member (held over everybody by the registrations manager,
         and over specific members by the member themselves and by their legal guardian) or
         EVENTS:MANAGE_REGISTRATIONS over the event (the event coordinators). Only
-        allowed when registrations are open.
+        allowed when registrations are open. With the header If-Match an edit based on outdated
+        values of the registration is refused; without it nothing is compared.
       security:
         - KlabisAuth: [EVENTS]
       x-klabis-authority: [EVENTS_REGISTER_MEMBER, EVENTS_MANAGE_REGISTRATIONS]
@@ -1906,6 +1930,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/RegEventIdParam'
         - $ref: '#/components/parameters/RegMemberIdParam'
+        - $ref: './_shared/conditional-requests.yaml#/components/parameters/IfMatchHeader'
       requestBody:
         required: true
         x-codegen-request-body-name: request
@@ -1932,6 +1957,8 @@ paths:
           $ref: './_shared/responses.yaml#/components/responses/NotFound'
         '409':
           $ref: './_shared/responses.yaml#/components/responses/Conflict'
+        '412':
+          $ref: './_shared/conditional-requests.yaml#/components/responses/PreconditionFailed'
         '422':
           $ref: './_shared/responses.yaml#/components/responses/UnprocessableEntity'
 
@@ -1990,6 +2017,9 @@ paths:
         EVENTS:REGISTER_MEMBER over that member, or EVENTS:MANAGE_REGISTRATIONS over the event
         (the event coordinators). When new=true, returns prefilled defaults (siCardNumber from the
         member's profile) for a not-yet-existing registration, under the same rule.
+
+        ETag (existing registration only): edit request kind, made from the current values of all fields of
+        editRegistration.
       security:
         - KlabisAuth: [EVENTS]
       # memberId (MEMBER) and eventId (EVENT) are both identified targets: each authority is
@@ -2010,6 +2040,10 @@ paths:
       responses:
         '200':
           description: Registration retrieved successfully or defaults returned (new=true)
+          headers:
+            # Absent with newRegistration=true, there are no stored values yet
+            ETag:
+              $ref: './_shared/conditional-requests.yaml#/components/headers/ETag'
           content:
             application/json:
               schema:

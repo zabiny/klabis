@@ -189,8 +189,8 @@ describe('getLinkLabel', () => {
 });
 
 describe('withoutHalEnvelope', () => {
-    it('drops links, templates and embedded resources and keeps the rest', () => {
-        const resource = {name: 'x', _links: {}, _templates: {}, _embedded: {}};
+    it('drops links, templates, embedded resources and the ETag and keeps the rest', () => {
+        const resource = {name: 'x', _links: {}, _templates: {}, _embedded: {}, _etag: {value: '"1"', path: '/api/x'}};
 
         expect(withoutHalEnvelope(resource)).toEqual({name: 'x'});
         expect(resource).toHaveProperty('_links');

@@ -10,6 +10,7 @@ Walk the layers in order when adding a new aggregate or Spring Modulith module. 
   - [ ] Nested `@RecordBuilder` command records
   - [ ] Business factory method(s) + `reconstruct()`
   - [ ] One method per command
+  - [ ] Version carried by the aggregate — `domain-layer.md`, "Every aggregate is versioned"
   - [ ] PATCH: `UpdateX.from(Aggregate)` baseline factory
 - [ ] Value objects as records with compact-constructor validation
 - [ ] `<Aggregate>Repository` interface annotated `@SecondaryPort`
@@ -21,7 +22,7 @@ Walk the layers in order when adding a new aggregate or Spring Modulith module. 
 
 - [ ] `@PrimaryPort` interface (+ nested command record when the operation spans aggregates/modules)
 - [ ] `@Service` implementation, `@Transactional` methods
-- [ ] PATCH: `prefilledUpdateCommand(<Aggregate>Id)` on the port
+- [ ] PATCH without `If-Match`: `prefilledUpdateCommand(<Aggregate>Id)` on the port; with `If-Match` the update method takes `Function<Aggregate, Command>` instead (`rest-controller.md`)
 - [ ] Port consumed by another module → `<module>.application` named interface (`SKILL.md`)
 
 ## 3. OpenAPI Spec — `klabis-api-spec` skill
@@ -41,9 +42,10 @@ Walk the layers in order when adding a new aggregate or Spring Modulith module. 
 ## 5. JDBC Adapter — `jdbc-adapter.md`
 
 - [ ] `<Aggregate>Memento` (`@Table`, `Persistable<UUID>`, event delegation; creation/change stamps as `@CreatedDate`/`@LastModifiedDate`)
+  - [ ] `@Version` field, copied from the aggregate in `from()` and back on load
 - [ ] `<Aggregate>JdbcRepository`
 - [ ] `<Aggregate>RepositoryAdapter` (`@SecondaryAdapter @Repository`)
-- [ ] Table DDL added to the existing `V001__initial_schema.sql` — do not create new migration files
+- [ ] Table DDL (incl. `version BIGINT NOT NULL DEFAULT 0`) added to the existing `V001__initial_schema.sql` — do not create new migration files
 
 ## 6. Cross-Module Integration (if needed) — `domain-events.md`
 
@@ -55,6 +57,6 @@ Walk the layers in order when adding a new aggregate or Spring Modulith module. 
 
 - [ ] `<Aggregate>TestDataBuilder` and `<Aggregate>Assert`
 - [ ] Domain unit tests, service unit tests
-- [ ] Repository test incl. round-trip (covers the memento) and domain event publication on save
+- [ ] Repository test incl. round-trip (covers the memento), refusal of an outdated copy, and domain event publication on save
 - [ ] Controller test on the module's shared `@<Module>WebMvcTest` (incl. security, links/affordances and request/response mapping)
 - [ ] `@CrossModuleTest` (happy path) only if the aggregate takes part in a cross-module flow

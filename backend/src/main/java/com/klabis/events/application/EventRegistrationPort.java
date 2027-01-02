@@ -11,6 +11,7 @@ import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.function.Function;
 
 @PrimaryPort
 public interface EventRegistrationPort {
@@ -21,8 +22,12 @@ public interface EventRegistrationPort {
     void unregisterMember(@NonNull EventId eventId, @NonNull MemberId memberId, @Nullable String reason,
                           @NonNull UserId actor);
 
-    void editRegistration(@NonNull EventId eventId, @NonNull MemberId memberId, Event.EditRegistrationCommand command,
-                          @NonNull UserId actor);
+    /**
+     * @param change builds the command from the event loaded for saving, so what it checks there is what gets
+     *               overwritten; when it throws, nothing is saved. Called also for a member who is not registered.
+     */
+    void editRegistration(@NonNull EventId eventId, @NonNull MemberId memberId,
+                          @NonNull Function<Event, Event.EditRegistrationCommand> change, @NonNull UserId actor);
 
     void excuseRegistration(@NonNull EventId eventId, @NonNull MemberId memberId, @NonNull ExcuseReason reason);
 

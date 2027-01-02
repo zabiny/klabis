@@ -28,6 +28,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -63,9 +64,10 @@ public class EventManagementService implements EventManagementPort {
 
     @Transactional
     @Override
-    public void updateEvent(EventId eventId, Event.UpdateEvent command) {
+    public void updateEvent(EventId eventId, Function<Event, Event.UpdateEvent> change) {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new EventNotFoundException(eventId));
+        Event.UpdateEvent command = change.apply(event);
 
         validateCoordinatorsExist(command.coordinators());
         event.update(command);

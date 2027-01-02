@@ -30,13 +30,16 @@ public class CalendarFeedToken {
     private String tokenLookup;
     private Instant lastSetAt;
     private boolean isNew;
+    private final Long version;
 
-    private CalendarFeedToken(UserId userId, String tokenHash, String tokenLookup, Instant lastSetAt, boolean isNew) {
+    private CalendarFeedToken(UserId userId, String tokenHash, String tokenLookup, Instant lastSetAt, boolean isNew,
+                              Long version) {
         this.userId = userId;
         this.tokenHash = tokenHash;
         this.tokenLookup = tokenLookup;
         this.lastSetAt = lastSetAt;
         this.isNew = isNew;
+        this.version = version;
     }
 
     /**
@@ -51,15 +54,16 @@ public class CalendarFeedToken {
         String lookup = raw.substring(0, LOOKUP_LENGTH);
         Instant now = Instant.now();
 
-        CalendarFeedToken token = new CalendarFeedToken(userId, hash, lookup, now, true);
+        CalendarFeedToken token = new CalendarFeedToken(userId, hash, lookup, now, true, null);
         return new Result(token, raw);
     }
 
     /**
      * Reconstructs a token from the persistence layer. Bypasses validation.
      */
-    public static CalendarFeedToken reconstruct(UserId userId, String tokenHash, String tokenLookup, Instant lastSetAt) {
-        return new CalendarFeedToken(userId, tokenHash, tokenLookup, lastSetAt, false);
+    public static CalendarFeedToken reconstruct(UserId userId, String tokenHash, String tokenLookup, Instant lastSetAt,
+                                                Long version) {
+        return new CalendarFeedToken(userId, tokenHash, tokenLookup, lastSetAt, false, version);
     }
 
     /**
@@ -90,6 +94,10 @@ public class CalendarFeedToken {
 
     public Instant getLastSetAt() {
         return lastSetAt;
+    }
+
+    public Long getVersion() {
+        return version;
     }
 
     public boolean isNew() {

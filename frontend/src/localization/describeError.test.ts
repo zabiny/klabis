@@ -13,6 +13,13 @@ describe('describeError', () => {
         expect(describeError(error)).toBe(text);
     });
 
+    it.each([
+        [412, 'Data mezitím změnil někdo jiný. Zavřete formulář, otevřete ho znovu a zopakujte změnu.'],
+        [409, 'Data mezitím změnil někdo jiný. Zkuste to znovu.'],
+    ])('tells what to do after a concurrent update with status %i', (status, text) => {
+        expect(describeError(new ApiError(status, {type: '/errors/concurrent-update'}))).toBe(text);
+    });
+
     it('passes params to the template', () => {
         const original = labels.errorTypes['/errors/conflict'];
         let received: unknown;

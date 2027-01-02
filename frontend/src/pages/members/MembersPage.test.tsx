@@ -352,7 +352,7 @@ describe('MembersPage — row data rendering', () => {
     it('clicking Banknote button opens the transaction dialog of the member account', async () => {
         const accountUrl = '/api/members/member-1/account';
         const ownerUrl = '/api/members/member-1';
-        const respond = (body: unknown) => ({json: async () => body}) as unknown as Response;
+        const respond = (body: unknown) => createMockResponse(body);
         vi.mocked(authorizedFetch).mockImplementation(async (url) => url === accountUrl
             ? respond({
                 balance: '750 CZK',

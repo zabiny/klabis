@@ -2,7 +2,12 @@ package com.klabis.members.infrastructure.restapi;
 
 import com.klabis.common.authorization.AuthorizationEvaluator;
 import com.klabis.common.authorization.TargetRef;
+import com.klabis.common.concurrency.ConcurrencyConflicts;
+import com.klabis.common.concurrency.OutdatedFormArea;
 import com.klabis.common.mvc.MvcComponent;
+import com.klabis.common.mvc.etag.EditStateETag;
+import com.klabis.common.mvc.etag.EntityTag;
+import com.klabis.common.mvc.etag.OutdatedForms;
 import com.klabis.common.ui.HalFormsCustomization;
 import com.klabis.common.ui.HalResponseContext;
 import com.klabis.common.ui.ModelWithDomainPostprocessor;
@@ -70,6 +75,8 @@ public class MemberController implements MembersApi {
     private final AuthorizationEvaluator authorizationEvaluator;
     private final MemberViewPort memberViewPort;
     private final Members members;
+    private final ConcurrencyConflicts concurrencyConflicts;
+    private final EditStateETag editStateETag;
 
     public MemberController(
             ManagementPort managementService,
@@ -77,7 +84,11 @@ public class MemberController implements MembersApi {
             Optional<MemberDiscoveryPort> memberDiscoveryPort,
             AuthorizationEvaluator authorizationEvaluator,
             MemberViewPort memberViewPort,
-            Members members) {
+            Members members,
+            ConcurrencyConflicts concurrencyConflicts,
+            EditStateETag editStateETag) {
+        this.concurrencyConflicts = concurrencyConflicts;
+        this.editStateETag = editStateETag;
         this.managementService = managementService;
         this.conversionService = conversionService;
         this.memberDiscoveryPort = memberDiscoveryPort;
@@ -109,12 +120,18 @@ public class MemberController implements MembersApi {
     public ResponseEntity<Void> updateMember(
             @PathVariable UUID id,
             UpdateMemberRequest request,
+            String ifMatch,
             @ActingUser CurrentUserData currentUser) {
 
+        EntityTag openedWith = EntityTag.required(ifMatch);
         MemberId memberId = new MemberId(id);
-        var prefilled = managementService.prefilledUpdateCommand(memberId);
-        var command = UpdateMemberRequestMapper.toCommand(request, prefilled, currentUser.userId());
-        Member updatedMember = managementService.updateMember(memberId, command);
+        Member updatedMember = managementService.updateMember(memberId, current -> {
+            // Compared first: an outdated form is reported as such even when its values can no longer be processed
+            OutdatedForms.requireCurrent(concurrencyConflicts, OutdatedFormArea.MEMBER, memberId.uuid(),
+                    openedWith, EntityTag.of(current.getVersion()));
+            return UpdateMemberRequestMapper.toCommand(request, Member.UpdateMember.from(current),
+                    currentUser.userId());
+        });
 
         List<String> warnings = updatedMember.birthNumberConsistencyWarnings();
         if (!warnings.isEmpty()) {
@@ -243,6 +260,7 @@ public class MemberController implements MembersApi {
 
         HalResponseContext.setDomain(detail.member());
         MemberDetailsResponse response = conversionService.convert(detail.member(), MemberDetailsResponse.class);
+        editStateETag.send(EntityTag.of(detail.member().getVersion()));
         return ResponseEntity.ok(MemberDetailsResponseBuilder.builder(response)
                 .missingData(detail.missingData().stream().map(item -> MissingDataItem.valueOf(item.name())).toList())
                 .displayContact(conversionService.convert(detail.effectiveContact(), DisplayContact.class))
@@ -320,7 +338,7 @@ final class MemberSelfLinkSupport {
 
         klabisLinkTo(methodOn(MembersApi.class).getMember(memberId, null)).map(link -> {
             var self = link.withSelfRel()
-                    .andAffordances(klabisAfford(methodOn(MembersApi.class).updateMember(memberId, null, null)));
+                    .andAffordances(klabisAfford(methodOn(MembersApi.class).updateMember(memberId, null, null, null)));
             if (member.isActive()) {
                 self = self.andAffordances(klabisAfford(
                         methodOn(MembersApi.class).suspendMember(memberId, null, null)));
@@ -338,7 +356,7 @@ class MemberListPostprocessor implements RepresentationModelProcessor<PagedModel
     @Override
     public PagedModel<EntityModel<MemberSummaryResponse>> process(PagedModel<EntityModel<MemberSummaryResponse>> pagedModel) {
         pagedModel.mapLink(IanaLinkRelations.SELF, selfLink -> (Link) selfLink
-                .andAffordances(klabisAfford(methodOn(MembersApi.class).updateMember(null, null, null)))
+                .andAffordances(klabisAfford(methodOn(MembersApi.class).updateMember(null, null, null, null)))
                 .andAffordances(klabisAfford(
                         methodOn(RegistrationApi.class).registerMember(null, null),
                         HalFormsCustomization.options(LegalGuardianOptions.forRegistration()))));

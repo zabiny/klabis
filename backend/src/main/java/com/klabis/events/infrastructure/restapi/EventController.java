@@ -2,7 +2,12 @@ package com.klabis.events.infrastructure.restapi;
 
 import com.klabis.common.authorization.AuthorizationEvaluator;
 import com.klabis.common.authorization.TargetRef;
+import com.klabis.common.concurrency.ConcurrencyConflicts;
+import com.klabis.common.concurrency.OutdatedFormArea;
 import com.klabis.common.mvc.MvcComponent;
+import com.klabis.common.mvc.etag.EditStateETag;
+import com.klabis.common.mvc.etag.EntityTag;
+import com.klabis.common.mvc.etag.OutdatedForms;
 import com.klabis.common.security.KlabisJwtAuthenticationToken;
 import com.klabis.common.tagging.TagId;
 import com.klabis.common.tagging.TaggableType;
@@ -83,6 +88,8 @@ public class EventController implements EventsApi {
     private final AuthorizationEvaluator authorizationEvaluator;
     private final EventRankings eventRankings;
     private final EventActingCapacity actingCapacity;
+    private final ConcurrencyConflicts concurrencyConflicts;
+    private final EditStateETag editStateETag;
 
     public EventController(
             EventManagementPort eventManagementService,
@@ -98,7 +105,11 @@ public class EventController implements EventsApi {
             ConversionService conversionService,
             AuthorizationEvaluator authorizationEvaluator,
             EventRankings eventRankings,
-            EventActingCapacity actingCapacity) {
+            EventActingCapacity actingCapacity,
+            ConcurrencyConflicts concurrencyConflicts,
+            EditStateETag editStateETag) {
+        this.concurrencyConflicts = concurrencyConflicts;
+        this.editStateETag = editStateETag;
         this.eventManagementService = eventManagementService;
         this.eventRegistrationService = eventRegistrationService;
         this.members = members;
@@ -139,19 +150,27 @@ public class EventController implements EventsApi {
     @Override
     public ResponseEntity<Void> updateEvent(
             @PathVariable UUID id,
-            UpdateEventRequest request) {
+            UpdateEventRequest request,
+            String ifMatch) {
 
+        EntityTag openedWith = EntityTag.required(ifMatch);
         EventId eventId = new EventId(id);
-        Event existingEvent = eventManagementService.getEvent(eventId, true);
+        eventManagementService.updateEvent(eventId, current -> {
+            // Compared first: an outdated form is reported as such even when its values can no longer be processed
+            OutdatedForms.requireCurrent(concurrencyConflicts, OutdatedFormArea.EVENT, eventId.value(),
+                    openedWith, EntityTag.fingerprintOf(Event.UpdateEvent.from(current)));
+            return patched(current, request);
+        });
+        return ResponseEntity.noContent().build();
+    }
 
-        Event.UpdateEvent prefilled = Event.UpdateEvent.from(existingEvent);
+    private Event.UpdateEvent patched(Event current, UpdateEventRequest request) {
+        Event.UpdateEvent prefilled = Event.UpdateEvent.from(current);
         String rankingShortName = request.ranking().isPresent() ? request.ranking().get() : null;
         EventRanking ranking = rankingShortName == null
                 ? null
                 : eventRankings.rankingFor(rankingShortName, prefilled.ranking());
-        Event.UpdateEvent command = UpdateEventRequestMapper.toCommand(request, prefilled, ranking);
-        eventManagementService.updateEvent(eventId, command);
-        return ResponseEntity.noContent().build();
+        return UpdateEventRequestMapper.toCommand(request, prefilled, ranking);
     }
 
     @Override
@@ -163,6 +182,7 @@ public class EventController implements EventsApi {
                 authorizationEvaluator.isAllowed(List.of(Authority.EVENTS_MANAGE, Authority.EVENTS_EDIT),
                         TargetRef.event(id)));
         Event event = detail.event();
+        editStateETag.send(EntityTag.fingerprintOf(Event.UpdateEvent.from(event)));
 
         EventDto dto = conversionService.convert(event, EventDto.class);
         dto = EventDtoBuilder.builder(dto)
@@ -529,14 +549,14 @@ class EventAffordanceSupport {
         switch (event.getStatus()) {
             case DRAFT:
                 selfLink = selfLink.andAffordances(klabisAfford(
-                        methodOn(EventsApi.class).updateEvent(eventId, null), updateForm));
+                        methodOn(EventsApi.class).updateEvent(eventId, null, null), updateForm));
                 selfLink = selfLink.andAffordances(klabisAfford(methodOn(EventsApi.class).publishEvent(eventId)));
                 selfLink = selfLink.andAffordances(klabisAfford(methodOn(EventsApi.class).cancelEvent(eventId, null)));
                 break;
 
             case ACTIVE:
                 selfLink = selfLink.andAffordances(klabisAfford(
-                        methodOn(EventsApi.class).updateEvent(eventId, null), updateForm));
+                        methodOn(EventsApi.class).updateEvent(eventId, null, null), updateForm));
                 selfLink = selfLink.andAffordances(klabisAfford(methodOn(EventsApi.class).cancelEvent(eventId, null)));
                 break;
 
@@ -582,7 +602,7 @@ class EventAffordanceSupport {
                     methodOn(EventRegistrationsApi.class).registerForEvent(eventId, memberId.value(), null, null),
                     templates.write());
             case EDIT -> klabisAfford(
-                    methodOn(EventRegistrationsApi.class).editRegistration(eventId, memberId.value(), null, null),
+                    methodOn(EventRegistrationsApi.class).editRegistration(eventId, memberId.value(), null, null, null),
                     templates.write());
             case UNREGISTER -> klabisAfford(
                     methodOn(EventRegistrationsApi.class).unregisterFromEvent(eventId, memberId.value(), null, null),

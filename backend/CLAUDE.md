@@ -59,6 +59,7 @@ Spring Modulith application modules under `com.klabis.*`: `members`, `events`, `
 ## Documentation Index
 
 - **Event flows & module dependencies** → [docs/EVENT-DRIVEN-ARCHITECTURE.md](docs/EVENT-DRIVEN-ARCHITECTURE.md)
+- **Update conflicts** (metric, log record, "Klabis" Grafana dashboard) → [docs/UPDATE-CONFLICTS.md](docs/UPDATE-CONFLICTS.md)
 - **External resources** (Spring Boot/Modulith/HATEOAS/Security reference, RFCs, DDD/outbox patterns) → [docs/README.md](docs/README.md)
 - **Getting started** → [README.md](README.md)
 

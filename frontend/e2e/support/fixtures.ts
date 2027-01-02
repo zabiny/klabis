@@ -1,4 +1,4 @@
-import type {APIRequestContext, APIResponse} from '@playwright/test';
+import type {APIRequestContext, APIResponse, BrowserContext, Page} from '@playwright/test';
 import {test as base} from 'playwright-bdd';
 import {waitForApp} from './app';
 import {findMemberHrefByName, splitName} from './membersApi';
@@ -17,6 +17,7 @@ export type ApiClient = {
     get: (path: string) => Promise<HalResource>;
     post: (path: string, body: unknown) => Promise<HalResource>;
     put: (path: string, body: unknown) => Promise<HalResource>;
+    // Edits of members and events are refused without the ETag of the current data, so it is loaded first.
     patch: (path: string, body: unknown) => Promise<HalResource>;
     // Returns the path of the created resource from the Location header.
     create: (path: string, body: unknown) => Promise<string>;
@@ -41,6 +42,9 @@ export type MinorChoices = {
     withdrawAfterScenario: (guardian: Persona, minorFullName: string) => void;
 };
 
+// What the edit form of a registration offered when it was opened again.
+export type ReopenedRegistrationForm = {category?: string; siCardNumber?: string};
+
 export type TrainedGroups = {
     // A trainer cannot be suspended while he trains a group alone, so groups of the shared seeded members are deleted again.
     deleteAfterScenario: (groupPath: string) => void;
@@ -48,6 +52,7 @@ export type TrainedGroups = {
 
 type Fixtures = {
     trainedGroups: TrainedGroups;
+    reopenedForm: ReopenedRegistrationForm;
     trainingGroups: TrainingGroupPaths;
     freeGroups: FreeGroupPaths;
     previousRunStarts: PreviousRunStarts;
@@ -55,6 +60,8 @@ type Fixtures = {
     feeState: FeeScenarioState;
     guardians: GuardianScenarioState;
     actAs: (persona: Persona) => Promise<void>;
+    // A page signed in as the persona in a browser of its own, so the main page keeps whatever it has open.
+    openSecondBrowser: (persona: Persona) => Promise<Page>;
     currentRole: { value?: Role };
 };
 
@@ -75,9 +82,26 @@ const toPath = (href: string) => {
 // The OIDC user lives in sessionStorage of the app origin, so it is written from a blank page served on that origin.
 const SESSION_PAGE = '/e2e-session';
 
+const signIn = async (page: Page, session: RoleSession) => {
+    await page.context().clearCookies();
+    await page.context().addCookies(session.cookies);
+    await page.route(SESSION_PAGE, (route) => route.fulfill({contentType: 'text/html', body: '<!doctype html>'}), {times: 1});
+    await page.goto(SESSION_PAGE);
+    await page.evaluate((entries) => {
+        sessionStorage.clear();
+        for (const [key, value] of entries) sessionStorage.setItem(key, value);
+    }, session.oidc);
+    await page.goto('/');
+    await waitForApp(page);
+};
+
 export const test = base.extend<Fixtures, WorkerFixtures>({
     // eslint-disable-next-line no-empty-pattern
     currentRole: async ({}, provide) => {
+        await provide({});
+    },
+    // eslint-disable-next-line no-empty-pattern
+    reopenedForm: async ({}, provide) => {
         await provide({});
     },
     // eslint-disable-next-line no-empty-pattern
@@ -162,17 +186,23 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
                 return context;
             };
 
-            const send = async (method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<APIResponse> => {
-                const response = await (await getContext()).fetch(toPath(path), {method, data: body});
+            const send = async (method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown, headers?: Record<string, string>): Promise<APIResponse> => {
+                const response = await (await getContext()).fetch(toPath(path), {method, data: body, headers});
                 if (!response.ok()) {
                     throw new Error(`API ${method} ${path} failed with ${response.status()}: ${await response.text()}`);
                 }
                 return response;
             };
 
-            const call = async (method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown) => {
-                const text = await (await send(method, path, body)).text();
+            const call = async (method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown, headers?: Record<string, string>) => {
+                const text = await (await send(method, path, body, headers)).text();
                 return text ? JSON.parse(text) : {};
+            };
+
+            const currentStateCondition = async (path: string): Promise<Record<string, string>> => {
+                const etag = (await send('GET', path)).headers().etag;
+                if (!etag) throw new Error(`api fixture: GET ${path} returned no ETag header`);
+                return {'If-Match': etag};
             };
 
             let apiRoot: HalResource | undefined;
@@ -182,7 +212,7 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
                 get: (path) => call('GET', path),
                 post: (path, body) => call('POST', path, body),
                 put: (path, body) => call('PUT', path, body),
-                patch: (path, body) => call('PATCH', path, body),
+                patch: async (path, body) => call('PATCH', path, body, await currentStateCondition(path)),
                 create: async (path, body) => {
                     const location = (await send('POST', path, body)).headers().location;
                     if (!location) throw new Error(`api fixture: POST ${path} returned no Location header`);
@@ -214,18 +244,19 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
         await provide(async (persona) => {
             const role = personas[persona];
             if (currentRole.value === role) return;
-            const session = await sessionOf(role);
-            await page.context().clearCookies();
-            await page.context().addCookies(session.cookies);
-            await page.route(SESSION_PAGE, (route) => route.fulfill({contentType: 'text/html', body: '<!doctype html>'}), {times: 1});
-            await page.goto(SESSION_PAGE);
-            await page.evaluate((entries) => {
-                sessionStorage.clear();
-                for (const [key, value] of entries) sessionStorage.setItem(key, value);
-            }, session.oidc);
+            await signIn(page, await sessionOf(role));
             currentRole.value = role;
-            await page.goto('/');
-            await waitForApp(page);
         });
+    },
+    openSecondBrowser: async ({browser, baseURL, sessionOf}, provide) => {
+        const contexts: BrowserContext[] = [];
+        await provide(async (persona) => {
+            const context = await browser.newContext({baseURL, ignoreHTTPSErrors: true});
+            contexts.push(context);
+            const page = await context.newPage();
+            await signIn(page, await sessionOf(personas[persona]));
+            return page;
+        });
+        await Promise.all(contexts.map((context) => context.close()));
     },
 });

@@ -37,6 +37,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static com.klabis.events.EventTestDataBuilder.register;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -385,9 +386,15 @@ class EventRegistrationServiceTest {
             when(eventRepository.save(any(Event.class))).thenReturn(activeEvent);
 
             // When
-            service.editRegistration(eventId, TEST_MEMBER_ID, command, TEST_USER_ID);
+            var passed = new AtomicReference<Event>();
+
+            service.editRegistration(eventId, TEST_MEMBER_ID, current -> {
+                passed.set(current);
+                return command;
+            }, TEST_USER_ID);
 
             // Then
+            assertThat(passed.get()).isSameAs(activeEvent);
             verify(eventRepository).findById(eventId);
             verify(eventRepository).save(activeEvent);
             assertThat(activeEvent.findRegistration(TEST_MEMBER_ID)).isPresent();
@@ -402,8 +409,21 @@ class EventRegistrationServiceTest {
             when(eventRepository.findById(eventId)).thenReturn(Optional.empty());
 
             // When/Then
-            assertThatThrownBy(() -> service.editRegistration(eventId, TEST_MEMBER_ID, command, TEST_USER_ID))
+            assertThatThrownBy(() -> service.editRegistration(eventId, TEST_MEMBER_ID, current -> command, TEST_USER_ID))
                     .isInstanceOf(EventNotFoundException.class);
+
+            verify(eventRepository, never()).save(any(Event.class));
+        }
+
+        @Test
+        @DisplayName("should save nothing when the change function throws and let the exception through")
+        void shouldSaveNothingWhenTheChangeThrows() {
+            when(eventRepository.findById(eventId)).thenReturn(Optional.of(activeEvent));
+            var refusal = new IllegalStateException("refused");
+
+            assertThatThrownBy(() -> service.editRegistration(eventId, TEST_MEMBER_ID, current -> {
+                throw refusal;
+            }, TEST_USER_ID)).isSameAs(refusal);
 
             verify(eventRepository, never()).save(any(Event.class));
         }
@@ -829,7 +849,7 @@ class EventRegistrationServiceTest {
             MemberId newcomer = new MemberId(UUID.randomUUID());
 
             service.registerMember(eventId, newcomer, register(), TEST_USER_ID);
-            service.editRegistration(eventId, registered, edit(), TEST_USER_ID);
+            service.editRegistration(eventId, registered, current -> edit(), TEST_USER_ID);
             service.unregisterMember(eventId, registered, "Nemoc", UserId.newId());
 
             assertThat(event.findRegistration(newcomer)).isPresent();
@@ -843,7 +863,7 @@ class EventRegistrationServiceTest {
 
             assertThatThrownBy(() -> service.registerMember(eventId, new MemberId(UUID.randomUUID()), register(), TEST_USER_ID))
                     .isInstanceOf(RegistrationNotOpenException.class);
-            assertThatThrownBy(() -> service.editRegistration(eventId, registered, edit(), TEST_USER_ID))
+            assertThatThrownBy(() -> service.editRegistration(eventId, registered, current -> edit(), TEST_USER_ID))
                     .isInstanceOf(RegistrationNotOpenException.class);
             assertThatThrownBy(() -> service.unregisterMember(eventId, registered, "Nemoc", UserId.newId()))
                     .isInstanceOf(RegistrationNotOpenException.class);

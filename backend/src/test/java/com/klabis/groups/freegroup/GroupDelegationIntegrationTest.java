@@ -25,6 +25,7 @@ import com.klabis.members.domain.PhoneNumber;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -144,8 +145,10 @@ class GroupDelegationIntegrationTest {
     }
 
     private ResultActions patchPhone(Person editor, Person target) throws Exception {
+        String etag = getMember(editor, target).andReturn().getResponse().getHeader(HttpHeaders.ETAG);
         return mockMvc.perform(patch("/api/members/{id}", target.id().uuid())
                 .header("Authorization", "Bearer " + editor.token())
+                .header(HttpHeaders.IF_MATCH, etag == null ? "\"0\"" : etag)
                 .contentType("application/json")
                 .content("{\"phone\": \"" + PHONE + "\"}"));
     }
