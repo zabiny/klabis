@@ -696,6 +696,59 @@ class EventControllerTest {
             return defaultExistingEvent.getId().value();
         }
 
+        // The tag of a form opened before the location of the stored event changed
+        private String outdatedTag() {
+            String opened = currentTag();
+            storedEvent.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(storedEvent))
+                    .location("Changed meanwhile")
+                    .build());
+            return opened;
+        }
+
+        private org.springframework.test.web.servlet.ResultActions patchWithIfMatch(String ifMatch, String body)
+                throws Exception {
+            var request = patch("/api/events/{id}", storedEvent.getId().value())
+                    .contentType("application/json")
+                    .content(body);
+            if (ifMatch != null) {
+                request.header(HttpHeaders.IF_MATCH, ifMatch);
+            }
+            return mockMvc.perform(request);
+        }
+
+        @Test
+        @DisplayName("refuses an outdated form with 412 and saves nothing")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldRefuseOutdatedForm() throws Exception {
+            patchWithIfMatch(outdatedTag(), "{\"name\":\"Renamed\"}")
+                    .andExpect(status().isPreconditionFailed())
+                    .andExpect(jsonPath("$.type").value("/errors/concurrent-update"));
+
+            assertThat(savedCommands).isEmpty();
+        }
+
+        @Test
+        @DisplayName("refuses an outdated form with a new ranking without asking for the ranking levels")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldRefuseOutdatedFormBeforeTheRankingLookup() throws Exception {
+            patchWithIfMatch(outdatedTag(), "{\"ranking\":\"XX\"}")
+                    .andExpect(status().isPreconditionFailed());
+
+            verify(rankingLevelSource, never()).listLevels();
+            assertThat(savedCommands).isEmpty();
+        }
+
+        @Test
+        @DisplayName("refuses an edit without If-Match with 428 and saves nothing")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldRefuseEditWithoutIfMatch() throws Exception {
+            patchWithIfMatch(null, "{\"name\":\"Renamed\"}")
+                    .andExpect(status().isPreconditionRequired())
+                    .andExpect(jsonPath("$.type").value("/errors/invalid-request"));
+
+            assertThat(savedCommands).isEmpty();
+        }
+
         @Test
         @DisplayName("should return 204 No Content")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
@@ -1825,6 +1878,22 @@ class EventControllerTest {
     class GetEventTests {
 
         @Test
+        @DisplayName("sends the fingerprint of the form as ETag and offers no If-Match field in any template")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ, Authority.EVENTS_MANAGE})
+        void shouldSendFingerprintAsETag() throws Exception {
+            Event event = EventTestDataBuilder.anEvent().build();
+            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
+
+            mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string(HttpHeaders.ETAG, matchesPattern("\"[0-9a-f]{64}\"")))
+                    .andExpect(header().string(HttpHeaders.ETAG,
+                            EntityTag.fingerprintOf(Event.UpdateEvent.from(event)).headerValue()))
+                    .andExpect(jsonPath("$._templates.updateEvent").exists())
+                    .andExpect(jsonPath("$._templates..properties[?(@.name =~ /(?i)if-?match/)]").isEmpty());
+        }
+
+        @Test
         @DisplayName("should expose categoryPresets link to member with only EVENTS:READ")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
         void shouldExposeCategoryPresetsLink() throws Exception {
@@ -2770,28 +2839,6 @@ class EventControllerTest {
                     )
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._templates.updateEvent").doesNotExist());
-        }
-    }
-
-    @Nested
-    @DisplayName("GET /api/events/{id} — shared services")
-    class SharedServicesTests {
-
-        @Test
-        @DisplayName("event detail carries no summary of shared services, not even for the event coordinator")
-        @AsEventCoordinator
-        void carriesNoSharedServicesSummary() throws Exception {
-            Event event = aCoordinatedEvent()
-                    .withSharedTransportEnabled(true)
-                    .withSharedAccommodationEnabled(true)
-                    .buildPublished();
-            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
-
-            mockMvc.perform(get("/api/events/{id}", COORDINATED_EVENT_ID).accept(MediaTypes.HAL_FORMS_JSON))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.sharedServicesSummary").doesNotExist())
-                    .andExpect(jsonPath("$._links.transport.href").exists())
-                    .andExpect(jsonPath("$._links.accommodation.href").exists());
         }
     }
 

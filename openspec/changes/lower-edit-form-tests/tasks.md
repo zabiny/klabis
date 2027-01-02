@@ -7,14 +7,14 @@ Rules for every task:
 
 ## 1. Event edit form
 
-- [ ] 1.1 Create `removal-log.md` and record the number of backend and frontend tests before the change
-- [ ] 1.2 **I** `events/infrastructure/restapi/UpdateEventFingerprintTest#changesWithEachValue`: apply each change by `event.update(...)` and compare the fingerprint of the event before and after, as `EditRegistrationFingerprintTest` does; stable readable case names instead of a random UUID; keep `everyFieldIsCovered` and every current row
-- [ ] 1.3 **E** the same file: remove `orderDoesNotMatter` (duplicate of `EventEditCommandsTest#categoriesAreOrderedByName`, `FingerprintTest#collections` and `#equalValuesGiveTheSameValue`)
-- [ ] 1.4 **A** `events/infrastructure/restapi/EventControllerTest`: add to `UpdateEventTests` 412 `/errors/concurrent-update` with nothing saved, 412 before the ranking levels are asked for, 428 `/errors/invalid-request` with nothing saved; add to `GetEventTests` the hexadecimal `ETag` and no `If-Match` property in any template
-- [ ] 1.5 **C** `events/infrastructure/jdbc/EventJdbcRepositoryTest`: the fingerprint of `Event.UpdateEvent` is the same after save and load, for a fully filled event and for one with blank and missing values (the inputs of `OutdatedEventFormIntegrationTest#sameAfterReload`)
-- [ ] 1.6 **A, B, C** Remove `events/OutdatedEventFormIntegrationTest`; `changeFromOrisRefusesTheForm` and `registrationsAndPublishingDoNotRefuse` are duplicates of `UpdateEventFingerprintTest#changesWithValuesFromOris` and `#changesOutsideOfTheFormDoNotMatter`
-- [ ] 1.7 **F** `events/infrastructure/restapi/EventControllerTest`: remove `SharedServicesTests#carriesNoSharedServicesSummary`; the links stay covered by `EventTransportControllerTest` (`presentPerMode`) and `EventAccommodationControllerTest` (`present`)
-- [ ] 1.8 Run the tests of the `events` module and commit
+- [x] 1.1 Create `removal-log.md` and record the number of backend and frontend tests before the change
+- [x] 1.2 **I** `events/infrastructure/restapi/UpdateEventFingerprintTest#changesWithEachValue`: apply each change by `event.update(...)` and compare the fingerprint of the event before and after, as `EditRegistrationFingerprintTest` does; stable readable case names instead of a random UUID; keep `everyFieldIsCovered` and every current row
+- [x] 1.3 **E** the same file: remove `orderDoesNotMatter` (duplicate of `EventEditCommandsTest#categoriesAreOrderedByName`, `FingerprintTest#collections` and `#equalValuesGiveTheSameValue`)
+- [x] 1.4 **A** `events/infrastructure/restapi/EventControllerTest`: add to `UpdateEventTests` 412 `/errors/concurrent-update` with nothing saved, 412 before the ranking levels are asked for, 428 `/errors/invalid-request` with nothing saved; add to `GetEventTests` the hexadecimal `ETag` and no `If-Match` property in any template
+- [x] 1.5 **C** `events/infrastructure/jdbc/EventJdbcRepositoryTest`: the fingerprint of `Event.UpdateEvent` is the same after save and load, for a fully filled event and for one with blank and missing values (the inputs of `OutdatedEventFormIntegrationTest#sameAfterReload`)
+- [x] 1.6 **A, B, C** Remove `events/OutdatedEventFormIntegrationTest`; `changeFromOrisRefusesTheForm` and `registrationsAndPublishingDoNotRefuse` are duplicates of `UpdateEventFingerprintTest#changesWithValuesFromOris` and `#changesOutsideOfTheFormDoNotMatter`
+- [x] 1.7 **F** `events/infrastructure/restapi/EventControllerTest`: remove `SharedServicesTests#carriesNoSharedServicesSummary`; the links stay covered by `EventTransportControllerTest` (`presentPerMode`) and `EventAccommodationControllerTest` (`present`)
+- [x] 1.8 Run the tests of the `events` module and commit
 
 ## 2. Registration edit form
 

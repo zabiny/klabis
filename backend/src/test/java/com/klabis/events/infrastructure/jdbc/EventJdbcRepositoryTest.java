@@ -1,6 +1,7 @@
 package com.klabis.events.infrastructure.jdbc;
 
 import com.klabis.common.domain.Money;
+import com.klabis.common.mvc.etag.EntityTag;
 import com.klabis.CleanupTestData;
 import com.klabis.events.EventAssert;
 import com.klabis.events.EventCategory;
@@ -17,6 +18,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jdbc.test.autoconfigure.DataJdbcTest;
@@ -48,6 +50,7 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 import static com.klabis.events.EventTestDataBuilder.register;
+import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -716,6 +719,60 @@ class EventJdbcRepositoryTest {
             assertThat(pastEvents)
                     .extracting(Event::getName)
                     .containsExactlyInAnyOrder("Active Event 1", "Active Event 2");
+        }
+    }
+
+    @Nested
+    @DisplayName("Fingerprint of the edit forms after save and load")
+    class FingerprintAfterReload {
+
+        private static EventCreateEventBuilder anEvent() {
+            return EventCreateEventBuilder.builder()
+                    .name("Race")
+                    .eventDate(LocalDate.now().plusDays(30))
+                    .organizer("ZBM");
+        }
+
+        static Stream<Arguments> eventForms() {
+            return Stream.of(
+                    argumentSet("fully filled", anEvent()
+                            .location("Forest")
+                            .websiteUrl("https://race.example")
+                            .coordinators(new LinkedHashSet<>(List.of(
+                                    new MemberId(TEST_MEMBER_1_ID), new MemberId(TEST_MEMBER_2_ID))))
+                            .registrationDeadlines(RegistrationDeadlines.single(LocalDate.now().plusDays(10)))
+                            .categories(List.of(EventCategory.create("H21", Money.ofCzk(new BigDecimal("100.00"))),
+                                    EventCategory.create("D21"), EventCategory.create("H35")))
+                            .transportOffer(TransportOffer.of(TransportMode.CLUB_BUS,
+                                    Capacity.limited(30, Substitutes.limited(3))))
+                            .sharedAccommodationEnabled(true)
+                            .accommodationCapacity(Capacity.limited(20, Substitutes.unlimited()))
+                            .siPolicy(new SiPolicy(SiUsage.NOT_USED, true))
+                            .memberInfo("Bring a map")
+                            .baseEntryFee(Money.ofCzk(new BigDecimal("150.50")))
+                            .build()),
+                    argumentSet("blank and missing values", anEvent()
+                            .location("")
+                            .memberInfo("   ")
+                            .coordinators(new LinkedHashSet<>())
+                            .registrationDeadlines(null)
+                            .categories(null)
+                            .transportOffer(null)
+                            .sharedAccommodationEnabled(null)
+                            .build()));
+        }
+
+        @ParameterizedTest
+        @MethodSource("eventForms")
+        @DisplayName("of the event edit form is the same")
+        void eventFormIsStable(Event.CreateEvent command) {
+            Event event = Event.create(command);
+            EntityTag opened = EntityTag.fingerprintOf(Event.UpdateEvent.from(event));
+
+            eventRepository.save(event);
+
+            Event loaded = eventRepository.findById(event.getId()).orElseThrow();
+            assertThat(EntityTag.fingerprintOf(Event.UpdateEvent.from(loaded))).isEqualTo(opened);
         }
     }
 
