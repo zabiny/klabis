@@ -199,24 +199,16 @@ describe('Event edit form', () => {
         expect((await save(user)).categories).toEqual([{id: 'c2', name: 'H21'}]);
     });
 
-    it.each([
-        {state: 'are loading', isLoading: true, error: null},
-        {state: 'fail to load', isLoading: false, error: new ApiError(500, {})},
-    ])('shows no warning and still saves while the registrations $state', async ({isLoading, error}) => {
+    it.each<{state: string, registrations?: {isLoading: boolean, error: ApiError | null}, overrides?: Record<string, unknown>}>([
+        {state: 'while the registrations are loading', registrations: {isLoading: true, error: null}},
+        {state: 'while the registrations fail to load', registrations: {isLoading: false, error: new ApiError(500, {})}},
+        {state: 'on a DRAFT event without the registrations link', overrides: {status: 'DRAFT', _links: {self: {href: '/api/events/1'}}}},
+    ])('shows no warning and still saves $state', async ({registrations, overrides}) => {
         const answer = vi.mocked(useAuthorizedQuery).getMockImplementation()!;
         vi.mocked(useAuthorizedQuery).mockImplementation(((url: string | undefined, options?: never) =>
-            url === REGISTRATIONS_HREF ? {data: undefined, isLoading, error} : answer(url as string, options)
+            registrations && url === REGISTRATIONS_HREF ? {data: undefined, ...registrations} : answer(url as string, options)
         ) as unknown as typeof useAuthorizedQuery);
-        const user = await openForm();
-
-        await removeFirstCategory(user);
-
-        expect(within(section('Kategorie')).queryByRole('alert')).not.toBeInTheDocument();
-        expect((await save(user)).categories).toEqual([{id: 'c2', name: 'H21'}]);
-    });
-
-    it('shows no warning and still saves a DRAFT event without the registrations link', async () => {
-        const user = await openForm(event({status: 'DRAFT', _links: {self: {href: '/api/events/1'}}}));
+        const user = await openForm(event(overrides));
 
         await removeFirstCategory(user);
 

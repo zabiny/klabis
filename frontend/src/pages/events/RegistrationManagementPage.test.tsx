@@ -102,6 +102,9 @@ const buildPage = (rows: unknown[], overrides: Record<string, unknown> = {}): Ha
     ...overrides,
 }) as unknown as HalResponse;
 
+/** Where a loaded resource carries its ETag, see `api/etag.ts`. */
+const taggedFrom = (path: string) => ({_etag: {value: '"v1"', path}});
+
 const refetch = vi.fn();
 
 const renderPage = (resource: HalResponse) => {
@@ -153,7 +156,10 @@ describe('RegistrationManagementPage', () => {
 
     describe('changes made meanwhile', () => {
         it('saves several changed rows, none of them compared by If-Match', async () => {
-            renderPage(buildPage([registeredRow('m-1', 'Dvořák'), registeredRow('m-2', 'Novák')]));
+            renderPage(buildPage([
+                registeredRow('m-1', 'Dvořák', taggedFrom(rowUrl('m-1'))),
+                registeredRow('m-2', 'Novák', taggedFrom(rowUrl('m-2'))),
+            ], taggedFrom('/api/events/1/registration-management')));
             fireEvent.change(within(rowOf('Dvořák')).getByLabelText('Kategorie'), {target: {value: 'cat-h14'}});
             fireEvent.change(within(rowOf('Novák')).getByLabelText('Kategorie'), {target: {value: 'cat-h14'}});
 

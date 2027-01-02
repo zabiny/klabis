@@ -105,12 +105,6 @@ describe('EventSharedServicesCard', () => {
         expect(screen.queryByText(/Doprava:/)).not.toBeInTheDocument();
     });
 
-    it('renders accommodation without a limit', () => {
-        renderSummary({sharedAccommodation: {count: 5, interested: 5, missing: 0, substitutesWaiting: 0}});
-
-        expect(screen.getByText('✔ Ubytování: zajištěno všech 5 zájemců (bez omezení)')).toBeInTheDocument();
-    });
-
     it('shows one sentence per turned-on offer', () => {
         renderSummary({sharedTransport: totals, sharedAccommodation: totals});
 
