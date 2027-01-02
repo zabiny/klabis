@@ -39,11 +39,11 @@ Rules for every task:
 
 ## 4. Saves refused at the same moment
 
-- [ ] 4.1 **D** `members/infrastructure/jdbc/MemberRepositoryTest`: an outdated copy of a member is refused and the stored values stay
-- [ ] 4.2 **D** `calendar/infrastructure/jdbc/CalendarFeedTokenRepositoryTest#shouldRefuseSecondFirstToken`: also the counter `calendar-feed-token` / `same-moment`
-- [ ] 4.3 **D** `ConcurrencyConflictRecordingIntegrationTest`: remove `shouldRecordRefusedMember` and `shouldRecordRefusedFirstToken`; counting and the log are covered by `VersionGuardingJdbcAggregateTemplateTest#shouldCountRefusedSaves` and `ConcurrencyConflictsTest`
-- [ ] 4.4 **L** `common/jdbc/VersionGuardingJdbcAggregateTemplateTest`: remove `shouldPassTheRefusalOnUnchanged` with the spy on `DataAccessStrategy`
-- [ ] 4.5 Run the tests of `members`, `calendar`, `common` and the root package and commit
+- [x] 4.1 **D** `members/infrastructure/jdbc/MemberRepositoryTest`: an outdated copy of a member is refused and the stored values stay
+- [x] 4.2 **D** `calendar/infrastructure/jdbc/CalendarFeedTokenRepositoryTest#shouldRefuseSecondFirstToken`: also the counter `calendar-feed-token` / `same-moment`
+- [x] 4.3 **D** `ConcurrencyConflictRecordingIntegrationTest`: remove `shouldRecordRefusedMember` and `shouldRecordRefusedFirstToken`; counting and the log are covered by `VersionGuardingJdbcAggregateTemplateTest#shouldCountRefusedSaves` and `ConcurrencyConflictsTest`
+- [x] 4.4 **L** `common/jdbc/VersionGuardingJdbcAggregateTemplateTest`: remove `shouldPassTheRefusalOnUnchanged` with the spy on `DataAccessStrategy`
+- [x] 4.5 Run the tests of `members`, `calendar`, `common` and the root package and commit
 
 ## 5. Frontend
 

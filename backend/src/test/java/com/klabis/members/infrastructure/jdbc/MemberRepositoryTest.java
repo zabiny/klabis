@@ -20,6 +20,7 @@ import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabas
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -132,6 +133,34 @@ class MemberRepositoryTest {
             assertThat(loaded.getLastModifiedAt()).isNotNull();
             assertThat(loaded.getLastModifiedBy()).isNotNull();
             assertThat(loaded.getVersion()).isZero();
+        }
+    }
+
+    @Nested
+    @DisplayName("optimistic locking")
+    class OptimisticLocking {
+
+        private Member changePhone(Member member, String phone) {
+            member.update(MemberUpdateMemberBuilder.builder(Member.UpdateMember.from(member))
+                    .phone(PhoneNumber.of(phone))
+                    .build(), new GuardianContacts(true, true, true));
+            return member;
+        }
+
+        @Test
+        @DisplayName("refuses saving an outdated copy of a member and keeps the stored values")
+        void shouldRefuseSavingOutdatedCopy() {
+            MemberId id = memberRepository.save(aMember().build()).getId();
+            Member current = memberRepository.findById(id).orElseThrow();
+            Member outdated = memberRepository.findById(id).orElseThrow();
+            memberRepository.save(changePhone(current, "+420777000001"));
+
+            changePhone(outdated, "+420777000002");
+
+            assertThatThrownBy(() -> memberRepository.save(outdated))
+                    .isInstanceOf(OptimisticLockingFailureException.class);
+            assertThat(memberRepository.findById(id).orElseThrow().getPhone().value())
+                    .isEqualTo("+420777000001");
         }
     }
 

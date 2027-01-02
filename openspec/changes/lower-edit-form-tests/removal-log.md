@@ -42,5 +42,8 @@
 | `members/OutdatedMemberFormIntegrationTest#unsupportedIfMatchIsRefused` | B | `common/mvc/etag/EntityTagTest#matchesNothingElse` (`*`, unquoted, list, `"`, `W/`) |
 | `members/OutdatedMemberFormIntegrationTest#missingIfMatchIsRefused` | A | `UpdateMemberApiTest` `OutdatedMemberFormTests#refusesEditWithoutIfMatch` |
 | `common/mvc/etag/OutdatedFormsTest#acceptsCurrentForm` (row `W/"3"`) | K | `common/mvc/etag/EntityTagTest#acceptsStrongAndWeak` |
+| `ConcurrencyConflictRecordingIntegrationTest#shouldRecordRefusedMember` | D | `members/infrastructure/jdbc/MemberRepositoryTest` `OptimisticLocking#shouldRefuseSavingOutdatedCopy`; counting and log: `common/jdbc/VersionGuardingJdbcAggregateTemplateTest#shouldCountRefusedSaves`, `common/concurrency/ConcurrencyConflictsTest` |
+| `ConcurrencyConflictRecordingIntegrationTest#shouldRecordRefusedFirstToken` | D | `calendar/infrastructure/jdbc/CalendarFeedTokenRepositoryTest` `OptimisticLocking#shouldRefuseSecondFirstToken` |
+| `common/jdbc/VersionGuardingJdbcAggregateTemplateTest#shouldPassTheRefusalOnUnchanged` | L | none: the identity of the rethrown exception, approved by the maintainer |
 
 ## Frontend

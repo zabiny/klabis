@@ -22,10 +22,8 @@ import org.springframework.data.annotation.Transient;
 import org.springframework.data.annotation.Version;
 import org.springframework.data.domain.Persistable;
 import org.springframework.data.jdbc.core.JdbcAggregateTemplate;
-import org.springframework.data.jdbc.core.convert.DataAccessStrategy;
 import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.context.jdbc.Sql;
 
 import java.util.List;
@@ -33,8 +31,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doThrow;
 
 @DisplayName("Saving of versioned aggregates")
 @DataJdbcTest
@@ -53,9 +49,6 @@ class VersionGuardingJdbcAggregateTemplateTest {
 
     @Autowired
     private ConcurrencyConflicts conflicts;
-
-    @MockitoSpyBean
-    private DataAccessStrategy dataAccessStrategy;
 
     private final MeterRegistry meterRegistry = new SimpleMeterRegistry();
 
@@ -128,17 +121,6 @@ class VersionGuardingJdbcAggregateTemplateTest {
         assertThatThrownBy(() -> template.update(new VersionProbe(id, "outdated", 99L)))
                 .isInstanceOf(OptimisticLockingFailureException.class);
         assertThat(conflictCount()).isEqualTo(before + 3);
-    }
-
-    @Test
-    @DisplayName("passes the refusal on unchanged")
-    void shouldPassTheRefusalOnUnchanged() {
-        VersionProbe saved = template.save(VersionProbe.newOne("first"));
-        OptimisticLockingFailureException refusal = new OptimisticLockingFailureException("refused");
-        doThrow(refusal).when(dataAccessStrategy).updateWithVersion(any(), any(), any());
-
-        assertThatThrownBy(() -> template.save(new VersionProbe(saved.id, "outdated", saved.version)))
-                .isSameAs(refusal);
     }
 
     @Test
