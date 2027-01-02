@@ -22,6 +22,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -169,7 +170,10 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
                     new LinkedHashSet<>(event.coordinators),
                     event.eventTypeId,
                     event.registrationDeadlines,
+                    // Categories have no stored order; ORIS synchronisation can leave two with the same name
                     event.categories.stream()
+                            .sorted(Comparator.comparing(EventCategory::name)
+                                    .thenComparing(category -> category.id().value()))
                             .map(c -> new EventCategoryUpdate(c.id(), c.name(), c.feeOverride()))
                             .toList(),
                     event.ranking,
@@ -285,6 +289,30 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
     ) {
         public EditRegistrationCommand {
             transport = transport != null ? transport : new TransportChoice.NoTransport();
+        }
+
+        /**
+         * The stored choices of the registration, independent of what the event currently offers. Seating in a car,
+         * excuse and presence are not among them: others may change them without an edit being outdated.
+         *
+         * @return empty when the member is not registered
+         */
+        public static Optional<EditRegistrationCommand> from(Event event, MemberId memberId) {
+            return event.findRegistration(memberId).map(registration -> {
+                TransportChoice transport = event.transport.carOf(memberId.toUserId())
+                        .<TransportChoice>map(car -> new TransportChoice.OffersCar(car.seats()))
+                        .orElseGet(() -> registration.wantsSharedTransport()
+                                ? new TransportChoice.WantsTransport()
+                                : new TransportChoice.NoTransport());
+                return new EditRegistrationCommand(
+                        registration.siCardNumber(),
+                        registration.categoryId(),
+                        transport,
+                        registration.wantsSharedAccommodation(),
+                        registration.internalNote(),
+                        registration.orisNote(),
+                        registration.wantsToRentSi());
+            });
         }
     }
 

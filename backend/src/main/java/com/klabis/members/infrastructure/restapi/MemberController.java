@@ -76,6 +76,7 @@ public class MemberController implements MembersApi {
     private final MemberViewPort memberViewPort;
     private final Members members;
     private final ConcurrencyConflicts concurrencyConflicts;
+    private final EditStateETag editStateETag;
 
     public MemberController(
             ManagementPort managementService,
@@ -84,8 +85,10 @@ public class MemberController implements MembersApi {
             AuthorizationEvaluator authorizationEvaluator,
             MemberViewPort memberViewPort,
             Members members,
-            ConcurrencyConflicts concurrencyConflicts) {
+            ConcurrencyConflicts concurrencyConflicts,
+            EditStateETag editStateETag) {
         this.concurrencyConflicts = concurrencyConflicts;
+        this.editStateETag = editStateETag;
         this.managementService = managementService;
         this.conversionService = conversionService;
         this.memberDiscoveryPort = memberDiscoveryPort;
@@ -257,7 +260,7 @@ public class MemberController implements MembersApi {
 
         HalResponseContext.setDomain(detail.member());
         MemberDetailsResponse response = conversionService.convert(detail.member(), MemberDetailsResponse.class);
-        EditStateETag.send(EntityTag.of(detail.member().getVersion()));
+        editStateETag.send(EntityTag.of(detail.member().getVersion()));
         return ResponseEntity.ok(MemberDetailsResponseBuilder.builder(response)
                 .missingData(detail.missingData().stream().map(item -> MissingDataItem.valueOf(item.name())).toList())
                 .displayContact(conversionService.convert(detail.effectiveContact(), DisplayContact.class))

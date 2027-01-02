@@ -1,6 +1,7 @@
 package com.klabis.events.infrastructure.restapi;
 
 import com.klabis.common.FixedApplicationClock;
+import com.klabis.common.mvc.etag.EntityTag;
 import com.klabis.common.users.UserId;
 import com.klabis.events.EventCategory;
 import com.klabis.events.EventCategoryId;
@@ -31,8 +32,10 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.lang.reflect.RecordComponent;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.UUID;
@@ -44,7 +47,7 @@ import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
 @DisplayName("Fingerprint of the values of the registration edit form")
 @FixedApplicationClock("2026-06-10T10:00:00Z")
-class RegistrationFormValuesTest {
+class EditRegistrationFingerprintTest {
 
     private static final LocalDate EVENT_DATE = LocalDate.of(2026, 7, 1);
     private static final EventCategory MEN = new EventCategory(new EventCategoryId(UUID.randomUUID()), null, "H21", null);
@@ -81,36 +84,63 @@ class RegistrationFormValuesTest {
     }
 
     private String fingerprint() {
-        return RegistrationFormValues.of(event, member).orElseThrow().entityTag().headerValue();
+        return EntityTag.fingerprintOf(Event.EditRegistrationCommand.from(event, member).orElseThrow())
+                .headerValue();
     }
 
     static Stream<Arguments> editedValues() {
         return Stream.of(
-                value("SI card number", c -> c.siCardNumber(SiCardNumber.of("654321"))),
-                value("no SI card number", c -> c.siCardNumber(null)),
-                value("SI rental", c -> c.wantsToRentSi(true)),
-                value("category", c -> c.categoryId(WOMEN.id())),
-                value("transport wanted", c -> c.transport(new TransportChoice.WantsTransport())),
-                value("car offered", c -> c.transport(new TransportChoice.OffersCar(new CarSeats(3)))),
-                value("accommodation", c -> c.wantsSharedAccommodation(true)),
-                value("internal note", c -> c.internalNote(RegistrationNote.ofNullable("late"))),
-                value("ORIS note", c -> c.orisNote(RegistrationNote.ofNullable("late"))));
+                value("siCardNumber", "SI card number", c -> c.siCardNumber(SiCardNumber.of("654321"))),
+                value("siCardNumber", "no SI card number", c -> c.siCardNumber(null)),
+                value("wantsToRentSi", "SI rental", c -> c.wantsToRentSi(true)),
+                value("categoryId", "category", c -> c.categoryId(WOMEN.id())),
+                value("transport", "transport wanted", c -> c.transport(new TransportChoice.WantsTransport())),
+                value("transport", "car offered", c -> c.transport(new TransportChoice.OffersCar(new CarSeats(3)))),
+                value("wantsSharedAccommodation", "accommodation", c -> c.wantsSharedAccommodation(true)),
+                value("internalNote", "internal note", c -> c.internalNote(RegistrationNote.ofNullable("late"))),
+                value("orisNote", "ORIS note", c -> c.orisNote(RegistrationNote.ofNullable("late"))));
     }
 
-    private static Arguments value(String name, UnaryOperator<EventEditRegistrationCommandBuilder> change) {
-        return argumentSet(name, change);
+    private static Arguments value(String component, String name,
+                                   UnaryOperator<EventEditRegistrationCommandBuilder> change) {
+        return argumentSet(name, component, change);
     }
 
     @ParameterizedTest
     @MethodSource("editedValues")
     @DisplayName("changes with each value of the form")
-    void changesWithEachValue(UnaryOperator<EventEditRegistrationCommandBuilder> change) {
+    void changesWithEachValue(String component, UnaryOperator<EventEditRegistrationCommandBuilder> change) {
         register(member, new TransportChoice.NoTransport());
         String before = fingerprint();
 
         edit(change.apply(change()).build());
 
-        assertThat(fingerprint()).isNotEqualTo(before);
+        assertThat(fingerprint()).as(component).isNotEqualTo(before);
+    }
+
+    @Test
+    @DisplayName("has a tested change for every component of the edit command")
+    void everyComponentIsCovered() {
+        assertThat(editedValues().map(arguments -> (String) arguments.get()[0]).distinct())
+                .containsExactlyInAnyOrderElementsOf(Arrays.stream(Event.EditRegistrationCommand.class.getRecordComponents())
+                        .map(RecordComponent::getName)
+                        .toList());
+    }
+
+    @Test
+    @DisplayName("is the same after the event is loaded again")
+    void stableAfterReload() {
+        register(member, new TransportChoice.WantsTransport());
+        String before = fingerprint();
+
+        Event reloaded = Event.reconstruct(event.getId(), "Race", EVENT_DATE, "Forest", "Club", null,
+                new LinkedHashSet<>(), null, RegistrationDeadlines.none(), EventStatus.ACTIVE, null,
+                List.of(WOMEN, MEN), null, null, TransportOffer.of(TransportMode.CARPOOL),
+                new AccommodationOffer(true, Capacity.unlimited()), new SiPolicy(SiUsage.OPTIONAL, true), null,
+                new ArrayList<>(event.getRegistrations()), new ArrayList<>(event.getCars()), null);
+
+        assertThat(EntityTag.fingerprintOf(Event.EditRegistrationCommand.from(reloaded, member).orElseThrow())
+                .headerValue()).isEqualTo(before);
     }
 
     @Test
@@ -195,6 +225,6 @@ class RegistrationFormValuesTest {
     @Test
     @DisplayName("there is none for a member who is not registered")
     void noneWithoutRegistration() {
-        assertThat(RegistrationFormValues.of(event, member)).isEmpty();
+        assertThat(Event.EditRegistrationCommand.from(event, member)).isEmpty();
     }
 }

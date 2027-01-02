@@ -4,6 +4,7 @@ import com.klabis.CleanupTestData;
 import com.klabis.TestApplicationConfiguration;
 import com.klabis.common.concurrency.ConcurrencyConflicts;
 import com.klabis.common.domain.Money;
+import com.klabis.common.mvc.etag.EntityTag;
 import com.klabis.events.application.EventManagementPort;
 import com.klabis.events.domain.Capacity;
 import com.klabis.events.application.RankingLevelSource;
@@ -16,7 +17,6 @@ import com.klabis.events.domain.SiUsage;
 import com.klabis.events.domain.Substitutes;
 import com.klabis.events.domain.TransportMode;
 import com.klabis.events.domain.TransportOffer;
-import com.klabis.events.infrastructure.restapi.EventFormTag;
 import com.klabis.members.AccessTestFixture;
 import com.klabis.members.domain.Member;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -128,6 +128,10 @@ class OutdatedEventFormIntegrationTest {
         return eventManagement.getEvent(event.getId(), true);
     }
 
+    private static EntityTag formTag(Event event) {
+        return EntityTag.fingerprintOf(Event.UpdateEvent.from(event));
+    }
+
     private double outdatedForms() {
         return meterRegistry.get(ConcurrencyConflicts.METRIC_NAME)
                 .tag("area", "event").tag("kind", "outdated-form")
@@ -170,8 +174,8 @@ class OutdatedEventFormIntegrationTest {
                 .build());
 
         assertThat(List.of(full, blank)).allSatisfy(saved ->
-                assertThat(EventFormTag.of(eventManagement.getEvent(saved.getId(), true)))
-                        .isEqualTo(EventFormTag.of(saved)));
+                assertThat(formTag(eventManagement.getEvent(saved.getId(), true)))
+                        .isEqualTo(formTag(saved)));
     }
 
     @Test

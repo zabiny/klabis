@@ -1,6 +1,7 @@
 package com.klabis.events.infrastructure.restapi;
 
 import com.klabis.common.domain.Money;
+import com.klabis.common.mvc.etag.EntityTag;
 import com.klabis.common.SelfGrants;
 import com.klabis.common.TargetGrant;
 import com.klabis.common.WithKlabisMockUser;
@@ -680,7 +681,7 @@ class EventControllerTest {
         }
 
         private String currentTag() {
-            return EventFormTag.of(storedEvent).headerValue();
+            return EntityTag.fingerprintOf(Event.UpdateEvent.from(storedEvent)).headerValue();
         }
 
         @org.junit.jupiter.api.BeforeEach
