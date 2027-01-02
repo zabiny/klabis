@@ -18,7 +18,7 @@ Rules for every task:
 
 ## 2. Registration edit form
 
-- [x] 2.1 **J** `events/infrastructure/restapi/EventRegistrationControllerTest`: in `submittedCommand` and `editRequiresSeats` use a real event from `EventTestDataBuilder` instead of `mock(Event.class)` and drop `verifyNoInteractions`; one shared helper which applies the change as the service does, usable also in 2.2
+- [x] 2.1 **J** `events/infrastructure/restapi/EventRegistrationControllerTest`: in `submittedCommand` use a real event from `EventTestDataBuilder` instead of `mock(Event.class)` and drop `verifyNoInteractions`; remove `editRequiresSeats`, repeated by 2.2
 - [x] 2.2 **A** the same file: 412 `/errors/concurrent-update` with nothing saved; an outdated form with an invalid value gives 412 and a current one 400; an edit of a missing registration with `If-Match` stays 404; the detail has a hexadecimal `ETag` and no `If-Match` property in any template; no `ETag` for a member without a registration, with and without the defaults of a new one; the 412 cases record one conflict of area `registration` with eventId/memberId, the 404 records none
 - [x] 2.3 **B** `events/domain/EventTransportChoiceTest`: an edit of the own registration which still wants transport keeps the seat in the car
 - [x] 2.4 **C** `events/infrastructure/jdbc/EventJdbcRepositoryTest`: the fingerprint of `Event.EditRegistrationCommand` is the same after save and load, with a note with surrounding spaces and a blank note
@@ -39,7 +39,7 @@ Rules for every task:
 
 ## 4. Saves refused at the same moment
 
-- [x] 4.1 **D** `members/infrastructure/jdbc/MemberRepositoryTest`: an outdated copy of a member is refused and the stored values stay
+- [x] 4.1 **D** `members/infrastructure/jdbc/MemberRepositoryTest`: an outdated copy of a member is refused and the stored values stay, and the counter `member` / `same-moment` rises
 - [x] 4.2 **D** `calendar/infrastructure/jdbc/CalendarFeedTokenRepositoryTest#shouldRefuseSecondFirstToken`: also the counter `calendar-feed-token` / `same-moment`
 - [x] 4.3 **D** `ConcurrencyConflictRecordingIntegrationTest`: remove `shouldRecordRefusedMember` and `shouldRecordRefusedFirstToken`; counting and the log are covered by `VersionGuardingJdbcAggregateTemplateTest#shouldCountRefusedSaves` and `ConcurrencyConflictsTest`
 - [x] 4.4 **L** `common/jdbc/VersionGuardingJdbcAggregateTemplateTest`: remove `shouldPassTheRefusalOnUnchanged` with the spy on `DataAccessStrategy`
@@ -47,14 +47,14 @@ Rules for every task:
 
 ## 5. Frontend
 
-- [ ] 5.1 **G** New `hooks/useCurrentRouteData.test.tsx`: data just loaded are not loaded again; a failed load ends the waiting; a running load is waited for. Then remove the three cases from `pages/events/eventForms.etag.test.tsx` and keep "started on a page loaded a while ago waits for the current data"
-- [ ] 5.2 **H** `pages/events/eventForms.etag.test.tsx`: remove "opened from the list starts from reloaded data when the cached detail was invalidated" (duplicate of `components/HalNavigator2/HalFormDisplay.etag.test.tsx`, "waits for a fresh fetch instead of opening with cached data of the target")
-- [ ] 5.3 **N** the same file: one variant instead of two in both tests "refused stays open with its message and values"
-- [ ] 5.4 **M** `pages/events/RegistrationManagementPage.test.tsx` and `pages/events/RollCallPage.test.tsx`: give the page and row data an ETag, so that the check of the missing `If-Match` can fail
-- [ ] 5.5 **N** `pages/events/EventEditForm.test.tsx`: the DRAFT event without the link `registrations` as the third row of the neighbouring table; `pages/events/EventSharedServicesCard.test.tsx`: remove "renders accommodation without a limit" (duplicate of "shows one sentence per turned-on offer")
-- [ ] 5.6 Run the frontend tests, lint and type check and commit
+- [x] 5.1 **G** New `hooks/useCurrentRouteData.test.tsx`: data just loaded are not loaded again; a failed load ends the waiting; a running load is waited for. Then remove the three cases from `pages/events/eventForms.etag.test.tsx` and keep "started on a page loaded a while ago waits for the current data"
+- [x] 5.2 **H** `pages/events/eventForms.etag.test.tsx`: remove "opened from the list starts from reloaded data when the cached detail was invalidated" (duplicate of `components/HalNavigator2/HalFormDisplay.etag.test.tsx`, "waits for a fresh fetch instead of opening with cached data of the target")
+- [x] 5.3 **N** the same file: one variant instead of two in both tests "refused stays open with its message and values"
+- [x] 5.4 **M** `pages/events/RegistrationManagementPage.test.tsx` and `pages/events/RollCallPage.test.tsx`: give the page and row data an ETag, so that the check of the missing `If-Match` can fail
+- [x] 5.5 **N** `pages/events/EventEditForm.test.tsx`: the DRAFT event without the link `registrations` as the third row of the neighbouring table; `pages/events/EventSharedServicesCard.test.tsx`: remove "renders accommodation without a limit" (duplicate of "shows one sentence per turned-on offer")
+- [x] 5.6 Run the frontend tests, lint and type check and commit
 
 ## 6. Verification
 
-- [ ] 6.1 Run the full backend and frontend suites; record the number of tests after the change in `removal-log.md` and check that it lists every removed method
-- [ ] 6.2 Check by `git diff` that no production code changed
+- [x] 6.1 Run the full backend and frontend suites; record the number of tests after the change in `removal-log.md` and check that it lists every removed method
+- [x] 6.2 Check by `git diff` that no production code changed
