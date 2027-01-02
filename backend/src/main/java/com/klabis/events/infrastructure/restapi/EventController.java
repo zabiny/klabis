@@ -23,7 +23,6 @@ import com.klabis.events.application.*;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventFilter;
 import com.klabis.events.domain.EventRanking;
-import com.klabis.events.domain.ServiceTotals;
 import com.klabis.members.CurrentUserData;
 import com.klabis.members.MemberAccommodationDto;
 import com.klabis.members.MemberId;
@@ -170,46 +169,16 @@ public class EventController implements EventsApi {
             @PathVariable UUID id,
             @ActingUser CurrentUserData currentUser) {
 
-        EventDetail detail = eventManagementService.getEventDetail(new EventId(id),
+        Event event = eventManagementService.getEvent(new EventId(id),
                 authorizationEvaluator.isAllowed(List.of(Authority.EVENTS_MANAGE, Authority.EVENTS_EDIT),
                         TargetRef.event(id)));
-        Event event = detail.event();
         editStateETag.send(EntityTag.fingerprintOf(Event.UpdateEvent.from(event)));
 
         EventDto dto = conversionService.convert(event, EventDto.class);
-        dto = EventDtoBuilder.builder(dto)
-                .sharedServicesSummary(toDto(detail.sharedServicesSummary()))
-                .build();
 
         HalResponseContext.setDomain(event);
 
         return ResponseEntity.ok(dto);
-    }
-
-    @Nullable
-    private static SharedServicesSummaryDto toDto(@Nullable EventDetail.SharedServicesSummary summary) {
-        if (summary == null) {
-            return null;
-        }
-        return SharedServicesSummaryDtoBuilder.builder()
-                .sharedTransport(toDto(summary.sharedTransport()))
-                .sharedAccommodation(toDto(summary.sharedAccommodation()))
-                .build();
-    }
-
-    @Nullable
-    private static SharedServiceSummaryDto toDto(@Nullable ServiceTotals summary) {
-        if (summary == null) {
-            return null;
-        }
-        return SharedServiceSummaryDtoBuilder.builder()
-                .count(summary.taken())
-                .capacity(summary.capacity())
-                .substitutesWaiting(summary.substitutesWaiting())
-                .interested(summary.interested())
-                .free(summary.free())
-                .missing(summary.missing())
-                .build();
     }
 
     @Override

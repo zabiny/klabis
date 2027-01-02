@@ -58,7 +58,6 @@ class EventTagsControllerTest {
 
     @BeforeEach
     void stubPairing() {
-        com.klabis.events.EventDetailStubs.delegateToGetEvent(eventManagementService);
         when(pairingLookup.pairingOf(any())).thenReturn(SyncPairing.NONE);
     }
 

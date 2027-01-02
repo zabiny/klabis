@@ -429,7 +429,9 @@ describe('EventDetailPage', () => {
         vi.mocked(useAuthorizedQuery).mockImplementation(((url: string | undefined) => ({
             data: url === '/api/event-types'
                 ? {_embedded: {eventTypeDtoList: [{id: 'type-abc', name: 'Pohárový závod', sortOrder: 1}]}}
-                : resolveDialogQueryData(url),
+                : url?.endsWith('/events/1/accommodation')
+                    ? {totals: {count: 5, interested: 5, missing: 0}, members: []}
+                    : resolveDialogQueryData(url),
             isLoading: false,
             error: null,
         })) as unknown as typeof useAuthorizedQuery);
@@ -437,7 +439,11 @@ describe('EventDetailPage', () => {
         renderPage(createMockPageData(mockEventDetailData({
             eventTypeId: 'type-abc',
             memberInfo: 'Sraz v 8:00',
-            sharedServicesSummary: {sharedAccommodation: {count: 5, interested: 5, missing: 0, substitutesWaiting: 0}},
+            _links: {
+                self: {href: 'http://localhost:8443/api/events/1'},
+                accommodation: {href: 'http://localhost:8443/api/events/1/accommodation'},
+                registeredList: {href: 'http://localhost:8443/api/events/1/registered-list'},
+            },
         })));
 
         expect(screen.getByText('Pohárový závod')).toBeInTheDocument();
@@ -768,14 +774,6 @@ describe('EventDetailPage', () => {
             expect(screen.getByText('Použití SI čipu')).toBeInTheDocument();
             expect(screen.getByText('Půjčení čipu povoleno')).toBeInTheDocument();
             expect(screen.getByRole('checkbox')).toBeChecked();
-        });
-    });
-
-    describe('shared services — status sentences', () => {
-        it('renders no summary section when sharedServicesSummary is absent', () => {
-            renderPage(createMockPageData(mockEventDetailData()));
-            expect(screen.queryByText(/Doprava:/)).not.toBeInTheDocument();
-            expect(screen.queryByText(/Ubytování:/)).not.toBeInTheDocument();
         });
     });
 

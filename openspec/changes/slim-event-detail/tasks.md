@@ -11,10 +11,10 @@
 
 ## 2. Block "Společné služby" from the overviews
 
-- [ ] 2.1 Write failing frontend tests: the block shows one sentence per turned-on offer with the numbers from the overviews; it is not shown to a member without the link `registeredList` or for an event which is not ACTIVE; a failed overview leaves out only its sentence; the numbers change after a registration or a car is changed on the page
-- [ ] 2.2 Read the block from the overviews (design D2) and verify the tests from 2.1 pass
-- [ ] 2.3 Write failing backend test: the event detail contains no summary of shared services; check that tests of the two overviews cover the totals the removed tests covered (no capacity, full capacity, substitutes, excused members) and add what is missing
-- [ ] 2.4 Remove the summary from `getEvent` in `docs/openapi/spec/events.yaml` and its calculation from the backend (design D3); verify the specification validation and the tests of the `events` module pass
+- [x] 2.1 Write failing frontend tests: the block shows one sentence per turned-on offer with the numbers from the overviews; it is not shown to a member without the link `registeredList` or for an event which is not ACTIVE; a failed overview leaves out only its sentence; the numbers change after a registration or a car is changed on the page
+- [x] 2.2 Read the block from the overviews (design D2) and verify the tests from 2.1 pass
+- [x] 2.3 Write failing backend test: the event detail contains no summary of shared services; check that tests of the two overviews cover the totals the removed tests covered (no capacity, full capacity, substitutes, excused members) and add what is missing
+- [x] 2.4 Remove the summary from `getEvent` in `docs/openapi/spec/events.yaml` and its calculation from the backend (design D3); verify the specification validation and the tests of the `events` module pass
 
 ## 3. Final checks
 

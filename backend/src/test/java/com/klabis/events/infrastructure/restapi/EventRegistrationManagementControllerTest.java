@@ -94,7 +94,6 @@ class EventRegistrationManagementControllerTest {
 
     @BeforeEach
     void resetStubs() {
-        com.klabis.events.EventDetailStubs.delegateToGetEvent(eventManagementMock);
         reset(membersMock, sanctionMock, legalGuardiansMock, trainingGroupOfMembersMock, ledFreeGroupsMock);
         when(trainingGroupOfMembersMock.trainingGroupsOf(any())).thenReturn(Map.of());
         when(legalGuardiansMock.wardsOf(any())).thenReturn(Set.of());

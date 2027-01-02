@@ -38,11 +38,6 @@ public interface EventManagementPort {
     Event getEvent(EventId eventId, boolean mayViewDraft);
 
     /**
-     * The event plus the shared-services summary when the calling user may see it.
-     */
-    EventDetail getEventDetail(EventId eventId, boolean mayViewDraft);
-
-    /**
      * Lists the events the caller may see.
      *
      * @param registeredByMe    only events the caller is registered for

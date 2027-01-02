@@ -2964,24 +2964,6 @@ components:
         siRentalAllowed:
           type: boolean
           description: Whether participants may rent an SI card from the organiser. Always false when SI is not used.
-        sharedServicesSummary:
-          allOf:
-            - $ref: '#/components/schemas/SharedServicesSummaryDto'
-          x-klabis-halforms-access: READ_ONLY
-
-    SharedServicesSummaryDto:
-      type: object
-      description: |
-        Per-offer counts of registered members who opted into a shared service. Populated by the
-        server only for the event coordinator or callers with EVENTS:REGISTER_MEMBER, only for ACTIVE
-        events, and only while at least one offer is enabled; omitted entirely otherwise. Each
-        sub-object is present only when the corresponding offer is enabled.
-      properties:
-        sharedTransport:
-          $ref: '#/components/schemas/SharedServiceSummaryDto'
-        sharedAccommodation:
-          $ref: '#/components/schemas/SharedServiceSummaryDto'
-
     SharedServiceSummaryDto:
       type: object
       description: |
@@ -3013,7 +2995,7 @@ components:
           format: int32
           description: |
             Places still free (all places minus those taken, never below 0); absent with an unlimited capacity.
-            Present in the event's summary and in the transport and accommodation overviews.
+            Present in the transport and accommodation overviews.
         missing:
           type: integer
           format: int32

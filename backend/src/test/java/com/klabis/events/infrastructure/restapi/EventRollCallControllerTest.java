@@ -70,7 +70,6 @@ class EventRollCallControllerTest {
 
     @BeforeEach
     void stubPairingNone() {
-        com.klabis.events.EventDetailStubs.delegateToGetEvent(eventManagementServiceMock);
         when(pairingLookup.pairingOf(any())).thenReturn(SyncPairing.NONE);
     }
 

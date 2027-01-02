@@ -82,7 +82,6 @@ class EventRegistrationControllerTest {
 
     @org.junit.jupiter.api.BeforeEach
     void stubPairingNoneByDefault() {
-        com.klabis.events.EventDetailStubs.delegateToGetEvent(eventManagementServiceMock);
         when(pairingLookup.pairingOf(any())).thenReturn(SyncPairing.NONE);
         com.klabis.events.RegistrationReadStubs.delegateToStubbedEventAndMembers(registrationServiceMock,
                 eventManagementServiceMock, membersMock);

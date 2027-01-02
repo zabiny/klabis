@@ -1,7 +1,6 @@
 package com.klabis.events.infrastructure.restapi;
 
 import com.klabis.common.WithKlabisMockUser;
-import com.klabis.events.EventDetailStubs;
 import com.klabis.events.EventId;
 import com.klabis.events.EventTestDataBuilder;
 import com.klabis.events.EventsWebMvcTest;
@@ -78,7 +77,6 @@ class EventTransportControllerTest {
 
     @BeforeEach
     void setUp() {
-        EventDetailStubs.delegateToGetEvent(eventManagement);
         when(pairingLookup.pairingOf(any())).thenReturn(SyncPairing.NONE);
     }
 
@@ -162,7 +160,9 @@ class EventTransportControllerTest {
                     .andExpect(jsonPath("$.totals.count").value(2))
                     .andExpect(jsonPath("$.totals.capacity").doesNotExist())
                     .andExpect(jsonPath("$.totals.free").doesNotExist())
-                    .andExpect(jsonPath("$.totals.missing").value(0));
+                    .andExpect(jsonPath("$.totals.missing").value(0))
+                    .andExpect(jsonPath("$.totals.interested").value(2))
+                    .andExpect(jsonPath("$.totals.substitutesWaiting").value(0));
         }
 
         @Test
